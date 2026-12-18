@@ -1,0 +1,23 @@
+# 里程碑進度總表（Track B Milestone Tracker）
+
+| 里程碑 | 目標定義 | 核心交付項目 | 狀態 | Gate 紀錄 |
+| :--- | :--- | :--- | :---: | :--- |
+| **Track A** | 原型驗證（Greybox） | 13×13 六角迷宮、設計 1.5、點石成寶/拆牆、T1–T7 + 方案 A 超載、雙圖試玩版（commit `44a694d`） | ✅ 完成 | Gate 1 (Fun Gate) 2026-12-09 通過 |
+| **M0** | **骨架與防護網** | `src/core/` 模組拆分、`src/data/*.json` + Zod、`GameCommand`/Replay/`hashState`/Invariants、`GameRenderer`/`PlatformAdapter` 接縫、L1–L4 自動化 CI | ✅ 完成 | Gate 2/3/4/5 全通過（PR #8 + PR #9 修復打包，commit `acc8f37`） |
+| **M1** | **垂直切片（Vertical Slice）** | 完整開始→遊玩→存檔續玩→結算→重來主循環、主選單/設定基礎、Playwright L5 無頭截圖與 Golden Baselines（16:9 & 16:10） | ✅ 完成 | Gate 2/3/4/5 全通過（PR #11，獨立 QA 複審 `APPROVE`，commit `5316c08`） |
+| **M2** | **Alpha（功能與內容核心齊全）** | 3 張地圖 × 10 波（含 Map 3 稜鏡吞噬者與跨圖選圖詞條）、完整 18 規則核心 + 16 遺物、4 開局領主、12 格平滑天賦樹（≤18%）、Ascension 1–10、L3 1,000 場平衡模擬達標 | ✅ 完成 | Gate 2/3/4/5 全通過；M2-A（PR #13 `4049243`）、M2-B（PR #14 `88aa4dd`）、M2-C（PR #15 `f65d1d1`，`configHash: 5c15e49b` 18/18 嚴格平衡全綠＋獨立 QA `APPROVE`） |
+| **M3** | **視覺升級與資產替換** | 美術聖經定稿（風格 A＋C 融合「深空星象稜鏡」）、`asset-manifest.yaml`、渲染層切換 **PixiJS v8（WebGL2/Shader/Bloom/粒子）**、商業手感 5 件套與多層次音效、鎖定黃金截圖基線 | ✅ 完成 | Gate 2 核准（風格 A＋C 融合）；M3-A（PR #16 `45e5ff1`）、M3-B（PR #17 `ddfc1d5`）、M3-C（PR #18 `4216389`） |
+| **M3.5**（插單） | **核心玩法 2.0** | M3.5-A 後期金幣經濟 2.0（抽池 Lv.7–8、鎖珠重骰、跨圖稜鏡商行）、M3.5-B 多色煉晶覺醒（7 座覺醒塔、T4+ 第 4 槽）、M3.5-C 立體互動地圖 2.0（4 種互動地形、3 種古代機關） | ✅ 完成 | Spec `m35-gameplay-2-0.md`；PR #19 `ee07fba`、#20 `785f881`、#21 `8b49cda`；`configHash: 1f409615` N=200／N=1,000 嚴格平衡 18/18 |
+| **M3.6**（插單） | **手機版與觸控體驗 2.0** | 直向四分頁抽屜、橫向適配、雙指縮放拖曳、兩段式觸控確認、PWA manifest；手機網頁版列為正式平台（ADR-002） | ✅ 完成 | ⚠️ 無 Gate 2（Spec `m36-mobile-touch.md` 事後補記）；PR #22 `f246566`，Gate 4 複審 `APPROVE` |
+| **M3.7**（插單） | **星圖解鎖館與核心／遺物精煉** | 8 節點三階「星圖解鎖館（330🌟）」取代數值天賦樹、0 解鎖首局引導、設定「完整體驗模式」非破壞性開關、存檔 v1→v2 全額退星塵遷移、核心 18→12 與遺物 16→12 精煉 | ✅ 完成 | Spec `m37-codex-and-pruning.md`；PR #26 `e81352a`；`configHash: 88a9ace4`（`N=200` 嚴格 18/18 ✅；`N=1,000` 17/18，勝率 `40.3%` 記於已知風險） |
+| **M3.8**（插單） | **`src/main.ts` 職責拆分重構** | 零行為變更拆分 `src/main.ts`（2,481→1,262 行）：抽出 `run-modals`、`inspector-panel`、`action-panel`、`touch-preview`、`board-input`、`board-actions`（6 PR，均 ≤ 550 行） | ✅ 完成 | Gate 2 核准（2026-12-15）；Spec `m38-main-modularization.md`；PR #27/#28/#29/#30/#34/#35（最終 `e8ab692`）；輕量 QA |
+| **M3.9**（插單） | **2.5D 斜俯視立體化（Oblique 2.5D）** | 斜俯視投影（`yScale = 0.76`）、浮島地磚側壁、深淵內凹、立體石牆峽谷、3D 晶體尖塔＋石質底座＋接觸陰影、地空怪物高度差、Y-Sort 遮擋、PixiJS + Canvas2D 雙渲染器對齊、2.5D／2D 切換（`V`）與 E2E 測試 | ✅ 完成 | Gate 2 核准（2026-12-15）；Spec `m39-25d-perspective.md`；-A（#36 `90691c4`）、-B（#37 `95c3774`）、-C（#38 `5d20a0e`）；輕量 QA |
+| **M3.10**（插單） | **高台自然屏障與高地戰術（方案 B）** | 高台地形 `plateau`（`elevation: +1`）阻擋地面怪／飛怪可越過、5 選 1 可蓋塔（`+0` 延長換 `+1` 射程／`+10%` 傷害）、全 3 圖 7 變體雕塑、PixiJS + Canvas2D 2.5D/2D 立體岩台與 `⛰ 高地優勢` UI、L3 平衡驗證 | ✅ 完成 | Gate 2 核准（2026-12-16）；Spec `m310-high-ground-plateau.md`；-A（#39 `d16b8bc`，`CONFIG_HASH de6eb5d7` L3 18/18＋獨立 QA `APPROVE`）、-B（#40 `22c9d4f`，黃金截圖核准）；輕量 QA |
+| **M3.11**（插單） | **無盡模式（Endless Mode）** | Map 3 W10 通關後無縫接續 W11+ 測試迷宮極限、指數血量與護甲成長、每 5 波無盡 Boss＋商行獎勵、HUD 動態預告、`highestEndlessWave` 紀錄與存檔相容 | ✅ 完成 | Gate 2 核准（2026-12-16）；Spec `m311-endless-mode.md`；`CONFIG_HASH f7720505`（L3 18/18 全綠、17 支 / 100 項 L2 測試、M3.11 E2E）；完整 QA |
+| **M3.12**（插單） | **美術與敵人精裝升級（路線 B+）** | AI 精繪 2.5D 斜俯視去背敵人立繪（11 種基礎/菁英怪＋3 種 Boss，93.2 KB WebP 圖集）、PixiJS v8 ＋ Canvas2D 雙渲染器呼吸／傾斜／狀態染色動態、深空星塵氛圍與黃金截圖更新 | ✅ 完成 | Gate 2 核准（2026-12-16）；Spec `m312-art-and-enemy-sprites.md`；PR #42 `e071281`；輕量 QA |
+| **M3.13**（插單） | **戰鬥節奏與波次手感調校** | 全敵人移速約 -15%（`GRUNT 1.15`）、生成間隔拉大 3x–4.5x（`0.28–0.85s`）消除疊影、單波怪量 +30%、單體血量 +2%～+16% 並以 L3 18/18 嚴格校準（主線 30 波＋無盡 W11+ 同步） | ✅ 完成 | 人類核准直接實作合併自測（2026-12-16）；Spec `m313-wave-pacing-tuning.md`；`CONFIG_HASH 53640dd2`（L3 18/18 全綠）；完整 QA |
+| **M4** | **Beta（Steam 整合與全壓測）** | **Electron + `steamworks.js`** 封裝（成就、Steam Cloud、Overlay）、Steam Deck 1280×800 適配、多語系（繁中/簡中/英/日）、Web Demo 裁切版（前 1 圖導願望清單）、長時長 Bot 壓測清完 P0/P1 | ⬜ 待啟動 | — |
+| **M5** | **Release Candidate（上架準備）** | 全 L1–L5 CI 通過、Windows/Steam Deck 實機通關盲測、資產授權清冊與 Steam 商店素材完備 | ⬜ 待啟動 | — |
+
+> **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。
+> **平衡鎖定沿革**：M2-C `5c15e49b` → M3.5-A/C `1f409615` → M3.7 `88a9ace4` → M3.10-A `de6eb5d7` → M3.11 `f7720505` → M3.13 `53640dd2`（現行，慢速＋大間隔＋增怪增血節奏調校）。

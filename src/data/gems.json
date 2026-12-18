@@ -1,0 +1,275 @@
+{
+  "gemColors": [
+    "red",
+    "blue",
+    "yellow",
+    "green",
+    "purple"
+  ],
+  "maxGemTier": 7,
+  "tierNames": [
+    "",
+    "T1 碎裂",
+    "T2 無瑕",
+    "T3 完美",
+    "T4 傳奇",
+    "T5 神話",
+    "T6 稜鏡",
+    "T7 創世"
+  ],
+  "gemSpecs": {
+    "red": {
+      "color": "red",
+      "name": "紅寶石",
+      "elementName": "烈焰",
+      "shapeName": "六角環爆破",
+      "shape": "hex_ring",
+      "hexFill": "#f43f5e",
+      "hexGlow": "#fb7185",
+      "attackSpeed": 0.65,
+      "range": [
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5
+      ],
+      "effectiveness": 1,
+      "baseDamage": [
+        26,
+        48,
+        108,
+        200,
+        366,
+        668,
+        1218
+      ],
+      "chassisSummary": "跨牆爆破：中心格 100%、外環 6 格 60%（不限人數）",
+      "socketSummary": "爆裂濺射：命中引爆 1 格烈焰環（30%+階×5%）＋灼燒",
+      "sameColorSummary": "★本色強化【雙重餘震】：主爆後二次餘震（45%+階×5%）＋外環強化"
+    },
+    "blue": {
+      "color": "blue",
+      "name": "藍寶石",
+      "elementName": "寒霜",
+      "shapeName": "60° 軸線貫穿",
+      "shape": "axis_pierce",
+      "hexFill": "#38bdf8",
+      "hexGlow": "#7dd3fc",
+      "attackSpeed": 1.05,
+      "range": [
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        8
+      ],
+      "effectiveness": 1,
+      "baseDamage": [
+        24,
+        48,
+        120,
+        224,
+        411,
+        749,
+        1365
+      ],
+      "chassisSummary": "遇牆停止：沿 60° 軸貫穿，每穿 -15%（保底 40%）；可釘選方向",
+      "socketSummary": "寒霜衝擊：命中凍結並對 1 格周圍擴散寒霜新星緩速",
+      "sameColorSummary": "★本色強化【極寒長貫】：射程 +1、取消穿透衰減（全段 100%）、凍結 +0.4s"
+    },
+    "yellow": {
+      "color": "yellow",
+      "name": "黃玉",
+      "elementName": "雷霆",
+      "shapeName": "跨牆連鎖彈射",
+      "shape": "cross_chain",
+      "hexFill": "#facc15",
+      "hexGlow": "#fde047",
+      "attackSpeed": 1,
+      "range": [
+        3,
+        3,
+        3,
+        3,
+        4,
+        4,
+        5
+      ],
+      "effectiveness": 1,
+      "baseDamage": [
+        18,
+        33,
+        82,
+        180,
+        342,
+        634,
+        1170
+      ],
+      "chassisSummary": "跨牆彈射：2 格內跳躍 3～10 次，每跳 -15%",
+      "socketSummary": "連鎖電弧：命中彈射 1–4 條可見電弧（35%+階×5%）＋感電",
+      "sameColorSummary": "★本色強化【高壓倍鏈】：彈射 +3 次、跳躍距離 2→3 格、衰減大幅減緩"
+    },
+    "green": {
+      "color": "green",
+      "name": "翡翠",
+      "elementName": "劇毒",
+      "shapeName": "地面殘留區域",
+      "shape": "ground_zone",
+      "hexFill": "#22c55e",
+      "hexGlow": "#4ade80",
+      "attackSpeed": 0.5,
+      "range": [
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5
+      ],
+      "effectiveness": 1,
+      "baseDamage": [
+        7,
+        14,
+        32,
+        63,
+        116,
+        213,
+        390
+      ],
+      "chassisSummary": "瓶頸毒池：持續 4s（0.5s/跳），同格限疊 2 層；可釘選格子",
+      "socketSummary": "腐蝕毒沼：命中位置直接生成地面毒池（藍光＝整條毒海！）",
+      "sameColorSummary": "★本色強化【劇毒擴散】：同格上限 2→3 層、持續 4s→6s、每跳波及周圍 1 格"
+    },
+    "purple": {
+      "color": "purple",
+      "name": "紫水晶",
+      "elementName": "蝕甲",
+      "shapeName": "超遠狙擊·溢出",
+      "shape": "single_sniper",
+      "hexFill": "#a855f7",
+      "hexGlow": "#c084fc",
+      "attackSpeed": 1.2,
+      "range": [
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        8
+      ],
+      "effectiveness": 1,
+      "baseDamage": [
+        30,
+        56,
+        127,
+        274,
+        507,
+        927,
+        1693
+      ],
+      "chassisSummary": "超遠狙擊（5–8 格·15% 暴擊）＋擊殺超額溢出 75% 虛空衝擊波",
+      "socketSummary": "虛空斬殺：+12%+階×3% 暴擊、破甲、對低血目標 +30% 斬殺增傷",
+      "sameColorSummary": "★本色強化【虛空滅殺】：暴傷 1.75x→2.5x、射程 +1、溢出衝擊波 75%→100%"
+    }
+  },
+  "socketValues": {
+    "red": {
+      "burnTotal": [
+        12,
+        23,
+        44,
+        72,
+        114,
+        178,
+        276
+      ],
+      "dmgBonus": [
+        0.1,
+        0.16,
+        0.19,
+        0.23,
+        0.28,
+        0.34,
+        0.4
+      ]
+    },
+    "blue": {
+      "chillRatio": [
+        0.18,
+        0.25,
+        0.3,
+        0.34,
+        0.38,
+        0.42,
+        0.46
+      ],
+      "frostAccum": [
+        20,
+        42,
+        58,
+        76,
+        96,
+        118,
+        142
+      ]
+    },
+    "yellow": {
+      "shockBonus": [
+        0.16,
+        0.19,
+        0.22,
+        0.25,
+        0.28,
+        0.31,
+        0.34
+      ],
+      "bounces": [
+        3,
+        4,
+        5,
+        6,
+        6,
+        7,
+        8
+      ]
+    },
+    "green": {
+      "poisonDps": [
+        4,
+        7,
+        14,
+        23,
+        37,
+        57,
+        88
+      ]
+    },
+    "purple": {
+      "shatterArmor": [
+        20,
+        40,
+        60,
+        84,
+        112,
+        144,
+        180
+      ],
+      "critChance": [
+        0.1,
+        0.16,
+        0.21,
+        0.26,
+        0.31,
+        0.36,
+        0.4
+      ]
+    }
+  }
+}

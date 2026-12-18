@@ -1,0 +1,234 @@
+import { sound } from '../audio';
+import { hexEquals, hexKey, isInBounds } from '../core/hex';
+import {
+  countWalls,
+  getDirectionIndexFromTowerToPixel,
+  WALL_DEMOLISH_COST,
+  type GameCommand,
+} from '../core/simulation';
+import type { GameState, HexCoord } from '../core/types';
+import type { UserSettings } from '../platform/storage';
+import {
+  screenToHex,
+  screenToUnit,
+  type BoardTransform,
+  type RenderInteraction,
+} from '../render/canvas2d';
+import type { TouchConfirmAction } from './touch-preview';
+
+export interface BoardActionsDeps {
+  getState: () => GameState;
+  getTransform: () => BoardTransform;
+  getUserSettings: () => UserSettings;
+  interaction: RenderInteraction;
+  getPendingTouchHex: () => HexCoord | null;
+  getPendingTouchDir: () => number | null;
+  setPendingTouch: (hex: HexCoord | null, dir: number | null) => void;
+  clearTouchPreview: () => void;
+  resolveTouchAction: (h: HexCoord, dirOverride: number | null) => TouchConfirmAction | null;
+  renderTouchActionBar: () => void;
+  isCompactMobileViewport: () => boolean;
+  setMobileTab: (tab: 'action' | 'inspector' | 'inventory' | 'waves', expand?: boolean) => void;
+  setMode: (mode: RenderInteraction['mode']) => void;
+  dispatch: (cmd: GameCommand) => boolean;
+  onFlushIfTestMode: () => void;
+}
+
+export function executeBoardClickAction(
+  deps: BoardActionsDeps,
+  h: HexCoord,
+  pt: { x: number; y: number },
+): void {
+  const { interaction, dispatch, setMode } = deps;
+  const state = deps.getState();
+
+  if (!isInBounds(h, state.map.cols, state.map.rows)) return;
+  const hk = hexKey(h);
+  if (state.tiles[hk] === 'void') return;
+
+  // Mode: Pin 60° Beam Direction (Blue)
+  if (interaction.mode === 'pin_dir' && state.selectedTowerId !== null) {
+    const tower = state.towers.find((t) => t.id === state.selectedTowerId);
+    if (tower) {
+      const u = screenToUnit(pt.x, pt.y, deps.getTransform());
+      const dir = getDirectionIndexFromTowerToPixel(tower.coord, u.x, u.y);
+      dispatch({ type: 'PIN_TOWER_DIR', towerId: tower.id, dir });
+      sound.play('click');
+      setMode('normal');
+      return;
+    }
+  }
+
+  // Mode: Pin Chokepoint Hex (Green)
+  if (interaction.mode === 'pin_hex' && state.selectedTowerId !== null) {
+    if (dispatch({ type: 'PIN_TOWER_HEX', towerId: state.selectedTowerId, coord: h })) {
+      sound.play('click');
+      setMode('normal');
+    }
+    return;
+  }
+
+  // Mode: Demolish player-built stone wall (10G)
+  if (interaction.mode === 'demolish_wall') {
+    if (dispatch({ type: 'DEMOLISH_WALL', coord: h })) {
+      const curState = deps.getState();
+      if (curState.gold < WALL_DEMOLISH_COST || countWalls(curState) === 0) {
+        setMode('normal');
+      }
+    }
+    return;
+  }
+
+  // Mode: Pick existing tower to Socket candidate into!
+  if (interaction.mode === 'socket_target' && state.selectedCandidateIndex !== null) {
+    const clickedTower = state.towers.find((t) => hexEquals(t.coord, h));
+    if (clickedTower) {
+      dispatch({
+        type: 'CONFIRM_SOCKET_TOWER',
+        candidateIndex: state.selectedCandidateIndex,
+        targetTowerId: clickedTower.id,
+      });
+      setMode('normal');
+    }
+    return;
+  }
+
+  // Interactive Ancient Landmarks (Excavatable Crystal Mines & Ancient Prisms)
+  if (state.phase === 'PLACE_5' || state.phase === 'PREP') {
+    if (state.tiles[hk] === 'mine') {
+      dispatch({ type: 'EXCAVATE_MINE', coord: h });
+      return;
+    }
+    if (state.tiles[hk] === 'ancient_prism' && !state.restoredPrisms.includes(hk)) {
+      dispatch({ type: 'RESTORE_PRISM', coord: h });
+      return;
+    }
+  }
+
+  // Clicking an existing tower selects it
+  const clickedTower = state.towers.find((t) => hexEquals(t.coord, h));
+  if (clickedTower) {
+    dispatch({ type: 'SELECT_TOWER', towerId: clickedTower.id });
+    if (deps.isCompactMobileViewport()) {
+      deps.setMobileTab('inspector', true);
+    }
+    sound.play('click');
+    return;
+  }
+
+  // Clicking an already placed candidate selects it
+  const clickedCand = state.candidates.find((c) => hexEquals(c.coord, h));
+  if (clickedCand) {
+    dispatch({ type: 'SELECT_CANDIDATE', index: clickedCand.index });
+    dispatch({ type: 'SELECT_TOWER', towerId: null });
+    if (deps.isCompactMobileViewport()) {
+      deps.setMobileTab('action', true);
+    }
+    sound.play('click');
+    return;
+  }
+
+  // Otherwise during PLACE_5 with < 5 candidates, place a candidate gem!
+  if (state.phase === 'PLACE_5' && state.candidates.length < 5) {
+    if (dispatch({ type: 'PLACE_CANDIDATE', coord: h })) {
+      dispatch({ type: 'SELECT_TOWER', towerId: null });
+    }
+  } else {
+    dispatch({ type: 'SELECT_TOWER', towerId: null });
+  }
+}
+
+export function handleBoardTouchTap(deps: BoardActionsDeps, pt: { x: number; y: number }): void {
+  const { interaction, dispatch } = deps;
+  const state = deps.getState();
+  const transform = deps.getTransform();
+
+  const h = screenToHex(pt.x, pt.y, transform);
+  if (!isInBounds(h, state.map.cols, state.map.rows) || state.tiles[hexKey(h)] === 'void') {
+    deps.clearTouchPreview();
+    deps.onFlushIfTestMode();
+    return;
+  }
+
+  // In normal mode, tapping an existing tower or placed candidate immediately selects it & switches dock tab
+  if (interaction.mode === 'normal') {
+    const clickedTower = state.towers.find((t) => hexEquals(t.coord, h));
+    if (clickedTower) {
+      deps.clearTouchPreview();
+      dispatch({ type: 'SELECT_TOWER', towerId: clickedTower.id });
+      if (deps.isCompactMobileViewport()) {
+        deps.setMobileTab('inspector', true);
+      }
+      sound.play('click');
+      return;
+    }
+    const clickedCand = state.candidates.find((c) => hexEquals(c.coord, h));
+    if (clickedCand) {
+      deps.clearTouchPreview();
+      dispatch({ type: 'SELECT_CANDIDATE', index: clickedCand.index });
+      dispatch({ type: 'SELECT_TOWER', towerId: null });
+      if (deps.isCompactMobileViewport()) {
+        deps.setMobileTab('action', true);
+      }
+      sound.play('click');
+      return;
+    }
+  }
+
+  let dirOverride: number | null = null;
+  if (interaction.mode === 'pin_dir' && state.selectedTowerId !== null) {
+    const tower = state.towers.find((t) => t.id === state.selectedTowerId);
+    if (tower) {
+      const u = screenToUnit(pt.x, pt.y, transform);
+      dirOverride = getDirectionIndexFromTowerToPixel(tower.coord, u.x, u.y);
+    }
+  }
+
+  const action = deps.resolveTouchAction(h, dirOverride);
+
+  // Instant touch mode: execute immediately if actionable, otherwise show terrain info bar
+  if (deps.getUserSettings().touchConfirmMode === 'instant') {
+    if (action?.onConfirm) {
+      deps.clearTouchPreview();
+      action.onConfirm();
+      return;
+    }
+    if (action) {
+      deps.setPendingTouch(h, dirOverride);
+      interaction.hoverHex = h;
+      interaction.hoverDirPreview = dirOverride;
+      deps.renderTouchActionBar();
+      deps.onFlushIfTestMode();
+      return;
+    }
+    deps.clearTouchPreview();
+    dispatch({ type: 'SELECT_TOWER', towerId: null });
+    return;
+  }
+
+  // Preview-then-Confirm mode (default): second tap on same hex confirms!
+  const pendingHex = deps.getPendingTouchHex();
+  if (
+    pendingHex &&
+    hexEquals(pendingHex, h) &&
+    action?.onConfirm &&
+    (interaction.mode !== 'pin_dir' || deps.getPendingTouchDir() === dirOverride)
+  ) {
+    deps.clearTouchPreview();
+    action.onConfirm();
+    return;
+  }
+
+  if (action) {
+    deps.setPendingTouch(h, dirOverride);
+    interaction.hoverHex = h;
+    interaction.hoverDirPreview = dirOverride;
+    deps.renderTouchActionBar();
+    sound.play('click');
+    deps.onFlushIfTestMode();
+    return;
+  }
+
+  deps.clearTouchPreview();
+  dispatch({ type: 'SELECT_TOWER', towerId: null });
+}

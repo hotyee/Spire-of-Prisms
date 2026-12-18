@@ -1,0 +1,209 @@
+{
+  "lords": [
+    {
+      "id": "architect",
+      "name": "迷宮建築師",
+      "icon": "🏛️",
+      "shortPerk": "標準 20 HP / 25 G · 每張圖免費重骰 +1 次",
+      "description": "五色權重均等，每張地圖首次五選一重骰額外免費 1 次，容錯最穩健。",
+      "hpDelta": 0,
+      "goldDelta": 0,
+      "freeRerollsPerMap": 1,
+      "startingRuleCoreId": null,
+      "startingRelicId": null,
+      "colorWeightBonus": null,
+      "bluePierceRangeBonus": 0,
+      "samePairBoostChance": 0,
+      "fixedRerollCost": null,
+      "poolUpgradeCostMult": 1,
+      "defaultUnlocked": true,
+      "requiredUnlockNode": null
+    },
+    {
+      "id": "alchemist",
+      "name": "毒霧鍊金師",
+      "icon": "🧪",
+      "shortPerk": "開局自帶《焦土瓶頸》· 翡翠權重 +20% · 初始 -10 G",
+      "description": "開局持有 RC-04《焦土瓶頸》並提高翡翠抽取權重 20%，但初始金幣減少 10 G。",
+      "hpDelta": 0,
+      "goldDelta": -10,
+      "freeRerollsPerMap": 0,
+      "startingRuleCoreId": "RC-04",
+      "startingRelicId": null,
+      "colorWeightBonus": {
+        "color": "green",
+        "mult": 1.2
+      },
+      "bluePierceRangeBonus": 0,
+      "samePairBoostChance": 0,
+      "fixedRerollCost": null,
+      "poolUpgradeCostMult": 1,
+      "defaultUnlocked": false,
+      "requiredUnlockNode": "specialist_lords"
+    },
+    {
+      "id": "geometer",
+      "name": "稜鏡幾何師",
+      "icon": "📐",
+      "shortPerk": "開局自帶《六角折射鏡》· 藍寶石射程 +1 · 初始 -3 HP",
+      "description": "開局持有遺物 RL-02《六角折射鏡》且藍寶石 60° 貫穿射程 +1 格，但最大生命減少 3。",
+      "hpDelta": -3,
+      "goldDelta": 0,
+      "freeRerollsPerMap": 0,
+      "startingRuleCoreId": null,
+      "startingRelicId": "RL-02",
+      "colorWeightBonus": null,
+      "bluePierceRangeBonus": 1,
+      "samePairBoostChance": 0,
+      "fixedRerollCost": null,
+      "poolUpgradeCostMult": 1,
+      "defaultUnlocked": false,
+      "requiredUnlockNode": "specialist_lords"
+    },
+    {
+      "id": "gambler",
+      "name": "狂熱賭徒",
+      "icon": "🎲",
+      "shortPerk": "跳階補償 +18% · 重骰固定 12G · 抽池升級 +15%",
+      "description": "五選一抽第 2–5 顆有 18% 偏向同色同階跳階，重骰固定 12G（A9 為 15G），抽池升級費 +15%。",
+      "hpDelta": 0,
+      "goldDelta": 0,
+      "freeRerollsPerMap": 0,
+      "startingRuleCoreId": null,
+      "startingRelicId": null,
+      "colorWeightBonus": null,
+      "bluePierceRangeBonus": 0,
+      "samePairBoostChance": 0.18,
+      "fixedRerollCost": 12,
+      "poolUpgradeCostMult": 1.15,
+      "defaultUnlocked": false,
+      "requiredUnlockNode": "gambler_lord"
+    }
+  ],
+  "unlockNodes": [
+    {
+      "id": "alchemy_workshop",
+      "tier": 1,
+      "name": "煉金工坊",
+      "icon": "🧪",
+      "cost": 20,
+      "shortTag": "鎖珠 · 換色 · 點石成寶",
+      "description": "開放五選一「鎖珠重骰（+12G）」、「換色置換（20G）」以及直接於既有石牆上重抽寶石（點石成寶）。"
+    },
+    {
+      "id": "ancient_leylines",
+      "tier": 1,
+      "name": "遠古地脈",
+      "icon": "🗺️",
+      "cost": 25,
+      "shortTag": "4 地形 · 3 古代機關",
+      "description": "喚醒 7 張雕刻地圖上的靈脈共振、深淵光橋、熔岩／泥沼／滑冰道，以及封印晶礦、古代稜鏡與雙向傳送陣。"
+    },
+    {
+      "id": "prism_guild",
+      "tier": 2,
+      "name": "稜鏡商會",
+      "icon": "🏪",
+      "cost": 35,
+      "shortTag": "抽池 Lv.6–8 · 跨圖商行",
+      "description": "抽池上限由 Lv.5 解放至 Lv.8（直出 T4／T5 與超載合成），並於每張過圖獎勵開啟「跨圖稜鏡商行」。"
+    },
+    {
+      "id": "advanced_cores",
+      "tier": 2,
+      "name": "元素連鎖核心包",
+      "icon": "✨",
+      "cost": 40,
+      "shortTag": "+6 個進階規則核心",
+      "description": "戰利品池加入 6 個高連攜規則核心：毒焰引爆、元素過載、瘟疫擴散、極寒碎裂、高壓導電與死角孤島。"
+    },
+    {
+      "id": "advanced_relics",
+      "tier": 2,
+      "name": "秘境突破遺物包",
+      "icon": "🏺",
+      "cost": 40,
+      "shortTag": "+6 個進階局內遺物",
+      "description": "戰利品池加入 6 個規則突破與高風險遺物：永凍之心、連鎖反應器、劇毒濃縮瓶、碎甲重錘、菁英獵人與雙核超載。"
+    },
+    {
+      "id": "prism_awakening",
+      "tier": 3,
+      "name": "多色煉晶覺醒",
+      "icon": "🌈",
+      "cost": 50,
+      "shortTag": "7 座覺醒塔 · 破限 4 槽",
+      "description": "開放全部 7 座無序多色覺醒塔（雙色至全五色原初稜鏡）與 T4+ 破限解鎖 4 元素槽。"
+    },
+    {
+      "id": "specialist_lords",
+      "tier": 3,
+      "name": "雙流派領主",
+      "icon": "👑",
+      "cost": 60,
+      "shortTag": "毒霧鍊金師 · 稜鏡幾何師",
+      "description": "解鎖兩位流派特化領主：《毒霧鍊金師》（開局自帶 RC-04 焦土瓶頸）與《稜鏡幾何師》（開局自帶 RL-02 六角折射鏡）。"
+    },
+    {
+      "id": "gambler_lord",
+      "tier": 3,
+      "name": "狂熱賭徒",
+      "icon": "🎲",
+      "cost": 60,
+      "shortTag": "高波動跳階領主",
+      "description": "解鎖極致跳階流領主《狂熱賭徒》：抽第 2–5 顆 +18% 同色同階補償，並享固定 12G 重骰。"
+    }
+  ],
+  "ascensions": [
+    {
+      "level": 1,
+      "name": "A1 · 硬化殼層",
+      "description": "所有怪物基礎血量 +12%"
+    },
+    {
+      "level": 2,
+      "name": "A2 · 菁英護衛",
+      "description": "菁英波（W5 / W8）額外 +1 隻光環領主護衛"
+    },
+    {
+      "level": 3,
+      "name": "A3 · 艱苦休整",
+      "description": "跨圖休整回血減半（5 → 2 HP）"
+    },
+    {
+      "level": 4,
+      "name": "A4 · 礦稅加重",
+      "description": "抽池升級（Lv.2–Lv.8）費用 +15%"
+    },
+    {
+      "level": 5,
+      "name": "A5 · 崎嶇岩陣",
+      "description": "每張地圖確定性生成 +1 格額外天然岩（必連通）"
+    },
+    {
+      "level": 6,
+      "name": "A6 · 疾行狂潮",
+      "description": "怪物基礎移速 +8%，衝鋒者加速上限 80% → 100%"
+    },
+    {
+      "level": 7,
+      "name": "A7 · 脆弱核心",
+      "description": "開局共用最大生命 -4（20 → 16 HP）"
+    },
+    {
+      "level": 8,
+      "name": "A8 · 霸主威壓",
+      "description": "關底 Boss 韌性條上限 +40%、基礎護甲 +15"
+    },
+    {
+      "level": 9,
+      "name": "A9 · 貪婪牌桌",
+      "description": "重骰基礎費 15G → 20G（賭徒固定 12G → 15G）"
+    },
+    {
+      "level": 10,
+      "name": "A10 · 稜鏡終焉",
+      "description": "Map 3 Final Boss《稜鏡吞噬者》開局自帶 1 名光環領主護衛"
+    }
+  ]
+}

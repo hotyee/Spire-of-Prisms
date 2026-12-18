@@ -1,0 +1,172 @@
+{
+  "relics": {
+    "RL-01": {
+      "id": "RL-01",
+      "name": "蛇王卷尺",
+      "category": "maze",
+      "unlockTier": "starter",
+      "description": "怪物路徑總長每達 10 格，全場「劇毒」與「灼燒」傷害 +12%"
+    },
+    "RL-02": {
+      "id": "RL-02",
+      "name": "六角折射鏡",
+      "category": "maze",
+      "unlockTier": "starter",
+      "description": "所有 60° 貫穿光束撞擊石牆時，於撞牆點額外產生 1 次 40% 威力的小型 1 環爆破"
+    },
+    "RL-04": {
+      "id": "RL-04",
+      "name": "地基藍圖",
+      "category": "maze",
+      "unlockTier": "starter",
+      "description": "每張新地圖首波的雙抽五選一升級為「3 次連續五選一」，但全場塔基礎傷害 -10%"
+    },
+    "RL-05": {
+      "id": "RL-05",
+      "name": "幸運礦稿",
+      "category": "economy",
+      "unlockTier": "starter",
+      "description": "每波第 1 次「重骰（Reroll）」完全免費"
+    },
+    "RL-06": {
+      "id": "RL-06",
+      "name": "熔爐點金",
+      "category": "economy",
+      "unlockTier": "starter",
+      "description": "每次在五選一選擇「鑲嵌進他塔（5 格全變牆）」時，立即獲得 +12 G"
+    },
+    "RL-08": {
+      "id": "RL-08",
+      "name": "雙生礦脈",
+      "category": "economy",
+      "unlockTier": "starter",
+      "description": "同回合五選一若合成跳階並落地成塔，該塔額外獲得永久 +15% 攻速"
+    },
+    "RL-09": {
+      "id": "RL-09",
+      "name": "永凍之心",
+      "category": "element",
+      "unlockTier": "advanced",
+      "description": "全場緩速上限由 60% 解放至 72%，所有寒霜冰霜值累積速度 +25%"
+    },
+    "RL-10": {
+      "id": "RL-10",
+      "name": "連鎖反應器",
+      "category": "element",
+      "unlockTier": "advanced",
+      "description": "全場所有「感電」目標死亡時，對周圍 1 環施加 2 秒感電並造成死者 10% 最大生命傷害"
+    },
+    "RL-11": {
+      "id": "RL-11",
+      "name": "劇毒濃縮瓶",
+      "category": "element",
+      "unlockTier": "advanced",
+      "description": "劇毒最大疊層上限由 12 層提升至 20 層，但單層持續時間由 5.0s 縮短為 4.0s"
+    },
+    "RL-12": {
+      "id": "RL-12",
+      "name": "碎甲重錘",
+      "category": "element",
+      "unlockTier": "advanced",
+      "description": "全場破甲下限由 -15 解放至 -30"
+    },
+    "RL-15": {
+      "id": "RL-15",
+      "name": "菁英獵人",
+      "category": "risk",
+      "unlockTier": "advanced",
+      "description": "全場對菁英與 Boss 傷害 +22%，且每張圖第 5 波菁英額外獲得 +1 次戰利品重骰"
+    },
+    "RL-16": {
+      "id": "RL-16",
+      "name": "稜鏡超載",
+      "category": "risk",
+      "unlockTier": "advanced",
+      "description": "全輪最大生命永久 -4（下限 4 HP），全場所有寶石塔基礎傷害 +18%、攻速 +18%"
+    },
+    "RL-17": {
+      "id": "RL-17",
+      "name": "毒焰引爆",
+      "category": "element",
+      "unlockTier": "advanced",
+      "description": "敵人同時帶有「灼燒」與「劇毒」時，每秒額外承受相當於毒層×18% 灼燒傷害的真實爆燃"
+    },
+    "RL-18": {
+      "id": "RL-18",
+      "name": "極寒碎裂",
+      "category": "element",
+      "unlockTier": "advanced",
+      "description": "攻擊「凍結」目標時傷害 +35%，且目標於凍結中死亡時對周圍 1 環造成 12% 最大生命冰爆"
+    },
+    "RL-19": {
+      "id": "RL-19",
+      "name": "高壓導電",
+      "category": "element",
+      "unlockTier": "advanced",
+      "description": "攻擊「感電」目標時有 35% 機率額外觸發連鎖電弧，跳躍 2 名鄰近敵人造成 45% 傷害"
+    },
+    "RL-20": {
+      "id": "RL-20",
+      "name": "星辰斬殺",
+      "category": "risk",
+      "unlockTier": "advanced",
+      "description": "對生命低於 25% 的非 Boss 敵人傷害 +45%，對生命低於 20% 的 Boss 傷害 +25%"
+    },
+    "RL-21": {
+      "id": "RL-21",
+      "name": "破盾震盪器",
+      "category": "element",
+      "unlockTier": "advanced",
+      "description": "全場對護盾傷害 ×2.0；擊破護盾時對周圍 1 環造成 10% 最大生命震盪傷（Boss 上限 2000）並施加 2 秒 25 破甲"
+    },
+    "RL-22": {
+      "id": "RL-22",
+      "name": "灼血禁療印",
+      "category": "element",
+      "unlockTier": "advanced",
+      "description": "全場「灼燒」傷害 +30%，且燃燒中敵人受到的回血量額外 -50% 並刷新灼燒時間"
+    },
+    "RL-23": {
+      "id": "RL-23",
+      "name": "制高星象儀",
+      "category": "maze",
+      "unlockTier": "starter",
+      "description": "位於「高台」或「古代稜鏡 2 格內」的塔傷害 +25%、射程 +1，且免疫干擾降速"
+    },
+    "RL-24": {
+      "id": "RL-24",
+      "name": "煉晶共鳴腔",
+      "category": "economy",
+      "unlockTier": "advanced",
+      "description": "所有煉晶覺醒費用 -20%；場上每有 1 座已覺醒塔，所有已覺醒塔 +10% 傷害與 +6% 攻速（上限 6 層）"
+    },
+    "RL-25": {
+      "id": "RL-25",
+      "name": "寶石萃取鉗",
+      "category": "economy",
+      "unlockTier": "starter",
+      "description": "「拔晶回收」完全免費（0G），且每次拔晶回收或五選一鑲嵌進他塔時 +8G 並回復 1 點生命"
+    },
+    "RL-26": {
+      "id": "RL-26",
+      "name": "過載暴擊鏡",
+      "category": "element",
+      "unlockTier": "advanced",
+      "description": "全場寶石塔暴擊率 +12%、暴擊傷害 +0.45×；每次暴擊使該塔下次攻擊冷卻縮短 20%"
+    },
+    "RL-27": {
+      "id": "RL-27",
+      "name": "雙生星環",
+      "category": "maze",
+      "unlockTier": "advanced",
+      "description": "每座塔周圍 1 格內每有 1 座他塔獲得 +8% 攻速（上限 4 層），若為異色基底再額外 +6% 傷害（上限 4 層）"
+    },
+    "RL-28": {
+      "id": "RL-28",
+      "name": "虛空脈衝核",
+      "category": "risk",
+      "unlockTier": "advanced",
+      "description": "每波開始扣除 1 HP（不致死）；全場敵人初始護甲 -10，塔攻擊附帶目標 1.5% 當前生命真傷（Boss 0.4%，上限 300）"
+    }
+  }
+}

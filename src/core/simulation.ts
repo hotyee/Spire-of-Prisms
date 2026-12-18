@@ -1,0 +1,197 @@
+import { dispatchCommand, type GameCommand, type ReplayLog } from './commands';
+import { createRunState } from './state';
+import type { GameState } from './types';
+import { stepCombatTick } from './waves';
+
+export const FIXED_DT = 1 / 60;
+
+/**
+ * Advances the deterministic simulation by one fixed step (optionally applying queued commands first).
+ */
+export function stepSimulation(
+  state: GameState,
+  dt: number = FIXED_DT,
+  commands?: readonly GameCommand[],
+): void {
+  if (commands) {
+    for (const cmd of commands) {
+      dispatchCommand(state, cmd);
+    }
+  }
+
+  state.tick++;
+  state.simTime += dt;
+
+  // Age visual events even outside combat so bursts fade cleanly
+  for (let i = state.visualEvents.length - 1; i >= 0; i--) {
+    const ev = state.visualEvents[i]!;
+    ev.age += dt;
+    if (ev.age >= ev.duration) {
+      state.visualEvents.splice(i, 1);
+    }
+  }
+
+  if (state.phase !== 'COMBAT') return;
+  stepCombatTick(state, dt);
+}
+
+/**
+ * Deterministically replays a recorded ReplayLog up to `endTick` using FIXED_DT.
+ * Command tick semantics: a command recorded when `state.tick === t` is dispatched
+ * at that exact `state.tick === t` (after tick `t` completes, before tick `t + 1`).
+ */
+export function replayLog(log: ReplayLog, endTick: number): GameState {
+  const state = createRunState(log.seed, log.runConfig);
+  let cursor = 0;
+
+  while (cursor < log.commands.length && log.commands[cursor]!.tick === 0) {
+    dispatchCommand(state, log.commands[cursor]!.cmd);
+    cursor++;
+  }
+
+  for (let t = 1; t <= endTick; t++) {
+    stepSimulation(state, FIXED_DT);
+    while (cursor < log.commands.length && log.commands[cursor]!.tick === t) {
+      dispatchCommand(state, log.commands[cursor]!.cmd);
+      cursor++;
+    }
+  }
+  return state;
+}
+
+// Re-export modular core API for clean imports across UI, tests, sims, and bots
+export {
+  EXCAVATE_MINE_COST,
+  MAX_LOCKED_CANDIDATES,
+  RESTORE_PRISM_COST,
+  WALL_DEMOLISH_COST,
+  awakenTower,
+  masterAwakeningTower,
+  clearCandidates,
+  confirmBuildTower,
+  confirmSocketIntoTower,
+  countLockedCandidates,
+  countWalls,
+  demolishWall,
+  designateOverloadTower,
+  canExtractTowerGem,
+  equipElementSocketFromBag,
+  EXTRACT_TOWER_MAX_TIER,
+  extractTowerToGemBag,
+  equipRuleCore,
+  excavateMine,
+  expandTowerElementSlot,
+  getMergeOutcome,
+  getMaxPoolLevel,
+  getNextPoolUpgradeCost,
+  getRerollBaseCost,
+  getRerollCost,
+  getRuleCoreSwapCost,
+  getTransmuteCost,
+  isRuleCoreEquippedElsewhere,
+  placeCandidate,
+  previewCandidatePlacement,
+  previewDemolishWall,
+  previewExcavateMine,
+  previewRestoreAncientPrism,
+  rerollCandidates,
+  restoreAncientPrism,
+  setTowerPinnedDir,
+  setTowerPinnedHex,
+  setTowerTargeting,
+  toggleCandidateLock,
+  transmuteCandidate,
+  undoLastCandidate,
+  unequipElementSocket,
+  unequipRuleCore,
+  upgradePool,
+  type MergeOutcome,
+  type PlacementPreview,
+} from './build';
+export { buildPhaserPath, getTowerCoveragePreview } from './combat';
+export { dispatchCommand, type GameCommand, type ReplayLog } from './commands';
+export { canonicalSerialize, hashState } from './hash';
+export { assertInvariants, checkInvariants, type InvariantCheckOptions } from './invariants';
+export {
+  computeRunStardustReward,
+  computeStageStars,
+  createDefaultMetaProgression,
+  getEffectiveUnlockedFeatures,
+  getTotalCodexCost,
+  getTotalSpentCodexStardust,
+  getUnlockNodePrereqHint,
+  getUnlockedLords,
+  isLordUnlocked,
+  isStageUnlocked,
+  isUnlockNodePrereqMet,
+  normalizeRunConfig,
+  normalizeUnlockedFeatures,
+  unlockCodexNodeInMeta,
+  type MetaProgression,
+  type RunStardustReward,
+  type StageRecord,
+} from './meta';
+export {
+  SAVE_FORMAT_VERSION,
+  deserializeState,
+  serializeState,
+  type SerializedRunSave,
+} from './save';
+export {
+  applyAscensionExtraRocks,
+  buildElevationForMap,
+  buildTerrainForMap,
+  buildTilesForMap,
+  canExpandTowerSlot,
+  createInitialState,
+  createRunState,
+  getActiveWarpPair,
+  getAwakeningMasteryCost,
+  getAwakeningUpgradeCost,
+  getDirectionIndexFromTowerToPixel,
+  getEligibleAwakenings,
+  getExtractTowerCost,
+  getMaxElementSockets,
+  getMaxPoisonStacks,
+  getMaxRuleCoreSockets,
+  getOffsetLabel,
+  getPoisonDuration,
+  getTowerAttackSpeed,
+  getTowerBaseDamage,
+  getTowerDistinctColors,
+  getTowerEffectiveRange,
+  getTowerEffectiveness,
+  getTowerMasteryProcMult,
+  getTowerMaxElementSockets,
+  getTowerSameColorCount,
+  getTowerSameColorMaxTier,
+  getTowerSameColorPurityBonus,
+  hasFeature,
+  hasFlagshipAwakeningOnBoard,
+  hasRelic,
+  FLAGSHIP_AWAKENING_IDS,
+  MAX_MASTERY_LEVEL,
+  isCoordNearRestoredPrism,
+  isCoordOnPlateau,
+  isCoordOnVein,
+  isSocketColorLockedByAwakening,
+  isTowerNearRestoredPrism,
+  isTowerOnPlateau,
+  isTowerOnVein,
+  listAllMapHexes,
+  towerHasCore,
+} from './state';
+export {
+  buyShopItem,
+  enterEndlessMode,
+  getBetweenMapRestHealAmount,
+  getEndlessWaveDef,
+  getWaveDefForState,
+  pickBetweenMapRest,
+  pickNextMap,
+  pickRewardRelic,
+  pickRewardRuleCore,
+  rerollRewardDraft,
+  rerollShop,
+  startWave,
+} from './waves';

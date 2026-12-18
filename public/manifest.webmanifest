@@ -1,0 +1,16 @@
+{
+  "name": "稜鏡尖塔 Spire of Prisms",
+  "short_name": "稜鏡尖塔",
+  "description": "殺戮尖塔路線抉擇 × 動態擴張六角星盤 × 自造地形與地表法則石板塔防",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#050814",
+  "theme_color": "#050814",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

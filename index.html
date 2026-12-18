@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#050814" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="稜鏡尖塔" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="apple-touch-icon" href="./icon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>稜鏡尖塔 Spire of Prisms — 地貌構築尖塔塔防</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-icon">◆</span>
+          <div>
+            <div class="brand-title">稜鏡尖塔 <span class="badge-proto">Spire M1</span></div>
+            <div id="map-subtitle" class="brand-sub">Act 1 · 星盤啟程</div>
+          </div>
+        </div>
+        <div class="hud-pills">
+          <div class="pill"><span class="pill-lbl">層數</span><strong id="hud-wave">1 / 27</strong></div>
+          <div class="pill pill-hp"><span class="pill-lbl">生命</span><strong id="hud-hp">❤️ 20/20</strong></div>
+          <div class="pill pill-gold"><span class="pill-lbl">金幣</span><strong id="hud-gold">💰 25</strong></div>
+          <div class="pill"><span class="pill-lbl">路徑</span><strong id="hud-path">18 格 · 13.3s</strong></div>
+          <div class="pill pill-pool">
+            <span class="pill-lbl">抽池</span>
+            <strong id="hud-pool">Lv.1</strong>
+            <button id="btn-upgrade-pool" class="btn-mini" title="升級抽池機率">升 Lv.2 (30G)</button>
+          </div>
+        </div>
+        <div class="topbar-controls">
+          <button id="btn-awakening-recipes" class="btn-ctrl" title="查看全部 16 組煉晶覺醒配方與門檻">✨ 配方</button>
+          <button id="btn-speed" class="btn-ctrl">1x</button>
+          <button id="btn-pause" class="btn-ctrl">⏸ 暫停</button>
+          <button id="btn-mute" class="btn-ctrl">🔊</button>
+          <button id="btn-settings" class="btn-ctrl" title="遊戲設定">⚙</button>
+          <button id="btn-menu" class="btn-ctrl" title="存檔並返回主選單">☰ 主選單</button>
+          <button id="btn-restart" class="btn-ctrl">↻ 重開</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="board-stage">
+          <canvas id="game-canvas"></canvas>
+          <div id="mode-banner" class="mode-banner hidden"></div>
+          <div id="boss-banner" class="boss-banner hidden" aria-live="polite"></div>
+          <div id="board-float-controls" class="board-float-controls">
+            <button id="btn-board-undo" class="board-chip hidden" title="撤銷上顆放置">↩ 撤銷</button>
+            <div class="zoom-group">
+              <button id="btn-zoom-out" class="board-chip board-chip-sq" title="縮小棋盤" aria-label="縮小棋盤">－</button>
+              <button id="btn-zoom-reset" class="board-chip hidden" title="重置視角">1.0x</button>
+              <button id="btn-zoom-in" class="board-chip board-chip-sq" title="放大棋盤" aria-label="放大棋盤">＋</button>
+            </div>
+          </div>
+          <div id="touch-action-bar" class="touch-action-bar hidden" role="region" aria-live="polite"></div>
+          <div class="legend-bar">
+            <span class="leg"><i style="background:#f43f5e"></i>紅 爆破(跨牆·烈焰)</span>
+            <span class="leg"><i style="background:#38bdf8"></i>藍 60°貫穿(遇牆停·寒霜)</span>
+            <span class="leg"><i style="background:#facc15"></i>黃 連鎖(跨牆·感電)</span>
+            <span class="leg"><i style="background:#22c55e"></i>綠 毒池(瓶頸·真傷)</span>
+            <span class="leg"><i style="background:#a855f7"></i>紫 狙擊(超遠·溢出)</span>
+          </div>
+        </section>
+
+        <aside id="sidebar" class="sidebar" data-active-tab="action">
+          <nav class="mobile-tabs" role="tablist" aria-label="操作面板分頁">
+            <button class="mobile-tab active" data-mobile-tab="action" role="tab" aria-selected="true">⚡ 操作</button>
+            <button class="mobile-tab" data-mobile-tab="inspector" role="tab" aria-selected="false">🔍 塔資訊</button>
+            <button class="mobile-tab" data-mobile-tab="inventory" role="tab" aria-selected="false">🏺 遺物</button>
+            <button class="mobile-tab" data-mobile-tab="waves" role="tab" aria-selected="false">📜 波次</button>
+            <button id="btn-dock-toggle" class="mobile-tab-toggle" title="收合／展開面板" aria-label="收合或展開操作面板">▾</button>
+          </nav>
+          <div class="sidebar-panels">
+            <div id="panel-action" class="card"></div>
+            <div id="panel-inspector" class="card"></div>
+            <div id="panel-inventory" class="card"></div>
+            <div id="panel-waves" class="card"></div>
+          </div>
+        </aside>
+      </main>
+
+      <div id="title-screen" class="title-screen hidden"></div>
+
+      <div id="modal-overlay" class="modal-overlay hidden">
+        <div id="modal-content" class="modal-card"></div>
+      </div>
+
+      <div id="settings-overlay" class="modal-overlay hidden" style="z-index:60">
+        <div id="settings-content" class="modal-card" style="width:min(520px,94vw)"></div>
+      </div>
+
+      <div id="talents-overlay" class="modal-overlay hidden" style="z-index:55">
+        <div id="talents-content" class="modal-card" style="width:min(720px,95vw)"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

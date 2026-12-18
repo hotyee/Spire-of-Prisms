@@ -1,0 +1,1377 @@
+import './style.css';
+import { sound } from './audio';
+import { GEM_SPECS, MAPS_BY_ID, POOL_LEVELS, RELICS, UNLOCK_NODE_IDS } from './core/data';
+import {
+  countWalls,
+  createRunState,
+  dispatchCommand,
+  FIXED_DT,
+  getMaxPoolLevel,
+  getNextPoolUpgradeCost,
+  getTowerMaxElementSockets,
+  getWaveDefForState,
+  hashState,
+  isSocketColorLockedByAwakening,
+  isStageUnlocked,
+  stepSimulation,
+  WALL_DEMOLISH_COST,
+  type GameCommand,
+  type MetaProgression,
+  type RunStardustReward,
+} from './core/simulation';
+import type { GameState, HexCoord, RunConfig } from './core/types';
+import {
+  applyCompletedRunToMeta,
+  clearAllStoredData,
+  isSaveablePhase,
+  loadActiveRun,
+  loadMetaProgression,
+  loadRunStats,
+  loadSettings,
+  recordCompletedRun,
+  recordEndlessResultToMeta,
+  saveActiveRun,
+  saveMetaProgression,
+  saveSettings,
+  type BattleSpeed,
+  type RunStats,
+  type UserSettings,
+} from './platform/storage';
+import { createWebPlatformAdapter } from './platform/web';
+import {
+  computeBoardTransform,
+  hexToScreen,
+  type BoardTransform,
+  type GameRenderer,
+  type RenderInteraction,
+} from './render/canvas2d';
+import { computeBossBannerInfo } from './render/game-feel';
+import { createGameRenderer, PixiRenderer } from './render/pixi-renderer';
+import {
+  DEFAULT_CAMERA,
+  zoomCameraAroundPoint,
+  type CameraState,
+  type RendererKind,
+} from './render/renderer';
+import { renderActionPanelView, renderModeBannerPanel } from './ui/action-panel';
+import {
+  executeBoardClickAction,
+  handleBoardTouchTap,
+  type BoardActionsDeps,
+} from './ui/board-actions';
+import { bindBoardCanvasEvents } from './ui/board-input';
+import { renderInspectorPanel } from './ui/inspector-panel';
+import { renderRunModal } from './ui/run-modals';
+import {
+  renderTouchActionBarView,
+  resolveTouchActionForHex,
+  type TouchConfirmAction,
+} from './ui/touch-preview';
+import {
+  renderAwakeningRecipesModal,
+  renderSettingsModal,
+  renderTitleScreen,
+  type CampaignSummaryInfo,
+  type EndlessSummaryInfo,
+} from './ui/screens';
+
+let canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
+
+const hudWave = document.getElementById('hud-wave')!;
+const hudHp = document.getElementById('hud-hp')!;
+const hudGold = document.getElementById('hud-gold')!;
+const hudPath = document.getElementById('hud-path')!;
+const hudPool = document.getElementById('hud-pool')!;
+const mapSubtitle = document.getElementById('map-subtitle')!;
+const btnUpgradePool = document.getElementById('btn-upgrade-pool') as HTMLButtonElement;
+const btnAwakeningRecipes = document.getElementById('btn-awakening-recipes') as HTMLButtonElement;
+const btnSpeed = document.getElementById('btn-speed') as HTMLButtonElement;
+const btnPause = document.getElementById('btn-pause') as HTMLButtonElement;
+const btnMute = document.getElementById('btn-mute') as HTMLButtonElement;
+const btnSettings = document.getElementById('btn-settings') as HTMLButtonElement;
+const btnMenu = document.getElementById('btn-menu') as HTMLButtonElement;
+const btnRestart = document.getElementById('btn-restart') as HTMLButtonElement;
+
+const modeBanner = document.getElementById('mode-banner')!;
+const bossBanner = document.getElementById('boss-banner')!;
+const boardFloatControls = document.getElementById('board-float-controls')!;
+const btnBoardUndo = document.getElementById('btn-board-undo') as HTMLButtonElement;
+const btnZoomIn = document.getElementById('btn-zoom-in') as HTMLButtonElement;
+const btnZoomOut = document.getElementById('btn-zoom-out') as HTMLButtonElement;
+const btnZoomReset = document.getElementById('btn-zoom-reset') as HTMLButtonElement;
+const touchActionBar = document.getElementById('touch-action-bar')!;
+const sidebarEl = document.getElementById('sidebar')!;
+const btnDockToggle = document.getElementById('btn-dock-toggle') as HTMLButtonElement;
+const mobileTabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mobile-tab]'));
+const panelAction = document.getElementById('panel-action')!;
+const panelInspector = document.getElementById('panel-inspector')!;
+const panelInventory = document.getElementById('panel-inventory')!;
+const panelWaves = document.getElementById('panel-waves')!;
+const titleScreenEl = document.getElementById('title-screen')!;
+const modalOverlay = document.getElementById('modal-overlay')!;
+const modalContent = document.getElementById('modal-content')!;
+const settingsOverlay = document.getElementById('settings-overlay')!;
+const settingsContent = document.getElementById('settings-content')!;
+
+const urlParams = new URLSearchParams(window.location.search);
+const testMode = urlParams.get('testMode') === '1';
+const forceCanvas2D = urlParams.get('renderer') === 'canvas2d';
+const initialSeedParam = Number(urlParams.get('seed'));
+const hasExplicitUrlSeed =
+  Number.isSafeInteger(initialSeedParam) && initialSeedParam > 0 && initialSeedParam <= 0xffffffff;
+
+function generateRandomSessionSeed(): number {
+  if (typeof window.crypto?.getRandomValues === 'function') {
+    const buf = new Uint32Array(1);
+    window.crypto.getRandomValues(buf);
+    const val = (buf[0]! % 999999) + 1;
+    return val;
+  }
+  return (((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0) % 999999) + 1;
+}
+
+let currentSeed = hasExplicitUrlSeed
+  ? initialSeedParam
+  : testMode
+    ? 20261208
+    : generateRandomSessionSeed();
+
+const platform = createWebPlatformAdapter(false);
+let userSettings: UserSettings = loadSettings(platform);
+let runStats: RunStats = loadRunStats(platform);
+const initialMetaLoad = loadMetaProgression(platform);
+let metaProgression: MetaProgression = initialMetaLoad.meta;
+let screen: 'title' | 'playing' = 'title';
+let settingsOpen = false;
+let confirmingClearData = false;
+let titleNotice: string | null = initialMetaLoad.corrupted
+  ? '偵測到損毀的局外進度存檔，已自動修復並重設。'
+  : null;
+let runRecorded = false;
+let lastRunStardustReward: RunStardustReward | null = null;
+let lastCampaignSummary: CampaignSummaryInfo | null = null;
+
+function buildRunConfigFromMeta(): RunConfig {
+  const requested = metaProgression.selectedMapId ? MAPS_BY_ID[metaProgression.selectedMapId] : undefined;
+  const mapId =
+    requested && isStageUnlocked(requested.stageNumber, metaProgression, userSettings.unlockAllStages)
+      ? requested.id
+      : 'map_1_vein';
+  return {
+    mapId,
+    lordId: 'architect',
+    ascension: 0,
+    unlockedFeatures: [...UNLOCK_NODE_IDS],
+  };
+}
+
+let state: GameState = createRunState(currentSeed, buildRunConfigFromMeta());
+let paused = false;
+let speedMult: BattleSpeed = userSettings.defaultSpeed;
+let uiDirty = true;
+
+const interaction: RenderInteraction = {
+  hoverHex: null,
+  mode: 'normal',
+  hoverDirPreview: null,
+};
+
+let renderer: GameRenderer | null = null;
+let transform: BoardTransform = computeBoardTransform(state, 800, 600, userSettings.viewMode);
+
+function syncPauseButton(): void {
+  btnPause.textContent = paused ? '▶ 繼續' : '⏸ 暫停';
+  btnPause.classList.toggle('btn-active', paused);
+}
+
+function syncBgmMood(): void {
+  if (testMode || userSettings.muted || userSettings.bgmVolume <= 0.001) {
+    sound.setBgmMood('off');
+    return;
+  }
+  if (screen !== 'playing') {
+    sound.setBgmMood('title');
+    return;
+  }
+  if (state.phase === 'COMBAT') {
+    const hasBoss = Boolean(
+      state.enemies.some((e) => e.isBoss) ||
+        state.spawnQueue.some((q) => q.archetype.startsWith('BOSS_')),
+    );
+    sound.setBgmMood(hasBoss ? 'boss' : 'combat');
+    return;
+  }
+  sound.setBgmMood('build');
+}
+
+function applySettingsToRuntime(): void {
+  sound.muted = userSettings.muted;
+  sound.volume = userSettings.volume;
+  sound.bgmVolume = userSettings.bgmVolume;
+  sound.syncBusGains();
+  syncBgmMood();
+  btnMute.textContent = sound.muted ? '🔇' : '🔊';
+  btnSpeed.textContent = `${speedMult}x`;
+  if (renderer) {
+    renderer.setScreenShakeEnabled(userSettings.screenShake);
+    renderer.setMinimalVisual(userSettings.minimalVisual);
+    transform = renderer.setViewMode(userSettings.viewMode, state);
+  }
+  syncPauseButton();
+}
+
+function nextAutoSeed(): number {
+  if (!testMode) {
+    let next = generateRandomSessionSeed();
+    if (next === currentSeed) {
+      next = (next % 999999) + 1;
+    }
+    currentSeed = next;
+    return currentSeed;
+  }
+  currentSeed = ((currentSeed * 1664525 + 1013904223) >>> 0) % 999999 + 1;
+  return currentSeed;
+}
+
+let endlessRecorded = false;
+let lastEndlessSummary: EndlessSummaryInfo | null = null;
+
+function handlePhaseTransitionPersistence(prevPhase: GameState['phase']): void {
+  if (state.phase === 'VICTORY' || state.phase === 'DEFEAT') {
+    if (state.endlessMode && state.phase === 'DEFEAT') {
+      if (!endlessRecorded) {
+        const res = recordEndlessResultToMeta(platform, state);
+        metaProgression = res.meta;
+        lastEndlessSummary = {
+          endlessWaveCleared: res.endlessWaveCleared,
+          isNewRecord: res.isNewRecord,
+          highestEndlessWave: res.meta.highestEndlessWave ?? 0,
+        };
+        endlessRecorded = true;
+      }
+      return;
+    }
+    if (!runRecorded) {
+      runStats = recordCompletedRun(platform, state);
+      const applied = applyCompletedRunToMeta(platform, state);
+      metaProgression = applied.meta;
+      lastRunStardustReward = applied.reward;
+      lastCampaignSummary = {
+        earnedStars: applied.earnedStars,
+        newlyUnlockedStage: applied.newlyUnlockedStage,
+      };
+      runRecorded = true;
+    }
+    return;
+  }
+  if (prevPhase === 'COMBAT' && isSaveablePhase(state.phase)) {
+    saveActiveRun(platform, state);
+  }
+}
+
+type MobileTab = 'action' | 'inspector' | 'inventory' | 'waves';
+let cameraState: CameraState = { ...DEFAULT_CAMERA };
+let pendingTouchHex: HexCoord | null = null;
+let pendingTouchDir: number | null = null;
+
+function isCompactMobileViewport(): boolean {
+  return window.innerWidth < 960 || (window.innerHeight <= 540 && window.innerWidth > window.innerHeight);
+}
+
+function syncBoardFloatControls(): void {
+  const showUndo =
+    screen === 'playing' &&
+    !settingsOpen &&
+    state.phase === 'PLACE_5' &&
+    state.candidates.length > 0;
+  btnBoardUndo.classList.toggle('hidden', !showUndo);
+
+  const zoomed = cameraState.zoom > 1.02;
+  boardFloatControls.classList.toggle('has-zoom', zoomed);
+  btnZoomReset.classList.toggle('hidden', !zoomed);
+  if (zoomed) {
+    btnZoomReset.textContent = `${cameraState.zoom.toFixed(1)}x ↺`;
+  }
+  btnZoomOut.disabled = cameraState.zoom <= 1.02;
+  btnZoomIn.disabled = cameraState.zoom >= 2.58;
+}
+
+function applyCamera(next: CameraState): void {
+  if (!renderer) {
+    cameraState = { ...next };
+    syncBoardFloatControls();
+    return;
+  }
+  transform = renderer.setCamera(next);
+  cameraState = renderer.getCamera();
+  syncBoardFloatControls();
+  if (testMode) {
+    flushPresentation();
+  }
+}
+
+function resetCamera(): void {
+  applyCamera(DEFAULT_CAMERA);
+}
+
+let lastTouchActionBarKey = '';
+
+function clearTouchPreview(): void {
+  pendingTouchHex = null;
+  pendingTouchDir = null;
+  lastTouchActionBarKey = '';
+  interaction.hoverHex = null;
+  interaction.hoverDirPreview = null;
+  touchActionBar.classList.add('hidden');
+  touchActionBar.innerHTML = '';
+}
+
+function setMobileTab(tab: MobileTab, expand = false): void {
+  sidebarEl.dataset.activeTab = tab;
+  for (const btn of mobileTabButtons) {
+    const isAct = btn.dataset.mobileTab === tab;
+    btn.classList.toggle('active', isAct);
+    btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+  }
+  if (expand && sidebarEl.classList.contains('dock-collapsed')) {
+    sidebarEl.classList.remove('dock-collapsed');
+    btnDockToggle.textContent = '▾';
+    resizeCanvas();
+  }
+}
+
+function syncMobileTabBadges(): void {
+  const invCount = state.gemBag.length + state.relics.length;
+  for (const btn of mobileTabButtons) {
+    if (btn.dataset.mobileTab === 'inventory') {
+      btn.textContent = invCount > 0 ? `🎒 背包(${invCount})` : '🎒 背包';
+    }
+  }
+}
+
+for (const btn of mobileTabButtons) {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.mobileTab as MobileTab | undefined;
+    if (!tab) return;
+    setMobileTab(tab, true);
+    sound.play('click');
+  });
+}
+
+btnDockToggle.addEventListener('click', () => {
+  const collapsed = sidebarEl.classList.toggle('dock-collapsed');
+  btnDockToggle.textContent = collapsed ? '▴' : '▾';
+  resizeCanvas();
+  sound.play('click');
+});
+
+btnBoardUndo.addEventListener('click', () => {
+  if (screen !== 'playing' || state.phase !== 'PLACE_5' || state.candidates.length === 0) return;
+  clearTouchPreview();
+  if (interaction.mode === 'socket_target') {
+    setMode('normal');
+  }
+  dispatch({ type: 'UNDO_LAST_CANDIDATE' });
+});
+
+btnZoomIn.addEventListener('click', () => {
+  if (!renderer || screen !== 'playing') return;
+  const base = renderer.getBaseTransform();
+  applyCamera(zoomCameraAroundPoint(base, cameraState, cameraState.zoom + 0.4, base.width / 2, base.height / 2));
+});
+
+btnZoomOut.addEventListener('click', () => {
+  if (!renderer || screen !== 'playing') return;
+  const base = renderer.getBaseTransform();
+  applyCamera(zoomCameraAroundPoint(base, cameraState, cameraState.zoom - 0.4, base.width / 2, base.height / 2));
+});
+
+btnZoomReset.addEventListener('click', () => {
+  if (!renderer || screen !== 'playing') return;
+  resetCamera();
+});
+
+function dispatch(cmd: GameCommand): boolean {
+  const prevPhase = state.phase;
+  const prevMapId = state.mapId;
+  const prevCandCount = state.candidates.length;
+  const ok = dispatchCommand(state, cmd);
+  if (ok) {
+    if (
+      interaction.mode === 'socket_target' &&
+      (state.phase !== 'PLACE_5' || state.selectedCandidateIndex === null || state.candidates.length < 5)
+    ) {
+      setMode('normal');
+    }
+    if (prevMapId !== state.mapId) {
+      resetCamera();
+      clearTouchPreview();
+      resizeCanvas();
+    }
+    if (isCompactMobileViewport()) {
+      if (state.phase === 'PLACE_5' && prevCandCount < 5 && state.candidates.length === 5) {
+        setMobileTab('action', true);
+      } else if (prevPhase !== state.phase && (state.phase === 'PREP' || state.phase === 'PLACE_5')) {
+        setMobileTab('action', true);
+      }
+    }
+    uiDirty = true;
+    if (isSaveablePhase(state.phase)) {
+      saveActiveRun(platform, state);
+    }
+    handlePhaseTransitionPersistence(prevPhase);
+    if (testMode) scheduleTestFlush();
+  }
+  return ok;
+}
+
+let lastCanvasCssW = 0;
+let lastCanvasCssH = 0;
+
+function resizeCanvas(): void {
+  if (!renderer) return;
+  const rect = canvas.getBoundingClientRect();
+  lastCanvasCssW = Math.round(rect.width);
+  lastCanvasCssH = Math.round(rect.height);
+  transform = renderer.resize(state);
+  cameraState = renderer.getCamera();
+  syncBoardFloatControls();
+  if (testMode && screen === 'playing') {
+    renderer.render(state, interaction);
+  }
+}
+
+function syncCanvasSizeIfNeeded(): void {
+  if (!renderer) return;
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.round(rect.width);
+  const h = Math.round(rect.height);
+  if (w > 0 && h > 0 && (w !== lastCanvasCssW || h !== lastCanvasCssH)) {
+    resizeCanvas();
+  }
+}
+
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('orientationchange', () => {
+  setTimeout(resizeCanvas, 80);
+});
+if (typeof ResizeObserver !== 'undefined') {
+  const boardStageEl = canvas.parentElement;
+  if (boardStageEl) {
+    const ro = new ResizeObserver(() => {
+      syncCanvasSizeIfNeeded();
+    });
+    ro.observe(boardStageEl);
+  }
+}
+window.addEventListener('beforeunload', () => {
+  renderer?.dispose();
+  sound.dispose();
+});
+
+function setMode(mode: RenderInteraction['mode']): void {
+  interaction.mode = mode;
+  interaction.hoverDirPreview = null;
+  if (mode === 'normal') {
+    clearTouchPreview();
+  }
+  uiDirty = true;
+  if (testMode) scheduleTestFlush();
+}
+
+function startNewRun(seed?: number | null, runConfigOverride?: Partial<RunConfig>): void {
+  const chosenSeed =
+    seed && Number.isSafeInteger(seed) && seed > 0 && seed <= 0xffffffff ? seed : nextAutoSeed();
+  currentSeed = chosenSeed;
+  const effectiveConfig = runConfigOverride ?? buildRunConfigFromMeta();
+  state = createRunState(chosenSeed, effectiveConfig);
+  paused = false;
+  speedMult = userSettings.defaultSpeed;
+  runRecorded = false;
+  endlessRecorded = false;
+  lastRunStardustReward = null;
+  lastCampaignSummary = null;
+  lastEndlessSummary = null;
+  titleNotice = null;
+  screen = 'playing';
+  titleScreenEl.classList.add('hidden');
+  clearTouchPreview();
+  setMode('normal');
+  setMobileTab('action', true);
+  resetCamera();
+  applySettingsToRuntime();
+  saveActiveRun(platform, state);
+  resizeCanvas();
+  uiDirty = true;
+  if (testMode) flushPresentation();
+}
+
+function continueSavedRun(): boolean {
+  const loaded = loadActiveRun(platform);
+  if (loaded.status === 'ok') {
+    state = loaded.state;
+    currentSeed = state.seed;
+    paused = false;
+    speedMult = userSettings.defaultSpeed;
+    runRecorded = false;
+    endlessRecorded = false;
+    lastRunStardustReward = null;
+    lastCampaignSummary = null;
+    lastEndlessSummary = null;
+    titleNotice = null;
+    screen = 'playing';
+    titleScreenEl.classList.add('hidden');
+    clearTouchPreview();
+    setMode('normal');
+    setMobileTab('action', true);
+    resetCamera();
+    applySettingsToRuntime();
+    resizeCanvas();
+    uiDirty = true;
+    if (testMode) flushPresentation();
+    return true;
+  }
+  if (loaded.status === 'corrupted') {
+    titleNotice = '偵測到舊版或損毀存檔，已自動清除並重設。';
+    showTitleScreen(false);
+  }
+  return false;
+}
+
+function showTitleScreen(saveCurrent = true): void {
+  if (saveCurrent && screen === 'playing' && isSaveablePhase(state.phase)) {
+    saveActiveRun(platform, state);
+  }
+  screen = 'title';
+  paused = true;
+  syncPauseButton();
+  clearTouchPreview();
+  setMode('normal');
+  renderBossBanner();
+  modalOverlay.classList.add('hidden');
+  titleScreenEl.classList.remove('hidden');
+
+  const loaded = loadActiveRun(platform);
+  let savedRun: GameState | null = null;
+  if (loaded.status === 'ok') {
+    savedRun = loaded.state;
+  } else if (loaded.status === 'corrupted') {
+    titleNotice = '偵測到舊版或損毀存檔，已自動清除並重設。';
+  }
+
+  runStats = loadRunStats(platform);
+  const metaLoaded = loadMetaProgression(platform);
+  metaProgression = metaLoaded.meta;
+  if (metaLoaded.corrupted && !titleNotice) {
+    titleNotice = '偵測到損毀的局外進度存檔，已自動修復並重設。';
+  }
+
+  renderTitleScreen(
+    titleScreenEl,
+    savedRun,
+    runStats,
+    metaProgression,
+    userSettings.unlockAllStages,
+    titleNotice,
+    {
+      onContinue: () => {
+        continueSavedRun();
+      },
+      onStartNew: (seed) => {
+        startNewRun(seed);
+      },
+      onSelectMap: (mapId) => {
+        const target = MAPS_BY_ID[mapId];
+        if (!target || !isStageUnlocked(target.stageNumber, metaProgression, userSettings.unlockAllStages)) return;
+        metaProgression.selectedMapId = mapId;
+        saveMetaProgression(platform, metaProgression);
+        showTitleScreen(false);
+      },
+      onOpenSettings: () => {
+        openSettingsModal();
+      },
+    },
+  );
+}
+
+function openSettingsModal(): void {
+  settingsOpen = true;
+  confirmingClearData = false;
+  clearTouchPreview();
+  settingsOverlay.classList.remove('hidden');
+  renderBossBanner();
+  refreshSettingsModal();
+}
+
+function closeSettingsModal(): void {
+  settingsOpen = false;
+  confirmingClearData = false;
+  settingsOverlay.classList.add('hidden');
+  renderBossBanner();
+  if (screen === 'title') {
+    showTitleScreen(false);
+  }
+}
+
+function openAwakeningRecipesModal(): void {
+  settingsOpen = true;
+  confirmingClearData = false;
+  clearTouchPreview();
+  settingsOverlay.classList.remove('hidden');
+  renderBossBanner();
+  const renderNow = (): void => {
+    const selectedTower = state.towers.find((t) => t.id === state.selectedTowerId) ?? null;
+    renderAwakeningRecipesModal(settingsContent, state, selectedTower, {
+      onAwakenTower: (towerId, awakeningId) => {
+        if (dispatch({ type: 'AWAKEN_TOWER', towerId, awakeningId })) {
+          renderNow();
+        }
+      },
+      onClose: closeSettingsModal,
+    });
+  };
+  renderNow();
+}
+
+function refreshSettingsModal(): void {
+  renderSettingsModal(settingsContent, userSettings, confirmingClearData, {
+    onChange: (next, rerender) => {
+      const defaultSpeedChanged = next.defaultSpeed !== userSettings.defaultSpeed;
+      const touchModeChanged = next.touchConfirmMode !== userSettings.touchConfirmMode;
+      const unlockAllChanged = next.unlockAllStages !== userSettings.unlockAllStages;
+      userSettings = next;
+      if (defaultSpeedChanged) {
+        speedMult = next.defaultSpeed;
+      }
+      if (touchModeChanged) {
+        clearTouchPreview();
+      }
+      saveSettings(platform, userSettings);
+      applySettingsToRuntime();
+      if (unlockAllChanged && screen === 'title') {
+        showTitleScreen(false);
+      }
+      if (rerender) {
+        refreshSettingsModal();
+      }
+    },
+    onClearAllData: () => {
+      if (!confirmingClearData) {
+        confirmingClearData = true;
+        refreshSettingsModal();
+        return;
+      }
+      clearAllStoredData(platform);
+      userSettings = loadSettings(platform);
+      runStats = loadRunStats(platform);
+      metaProgression = loadMetaProgression(platform).meta;
+      speedMult = userSettings.defaultSpeed;
+      titleNotice = '已清除所有本地存檔、關卡星等紀錄與戰績。';
+      applySettingsToRuntime();
+      closeSettingsModal();
+      showTitleScreen(false);
+    },
+    onClose: () => {
+      closeSettingsModal();
+    },
+  });
+}
+
+applySettingsToRuntime();
+
+function resolveTouchAction(h: HexCoord, dirOverride: number | null): TouchConfirmAction | null {
+  return resolveTouchActionForHex(
+    {
+      getState: () => state,
+      interaction,
+      dispatch,
+      setMode,
+    },
+    h,
+    dirOverride,
+  );
+}
+
+function renderTouchActionBar(): void {
+  lastTouchActionBarKey = renderTouchActionBarView({
+    getState: () => state,
+    interaction,
+    dispatch,
+    setMode,
+    touchActionBar,
+    isVisible: screen === 'playing' && !settingsOpen,
+    getPendingHex: () => pendingTouchHex,
+    getPendingDir: () => pendingTouchDir,
+    lastKey: lastTouchActionBarKey,
+    clearTouchPreview,
+    onFlushIfTestMode: () => {
+      if (testMode) flushPresentation();
+    },
+  });
+}
+
+const boardActionsDeps: BoardActionsDeps = {
+  getState: () => state,
+  getTransform: () => transform,
+  getUserSettings: () => userSettings,
+  interaction,
+  getPendingTouchHex: () => pendingTouchHex,
+  getPendingTouchDir: () => pendingTouchDir,
+  setPendingTouch: (hex, dir) => {
+    pendingTouchHex = hex;
+    pendingTouchDir = dir;
+  },
+  clearTouchPreview,
+  resolveTouchAction,
+  renderTouchActionBar,
+  isCompactMobileViewport,
+  setMobileTab,
+  setMode,
+  dispatch,
+  onFlushIfTestMode: () => {
+    if (testMode) flushPresentation();
+  },
+};
+
+function executeBoardClickAt(h: HexCoord, pt: { x: number; y: number }): void {
+  executeBoardClickAction(boardActionsDeps, h, pt);
+}
+
+function handleTouchTap(pt: { x: number; y: number }): void {
+  handleBoardTouchTap(boardActionsDeps, pt);
+}
+
+function bindCanvasEvents(targetCanvas: HTMLCanvasElement): void {
+  bindBoardCanvasEvents(targetCanvas, {
+    isInteractive: () => screen === 'playing' && Boolean(renderer) && !settingsOpen,
+    getRenderer: () => renderer,
+    getState: () => state,
+    getTransform: () => transform,
+    getCameraState: () => cameraState,
+    applyCamera,
+    interaction,
+    getPendingTouchHex: () => pendingTouchHex,
+    setPendingTouchHex: (hex) => {
+      pendingTouchHex = hex;
+    },
+    setPendingTouchDir: (dir) => {
+      pendingTouchDir = dir;
+    },
+    clearTouchPreview,
+    renderTouchActionBar,
+    handleTouchTap,
+    executeBoardClickAt,
+    setMode,
+    dispatch,
+  });
+}
+
+// Topbar controls
+btnUpgradePool.addEventListener('click', () => {
+  if (!renderer || screen !== 'playing') return;
+  dispatch({ type: 'UPGRADE_POOL' });
+});
+
+btnAwakeningRecipes.addEventListener('click', () => {
+  if (!renderer || screen !== 'playing') return;
+  sound.play('click');
+  openAwakeningRecipesModal();
+});
+
+btnSpeed.addEventListener('click', () => {
+  if (!renderer) return;
+  speedMult = speedMult === 1 ? 2 : speedMult === 2 ? 4 : 1;
+  btnSpeed.textContent = `${speedMult}x`;
+  sound.play('click');
+});
+
+btnPause.addEventListener('click', () => {
+  if (!renderer || screen !== 'playing') return;
+  paused = !paused;
+  syncPauseButton();
+  sound.play('click');
+});
+
+btnMute.addEventListener('click', () => {
+  if (!renderer) return;
+  userSettings = { ...userSettings, muted: !userSettings.muted };
+  saveSettings(platform, userSettings);
+  applySettingsToRuntime();
+});
+
+btnSettings.addEventListener('click', () => {
+  if (!renderer) return;
+  openSettingsModal();
+});
+
+btnMenu.addEventListener('click', () => {
+  if (!renderer) return;
+  showTitleScreen(true);
+});
+
+btnRestart.addEventListener('click', () => {
+  if (!renderer) return;
+  startNewRun(null);
+});
+
+window.addEventListener('keydown', (ev) => {
+  if (!renderer) return;
+  const targetTag = (ev.target as HTMLElement | null)?.tagName;
+  if (targetTag === 'INPUT' || targetTag === 'TEXTAREA') return;
+
+  if (ev.key === 'Escape') {
+    if (settingsOpen) {
+      closeSettingsModal();
+      return;
+    }
+    setMode('normal');
+    return;
+  }
+
+  if (screen !== 'playing' || settingsOpen) return;
+
+  if (ev.code === 'Space') {
+    ev.preventDefault();
+    if (state.phase === 'PREP') {
+      setMode('normal');
+      dispatch({ type: 'START_WAVE' });
+    } else if (state.phase === 'COMBAT') {
+      btnPause.click();
+    }
+  } else if (ev.key === '1') {
+    speedMult = 1;
+    btnSpeed.textContent = '1x';
+  } else if (ev.key === '2') {
+    speedMult = 2;
+    btnSpeed.textContent = '2x';
+  } else if (ev.key === '3') {
+    speedMult = 4;
+    btnSpeed.textContent = '4x';
+  } else if (ev.key.toLowerCase() === 'r') {
+    dispatch({ type: 'REROLL_CANDIDATES' });
+  } else if (ev.key.toLowerCase() === 'l' && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+    if (state.phase === 'PLACE_5' && state.candidates.length === 5) {
+      dispatch({ type: 'TOGGLE_CANDIDATE_LOCK', candidateIndex: state.selectedCandidateIndex ?? 0 });
+    }
+  } else if (ev.key.toLowerCase() === 'z') {
+    dispatch({ type: 'UNDO_LAST_CANDIDATE' });
+  } else if (ev.key.toLowerCase() === 'd') {
+    if ((state.phase === 'PLACE_5' || state.phase === 'PREP') && countWalls(state) > 0 && state.gold >= WALL_DEMOLISH_COST) {
+      setMode(interaction.mode === 'demolish_wall' ? 'normal' : 'demolish_wall');
+    }
+  } else if (ev.key.toLowerCase() === 'v' && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+    userSettings = {
+      ...userSettings,
+      viewMode: userSettings.viewMode === '2.5d' ? '2d' : '2.5d',
+    };
+    saveSettings(platform, userSettings);
+    applySettingsToRuntime();
+    sound.play('click');
+    if (testMode) flushPresentation();
+  }
+});
+
+function renderModeBanner(): void {
+  renderModeBannerPanel({
+    modeBanner,
+    interaction,
+    setMode,
+  });
+}
+
+function renderActionPanel(): void {
+  renderActionPanelView({
+    panelAction,
+    state,
+    interaction,
+    dispatch,
+    setMode,
+  });
+}
+
+function renderInspector(): void {
+  renderInspectorPanel({
+    panelInspector,
+    state,
+    dispatch,
+    setMode,
+    onOpenAwakeningRecipes: () => {
+      sound.play('click');
+      openAwakeningRecipesModal();
+    },
+  });
+}
+
+function renderInventory(): void {
+  const selectedTower = state.towers.find((t) => t.id === state.selectedTowerId) ?? null;
+  const canModifySockets = state.phase !== 'REWARD' && state.phase !== 'VICTORY' && state.phase !== 'DEFEAT';
+
+  const gemBagHtml =
+    state.gemBag.length === 0
+      ? `<div class="muted">目前無備用輔助寶石（卸下或替換下來的輔助寶石會免費收進這裡，可隨時轉移給其他塔！）</div>`
+      : state.gemBag
+          .map((g, idx) => {
+            const sp = GEM_SPECS[g.color];
+            const ocTag = g.overcharge ? `+${g.overcharge}` : '';
+            const isSame = Boolean(selectedTower && g.color === selectedTower.color);
+            const hasSameColor = Boolean(selectedTower?.elementSockets.some((s) => s.color === g.color));
+            const allLocked = Boolean(
+              selectedTower &&
+                !hasSameColor &&
+                selectedTower.elementSockets.length >= getTowerMaxElementSockets(selectedTower) &&
+                selectedTower.elementSockets.every((s) => isSocketColorLockedByAwakening(selectedTower, s.color)),
+            );
+            const disabled = !selectedTower || !canModifySockets || allLocked;
+            const btnLabel = !selectedTower
+              ? '先選塔'
+              : allLocked
+                ? '槽已鎖'
+                : hasSameColor
+                  ? '換同色'
+                  : isSame
+                    ? '★強化'
+                    : '鑲嵌';
+            const desc = isSame ? sp.sameColorSummary : sp.socketSummary;
+            return `
+              <div class="bag-item" title="${desc}">
+                <div>
+                  <strong style="color:${sp.hexGlow}">💎 ${sp.name} T${g.tier}${ocTag}</strong>
+                  <div class="muted">${desc}</div>
+                </div>
+                <button data-bag-equip="${idx}" ${disabled ? 'disabled' : ''}>${btnLabel}</button>
+              </div>
+            `;
+          })
+          .join('');
+
+  const relicHtml =
+    state.relics.length === 0
+      ? `<div class="muted">尚未獲得遺物（擊敗第 5 波菁英／幕間首領或於稜鏡商行選購，全域永久生效！）</div>`
+      : state.relics
+          .map((id) => {
+            const def = RELICS[id]!;
+            return `
+              <div class="bag-item" title="${def.description}">
+                <div>
+                  <strong style="color:#fde047">🏺 ${def.name}</strong>
+                  <div class="muted">${def.description}</div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+  panelInventory.innerHTML = `
+    <div class="card-title">
+      <span>💎 輔助寶石背包 (${state.gemBag.length})</span>
+      <span class="muted">免費拆裝 0G</span>
+    </div>
+    <div class="bag-list">${gemBagHtml}</div>
+    <div class="card-title" style="margin-top:10px">
+      <span>🏺 持有遺物 (${state.relics.length})</span>
+      <span class="muted">全域被動</span>
+    </div>
+    <div class="bag-list">${relicHtml}</div>
+  `;
+
+  panelInventory.querySelectorAll<HTMLButtonElement>('[data-bag-equip]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (selectedTower) {
+        dispatch({
+          type: 'EQUIP_ELEMENT_SOCKET',
+          towerId: selectedTower.id,
+          bagIndex: Number(btn.dataset.bagEquip),
+        });
+      }
+    });
+  });
+}
+
+function renderWavePreview(): void {
+  const upcoming = [];
+  for (let i = 0; i < 3; i++) {
+    const w = getWaveDefForState(state, state.wave + i);
+    if (w) upcoming.push(w);
+  }
+  const goldMult = state.map.modifier?.goldMult ?? 1;
+  const rows = upcoming
+    .map((w) => {
+      const cur = w.waveNumber === state.wave;
+      const clearGold = Math.round(w.clearGold * goldMult);
+      return `
+        <div class="wave-item ${cur ? 'current' : ''}">
+          <strong>W${w.waveNumber}</strong>
+          <span style="flex:1;color:${w.isBoss ? '#fda4af' : w.isElite ? '#fde047' : '#cbd5e1'}">${w.summaryTag}</span>
+          <span class="muted">+${clearGold}G</span>
+        </div>
+      `;
+    })
+    .join('');
+
+  const modBanner = state.map.modifier
+    ? `<div id="map-modifier-badge" class="info-box" style="margin-bottom:6px;border-color:rgba(250,204,21,0.45);color:#fde047;font-weight:600" title="${state.map.subtitle}">🗺️ 地形詞條：${state.map.modifier.tag}</div>`
+    : '';
+
+  panelWaves.innerHTML = `
+    <div class="card-title">
+      <span>🔭 ${state.endlessMode ? '無盡波次預告' : '未來波次預告'}</span>
+      <span class="muted">${state.endlessMode ? '♾️ 指數成長' : '無初見殺'}</span>
+    </div>
+    ${modBanner}
+    ${rows}
+  `;
+}
+
+function renderModal(): void {
+  renderRunModal({
+    modalOverlay,
+    modalContent,
+    getState: () => state,
+    getRunStats: () => runStats,
+    getLastRunStardustReward: () => lastRunStardustReward,
+    getLastEndlessSummary: () => lastEndlessSummary,
+    getLastCampaignSummary: () => lastCampaignSummary,
+    dispatch,
+    onResizeCanvas: resizeCanvas,
+    onEnterEndless: () => {
+      if (dispatch({ type: 'ENTER_ENDLESS_MODE' })) {
+        endlessRecorded = false;
+        lastEndlessSummary = null;
+        saveActiveRun(platform, state);
+        updateHud();
+        uiDirty = false;
+      }
+    },
+    onStartNewRun: startNewRun,
+    onShowTitleScreen: showTitleScreen,
+  });
+}
+
+function updateHud(): void {
+  const stagePrefix = `Stage ${state.map.stageNumber} · ${state.map.name}`;
+  if (state.map.modifier) {
+    mapSubtitle.textContent = `${stagePrefix} · ${state.map.modifier.tag}`;
+    mapSubtitle.title = `${stagePrefix} — ${state.map.subtitle} ｜ ${state.map.modifier.tag}`;
+  } else {
+    mapSubtitle.textContent = `${stagePrefix} — ${state.map.subtitle}`;
+    mapSubtitle.title = mapSubtitle.textContent;
+  }
+  hudWave.textContent = state.endlessMode ? `♾️ 無盡 W${state.wave}` : `${state.wave} / ${state.map.waves.length}`;
+  hudHp.textContent =
+    state.tempShield > 0
+      ? `❤️ ${state.hp}/${state.maxHp} 🛡+${state.tempShield}`
+      : `❤️ ${state.hp}/${state.maxHp}`;
+  hudGold.textContent = `💰 ${state.gold}`;
+  const steps = Math.max(0, state.path.length - 1);
+  hudPath.textContent = `${steps} 格 · ${state.baselinePathSeconds.toFixed(1)}s`;
+
+  const poolDef = POOL_LEVELS[state.poolLevel - 1]!;
+  hudPool.textContent = `Lv.${state.poolLevel}`;
+  hudPool.title = `T1:${poolDef.odds[0]}% / T2:${poolDef.odds[1]}% / T3:${poolDef.odds[2]}% / T4:${poolDef.odds[3]}% / T5:${poolDef.odds[4]}%（2=+1, 3=+2, 4=+3, 5=+4；超T7轉★超載+1/+2）`;
+  const nextCost = getNextPoolUpgradeCost(state);
+  if (nextCost === null) {
+    btnUpgradePool.textContent =
+      getMaxPoolLevel(state) < POOL_LEVELS.length ? `已滿級 (Lv.${state.poolLevel})` : '已滿級';
+    btnUpgradePool.disabled = true;
+  } else {
+    btnUpgradePool.textContent = `升 Lv.${state.poolLevel + 1} (${nextCost}G)`;
+    btnUpgradePool.disabled = state.gold < nextCost;
+  }
+
+  renderModeBanner();
+  renderBossBanner();
+  syncBoardFloatControls();
+  syncMobileTabBadges();
+  renderTouchActionBar();
+  renderActionPanel();
+  renderInspector();
+  renderInventory();
+  renderWavePreview();
+  renderModal();
+  syncCanvasSizeIfNeeded();
+}
+
+let lastBossBannerKey = '';
+let lastBossArchetype = '';
+let lastBossPhaseLabel = '';
+
+function renderBossBanner(): void {
+  if (
+    screen !== 'playing' ||
+    interaction.mode !== 'normal' ||
+    settingsOpen ||
+    state.phase !== 'COMBAT'
+  ) {
+    if (!bossBanner.classList.contains('hidden')) {
+      bossBanner.classList.add('hidden');
+      lastBossBannerKey = '';
+    }
+    if (state.phase !== 'COMBAT') {
+      lastBossArchetype = '';
+      lastBossPhaseLabel = '';
+    }
+    return;
+  }
+  const info =
+    renderer instanceof PixiRenderer
+      ? renderer.getGameFeelController().getBossBannerInfo(state)
+      : computeBossBannerInfo(state);
+  if (!info) {
+    if (!bossBanner.classList.contains('hidden')) {
+      bossBanner.classList.add('hidden');
+      lastBossBannerKey = '';
+    }
+    lastBossArchetype = '';
+    lastBossPhaseLabel = '';
+    return;
+  }
+  if (
+    lastBossArchetype === info.archetype &&
+    lastBossPhaseLabel !== '' &&
+    lastBossPhaseLabel !== info.phaseLabel
+  ) {
+    sound.play('boss_phase');
+  }
+  lastBossArchetype = info.archetype;
+  lastBossPhaseLabel = info.phaseLabel;
+  const pct = Math.round(info.hpRatio * 100);
+  const key = `${info.archetype}|${info.phaseLabel}|${pct}|${info.isTransitionFlash ? 1 : 0}`;
+  bossBanner.classList.remove('hidden');
+  bossBanner.classList.toggle('flash', info.isTransitionFlash);
+  if (key === lastBossBannerKey) return;
+  lastBossBannerKey = key;
+  bossBanner.style.borderColor = info.accentHex;
+  bossBanner.innerHTML = `
+    <div class="boss-banner-head">
+      <span>👑 ${info.name}</span>
+      <span class="boss-banner-phase" style="color:${info.accentHex}">${info.phaseLabel} · ${pct}%</span>
+    </div>
+    <div class="boss-banner-bar">
+      <div class="boss-banner-fill" style="width:${pct}%;background:${info.accentHex}"></div>
+    </div>
+  `;
+}
+
+// Fixed-timestep simulation loop (60 Hz)
+let lastTs = performance.now();
+let accumulator = 0;
+let hudTickAccum = 0;
+
+let pendingTestFlush = false;
+
+function scheduleTestFlush(): void {
+  if (!testMode || pendingTestFlush) return;
+  pendingTestFlush = true;
+  queueMicrotask(() => {
+    if (!pendingTestFlush) return;
+    flushPresentation();
+  });
+}
+
+function flushPresentation(): void {
+  pendingTestFlush = false;
+  while (state.soundQueue.length > 0) {
+    sound.play(state.soundQueue.shift()!);
+  }
+  updateHud();
+  uiDirty = false;
+  renderer?.render(state, interaction);
+  renderBossBanner();
+}
+
+function frame(now: number): void {
+  const rawDt = Math.min(0.1, (now - lastTs) / 1000);
+  lastTs = now;
+
+  const prevPhase = state.phase;
+  const prevHp = state.hp;
+  const prevShield = state.tempShield;
+  const prevGold = state.gold;
+  const prevWave = state.wave;
+
+  if (screen === 'playing' && !paused && !settingsOpen && !testMode) {
+    accumulator += rawDt * speedMult;
+    let steps = 0;
+    while (accumulator >= FIXED_DT && steps < 12) {
+      stepSimulation(state, FIXED_DT);
+      accumulator -= FIXED_DT;
+      steps++;
+    }
+    if (steps >= 12) accumulator = 0;
+  }
+
+  if (prevPhase !== state.phase) {
+    handlePhaseTransitionPersistence(prevPhase);
+  }
+  syncBgmMood();
+
+  while (state.soundQueue.length > 0) {
+    sound.play(state.soundQueue.shift()!);
+  }
+
+  hudTickAccum += rawDt;
+  if (
+    screen === 'playing' &&
+    (uiDirty ||
+      prevPhase !== state.phase ||
+      prevHp !== state.hp ||
+      prevShield !== state.tempShield ||
+      prevGold !== state.gold ||
+      prevWave !== state.wave ||
+      (state.phase === 'COMBAT' && hudTickAccum >= 0.25))
+  ) {
+    updateHud();
+    uiDirty = false;
+    hudTickAccum = 0;
+  }
+
+  if (screen === 'playing') {
+    renderer?.render(state, interaction);
+    renderBossBanner();
+  }
+  if (!testMode) {
+    requestAnimationFrame(frame);
+  }
+}
+
+interface GameTestDriver {
+  readonly platformKind: string;
+  getRendererKind(): RendererKind;
+  getLastShakeOffset(): { x: number; y: number };
+  getCamera(): CameraState;
+  hexToClientPoint(coord: HexCoord): { clientX: number; clientY: number };
+  getScreen(): 'title' | 'playing';
+  getPhase(): GameState['phase'];
+  getWave(): number;
+  isEndless(): boolean;
+  getTick(): number;
+  getStateHash(): string;
+  getPath(): HexCoord[];
+  getTowerIds(): number[];
+  getCandidateCount(): number;
+  getMeta(): MetaProgression;
+  showTitle(): void;
+  startNewRun(seed: number, runConfig?: Partial<RunConfig>): string;
+  continueSavedRun(): boolean;
+  dispatch(cmd: GameCommand): boolean;
+  stepFrames(count: number): string;
+  resetRun(seed: number, runConfig?: Partial<RunConfig>): string;
+  triggerVictoryForTest(): void;
+  triggerDefeatForTest(): void;
+}
+
+declare global {
+  interface Window {
+    __GAME_DRIVER__?: GameTestDriver;
+  }
+}
+
+async function boot(): Promise<void> {
+  renderer = await createGameRenderer(canvas, state, {
+    forceCanvas2D,
+    testMode,
+    screenShakeEnabled: userSettings.screenShake,
+  });
+  // Refresh canvas ref in case WebGL fallback replaced a context-tainted element
+  canvas = (document.getElementById('game-canvas') as HTMLCanvasElement | null) ?? canvas;
+  bindCanvasEvents(canvas);
+  resizeCanvas();
+  applySettingsToRuntime();
+
+  if (testMode) {
+    window.__GAME_DRIVER__ = {
+      platformKind: platform.kind,
+      getRendererKind: () => renderer!.kind,
+      getLastShakeOffset: () => renderer!.getLastShakeOffset(),
+      getCamera: () => renderer!.getCamera(),
+      hexToClientPoint: (coord: HexCoord) => {
+        const rect = canvas.getBoundingClientRect();
+        const pt = hexToScreen(coord, transform);
+        return { clientX: rect.left + pt.x, clientY: rect.top + pt.y };
+      },
+      getScreen: () => screen,
+      getPhase: () => state.phase,
+      getWave: () => state.wave,
+      isEndless: () => Boolean(state.endlessMode),
+      getTick: () => state.tick,
+      getStateHash: () => hashState(state),
+      getPath: () => state.path.map((h) => ({ q: h.q, r: h.r })),
+      getTowerIds: () => state.towers.map((t) => t.id),
+      getCandidateCount: () => state.candidates.length,
+      getMeta: () => ({
+        ...metaProgression,
+        unlockedFeatures: [...metaProgression.unlockedFeatures],
+      }),
+      showTitle: () => {
+        showTitleScreen(true);
+        flushPresentation();
+      },
+      startNewRun: (seed: number, runConfig?: Partial<RunConfig>) => {
+        startNewRun(seed, runConfig);
+        flushPresentation();
+        return hashState(state);
+      },
+      continueSavedRun: () => {
+        const ok = continueSavedRun();
+        flushPresentation();
+        return ok;
+      },
+      dispatch: (cmd: GameCommand) => {
+        const ok = dispatch(cmd);
+        if (ok) {
+          updateHud();
+          uiDirty = false;
+        }
+        return ok;
+      },
+      stepFrames: (count: number) => {
+        for (let i = 0; i < count; i++) {
+          const prev = state.phase;
+          stepSimulation(state, FIXED_DT);
+          if (prev !== state.phase) {
+            handlePhaseTransitionPersistence(prev);
+          }
+        }
+        flushPresentation();
+        return hashState(state);
+      },
+      resetRun: (seed: number, runConfig?: Partial<RunConfig>) => {
+        startNewRun(seed, runConfig);
+        flushPresentation();
+        return hashState(state);
+      },
+      triggerVictoryForTest: () => {
+        const prev = state.phase;
+        state.wave = state.map.waves.length;
+        state.phase = 'VICTORY';
+        handlePhaseTransitionPersistence(prev);
+        flushPresentation();
+      },
+      triggerDefeatForTest: () => {
+        const prev = state.phase;
+        state.hp = 0;
+        state.phase = 'DEFEAT';
+        handlePhaseTransitionPersistence(prev);
+        flushPresentation();
+      },
+    };
+    showTitleScreen(false);
+    flushPresentation();
+  } else {
+    const unlockOnGesture = (): void => {
+      sound.unlockAudio();
+      syncBgmMood();
+    };
+    window.addEventListener('pointerdown', unlockOnGesture, { once: true, passive: true });
+    window.addEventListener('keydown', unlockOnGesture, { once: true });
+    showTitleScreen(false);
+    updateHud();
+    renderer?.render(state, interaction);
+    lastTs = performance.now();
+    requestAnimationFrame(frame);
+  }
+}
+
+boot().catch((err) => {
+  console.error('[Boot] Failed to initialize Hex Gem TD:', err);
+});

@@ -1,0 +1,281 @@
+import { sound } from '../audio';
+import { ECONOMY, GEM_SPECS, TIER_NAMES } from '../core/data';
+import { HEX_DIR_LABELS } from '../core/hex';
+import {
+  countLockedCandidates,
+  countWalls,
+  getMergeOutcome,
+  getRerollCost,
+  getTransmuteCost,
+  getWaveDefForState,
+  hasFeature,
+  MAX_LOCKED_CANDIDATES,
+  WALL_DEMOLISH_COST,
+  type GameCommand,
+} from '../core/simulation';
+import type { GameState } from '../core/types';
+import type { RenderInteraction } from '../render/canvas2d';
+
+export interface ModeBannerDeps {
+  modeBanner: HTMLElement;
+  interaction: RenderInteraction;
+  setMode: (mode: RenderInteraction['mode']) => void;
+}
+
+export interface ActionPanelDeps {
+  panelAction: HTMLElement;
+  state: GameState;
+  interaction: RenderInteraction;
+  dispatch: (cmd: GameCommand) => boolean;
+  setMode: (mode: RenderInteraction['mode']) => void;
+}
+
+export function renderModeBannerPanel(deps: ModeBannerDeps): void {
+  const { modeBanner, interaction, setMode } = deps;
+  if (interaction.mode === 'socket_target') {
+    modeBanner.classList.remove('hidden');
+    modeBanner.innerHTML = `
+      <span>💎 請點擊地圖上「藍色脈衝光圈」的現有塔，將候選寶石鑲嵌進去（5 格全變石牆）</span>
+      <button id="btn-cancel-mode">取消 (Esc)</button>
+    `;
+  } else if (interaction.mode === 'demolish_wall') {
+    modeBanner.classList.remove('hidden');
+    modeBanner.innerHTML = `
+      <span>⛏️ 拆除石牆模式（${WALL_DEMOLISH_COST}G/格）：點擊黃框脈衝的石牆還原為空地</span>
+      <button id="btn-cancel-mode">結束拆牆 (Esc)</button>
+    `;
+  } else if (interaction.mode === 'pin_dir') {
+    const dirLabel = interaction.hoverDirPreview !== null ? HEX_DIR_LABELS[interaction.hoverDirPreview] : '移動滑鼠選擇';
+    modeBanner.classList.remove('hidden');
+    modeBanner.innerHTML = `
+      <span>📌 點擊選擇 60° 貫穿固定方向：<strong>${dirLabel}</strong></span>
+      <button id="btn-cancel-mode">取消 (Esc)</button>
+    `;
+  } else if (interaction.mode === 'pin_hex') {
+    modeBanner.classList.remove('hidden');
+    modeBanner.innerHTML = `
+      <span>📌 請點擊射程內任一六角格作為固定毒池瓶頸格</span>
+      <button id="btn-cancel-mode">取消 (Esc)</button>
+    `;
+  } else {
+    modeBanner.classList.add('hidden');
+    return;
+  }
+  document.getElementById('btn-cancel-mode')?.addEventListener('click', () => setMode('normal'));
+}
+
+export function renderActionPanelView(deps: ActionPanelDeps): void {
+  const { panelAction, state, interaction, dispatch, setMode } = deps;
+  const wallsCount = countWalls(state);
+  const canDemolish = wallsCount > 0 && state.gold >= WALL_DEMOLISH_COST;
+
+  if (state.phase === 'PLACE_5') {
+    const placed = state.candidates.length;
+    const drawTag =
+      state.drawsRemainingThisWave > 1 ? `（本波剩 ${state.drawsRemainingThisWave} 次五選一）` : '';
+
+    const hasAlchemy = hasFeature(state, 'alchemy_workshop');
+
+    if (placed < 5) {
+      const placeTargetHint = hasAlchemy
+        ? '點擊<strong>空地</strong>或<strong>既有石牆（💎 點石成寶）</strong>'
+        : '點擊<strong>空地</strong>';
+      panelAction.innerHTML = `
+        <div class="card-title">
+          <span>🎲 五選一造迷宮 ${placed} / 5</span>
+          <span class="muted">${drawTag}</span>
+        </div>
+        <div class="muted">
+          ${placeTargetHint}放置 5 顆候選寶石；懸停即時預覽路徑 <strong>+格數 / +秒數</strong>，右鍵可撤銷。
+        </div>
+        <div class="action-row">
+          <button id="btn-undo" ${placed === 0 ? 'disabled' : ''}>↩ 撤銷上顆 (Z)</button>
+          <button id="btn-clear" ${placed === 0 ? 'disabled' : ''}>✕ 清空重擺</button>
+        </div>
+        ${
+          wallsCount > 0
+            ? `<div class="action-row">
+                <button id="btn-demolish-wall" class="${interaction.mode === 'demolish_wall' ? 'btn-gold' : ''}" ${canDemolish ? '' : 'disabled'}>
+                  ${interaction.mode === 'demolish_wall' ? '⛏️ 結束拆牆 (Esc)' : `⛏️ 拆石牆改迷宮 (${WALL_DEMOLISH_COST}G · D)`}
+                </button>
+              </div>`
+            : ''
+        }
+      `;
+      document.getElementById('btn-undo')?.addEventListener('click', () => {
+        dispatch({ type: 'UNDO_LAST_CANDIDATE' });
+      });
+      document.getElementById('btn-clear')?.addEventListener('click', () => {
+        dispatch({ type: 'CLEAR_CANDIDATES' });
+      });
+      document.getElementById('btn-demolish-wall')?.addEventListener('click', () => {
+        setMode(interaction.mode === 'demolish_wall' ? 'normal' : 'demolish_wall');
+      });
+      return;
+    }
+
+    // All 5 placed: choose Build Tower OR Socket into Existing Tower!
+    const selIdx = state.selectedCandidateIndex ?? 0;
+    const sel = state.candidates[selIdx]!;
+    const merge = getMergeOutcome(state, selIdx);
+    const spec = GEM_SPECS[sel.color];
+    const lockedCount = countLockedCandidates(state);
+    const selLocked = Boolean(sel.locked);
+    const canLockSel = selLocked || lockedCount < MAX_LOCKED_CANDIDATES;
+    const rerollCost = getRerollCost(state);
+    const transmuteCost = getTransmuteCost(state);
+    const canSocket = state.towers.length > 0;
+
+    const candButtons = state.candidates
+      .map((c) => {
+        const m = getMergeOutcome(state, c.index);
+        const cls = [
+          'cand-btn',
+          c.index === selIdx ? 'selected' : '',
+          m.didUpgrade ? 'mergeable' : '',
+          c.locked ? 'locked' : '',
+        ].join(' ');
+        const baseTag = m.didUpgrade
+          ? m.overcharge > 0
+            ? `超T${m.mergedTier}+${m.overcharge}`
+            : `合T${m.mergedTier}`
+          : `#${c.index + 1}`;
+        const tag = c.locked ? `🔒${baseTag}` : baseTag;
+        return `
+          <button class="${cls}" data-cand="${c.index}">
+            <span class="cand-dot" style="background:${GEM_SPECS[c.color].hexFill}"></span>
+            <strong>T${c.tier}</strong>
+            <span style="font-size:10px;color:${m.overcharge > 0 ? '#f472b6' : c.locked ? '#fde047' : '#94a3b8'}">${tag}</span>
+          </button>
+        `;
+      })
+      .join('');
+
+    const canUpgradeSel = merge.didUpgrade;
+    const tierSuffix = merge.overcharge > 0 ? ` ★超載+${merge.overcharge}` : '';
+    const tierShort = merge.overcharge > 0 ? `T${merge.mergedTier}+${merge.overcharge}` : `T${merge.mergedTier}`;
+    const overchargePerk =
+      merge.overcharge >= 2
+        ? '（傷害 ×4 ＋ 全 5 元素稜鏡共鳴！）'
+        : merge.overcharge === 1
+          ? '（傷害 ×2！）'
+          : '';
+    const mergeBanner = canUpgradeSel
+      ? `<div style="color:${merge.overcharge >= 2 ? '#f0abfc' : '#fde047'};font-weight:700;margin-bottom:4px">${merge.overcharge >= 2 ? '🌈' : '★'} 抽中 ${merge.matchCount} 顆同色同階！直接跳階為 ${TIER_NAMES[merge.mergedTier]}${tierSuffix} ${overchargePerk}</div>`
+      : '';
+    const rerollLabel =
+      lockedCount > 0
+        ? `🎲 鎖${lockedCount}珠重骰 (${rerollCost}G)`
+        : `🎲 重骰 (${rerollCost === 0 ? '免費' : `${rerollCost}G`})`;
+    const lockBtnLabel = selLocked
+      ? '🔓 解鎖此珠 (L)'
+      : `🔒 鎖定此珠 (+${ECONOMY.lockRerollSurchargePerGem}G)`;
+    const lockBtnHtml = hasAlchemy
+      ? `<button id="btn-lock-candidate" class="${selLocked ? 'btn-gold' : ''}" ${canLockSel ? '' : 'disabled'} title="鎖定此珠後重骰會保留它的顏色與階數（最多鎖 ${MAX_LOCKED_CANDIDATES} 顆，每鎖 1 顆重骰加收 ${ECONOMY.lockRerollSurchargePerGem}G）">${lockBtnLabel}</button>`
+      : '';
+    const transmuteBtnHtml = hasAlchemy
+      ? `<button id="btn-transmute" ${state.gold < transmuteCost ? 'disabled' : ''}>🎨 換此色 (${transmuteCost === 0 ? '免費' : `${transmuteCost}G`})</button>`
+      : '';
+
+    panelAction.innerHTML = `
+      <div class="card-title">
+        <span>✨ 選擇保留或鑲嵌（設計 1.5）</span>
+        <span class="muted">${drawTag}</span>
+      </div>
+      <div class="cand-grid">${candButtons}</div>
+      <div class="info-box">
+        ${mergeBanner}
+        <div><strong style="color:${spec.hexGlow}">${spec.name}（${TIER_NAMES[merge.mergedTier]}${tierSuffix}）</strong></div>
+        <div class="muted"><strong>落地成塔：</strong>${spec.shapeName} — ${spec.chassisSummary}</div>
+        <div class="muted"><strong>異色輔助：</strong>${spec.socketSummary}</div>
+        <div class="muted"><strong>同色強化：</strong>${spec.sameColorSummary}</div>
+      </div>
+      <div class="action-row">
+        <button id="btn-confirm-build" class="${canUpgradeSel ? 'btn-gold' : 'btn-primary'}">
+          ${canUpgradeSel ? `★ 跳階落地 ${tierShort}` : '🏰 落地成塔 (4變牆)'}
+        </button>
+        <button id="btn-confirm-socket" class="btn-socket" ${canSocket ? '' : 'disabled'} title="${canSocket ? '將這顆寶石鑲進場上現有塔，5格全變石牆' : '場上尚無現有塔可鑲嵌'}">
+          ${canUpgradeSel ? `💎 跳階鑲嵌 ${tierShort}` : '💎 鑲嵌他塔 (5全牆)'}
+        </button>
+      </div>
+      <div class="action-row">
+        ${lockBtnHtml}
+        <button id="btn-reroll" ${state.gold < rerollCost ? 'disabled' : ''}>${rerollLabel}</button>
+        ${transmuteBtnHtml}
+      </div>
+    `;
+
+    panelAction.querySelectorAll<HTMLButtonElement>('[data-cand]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        dispatch({ type: 'SELECT_CANDIDATE', index: Number(btn.dataset.cand) });
+        dispatch({ type: 'SELECT_TOWER', towerId: null });
+        sound.play('click');
+      });
+    });
+    document.getElementById('btn-confirm-build')?.addEventListener('click', () => {
+      if (dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: selIdx })) {
+        setMode('normal');
+      }
+    });
+    document.getElementById('btn-confirm-socket')?.addEventListener('click', () => {
+      setMode('socket_target');
+    });
+    document.getElementById('btn-lock-candidate')?.addEventListener('click', () => {
+      dispatch({ type: 'TOGGLE_CANDIDATE_LOCK', candidateIndex: selIdx });
+    });
+    document.getElementById('btn-reroll')?.addEventListener('click', () => {
+      dispatch({ type: 'REROLL_CANDIDATES' });
+    });
+    document.getElementById('btn-transmute')?.addEventListener('click', () => {
+      dispatch({ type: 'TRANSMUTE_CANDIDATE', candidateIndex: selIdx });
+    });
+    return;
+  }
+
+  if (state.phase === 'PREP') {
+    const waveDef = getWaveDefForState(state)!;
+    panelAction.innerHTML = `
+      <div class="card-title">
+        <span>⚔️ 開波準備 · ${state.endlessMode ? `♾️ 無盡 W${state.wave}` : `第 ${state.wave} 波`}</span>
+        <span class="muted">${waveDef.title}</span>
+      </div>
+      <div class="muted" style="margin-bottom:8px">
+        本波預告：<strong style="color:#f8fafc">${waveDef.summaryTag}</strong><br/>
+        開波前可調整鎖敵、釘選 60° 射線，或花 ${WALL_DEMOLISH_COST}G 拆石牆微調迷宮。
+      </div>
+      <div class="action-row">
+        <button id="btn-start-wave" class="btn-primary">⚔️ 開始第 ${state.wave} 波 (Space)</button>
+        ${
+          wallsCount > 0
+            ? `<button id="btn-demolish-wall" class="${interaction.mode === 'demolish_wall' ? 'btn-gold' : ''}" ${canDemolish ? '' : 'disabled'}>
+                ${interaction.mode === 'demolish_wall' ? '⛏️ 結束拆牆' : `⛏️ 拆牆 (${WALL_DEMOLISH_COST}G)`}
+              </button>`
+            : ''
+        }
+      </div>
+    `;
+    document.getElementById('btn-start-wave')?.addEventListener('click', () => {
+      setMode('normal');
+      dispatch({ type: 'START_WAVE' });
+    });
+    document.getElementById('btn-demolish-wall')?.addEventListener('click', () => {
+      setMode(interaction.mode === 'demolish_wall' ? 'normal' : 'demolish_wall');
+    });
+    return;
+  }
+
+  if (state.phase === 'COMBAT') {
+    const rem = state.spawnQueue.length + state.enemies.length;
+    const waveDef = getWaveDefForState(state)!;
+    panelAction.innerHTML = `
+      <div class="card-title">
+        <span>🔥 戰鬥中 · ${state.endlessMode ? `♾️ 無盡 W${state.wave}` : `第 ${state.wave} 波`}</span>
+        <span style="color:#fb923c">剩餘敵人 ${rem}</span>
+      </div>
+      <div class="muted">
+        ${waveDef.summaryTag}<br/>
+        隨時可按 <strong>Space 暫停</strong>微調塔的鎖敵優先序與釘選方向。
+      </div>
+    `;
+  }
+}

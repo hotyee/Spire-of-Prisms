@@ -1,0 +1,1443 @@
+import { AWAKENINGS_BY_ID, ENEMY_META, GEM_SPECS } from '../core/data';
+import {
+  axialToUnitPixel,
+  hexDisk,
+  hexDistance,
+  hexKey,
+  SQRT3,
+  unitPixelToAxial,
+} from '../core/hex';
+import {
+  EXCAVATE_MINE_COST,
+  getMergeOutcome,
+  getTowerCoveragePreview,
+  getTowerEffectiveRange,
+  getTowerSameColorCount,
+  listAllMapHexes,
+  previewCandidatePlacement,
+  previewDemolishWall,
+  RESTORE_PRISM_COST,
+  WALL_DEMOLISH_COST,
+  type PlacementPreview,
+} from '../core/simulation';
+import type { Enemy, GameState, GemColor, GemTier, HexCoord, Tower } from '../core/types';
+import {
+  applyCameraToTransform,
+  clampCamera,
+  DEFAULT_CAMERA,
+  getTileHoverHint,
+  type BoardTransform,
+  type CameraState,
+  type GameRenderer,
+  type RenderInteraction,
+} from './renderer';
+
+import { ENEMY_SPRITE_FRAMES, getCachedEnemyAtlasImage } from './enemy-sprites';
+import {
+  elevationOffsetPx,
+  getChasmInnerFaces,
+  getHexFrontFaces,
+  getTransformYScale,
+  getYScaleForViewMode,
+  isObliqueTransform,
+  VISUAL_ELEVATIONS,
+  type ExtrudedQuad,
+  type ViewMode,
+} from './projection';
+
+export type { BoardTransform, CameraState, GameRenderer, RenderInteraction, ViewMode } from './renderer';
+
+export function computeBoardTransform(
+  state: GameState,
+  canvasWidth: number,
+  canvasHeight: number,
+  viewMode: ViewMode = '2d',
+): BoardTransform {
+  const yScale = getYScaleForViewMode(viewMode);
+  const compact = canvasWidth < 520 || canvasHeight < 420;
+  const padX = compact ? 10 : 28;
+  const padY = compact ? 12 : 26;
+  const unitW = (state.map.cols + 0.5) * SQRT3;
+  // Reserve slight vertical headroom in 2.5D for extruded towers/walls and bottom slab depth
+  const extraH = yScale < 0.99 ? 0.6 : 0;
+  const unitH = (state.map.rows * 1.5 + 0.5) * yScale + extraH;
+  const hexSize = Math.max(
+    6,
+    Math.min((canvasWidth - padX * 2) / unitW, (canvasHeight - padY * 2) / unitH),
+  );
+
+  const boardPxW = unitW * hexSize;
+  const boardPxH = unitH * hexSize;
+  const originX = (canvasWidth - boardPxW) / 2 + (SQRT3 / 2) * hexSize;
+  const originY = (canvasHeight - boardPxH) / 2 + hexSize * yScale + (yScale < 0.99 ? hexSize * 0.25 : 0);
+
+  return { hexSize, originX, originY, width: canvasWidth, height: canvasHeight, yScale };
+}
+
+export function hexToScreen(h: HexCoord, tr: BoardTransform): { x: number; y: number } {
+  const u = axialToUnitPixel(h);
+  const ys = getTransformYScale(tr);
+  return {
+    x: tr.originX + u.x * tr.hexSize,
+    y: tr.originY + u.y * tr.hexSize * ys,
+  };
+}
+
+export function unitToScreen(ux: number, uy: number, tr: BoardTransform): { x: number; y: number } {
+  const ys = getTransformYScale(tr);
+  return {
+    x: tr.originX + ux * tr.hexSize,
+    y: tr.originY + uy * tr.hexSize * ys,
+  };
+}
+
+export function screenToUnit(sx: number, sy: number, tr: BoardTransform): { x: number; y: number } {
+  const ys = getTransformYScale(tr);
+  return {
+    x: (sx - tr.originX) / tr.hexSize,
+    y: (sy - tr.originY) / (tr.hexSize * ys),
+  };
+}
+
+export function screenToHex(sx: number, sy: number, tr: BoardTransform): HexCoord {
+  const u = screenToUnit(sx, sy, tr);
+  return unitPixelToAxial(u.x, u.y);
+}
+
+function drawHexPolygon(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  yScale = 1,
+): void {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const angle = (Math.PI / 180) * (60 * i - 30); // pointy-top
+    const px = cx + radius * Math.cos(angle);
+    const py = cy + radius * Math.sin(angle) * yScale;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
+function drawQuadFaces2D(
+  ctx: CanvasRenderingContext2D,
+  faces: ExtrudedQuad[],
+  lightColor: string,
+  darkColor: string,
+  strokeColor: string,
+): void {
+  for (const face of faces) {
+    ctx.beginPath();
+    ctx.moveTo(face.points[0].x, face.points[0].y);
+    ctx.lineTo(face.points[1].x, face.points[1].y);
+    ctx.lineTo(face.points[2].x, face.points[2].y);
+    ctx.lineTo(face.points[3].x, face.points[3].y);
+    ctx.closePath();
+    ctx.fillStyle = face.shade === 'light' ? lightColor : darkColor;
+    ctx.fill();
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+  }
+}
+
+function drawCrystalSpireCanvas2D(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  baseY: number,
+  hexSize: number,
+  ys: number,
+  color: GemColor,
+  tier: GemTier,
+  scale = 1,
+): void {
+  const spec = GEM_SPECS[color];
+  const spireH = hexSize * (0.76 + Math.min(tier, 7) * 0.11) * scale;
+  const halfW = hexSize * (0.34 + Math.min(tier, 7) * 0.022) * scale;
+  const waistY = baseY - spireH * 0.36;
+  const shoulderY = baseY - spireH * 0.72;
+  const apexY = baseY - spireH;
+  const footY = baseY + hexSize * 0.06 * ys;
+
+  ctx.save();
+  // Cast shadow on pedestal/tile
+  ctx.beginPath();
+  ctx.ellipse(x, baseY + hexSize * 0.02 * ys, halfW * 0.85, halfW * 0.44 * ys, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
+  ctx.fill();
+
+  // Left lit facet
+  ctx.beginPath();
+  ctx.moveTo(x - halfW, waistY);
+  ctx.lineTo(x - halfW * 0.74, shoulderY);
+  ctx.lineTo(x, apexY);
+  ctx.lineTo(x, footY);
+  ctx.closePath();
+  ctx.fillStyle = spec.hexGlow;
+  ctx.fill();
+
+  // Right shadow facet
+  ctx.beginPath();
+  ctx.moveTo(x, footY);
+  ctx.lineTo(x, apexY);
+  ctx.lineTo(x + halfW * 0.74, shoulderY);
+  ctx.lineTo(x + halfW, waistY);
+  ctx.closePath();
+  ctx.fillStyle = spec.hexFill;
+  ctx.fill();
+  ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
+  ctx.fill();
+
+  // Front diamond facet
+  ctx.beginPath();
+  ctx.moveTo(x, apexY);
+  ctx.lineTo(x + halfW * 0.44, waistY);
+  ctx.lineTo(x, footY);
+  ctx.lineTo(x - halfW * 0.44, waistY);
+  ctx.closePath();
+  ctx.fillStyle = spec.hexFill;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+
+  // Tier label near pedestal front
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = `800 ${Math.max(9, Math.round(hexSize * 0.32))}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`T${tier}`, x, baseY + hexSize * 0.24 * ys);
+  ctx.restore();
+}
+
+function drawGemCrystal(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  color: GemColor,
+  tier: GemTier,
+  alpha = 1,
+  overcharge = 0,
+): void {
+  const spec = GEM_SPECS[color];
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(cx, cy);
+
+  // Glow aura (T5 Mythic golden, T6 Prismatic magenta-gold, T7 Genesis radiant white-gold, Overcharge rainbow/gold)
+  ctx.shadowColor =
+    overcharge >= 2
+      ? '#38bdf8'
+      : overcharge >= 1
+        ? '#facc15'
+        : tier >= 7
+          ? '#ffffff'
+          : tier >= 6
+            ? '#f472b6'
+            : tier >= 5
+              ? '#fde047'
+              : spec.hexGlow;
+  ctx.shadowBlur = 8 + (tier + overcharge) * 3.8;
+  ctx.fillStyle = spec.hexFill;
+  ctx.strokeStyle =
+    overcharge >= 2
+      ? '#f0abfc'
+      : overcharge >= 1
+        ? '#fde047'
+        : tier >= 7
+          ? '#ffffff'
+          : tier >= 6
+            ? '#fde047'
+            : tier >= 5
+              ? '#fef08a'
+              : '#ffffff';
+  ctx.lineWidth = overcharge > 0 ? 3.5 : tier >= 7 ? 3.2 : tier >= 6 ? 2.6 : tier >= 5 ? 2.1 : 1.4;
+
+  ctx.beginPath();
+  if (color === 'red') {
+    // Hexagon ruby
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i;
+      const px = Math.cos(a) * r * 0.72;
+      const py = Math.sin(a) * r * 0.72;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+  } else if (color === 'blue') {
+    // Sharp prism diamond
+    ctx.moveTo(0, -r * 0.82);
+    ctx.lineTo(r * 0.56, 0);
+    ctx.lineTo(0, r * 0.82);
+    ctx.lineTo(-r * 0.56, 0);
+  } else if (color === 'yellow') {
+    // 4-point star topaz
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI / 4) * i - Math.PI / 2;
+      const rad = i % 2 === 0 ? r * 0.82 : r * 0.36;
+      const px = Math.cos(a) * rad;
+      const py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+  } else if (color === 'green') {
+    // Rounded octagon emerald
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI / 4) * i + Math.PI / 8;
+      const px = Math.cos(a) * r * 0.68;
+      const py = Math.sin(a) * r * 0.68;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+  } else {
+    // Purple tall spire sniper crystal
+    ctx.moveTo(0, -r * 0.88);
+    ctx.lineTo(r * 0.44, -r * 0.12);
+    ctx.lineTo(r * 0.28, r * 0.72);
+    ctx.lineTo(-r * 0.28, r * 0.72);
+    ctx.lineTo(-r * 0.44, -r * 0.12);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Inner specular facet
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(255,255,255,0.34)';
+  ctx.beginPath();
+  ctx.arc(-r * 0.16, -r * 0.2, r * 0.18, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Tier badge text
+  ctx.fillStyle = '#0f172a';
+  const label = overcharge > 0 ? `T${tier}+${overcharge}` : `T${tier}`;
+  const fontScale = overcharge > 0 ? 0.32 : 0.42;
+  ctx.font = `800 ${Math.max(8, Math.round(r * fontScale))}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, 0, 1);
+
+  ctx.restore();
+}
+
+function drawTowerExtras(
+  ctx: CanvasRenderingContext2D,
+  tower: Tower,
+  cx: number,
+  cy: number,
+  r: number,
+  simTime: number,
+  yScale = 1,
+): void {
+  // Element socket dots around bottom rim
+  if (tower.elementSockets.length > 0) {
+    const spacing = tower.elementSockets.length >= 4 ? r * 0.36 : r * 0.44;
+    for (let i = 0; i < tower.elementSockets.length; i++) {
+      const s = tower.elementSockets[i]!;
+      const offset = (i - (tower.elementSockets.length - 1) / 2) * spacing;
+      const sx = cx + offset;
+      const sy = cy + r * 0.62 * yScale;
+      ctx.save();
+      ctx.fillStyle = GEM_SPECS[s.color].hexFill;
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(sx, sy, Math.max(3.6, r * 0.2), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Awakening prismatic outer halo & badge (zero diff for non-awakened towers)
+  const awDef = tower.awakeningId ? AWAKENINGS_BY_ID[tower.awakeningId] : undefined;
+  if (awDef) {
+    ctx.save();
+    const hue = (simTime * 160) % 360;
+    ctx.strokeStyle = awDef.id === 'AW-PRISM' ? `hsl(${hue}, 95%, 68%)` : awDef.primaryColor;
+    ctx.lineWidth = 2.8;
+    drawHexPolygon(ctx, cx, cy, r * 1.08, yScale);
+    ctx.stroke();
+    ctx.strokeStyle = awDef.secondaryColor;
+    ctx.lineWidth = 1.5;
+    drawHexPolygon(ctx, cx, cy, r * 0.94, yScale);
+    ctx.stroke();
+    ctx.font = `700 ${Math.max(10, Math.round(r * 0.44))}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = awDef.secondaryColor;
+    ctx.fillText(awDef.badge, cx + r * 0.56, cy - r * 0.56 * yScale);
+    ctx.restore();
+  }
+
+  // Overcharge outer halo (golden for +1, prismatic cycling hue for +2!)
+  if (tower.overcharge > 0) {
+    ctx.save();
+    const hue = (simTime * 140) % 360;
+    ctx.strokeStyle = tower.overcharge >= 2 ? `hsl(${hue}, 95%, 68%)` : '#facc15';
+    ctx.lineWidth = tower.overcharge >= 2 ? 3.2 : 2.5;
+    drawHexPolygon(ctx, cx, cy, r * 1.02, yScale);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Golden crown ring if Rule Core(s) equipped
+  if (tower.ruleCoreIds.length > 0) {
+    ctx.save();
+    ctx.strokeStyle = tower.ruleCoreIds.length >= 2 ? '#f472b6' : '#facc15';
+    ctx.lineWidth = tower.ruleCoreIds.length >= 2 ? 2.6 : 2.2;
+    ctx.setLineDash([4, 3]);
+    drawHexPolygon(ctx, cx, cy, r * 0.88, yScale);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, tr: BoardTransform, simTime: number): void {
+  const groundPos = unitToScreen(e.x, e.y, tr);
+  const ys = getTransformYScale(tr);
+  const oblique = isObliqueTransform(tr);
+  const meta = ENEMY_META[e.archetype];
+  const baseR = e.isBoss ? tr.hexSize * 0.58 : e.isElite ? tr.hexSize * 0.44 : e.archetype === 'SWARM' || e.archetype === 'SPLITTER_MINI' ? tr.hexSize * 0.24 : tr.hexSize * 0.34;
+  // M3.16: PHASER is now a maze-following Blinker (grounded, no airborne lift)
+  const pos = { x: groundPos.x, y: groundPos.y };
+
+  ctx.save();
+  // Ground contact shadow in 2.5D mode
+  if (oblique) {
+    ctx.beginPath();
+    ctx.ellipse(
+      groundPos.x,
+      groundPos.y + baseR * 0.28 * ys,
+      baseR * 0.92,
+      baseR * 0.48 * ys,
+      0,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.52)';
+    ctx.fill();
+  }
+
+  // Herald / Jammer 2-hex aura ring
+  if (e.archetype === 'HERALD' || e.archetype === 'JAMMER') {
+    const isJammer = e.archetype === 'JAMMER';
+    ctx.strokeStyle = isJammer ? 'rgba(192, 132, 252, 0.48)' : 'rgba(244, 114, 182, 0.38)';
+    ctx.fillStyle = isJammer ? 'rgba(168, 85, 247, 0.10)' : 'rgba(244, 114, 182, 0.08)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(
+      groundPos.x,
+      groundPos.y,
+      tr.hexSize * 2.0 * SQRT3 * 0.55,
+      tr.hexSize * 2.0 * SQRT3 * 0.55 * ys,
+      0,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
+    ctx.stroke();
+  }
+  if (e.archetype === 'UNSTOPPABLE') {
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, baseR * 1.18, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  if ((e.shieldHp ?? 0) > 0) {
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.92)';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, baseR * 1.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  const atlas = getCachedEnemyAtlasImage();
+  const frame = ENEMY_SPRITE_FRAMES[e.archetype];
+  let hpBarY = pos.y - baseR - 9;
+
+  if (atlas && atlas.complete && atlas.naturalWidth > 0) {
+    const displayH = tr.hexSize * frame.scaleHex;
+    const displayW = displayH * (frame.w / frame.h);
+    const breath = Math.sin(simTime * (e.isBoss ? 3.2 : 5.4) + e.id * 1.7) * 0.045;
+    const hitPop = e.hitFlash > 0 ? 1.07 : 1;
+    const sign = e.lastMoveDir >= 2 && e.lastMoveDir <= 4 ? -1 : 1;
+    const feetY = oblique ? pos.y + baseR * 0.38 * ys : pos.y + displayH * (frame.anchorY - 0.5);
+
+    ctx.save();
+    ctx.translate(pos.x, feetY);
+    ctx.scale(sign * (1 - breath * 0.6) * hitPop, (1 + breath) * hitPop);
+    ctx.globalAlpha = e.archetype === 'PHASER' ? 0.88 : 1;
+    ctx.drawImage(
+      atlas,
+      frame.x,
+      frame.y,
+      frame.w,
+      frame.h,
+      -displayW / 2,
+      -displayH * frame.anchorY,
+      displayW,
+      displayH,
+    );
+    ctx.restore();
+
+    if (e.hitFlash > 0 || e.freezeRemaining > 0) {
+      ctx.beginPath();
+      ctx.arc(pos.x, feetY - displayH * 0.42, baseR * 0.95, 0, Math.PI * 2);
+      ctx.fillStyle = e.hitFlash > 0 ? 'rgba(255, 255, 255, 0.35)' : 'rgba(125, 211, 252, 0.28)';
+      ctx.fill();
+    }
+    hpBarY = feetY - displayH * frame.anchorY - 6;
+  } else {
+    // Vector fallback before atlas finishes loading
+    ctx.globalAlpha = e.archetype === 'PHASER' ? 0.72 : 1.0;
+    ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.freezeRemaining > 0 ? '#7dd3fc' : meta.color;
+    ctx.strokeStyle =
+      e.archetype === 'BOSS_PRISMDEVOURER'
+        ? e.bossPhase === 1
+          ? '#94a3b8'
+          : e.bossPhase === 2
+            ? '#f97316'
+            : '#f0abfc'
+        : e.isBoss
+          ? '#fde047'
+          : e.isElite
+            ? '#fbcfe8'
+            : '#0f172a';
+    ctx.lineWidth = e.isBoss ? 2.5 : 1.6;
+
+    ctx.beginPath();
+    if (e.archetype === 'JUGGER' || e.archetype === 'BOSS_STONEHIDE' || e.archetype === 'BOSS_PRISMDEVOURER') {
+      drawHexPolygon(ctx, pos.x, pos.y, baseR);
+    } else if (e.archetype === 'CHARGER') {
+      ctx.moveTo(pos.x + baseR, pos.y);
+      ctx.lineTo(pos.x - baseR * 0.8, pos.y - baseR * 0.75);
+      ctx.lineTo(pos.x - baseR * 0.4, pos.y);
+      ctx.lineTo(pos.x - baseR * 0.8, pos.y + baseR * 0.75);
+      ctx.closePath();
+    } else {
+      ctx.arc(pos.x, pos.y, baseR, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    ctx.stroke();
+
+    if (baseR >= 10) {
+      ctx.fillStyle = '#0f172a';
+      const badgeText = e.archetype === 'BOSS_PRISMDEVOURER' ? `P${e.bossPhase}` : meta.badge;
+      ctx.font = `700 ${Math.max(9, Math.round(baseR * 0.9))}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(badgeText, pos.x, pos.y + 0.5);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // HP Bar
+  const barW = e.isBoss ? tr.hexSize * 1.45 : Math.max(18, baseR * 2.2);
+  const barH = e.isBoss ? 6 : 4;
+  const bx = pos.x - barW / 2;
+  const by = hpBarY;
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+  ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+  const hpRatio = Math.max(0, Math.min(1, e.hp / e.maxHp));
+  ctx.fillStyle = e.isBoss ? '#fb7185' : hpRatio > 0.45 ? '#4ade80' : '#f97316';
+  ctx.fillRect(bx, by, barW * hpRatio, barH);
+
+  // M3.16: AEGIS active cyan Shield Bar above HP bar
+  const hasShield = (e.shieldHp ?? 0) > 0 && (e.shieldMax ?? 0) > 0;
+  if (hasShield) {
+    const shRatio = Math.max(0, Math.min(1, (e.shieldHp ?? 0) / Math.max(1, e.shieldMax ?? 1)));
+    const sby = by - 4;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.fillRect(bx - 1, sby - 1, barW + 2, 4);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(bx, sby, barW * shRatio, 2.5);
+  }
+
+  // Status micro dots above HP/Shield bar
+  const dots: string[] = [];
+  if (e.freezeRemaining > 0 || e.chillRemaining > 0) dots.push('#38bdf8');
+  if (e.poisonStacks.length > 0) dots.push('#22c55e');
+  if (e.shockRemaining > 0) dots.push('#facc15');
+  if (e.shatterRemaining > 0) dots.push('#a855f7');
+  if (e.burnRemaining > 0) dots.push('#f43f5e');
+  if (dots.length > 0) {
+    const dotsY = hasShield ? by - 8 : by - 4;
+    for (let i = 0; i < dots.length; i++) {
+      const dx = pos.x + (i - (dots.length - 1) / 2) * 6;
+      ctx.fillStyle = dots[i]!;
+      ctx.beginPath();
+      ctx.arc(dx, dotsY, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+export function renderGame(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  tr: BoardTransform,
+  interaction: RenderInteraction,
+  minimalVisual = false,
+): void {
+  const { width, height, hexSize } = tr;
+  const ys = getTransformYScale(tr);
+  const oblique = isObliqueTransform(tr);
+  ctx.clearRect(0, 0, width, height);
+
+  // Background gradient
+  const bg = ctx.createRadialGradient(width * 0.5, height * 0.45, 40, width * 0.5, height * 0.5, Math.max(width, height) * 0.7);
+  bg.addColorStop(0, '#131c31');
+  bg.addColorStop(1, '#090d18');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, width, height);
+
+  const allHexes = listAllMapHexes(state);
+  const orderedHexes = oblique
+    ? [...allHexes].sort((a, b) => hexToScreen(a, tr).y - hexToScreen(b, tr).y)
+    : allHexes;
+  const candidateByKey = new Map(state.candidates.map((c) => [hexKey(c.coord), c]));
+  const towerByKey = new Map(state.towers.map((t) => [hexKey(t.coord), t]));
+
+  // Compute placement preview if hovering empty/wall hex during PLACE_5
+  let placementPreview: PlacementPreview | null = null;
+  if (
+    state.phase === 'PLACE_5' &&
+    interaction.mode === 'normal' &&
+    interaction.hoverHex &&
+    state.candidates.length < 5
+  ) {
+    placementPreview = previewCandidatePlacement(state, interaction.hoverHex);
+  }
+
+  // Compute wall demolish preview if in demolish_wall mode
+  let demolishPreview: PlacementPreview | null = null;
+  if (interaction.mode === 'demolish_wall' && interaction.hoverHex) {
+    demolishPreview = previewDemolishWall(state, interaction.hoverHex);
+  }
+
+  // Compute attack footprint overlay for selected tower or selected/hovered candidate
+  const coverageKeys = new Set<string>();
+  const accentKeys = new Set<string>();
+  let coverageColor = 'rgba(56, 189, 248, 0.22)';
+
+  const selectedTower = state.towers.find((t) => t.id === state.selectedTowerId) ?? null;
+  if (selectedTower) {
+    const dirOverride =
+      interaction.mode === 'pin_dir' && interaction.hoverDirPreview !== null
+        ? interaction.hoverDirPreview
+        : selectedTower.pinnedDir;
+    const cov = getTowerCoveragePreview(
+      state,
+      selectedTower.coord,
+      selectedTower.color,
+      selectedTower.tier,
+      dirOverride,
+      selectedTower.pinnedHex,
+      selectedTower.ruleCoreIds,
+      getTowerSameColorCount(selectedTower),
+      selectedTower.awakeningId,
+    );
+    for (const h of cov.hexes) coverageKeys.add(hexKey(h));
+    if (cov.accentHexes) for (const h of cov.accentHexes) accentKeys.add(hexKey(h));
+    coverageColor = `${GEM_SPECS[selectedTower.color].hexFill}33`;
+  } else if (state.selectedCandidateIndex !== null) {
+    const cand = state.candidates[state.selectedCandidateIndex];
+    if (cand) {
+      const merge = getMergeOutcome(state, cand.index);
+      const cov = getTowerCoveragePreview(state, cand.coord, cand.color, merge.mergedTier, null, null, [], 0);
+      for (const h of cov.hexes) coverageKeys.add(hexKey(h));
+      coverageColor = `${GEM_SPECS[cand.color].hexFill}2e`;
+    }
+  }
+
+  // Compute restored ancient prism 2-hex aura keys
+  const prismAuraKeys = new Set<string>();
+  for (const pr of state.map.ancientPrisms ?? []) {
+    if (state.restoredPrisms.includes(hexKey(pr))) {
+      for (const h of hexDisk(pr, 2, state.map.cols, state.map.rows)) {
+        if (state.tiles[hexKey(h)] !== 'void') {
+          prismAuraKeys.add(hexKey(h));
+        }
+      }
+    }
+  }
+
+  // 1. Draw base hex tiles + interactive terrains & landmarks
+  const canInteractLandmark = state.phase === 'PLACE_5' || state.phase === 'PREP';
+  const slabDepth = oblique ? Math.max(3, hexSize * VISUAL_ELEVATIONS.groundSlabDepth) : 0;
+  const wallLift = oblique ? elevationOffsetPx(tr, VISUAL_ELEVATIONS.wallHeight) : 0;
+  const plateauLiftPx = oblique ? elevationOffsetPx(tr, VISUAL_ELEVATIONS.plateauHeight) : 0;
+
+  for (const h of orderedHexes) {
+    const k = hexKey(h);
+    const kind = state.tiles[k] ?? 'empty';
+    const tKind = state.terrain[k];
+    const { x, y } = hexToScreen(h, tr);
+    const isPlateau = (state.elevation?.[k] ?? 0) >= 1;
+
+    if (oblique && kind !== 'chasm') {
+      drawQuadFaces2D(
+        ctx,
+        getHexFrontFaces(x, y, hexSize * 0.96, ys, slabDepth),
+        '#1e293b',
+        '#0f172a',
+        'rgba(148, 163, 184, 0.24)',
+      );
+    }
+
+    const isExtrudedBlock = oblique && (kind === 'wall' || kind === 'rock');
+    const topY = isPlateau ? y + plateauLiftPx : isExtrudedBlock ? y + wallLift : y;
+
+    if (isPlateau && oblique) {
+      const cliffDepth = Math.max(6, -plateauLiftPx);
+      drawQuadFaces2D(
+        ctx,
+        getHexFrontFaces(x, topY, hexSize * 0.95, ys, cliffDepth),
+        '#785a3a',
+        '#453220',
+        'rgba(245, 158, 11, 0.48)',
+      );
+    } else if (isExtrudedBlock) {
+      const wallDepth = Math.max(4, -wallLift);
+      drawQuadFaces2D(
+        ctx,
+        getHexFrontFaces(x, topY, hexSize * 0.95, ys, wallDepth),
+        kind === 'rock' ? '#334155' : '#475569',
+        kind === 'rock' ? '#0f172a' : '#1e293b',
+        'rgba(148, 163, 184, 0.35)',
+      );
+    }
+
+    drawHexPolygon(ctx, x, topY, hexSize * 0.96, ys);
+    if (isPlateau) {
+      ctx.fillStyle = kind === 'tower' ? '#4d3a27' : '#5c4632';
+      ctx.strokeStyle = '#f59e0b';
+    } else if (kind === 'chasm') {
+      ctx.fillStyle = '#030712';
+      ctx.strokeStyle = '#4338ca';
+    } else if (kind === 'mine') {
+      ctx.fillStyle = '#064e3b';
+      ctx.strokeStyle = canInteractLandmark && state.gold >= EXCAVATE_MINE_COST ? '#34d399' : '#059669';
+    } else if (kind === 'ancient_prism') {
+      const restored = state.restoredPrisms.includes(k);
+      ctx.fillStyle = restored ? '#3b0764' : '#1e1b4b';
+      ctx.strokeStyle = restored
+        ? '#e879f9'
+        : canInteractLandmark && state.gold >= RESTORE_PRISM_COST
+          ? '#d946ef'
+          : '#6366f1';
+    } else if (kind === 'rock') {
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#334155';
+    } else if (kind === 'wall') {
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#64748b';
+    } else if (kind === 'start') {
+      ctx.fillStyle = '#064e3b';
+      ctx.strokeStyle = '#34d399';
+    } else if (kind === 'checkpoint') {
+      ctx.fillStyle = '#422006';
+      ctx.strokeStyle = '#f59e0b';
+    } else if (kind === 'goal') {
+      ctx.fillStyle = '#4c0519';
+      ctx.strokeStyle = '#f43f5e';
+    } else if (kind === 'tower') {
+      ctx.fillStyle = '#172554';
+      ctx.strokeStyle = '#3b82f6';
+    } else if (tKind === 'lava') {
+      ctx.fillStyle = '#451a03';
+      ctx.strokeStyle = '#f97316';
+    } else if (tKind === 'mire') {
+      ctx.fillStyle = '#2e1065';
+      ctx.strokeStyle = '#8b5cf6';
+    } else if (tKind === 'ice_slide') {
+      ctx.fillStyle = '#0c4a6e';
+      ctx.strokeStyle = '#38bdf8';
+    } else if (tKind === 'warp_a') {
+      ctx.fillStyle = '#083344';
+      ctx.strokeStyle = '#22d3ee';
+    } else if (tKind === 'warp_b') {
+      ctx.fillStyle = '#3b0764';
+      ctx.strokeStyle = '#c084fc';
+    } else if (tKind === 'vein') {
+      ctx.fillStyle = '#06332c';
+      ctx.strokeStyle = '#10b981';
+    } else {
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#1e293b';
+    }
+    ctx.lineWidth =
+      kind === 'start' || kind === 'checkpoint' || kind === 'goal' || kind === 'mine' || kind === 'ancient_prism'
+        ? 2
+        : tKind
+          ? 1.5
+          : 1.1;
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner bevel for plateaus, walls & natural rocks
+    if (isPlateau) {
+      drawHexPolygon(ctx, x, topY, hexSize * 0.72, ys);
+      ctx.fillStyle = kind === 'tower' ? '#3b2c1e' : '#75593e';
+      ctx.fill();
+      ctx.strokeStyle = kind === 'tower' ? 'rgba(252, 211, 77, 0.25)' : 'rgba(252, 211, 77, 0.45)';
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
+    } else if (kind === 'wall' || kind === 'rock') {
+      drawHexPolygon(ctx, x, topY, hexSize * 0.66, ys);
+      ctx.fillStyle = kind === 'rock' ? '#0f172a' : '#475569';
+      ctx.fill();
+    } else if (kind === 'chasm') {
+      if (oblique) {
+        const chasmDepth = Math.max(4, hexSize * Math.abs(VISUAL_ELEVATIONS.chasmDepth));
+        drawQuadFaces2D(
+          ctx,
+          getChasmInnerFaces(x, y, hexSize * 0.94, ys, chasmDepth),
+          '#1e1b4b',
+          '#0f172a',
+          'rgba(99, 102, 241, 0.35)',
+        );
+      }
+      drawHexPolygon(ctx, x, y, hexSize * 0.62, ys);
+      ctx.fillStyle = '#02040a';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(99, 102, 241, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    } else if (kind === 'mine') {
+      drawHexPolygon(ctx, x, y, hexSize * 0.54, ys);
+      ctx.fillStyle = 'rgba(52, 211, 153, 0.26)';
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.font = `700 ${Math.max(9, Math.round(hexSize * 0.34))}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`⛏${EXCAVATE_MINE_COST}`, x, y);
+    } else if (kind === 'ancient_prism') {
+      const restored = state.restoredPrisms.includes(k);
+      drawHexPolygon(ctx, x, y, hexSize * 0.54, ys);
+      ctx.fillStyle = restored ? 'rgba(232, 121, 249, 0.36)' : 'rgba(129, 140, 248, 0.18)';
+      ctx.fill();
+      ctx.fillStyle = restored ? '#fdf4ff' : '#e0e7ff';
+      ctx.font = `700 ${Math.max(9, Math.round(hexSize * 0.36))}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(restored ? '✦' : `◇${RESTORE_PRISM_COST}`, x, y);
+    }
+
+    // Terrain ground overlays (restrained so towers & enemies stay foreground)
+    if (tKind === 'vein') {
+      drawHexPolygon(ctx, x, y, hexSize * 0.86, ys);
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.42)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      if (kind === 'empty') {
+        const r = hexSize * 0.18;
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.38)';
+        ctx.beginPath();
+        ctx.moveTo(x, y - r * ys);
+        ctx.lineTo(x + r, y);
+        ctx.lineTo(x, y + r * ys);
+        ctx.lineTo(x - r, y);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (tKind === 'lava') {
+      const glow = 0.55 + 0.25 * Math.sin(state.simTime * 4 + h.q);
+      drawHexPolygon(ctx, x, y, hexSize * 0.62, ys);
+      ctx.fillStyle = `rgba(249, 115, 22, ${glow * 0.48})`;
+      ctx.fill();
+    } else if (tKind === 'mire') {
+      ctx.beginPath();
+      ctx.ellipse(x, y, hexSize * 0.46, hexSize * 0.46 * ys, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(167, 139, 250, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    } else if (tKind === 'ice_slide') {
+      ctx.beginPath();
+      ctx.moveTo(x - hexSize * 0.35, y - hexSize * 0.2 * ys);
+      ctx.lineTo(x + hexSize * 0.35, y + hexSize * 0.2 * ys);
+      ctx.moveTo(x - hexSize * 0.2, y - hexSize * 0.35 * ys);
+      ctx.lineTo(x + hexSize * 0.2, y + hexSize * 0.35 * ys);
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    } else if (tKind === 'warp_a' || tKind === 'warp_b') {
+      const col = tKind === 'warp_a' ? '#22d3ee' : '#c084fc';
+      ctx.beginPath();
+      ctx.ellipse(x, y, hexSize * 0.58, hexSize * 0.58 * ys, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `700 ${Math.max(9, Math.round(hexSize * 0.38))}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tKind === 'warp_a' ? '🌀A' : '🌀B', x, y);
+    }
+
+    // Restored Ancient Prism 2-hex aura tint
+    if (prismAuraKeys.has(k) && kind !== 'ancient_prism') {
+      drawHexPolygon(ctx, x, topY, hexSize * 0.88, ys);
+      ctx.fillStyle = 'rgba(232, 121, 249, 0.08)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(232, 121, 249, 0.26)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // Pulse player-built walls when in demolish_wall mode
+    if (interaction.mode === 'demolish_wall' && kind === 'wall' && !candidateByKey.has(k)) {
+      const pulse = 0.85 + 0.08 * Math.sin(state.simTime * 8);
+      drawHexPolygon(ctx, x, topY, hexSize * pulse, ys);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    }
+
+    // Coverage highlight
+    if (coverageKeys.has(k)) {
+      drawHexPolygon(ctx, x, topY, hexSize * 0.9, ys);
+      ctx.fillStyle = coverageColor;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    if (accentKeys.has(k)) {
+      drawHexPolygon(ctx, x, topY, hexSize * 0.88, ys);
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    // Portal labels
+    if (kind === 'start' || kind === 'checkpoint' || kind === 'goal') {
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `700 ${Math.max(10, Math.round(hexSize * 0.42))}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(kind === 'start' ? '起點' : kind === 'goal' ? '終點' : '★點', x, y);
+    }
+  }
+
+  // Subtle dashed tether connecting bidirectional warp portals
+  const activeWarp = state.runConfig.unlockedFeatures.includes('ancient_leylines')
+    ? state.map.warpPair
+    : undefined;
+  if (activeWarp) {
+    const pa = hexToScreen(activeWarp.a, tr);
+    const pb = hexToScreen(activeWarp.b, tr);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pa.x, pa.y);
+    ctx.lineTo(pb.x, pb.y);
+    ctx.strokeStyle = 'rgba(103, 232, 249, 0.22)';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 6]);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 2. Draw active ground hazard zones (Green)
+  for (const hz of state.hazards) {
+    const { x, y } = hexToScreen(hz.coord, tr);
+    const pulse = 0.72 + 0.16 * Math.sin(state.simTime * 8 + hz.id);
+    drawHexPolygon(ctx, x, y, hexSize * 0.82 * pulse, ys);
+    ctx.fillStyle = 'rgba(34, 197, 94, 0.34)';
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 1.6;
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // 3. Draw current path (and hovered preview path!), breaking cleanly across warp jumps
+  const pathToDraw =
+    demolishPreview?.valid && demolishPreview.newPath
+      ? demolishPreview.newPath
+      : placementPreview?.valid && placementPreview.newPath
+        ? placementPreview.newPath
+        : state.path;
+  if (pathToDraw.length > 1) {
+    ctx.save();
+    const isPreviewingDemolish = Boolean(demolishPreview?.valid && demolishPreview.deltaSteps !== 0);
+    const isPreviewingExtension = Boolean(placementPreview?.valid && placementPreview.deltaSteps > 0);
+    const warpJumps: Array<{ a: { x: number; y: number }; b: { x: number; y: number } }> = [];
+    ctx.beginPath();
+    for (let i = 0; i < pathToDraw.length; i++) {
+      const p = hexToScreen(pathToDraw[i]!, tr);
+      if (i === 0) {
+        ctx.moveTo(p.x, p.y);
+      } else if (hexDistance(pathToDraw[i - 1]!, pathToDraw[i]!) > 1) {
+        warpJumps.push({ a: hexToScreen(pathToDraw[i - 1]!, tr), b: p });
+        ctx.moveTo(p.x, p.y);
+      } else {
+        ctx.lineTo(p.x, p.y);
+      }
+    }
+    ctx.strokeStyle = isPreviewingDemolish
+      ? 'rgba(251, 191, 36, 0.9)'
+      : isPreviewingExtension
+        ? 'rgba(52, 211, 153, 0.88)'
+        : 'rgba(250, 204, 21, 0.42)';
+    ctx.lineWidth = isPreviewingExtension || isPreviewingDemolish ? 3.2 : 2.2;
+    ctx.setLineDash([7, 6]);
+    ctx.lineDashOffset = -state.simTime * 22;
+    ctx.stroke();
+
+    for (const jump of warpJumps) {
+      ctx.beginPath();
+      ctx.moveTo(jump.a.x, jump.a.y);
+      ctx.lineTo(jump.b.x, jump.b.y);
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.85)';
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([5, 5]);
+      ctx.lineDashOffset = -state.simTime * 36;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 4. Draw Towers (Y-sorted in 2.5D)
+  const orderedTowers = oblique
+    ? [...state.towers].sort((a, b) => hexToScreen(a.coord, tr).y - hexToScreen(b.coord, tr).y)
+    : state.towers;
+  const towerLift = oblique ? elevationOffsetPx(tr, VISUAL_ELEVATIONS.towerBaseHeight) : 0;
+
+  for (const tower of orderedTowers) {
+    const { x, y: groundY } = hexToScreen(tower.coord, tr);
+    const y = groundY + ((state.elevation?.[hexKey(tower.coord)] ?? 0) >= 1 ? plateauLiftPx : 0);
+    const topY = y + towerLift;
+    const isSelected = tower.id === state.selectedTowerId;
+
+    if (oblique) {
+      // Ground contact shadow
+      ctx.beginPath();
+      ctx.ellipse(x, y + hexSize * 0.14 * ys, hexSize * 0.86, hexSize * 0.44 * ys, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.5)';
+      ctx.fill();
+
+      // Extruded stone+gold pedestal
+      const pedDepth = Math.max(4, -towerLift);
+      drawQuadFaces2D(
+        ctx,
+        getHexFrontFaces(x, topY, hexSize * 0.78, ys, pedDepth),
+        '#475569',
+        '#1e293b',
+        'rgba(250, 204, 21, 0.35)',
+      );
+      drawHexPolygon(ctx, x, topY, hexSize * 0.78, ys);
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    if (interaction.mode === 'socket_target') {
+      // Pulse valid socket targets!
+      const pulse = 0.88 + 0.1 * Math.sin(state.simTime * 10);
+      drawHexPolygon(ctx, x, topY, hexSize * pulse, ys);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    } else if (isSelected) {
+      drawHexPolygon(ctx, x, topY, hexSize * 0.97, ys);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+    }
+
+    if (oblique) {
+      drawCrystalSpireCanvas2D(ctx, x, topY, hexSize, ys, tower.color, tower.tier, 1);
+    } else {
+      drawGemCrystal(ctx, x, y, hexSize * 0.78, tower.color, tower.tier, 1, tower.overcharge);
+    }
+    drawTowerExtras(ctx, tower, x, topY, hexSize * 0.82, state.simTime, ys);
+  }
+
+  // 5. Draw Candidate Gems (5-pick-1, Y-sorted in 2.5D)
+  const selectedMerge =
+    state.selectedCandidateIndex !== null ? getMergeOutcome(state, state.selectedCandidateIndex) : null;
+  const orderedCandidates = oblique
+    ? [...state.candidates].sort((a, b) => hexToScreen(a.coord, tr).y - hexToScreen(b.coord, tr).y)
+    : state.candidates;
+
+  for (const cand of orderedCandidates) {
+    const { x, y: groundY } = hexToScreen(cand.coord, tr);
+    const y = groundY + ((state.elevation?.[hexKey(cand.coord)] ?? 0) >= 1 ? plateauLiftPx : 0);
+    const isSelected = cand.index === state.selectedCandidateIndex;
+    const isLocked = Boolean(cand.locked);
+    const isMergePartner = Boolean(
+      selectedMerge && selectedMerge.didUpgrade && selectedMerge.matchedIndices.includes(cand.index),
+    );
+
+    drawHexPolygon(ctx, x, y, hexSize * 0.92, ys);
+    ctx.fillStyle = isSelected
+      ? 'rgba(250, 204, 21, 0.25)'
+      : isLocked
+        ? 'rgba(245, 158, 11, 0.22)'
+        : 'rgba(148, 163, 184, 0.18)';
+    ctx.strokeStyle = isMergePartner ? '#facc15' : isLocked ? '#fbbf24' : isSelected ? '#ffffff' : '#94a3b8';
+    ctx.lineWidth = isMergePartner || isSelected || isLocked ? 2.6 : 1.5;
+    ctx.fill();
+    ctx.stroke();
+
+    if (oblique) {
+      drawCrystalSpireCanvas2D(ctx, x, y, hexSize, ys, cand.color, cand.tier, 0.84);
+    } else {
+      drawGemCrystal(ctx, x, y, hexSize * 0.76, cand.color, cand.tier, 1);
+    }
+
+    // Candidate index badge
+    ctx.fillStyle = isLocked ? '#fde047' : '#f8fafc';
+    ctx.font = `700 10px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      isLocked ? `🔒#${cand.index + 1}` : `#${cand.index + 1}`,
+      x,
+      oblique ? y - hexSize * 0.98 : y - hexSize * 0.62,
+    );
+  }
+
+  // 6. Draw Hover indicator & Path Delta Badge
+  if (interaction.hoverHex) {
+    const hk = hexKey(interaction.hoverHex);
+    const { x, y } = hexToScreen(interaction.hoverHex, tr);
+
+    if (demolishPreview) {
+      if (demolishPreview.valid) {
+        drawHexPolygon(ctx, x, y, hexSize * 0.92, ys);
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.32)';
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.6;
+        ctx.fill();
+        ctx.stroke();
+
+        const deltaTxt =
+          demolishPreview.deltaSteps !== 0
+            ? ` (${demolishPreview.deltaSteps > 0 ? '+' : ''}${demolishPreview.deltaSteps}格)`
+            : '';
+        const label = `⛏️ 拆牆 -${WALL_DEMOLISH_COST}G${deltaTxt}`;
+        ctx.fillStyle = 'rgba(69, 26, 3, 0.95)';
+        ctx.fillRect(x - 56, y - hexSize - 18, 112, 18);
+        ctx.fillStyle = '#fde047';
+        ctx.font = '700 11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x, y - hexSize - 9);
+      }
+    } else if (placementPreview) {
+      const hoverY = placementPreview.onPlateau ? y + plateauLiftPx : y;
+      drawHexPolygon(ctx, x, hoverY, hexSize * 0.92, ys);
+      if (placementPreview.valid) {
+        if (placementPreview.onExistingWall) {
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.24)';
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 2.4;
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(66, 32, 6, 0.94)';
+          ctx.fillRect(x - 46, y - hexSize - 18, 92, 18);
+          ctx.fillStyle = '#fde047';
+          ctx.font = '700 11px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('💎 點石成寶', x, y - hexSize - 9);
+        } else if (placementPreview.onPlateau) {
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
+          ctx.strokeStyle = '#fcd34d';
+          ctx.lineWidth = 2.4;
+          ctx.fill();
+          ctx.stroke();
+
+          const label = '⛰ 高台建塔 (+1射程 +10%傷)';
+          ctx.font = '700 11px system-ui, sans-serif';
+          const tw = Math.max(150, ctx.measureText(label).width + 16);
+          const bx = Math.max(6, Math.min(width - tw - 6, x - tw / 2));
+          ctx.fillStyle = 'rgba(69, 26, 3, 0.95)';
+          ctx.fillRect(bx, hoverY - hexSize - 18, tw, 18);
+          ctx.fillStyle = '#fcd34d';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, bx + tw / 2, hoverY - hexSize - 9);
+        } else {
+          ctx.fillStyle = 'rgba(52, 211, 153, 0.22)';
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 2.2;
+          ctx.fill();
+          ctx.stroke();
+
+          // Delta badge (synced with PixiRenderer: includes Vein suffix & horizontal clamping)
+          const veinSuffix = state.terrain[hk] === 'vein' ? ' · ✨靈脈' : '';
+          const label =
+            placementPreview.deltaSteps > 0
+              ? `+${placementPreview.deltaSteps}格 (+${placementPreview.deltaSeconds.toFixed(1)}s)${veinSuffix}`
+              : `+0格${veinSuffix}`;
+          ctx.font = '700 11px system-ui, sans-serif';
+          const tw = Math.max(92, ctx.measureText(label).width + 16);
+          const bx = Math.max(6, Math.min(width - tw - 6, x - tw / 2));
+          ctx.fillStyle = 'rgba(6, 78, 59, 0.92)';
+          ctx.fillRect(bx, y - hexSize - 18, tw, 18);
+          ctx.fillStyle = '#6ee7b7';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, bx + tw / 2, y - hexSize - 9);
+        }
+      } else if (!candidateByKey.has(hk) && !towerByKey.has(hk)) {
+        if (placementPreview.reason === '會封死怪物路徑！') {
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.28)';
+          ctx.strokeStyle = '#f43f5e';
+          ctx.lineWidth = 2.2;
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = '700 11px system-ui, sans-serif';
+          const tw = 92;
+          const bx = Math.max(6, Math.min(width - tw - 6, x - tw / 2));
+          ctx.fillStyle = 'rgba(136, 19, 55, 0.95)';
+          ctx.fillRect(bx, y - hexSize - 18, tw, 18);
+          ctx.fillStyle = '#fda4af';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('⛔ 封死路徑', bx + tw / 2, y - hexSize - 9);
+        } else {
+          const tileHint = getTileHoverHint(state, interaction.hoverHex);
+          if (tileHint) {
+            drawHexPolygon(ctx, x, y, hexSize * 0.92, ys);
+            ctx.strokeStyle = tileHint.strokeHex;
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+            ctx.font = '700 11px system-ui, sans-serif';
+            const tw = Math.max(110, ctx.measureText(tileHint.label).width + 16);
+            const bx = Math.max(6, Math.min(width - tw - 6, x - tw / 2));
+            ctx.fillStyle = tileHint.bgHex;
+            ctx.fillRect(bx, y - hexSize - 20, tw, 20);
+            ctx.strokeStyle = tileHint.strokeHex;
+            ctx.lineWidth = 1.1;
+            ctx.strokeRect(bx, y - hexSize - 20, tw, 20);
+            ctx.fillStyle = tileHint.textHex;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(tileHint.label, bx + tw / 2, y - hexSize - 10);
+          } else {
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.28)';
+            ctx.strokeStyle = '#f43f5e';
+            ctx.lineWidth = 2.2;
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+      }
+    } else if (interaction.mode === 'pin_hex') {
+      const selectedTower = state.towers.find((t) => t.id === state.selectedTowerId);
+      const inRange = selectedTower
+        ? hexDistance(selectedTower.coord, interaction.hoverHex) <= getTowerEffectiveRange(selectedTower, state)
+        : false;
+      drawHexPolygon(ctx, x, y, hexSize * 0.92, ys);
+      ctx.strokeStyle = inRange ? '#4ade80' : '#f43f5e';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    } else if (interaction.mode === 'normal' && !candidateByKey.has(hk) && !towerByKey.has(hk)) {
+      const tileHint = getTileHoverHint(state, interaction.hoverHex);
+      if (tileHint) {
+        drawHexPolygon(ctx, x, y, hexSize * 0.92, ys);
+        ctx.strokeStyle = tileHint.strokeHex;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.font = '700 11px system-ui, sans-serif';
+        const tw = Math.max(110, ctx.measureText(tileHint.label).width + 16);
+        const bx = Math.max(6, Math.min(width - tw - 6, x - tw / 2));
+        ctx.fillStyle = tileHint.bgHex;
+        ctx.fillRect(bx, y - hexSize - 20, tw, 20);
+        ctx.strokeStyle = tileHint.strokeHex;
+        ctx.lineWidth = 1.1;
+        ctx.strokeRect(bx, y - hexSize - 20, tw, 20);
+        ctx.fillStyle = tileHint.textHex;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tileHint.label, bx + tw / 2, y - hexSize - 10);
+      }
+    }
+  }
+
+  // 7. Draw Enemies (Y-sorted in 2.5D)
+  const orderedEnemies = oblique
+    ? [...state.enemies].sort((a, b) => a.y - b.y)
+    : state.enemies;
+  for (const e of orderedEnemies) {
+    drawEnemy(ctx, e, tr, state.simTime);
+  }
+
+  // 8. Draw Combat VFX
+  for (const ev of state.visualEvents) {
+    const t = Math.max(0, 1 - ev.age / ev.duration);
+    ctx.save();
+    ctx.globalAlpha = t;
+    if (ev.kind === 'beam' && ev.x2 !== undefined && ev.y2 !== undefined) {
+      const p1 = unitToScreen(ev.x1, ev.y1, tr);
+      const p2 = unitToScreen(ev.x2, ev.y2, tr);
+      if (ev.hexes) {
+        for (const h of ev.hexes) {
+          const hp = hexToScreen(h, tr);
+          drawHexPolygon(ctx, hp.x, hp.y, hexSize * 0.78, ys);
+          ctx.fillStyle = ev.color;
+          ctx.globalAlpha = t * 0.26;
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = t;
+      ctx.strokeStyle = ev.color;
+      ctx.lineWidth = 6 * t + 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2 * t;
+      ctx.stroke();
+    } else if (ev.kind === 'ring' && ev.hexes) {
+      for (const h of ev.hexes) {
+        const hp = hexToScreen(h, tr);
+        drawHexPolygon(ctx, hp.x, hp.y, hexSize * (0.95 - t * 0.18), ys);
+        ctx.fillStyle = ev.color;
+        ctx.globalAlpha = t * 0.38;
+        ctx.fill();
+        ctx.globalAlpha = t * 0.85;
+        ctx.strokeStyle = ev.color;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+    } else if (ev.kind === 'chain' && ev.points && ev.points.length >= 2) {
+      ctx.strokeStyle = ev.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i < ev.points.length; i++) {
+        const sp = unitToScreen(ev.points[i]!.x, ev.points[i]!.y, tr);
+        if (i === 0) ctx.moveTo(sp.x, sp.y);
+        else ctx.lineTo(sp.x, sp.y);
+      }
+      ctx.stroke();
+    } else if (ev.kind === 'sniper' && ev.x2 !== undefined && ev.y2 !== undefined) {
+      const p1 = unitToScreen(ev.x1, ev.y1, tr);
+      const p2 = unitToScreen(ev.x2, ev.y2, tr);
+      ctx.strokeStyle = ev.color;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    } else if (ev.kind === 'burst') {
+      const p1 = unitToScreen(ev.x1, ev.y1, tr);
+      ctx.strokeStyle = ev.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(p1.x, p1.y, hexSize * (1.8 - t * 1.3), hexSize * (1.8 - t * 1.3) * ys, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if ((ev.kind === 'float_text' || ev.kind === 'phase_dmg') && ev.text && !minimalVisual) {
+      const p1 = unitToScreen(ev.x1, ev.y1, tr);
+      ctx.fillStyle = ev.color;
+      ctx.font = '800 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(ev.text, p1.x, p1.y - (1 - t) * 24);
+    }
+    ctx.restore();
+  }
+}
+
+export class Canvas2DRenderer implements GameRenderer {
+  readonly kind = 'canvas2d' as const;
+  private readonly canvas: HTMLCanvasElement;
+  private readonly ctx: CanvasRenderingContext2D;
+  private baseTransform: BoardTransform;
+  private camera: CameraState = { ...DEFAULT_CAMERA };
+  private viewMode: ViewMode = '2.5d';
+  private minimalVisual = false;
+  private transform: BoardTransform;
+
+  constructor(canvas: HTMLCanvasElement, initialState: GameState) {
+    this.canvas = canvas;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Failed to acquire 2D rendering context');
+    }
+    this.ctx = ctx;
+    this.baseTransform = computeBoardTransform(initialState, 800, 600, this.viewMode);
+    this.transform = this.baseTransform;
+  }
+
+  resize(state: GameState): BoardTransform {
+    const rect = this.canvas.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    this.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.baseTransform = computeBoardTransform(state, rect.width, rect.height, this.viewMode);
+    this.camera = clampCamera(this.baseTransform, this.camera);
+    this.transform = applyCameraToTransform(this.baseTransform, this.camera);
+    return this.transform;
+  }
+
+  getTransform(): BoardTransform {
+    return this.transform;
+  }
+
+  getBaseTransform(): BoardTransform {
+    return this.baseTransform;
+  }
+
+  getCamera(): CameraState {
+    return { ...this.camera };
+  }
+
+  setCamera(camera: CameraState): BoardTransform {
+    this.camera = clampCamera(this.baseTransform, camera);
+    this.transform = applyCameraToTransform(this.baseTransform, this.camera);
+    return this.transform;
+  }
+
+  getViewMode(): ViewMode {
+    return this.viewMode;
+  }
+
+  setViewMode(mode: ViewMode, state: GameState): BoardTransform {
+    if (this.viewMode === mode) return this.transform;
+    this.viewMode = mode;
+    const w = this.baseTransform.width || 800;
+    const h = this.baseTransform.height || 600;
+    this.baseTransform = computeBoardTransform(state, w, h, this.viewMode);
+    this.camera = clampCamera(this.baseTransform, this.camera);
+    this.transform = applyCameraToTransform(this.baseTransform, this.camera);
+    return this.transform;
+  }
+
+  setScreenShakeEnabled(_enabled: boolean): void {
+    // Canvas2D fallback keeps static framing
+  }
+
+  setMinimalVisual(enabled: boolean): void {
+    this.minimalVisual = enabled;
+  }
+
+  getLastShakeOffset(): { x: number; y: number } {
+    return { x: 0, y: 0 };
+  }
+
+  render(state: GameState, interaction: RenderInteraction): void {
+    renderGame(this.ctx, state, this.transform, interaction, this.minimalVisual);
+  }
+
+  dispose(): void {
+    // Canvas2D requires no explicit GPU teardown
+  }
+}
+

@@ -1,0 +1,224 @@
+# Hex Gem TD (稜鏡迷宮) — M3 Asset Manifest & Provenance Registry
+# Style: A+C Hybrid ("Arcane Neon Prism Observatory / 深空星象稜鏡")
+# All procedural textures, geometry palettes, and WebAudio synths are 100% original
+# code-generated assets with zero third-party copyright encumbrances (Steam-ready).
+
+schemaVersion: 1
+milestone: M3
+artDirection:
+  id: arcane-neon-prism-observatory
+  name: 深空星象稜鏡（風格 A＋C 融合）
+  approvedAt: "2026-12-11"
+  lockedBalanceConfigHash: "5c15e49b"
+  licenseDefault: original-procedural-cc0
+
+renderer:
+  primary: pixi-v8-webgl2
+  fallback: canvas2d
+  pixiVersionRange: "^8.0.0"
+  deterministicTestMode: true
+  targetViewports:
+    - id: pc-1280x720
+      width: 1280
+      height: 720
+      aspect: "16:9"
+    - id: deck-1280x800
+      width: 1280
+      height: 800
+      aspect: "16:10"
+
+mapBiomes:
+  - id: map_1_vein
+    name: Map 1 · 礦脈試煉場
+    stage: 1
+    themeKey: map_1_vein
+    generator: src/render/theme.ts#MAP_BIOME_THEMES
+    license: original-procedural-cc0
+  - id: map_2_canyon
+    name: Map 2 · 雙子峽谷
+    stage: 2
+    themeKey: map_2_canyon
+    generator: src/render/theme.ts#MAP_BIOME_THEMES
+    license: original-procedural-cc0
+  - id: map_2_narrow_gold
+    name: Map 2 · 金脈窄谷
+    stage: 2
+    themeKey: map_2_narrow_gold
+    generator: src/render/theme.ts#MAP_BIOME_THEMES
+    license: original-procedural-cc0
+  - id: map_2_magma_rift
+    name: Map 2 · 熔岩裂隙
+    stage: 2
+    themeKey: map_2_magma_rift
+    generator: src/render/theme.ts#MAP_BIOME_THEMES
+    license: original-procedural-cc0
+  - id: map_3_prism_sanctum
+    name: Map 3 · 稜鏡聖殿
+    stage: 3
+    themeKey: map_3_prism_sanctum
+    generator: src/render/theme.ts#MAP_BIOME_THEMES
+    license: original-procedural-cc0
+  - id: map_3_phantom_mine
+    name: Map 3 · 幽靈礦坑
+    stage: 3
+    themeKey: map_3_phantom_mine
+    generator: src/render/theme.ts#MAP_BIOME_THEMES
+    license: original-procedural-cc0
+  - id: map_3_obsidian_citadel
+    name: Map 3 · 黑曜堡壘
+    stage: 3
+    themeKey: map_3_obsidian_citadel
+    generator: src/render/theme.ts#MAP_BIOME_THEMES
+    license: original-procedural-cc0
+  - id: stage_8_mirror_hall
+    name: Stage 8 · 鏡像迴廊
+    stage: 8
+    themeKey: stage_8_mirror_hall
+    generator: src/render/theme.ts#MAP_BIOME_THEMES
+    license: original-procedural-cc0
+  - id: stage_9_star_plateaus
+    name: Stage 9 · 碎星高台陣
+    stage: 9
+    themeKey: stage_9_star_plateaus
+    generator: src/render/theme.ts#MAP_BIOME_THEMES
+    license: original-procedural-cc0
+  - id: stage_10_frost_choke
+    name: Stage 10 · 冰封窄道
+    stage: 10
+    themeKey: stage_10_frost_choke
+    generator: src/render/theme.ts#MAP_BIOME_THEMES
+    license: original-procedural-cc0
+  - id: stage_11_void_warps
+    name: Stage 11 · 雙門虛空陣
+    stage: 11
+    themeKey: stage_11_void_warps
+    generator: src/render/theme.ts#MAP_BIOME_THEMES
+    license: original-procedural-cc0
+  - id: stage_12_astral_ring
+    name: Stage 12 · 終焉星環
+    stage: 12
+    themeKey: stage_12_astral_ring
+    generator: src/render/theme.ts#MAP_BIOME_THEMES
+    license: original-procedural-cc0
+
+proceduralTextures:
+  gems:
+    resolutionPx: 128
+    colors: [red, blue, yellow, green, purple]
+    tiers: [1, 2, 3, 4, 5, 6, 7]
+    totalCount: 35
+    idPattern: "gem_{color}_t{tier}"
+    generator: src/render/textures.ts#drawGemTextureCanvas
+    license: original-procedural-cc0
+  tiles:
+    resolutionPx: 128
+    ids:
+      - tile_hex_empty
+      - tile_hex_wall
+      - tile_hex_rock
+      - tile_hex_start
+      - tile_hex_checkpoint
+      - tile_hex_goal
+    generator: src/render/textures.ts#drawHexTileCanvas
+    license: original-procedural-cc0
+  vfxParticles:
+    resolutionPx: 64
+    ids:
+      - vfx_glow_soft
+      - vfx_spark_diamond
+      - vfx_ring_shockwave
+      - vfx_hex_poison_rune
+      - vfx_frost_shard
+      - vfx_crit_starburst
+    generator: src/render/textures.ts#drawVfxSpriteCanvas
+    license: original-procedural-cc0
+
+enemies:
+  generator: src/render/theme.ts#ENEMY_VISUAL_SPECS
+  license: original-procedural-cc0
+  archetypes:
+    - id: GRUNT
+      silhouette: diamond_golem
+    - id: SWARM
+      silhouette: crystal_mite
+    - id: CHARGER
+      silhouette: arrow_striker
+    - id: JUGGER
+      silhouette: hex_bastion
+    - id: PHASER
+      silhouette: spectral_wraith
+    - id: SPLITTER
+      silhouette: dual_core_slime
+    - id: SPLITTER_MINI
+      silhouette: shard_droplet
+    - id: HERALD
+      silhouette: crowned_aura_warden
+    - id: BERSERKER
+      silhouette: arrow_striker
+    - id: AEGIS
+      silhouette: hex_bastion
+    - id: REGEN
+      silhouette: dual_core_slime
+    - id: HEALER
+      silhouette: crowned_aura_warden
+    - id: UNSTOPPABLE
+      silhouette: titan_colossus
+    - id: JAMMER
+      silhouette: spectral_wraith
+    - id: BOSS_STONEHIDE
+      silhouette: titan_colossus
+    - id: BOSS_PHASEWEAVER
+      silhouette: prism_weaver
+    - id: BOSS_PRISMDEVOURER
+      silhouette: tri_phase_devourer
+
+audio:
+  engine: web-audio-procedural-synth-reverb-adaptive-bgm
+  source: src/audio.ts
+  license: original-procedural-cc0
+  bgmMoods:
+    - off
+    - title
+    - build
+    - combat
+    - boss
+  cues:
+    - place
+    - place_done
+    - merge_ready
+    - build
+    - merge
+    - socket
+    - unequip
+    - awakening
+    - reroll
+    - beam
+    - splash
+    - chain
+    - poison
+    - sniper
+    - overkill
+    - freeze
+    - detonate
+    - shield_up
+    - shield_break
+    - blink
+    - heal_pulse
+    - leak
+    - demolish
+    - wave_start
+    - boss_horn
+    - wave_clear
+    - victory
+    - click
+    - boss_phase
+
+fonts:
+  - family: "Noto Sans TC"
+    role: ui-cjk-primary
+    fallbackStack: "'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif"
+    license: system-or-ofl
+  - family: "JetBrains Mono"
+    role: numeric-hud-tabular
+    fallbackStack: "ui-monospace, SFMono-Regular, Menlo, monospace"
+    license: system-or-ofl
