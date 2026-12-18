@@ -187,6 +187,10 @@ export interface Enemy {
   aliveTime?: number;
   collapseCooldown?: number; // M3.20 AW-RBY elemental collapse 2.0s CD
   prismMarkRemaining?: number; // M3.24 AW-PRISM 3.0s mark (+15% dmg from 2/3-color awakened towers)
+  // M3 Spire Runic Slates & Checkpoint Affixes
+  vulnRemaining?: number; // slate_vuln: +25% damage taken for 3.0s
+  slateCatalyzeCd?: number; // slate_catalyze: 3.0s per-enemy cooldown
+  triggeredCheckpoints?: string[]; // hexKeys of checkpoints already triggered by this enemy
   // Visual flash
   hitFlash: number;
 }
@@ -403,6 +407,40 @@ export type SpireAffixId = 'armored' | 'swift' | 'bulky' | 'rich';
 export type SpireRewardKind = 'gold' | 'relic' | 'gem' | 'checkpoint' | 'terrain' | 'slate';
 export type SpireCampfireChoice = 'heal' | 'upgrade_pool' | 'haste_tower';
 
+export type CheckpointAffixId = 'shred' | 'gold' | 'frost' | 'poison' | 'burn';
+
+export type RunicSlateId =
+  | 'slate_vuln'
+  | 'slate_catalyze'
+  | 'slate_alchemy'
+  | 'slate_shatter'
+  | 'slate_sniper'
+  | 'slate_path_haste'
+  | 'slate_purity'
+  | 'slate_echo';
+
+export type TerraformCardKind =
+  | 'checkpoint'
+  | 'plateau'
+  | 'vein'
+  | 'lava'
+  | 'mire'
+  | 'chasm'
+  | 'ancient_prism'
+  | 'demolish_kit'
+  | 'slate';
+
+export interface TerraformCard {
+  uid: string;
+  kind: TerraformCardKind;
+  name: string;
+  badge: string;
+  description: string;
+  checkpointAffix?: CheckpointAffixId;
+  slateId?: RunicSlateId;
+  charges?: number;
+}
+
 export interface SpireNode {
   id: string;
   act: SpireAct;
@@ -428,6 +466,8 @@ export interface SpireRunState {
   activeNodeId: string | null;
   activeAffixes: SpireAffixId[];
   pendingCampfire: boolean;
+  pendingShrineChoices?: TerraformCard[];
+  terraformHand: TerraformCard[];
 }
 
 export interface SpawnQueueEntry {
@@ -465,6 +505,8 @@ export interface GameState {
   tiles: Record<string, TileKind>;
   terrain: Record<string, TerrainKind>;
   elevation: Record<string, number>; // 1 for plateau hexes, 0/absent for ground level
+  slates?: Record<string, RunicSlateId>; // M3 Runic Floor Slates keyed by "q,r"
+  checkpointAffixes?: Record<string, CheckpointAffixId>; // M3 Checkpoint affixes keyed by "q,r"
   restoredPrisms: string[]; // hexKeys of restored ancient_prism landmarks
   towers: Tower[];
   candidates: CandidateGem[];

@@ -166,6 +166,7 @@ export {
   getTowerSameColorCount,
   getTowerSameColorMaxTier,
   getTowerSameColorPurityBonus,
+  getTowerSlate,
   hasFeature,
   hasFlagshipAwakeningOnBoard,
   hasRelic,
@@ -211,3 +212,17 @@ export {
   resolveSpireCampfire,
   selectSpireNode,
 } from './spire';
+export {
+  CHECKPOINT_AFFIX_IDS,
+  CHECKPOINT_AFFIX_META,
+  RUNIC_SLATE_IDS,
+  RUNIC_SLATE_META,
+  applyTerraformCard,
+  canPlaceTerraformCard,
+  createTerraformCard,
+  generateTerraformChoices,
+  isAltarSlate,
+  isPathSlate,
+  pickSpireShrineCard,
+  type RunicSlateMeta,
+} from './terraform';

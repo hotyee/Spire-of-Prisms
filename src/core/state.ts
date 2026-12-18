@@ -140,7 +140,15 @@ export function getTowerMasteryProcMult(tower: Tower): number {
   return lvl > 0 ? 1 + lvl * 0.35 : 1;
 }
 
-export function getTowerSameColorPurityBonus(tower: Tower): {
+export function getTowerSlate(tower: Tower, state?: GameState): import('./types').RunicSlateId | undefined {
+  if (!state?.slates) return undefined;
+  return state.slates[hexKey(tower.coord)];
+}
+
+export function getTowerSameColorPurityBonus(
+  tower: Tower,
+  state?: GameState,
+): {
   count: number;
   damageBonus: number;
   hasteBonus: number;
@@ -152,6 +160,10 @@ export function getTowerSameColorPurityBonus(tower: Tower): {
       count++;
       damageBonus += 0.12 * (s.tier / 2);
     }
+  }
+  if (getTowerSlate(tower, state) === 'slate_purity') {
+    count++;
+    damageBonus += 0.12 * (tower.tier / 2);
   }
   return { count, damageBonus, hasteBonus: count * 0.06 };
 }
@@ -268,9 +280,13 @@ export function getTowerBaseDamage(tower: Tower, state?: GameState): number {
   if ((tower.masteryLevel ?? 0) > 0) {
     base *= 1 + tower.masteryLevel! * 0.22;
   }
-  const purity = getTowerSameColorPurityBonus(tower);
+  const purity = getTowerSameColorPurityBonus(tower, state);
   if (purity.damageBonus > 0) {
     base *= 1 + purity.damageBonus;
+  }
+  const slate = getTowerSlate(tower, state);
+  if (slate === 'slate_sniper') {
+    base *= 1.4;
   }
   const nearPrism = isTowerNearRestoredPrism(tower, state);
   const onPlateau = isTowerOnPlateau(tower, state);
@@ -300,10 +316,13 @@ export function getTowerBaseDamage(tower: Tower, state?: GameState): number {
   return base;
 }
 
-export function getTowerSameColorCount(tower: Tower): number {
+export function getTowerSameColorCount(tower: Tower, state?: GameState): number {
   let count = 0;
   for (const s of tower.elementSockets) {
     if (s.color === tower.color) count++;
+  }
+  if (getTowerSlate(tower, state) === 'slate_purity') {
+    count++;
   }
   return count;
 }
@@ -339,7 +358,8 @@ export function getTowerEffectiveRange(tower: Tower, state?: GameState): number 
   if (nearPrism) range += 1;
   if (onPlateau) range += ECONOMY.plateauRangeBonus;
   if (state && hasRelic(state, 'RL-23') && (onPlateau || nearPrism)) range += 1;
-  const sameCount = getTowerSameColorCount(tower);
+  if (getTowerSlate(tower, state) === 'slate_sniper') range += 2;
+  const sameCount = getTowerSameColorCount(tower, state);
   if (sameCount > 0 && (tower.color === 'blue' || tower.color === 'purple')) {
     range += 1;
   }
@@ -362,6 +382,8 @@ export function getTowerEffectiveness(tower: Tower, state?: GameState): number {
 export function getTowerAttackSpeed(tower: Tower, state?: GameState): number {
   let spd = GEM_SPECS[tower.color].attackSpeed;
   if (towerHasCore(tower, 'RC-05')) spd *= 0.8;
+  const slate = getTowerSlate(tower, state);
+  if (slate === 'slate_sniper') spd *= 0.85;
   if (tower.awakeningId === 'AW-RYGP') spd *= 1.25;
   else if (tower.awakeningId === 'AW-PRISM') spd *= 1.18;
   else if (tower.awakeningId === 'AW-RY') spd *= 1.2;
@@ -370,7 +392,7 @@ export function getTowerAttackSpeed(tower: Tower, state?: GameState): number {
   if ((tower.masteryLevel ?? 0) > 0) {
     hasteBonus += tower.masteryLevel! * 0.14;
   }
-  const purity = getTowerSameColorPurityBonus(tower);
+  const purity = getTowerSameColorPurityBonus(tower, state);
   if (purity.hasteBonus > 0) {
     hasteBonus += purity.hasteBonus;
   }
@@ -396,13 +418,14 @@ export function getTowerAttackSpeed(tower: Tower, state?: GameState): number {
   if (isTowerOnVein(tower, state)) {
     hasteBonus += 0.08;
   }
-  if (state && towerHasCore(tower, 'RC-16')) {
+  if (state && (towerHasCore(tower, 'RC-16') || slate === 'slate_path_haste')) {
     const pathSet = new Set(state.path.map(hexKey));
     let adjacentPath = 0;
     for (const n of hexNeighbors(tower.coord)) {
       if (pathSet.has(hexKey(n))) adjacentPath++;
     }
-    hasteBonus += Math.min(5, adjacentPath) * 0.14;
+    const mult = (towerHasCore(tower, 'RC-16') ? 1 : 0) + (slate === 'slate_path_haste' ? 1 : 0);
+    hasteBonus += Math.min(5, adjacentPath) * 0.14 * mult;
   }
   const immuneToJammer =
     state &&

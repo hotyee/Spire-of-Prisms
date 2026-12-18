@@ -79,6 +79,38 @@ export function renderSpireMapOverlay(
     return;
   }
 
+  // If currently resolving a Shrine node, render the 3-choice Terraform/Slate draft modal
+  if (sp.pendingShrineChoices && sp.pendingShrineChoices.length > 0) {
+    const cardsHtml = sp.pendingShrineChoices
+      .map(
+        (card, idx) => `
+          <button class="spire-choice-btn" data-shrine-idx="${idx}">
+            <strong>${card.name}${(card.charges ?? 1) > 1 ? ` ×${card.charges}` : ''}</strong>
+            <span class="muted">${card.description}</span>
+          </button>
+        `,
+      )
+      .join('');
+    container.innerHTML = `
+      <div class="spire-card spire-campfire-card">
+        <h2>⛰ 地貌祭壇 · Act ${sp.act}</h2>
+        <p class="muted">從以下 3 張地貌／中繼點／法則石板卡中挑選 1 張加入手牌（非戰鬥期可隨時鋪設）：</p>
+        <div class="spire-campfire-grid">
+          ${cardsHtml}
+        </div>
+      </div>
+    `;
+    container.querySelectorAll<HTMLButtonElement>('[data-shrine-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        callbacks.dispatch({
+          type: 'PICK_SPIRE_SHRINE_CARD',
+          choiceIndex: Number(btn.dataset.shrineIdx),
+        });
+      });
+    });
+    return;
+  }
+
   const selectable = new Set(getSelectableSpireNodeIds(state));
   const visited = new Set(sp.visitedNodeIds);
   const actSizeLabel = sp.act === 1 ? '11×9' : sp.act === 2 ? '13×11' : '15×13';

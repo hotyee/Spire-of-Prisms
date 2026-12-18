@@ -68,6 +68,20 @@ export function executeBoardClickAction(
     return;
   }
 
+  // Mode: Place Terraform / Checkpoint / Runic Slate card on board
+  if (interaction.mode === 'terraform' && interaction.activeTerraformCardUid) {
+    const cardUid = interaction.activeTerraformCardUid;
+    if (dispatch({ type: 'APPLY_TERRAFORM_CARD', cardUid, coord: h })) {
+      const curState = deps.getState();
+      const stillInHand = curState.spire?.terraformHand.some((c) => c.uid === cardUid);
+      if (!stillInHand) {
+        interaction.activeTerraformCardUid = null;
+        setMode('normal');
+      }
+    }
+    return;
+  }
+
   // Mode: Demolish player-built stone wall (10G)
   if (interaction.mode === 'demolish_wall') {
     if (dispatch({ type: 'DEMOLISH_WALL', coord: h })) {
