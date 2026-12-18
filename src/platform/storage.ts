@@ -137,7 +137,7 @@ export const DEFAULT_RUN_STATS: Readonly<RunStats> = {
 };
 
 export function isSaveablePhase(phase: GameState['phase']): boolean {
-  return phase === 'PLACE_5' || phase === 'PREP' || phase === 'REWARD';
+  return phase === 'SPIRE_MAP' || phase === 'PLACE_5' || phase === 'PREP' || phase === 'REWARD';
 }
 
 export function saveActiveRun(platform: PlatformAdapter, state: GameState): boolean {

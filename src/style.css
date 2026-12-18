@@ -1904,3 +1904,174 @@ button:disabled {
 }
 
 
+
+/* === M2: Spire of Prisms Route DAG Map & Campfire UI === */
+.spire-card {
+  background: rgba(10, 15, 34, 0.96);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 14px;
+  padding: 18px 20px;
+  color: #f8fafc;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+}
+
+.spire-map-card {
+  width: min(860px, 95vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.spire-map-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.spire-map-header h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.spire-floors-scroll {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+}
+
+.spire-floor-row {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  align-items: center;
+  gap: 10px;
+}
+
+.spire-floor-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  text-align: center;
+}
+
+.spire-floor-nodes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.spire-node {
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.72);
+  color: #cbd5e1;
+  cursor: not-allowed;
+  opacity: 0.52;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.spire-node-selectable {
+  cursor: pointer;
+  opacity: 1;
+  border-color: rgba(250, 204, 21, 0.85);
+  background: rgba(30, 41, 59, 0.92);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.22);
+}
+
+.spire-node-selectable:hover {
+  transform: translateY(-2px);
+  border-color: #fde047;
+  box-shadow: 0 0 20px rgba(250, 204, 21, 0.36);
+}
+
+.spire-node-visited {
+  opacity: 0.78;
+  border-color: rgba(74, 222, 128, 0.45);
+  background: rgba(6, 78, 59, 0.28);
+}
+
+.spire-node-elite.spire-node-selectable {
+  border-color: rgba(244, 63, 94, 0.85);
+}
+
+.spire-node-boss.spire-node-selectable {
+  border-color: rgba(232, 121, 249, 0.95);
+  background: rgba(59, 7, 100, 0.65);
+}
+
+.spire-node-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: #94a3b8;
+  margin-bottom: 3px;
+}
+
+.spire-node-done {
+  color: #4ade80;
+  font-weight: 800;
+}
+
+.spire-node-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.spire-node-affixes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.spire-affix {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(239, 68, 68, 0.22);
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  color: #fca5a5;
+}
+
+.spire-node-reward {
+  margin-top: 5px;
+  font-size: 11px;
+  color: #fde047;
+  font-weight: 600;
+}
+
+.spire-campfire-card {
+  width: min(560px, 94vw);
+}
+
+.spire-campfire-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.spire-choice-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  background: rgba(30, 41, 59, 0.85);
+  color: #f8fafc;
+  cursor: pointer;
+}
+
+.spire-choice-btn:hover {
+  border-color: #fde047;
+  background: rgba(51, 65, 85, 0.92);
+}

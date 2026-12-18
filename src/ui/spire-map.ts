@@ -1,0 +1,154 @@
+import {
+  SPIRE_AFFIX_META,
+  SPIRE_FLOORS_PER_ACT,
+  getSelectableSpireNodeIds,
+  type GameCommand,
+} from '../core/simulation';
+import type { GameState, SpireCampfireChoice, SpireNode } from '../core/types';
+
+export interface SpireMapUiCallbacks {
+  dispatch: (cmd: GameCommand) => void;
+  onPeekBoard: () => void;
+}
+
+const NODE_KIND_ICON: Record<SpireNode['kind'], string> = {
+  combat: '⚔️',
+  elite: '💀',
+  shrine: '⛰',
+  shop: '🛒',
+  event: '❓',
+  campfire: '🔥',
+  boss: '👑',
+};
+
+const NODE_KIND_TITLE: Record<SpireNode['kind'], string> = {
+  combat: '普通戰鬥',
+  elite: '菁英強敵',
+  shrine: '地貌祭壇',
+  shop: '稜鏡黑市',
+  event: '星界奇遇',
+  campfire: '星火營地',
+  boss: '章節首領',
+};
+
+export function renderSpireMapOverlay(
+  container: HTMLElement,
+  state: GameState,
+  peekingBoard: boolean,
+  callbacks: SpireMapUiCallbacks,
+): void {
+  const sp = state.spire;
+  if (!sp || state.phase !== 'SPIRE_MAP' || peekingBoard) {
+    container.classList.add('hidden');
+    container.innerHTML = '';
+    return;
+  }
+
+  container.classList.remove('hidden');
+
+  // If currently resolving a Campfire node, render the 3-choice Campfire card
+  if (sp.pendingCampfire) {
+    container.innerHTML = `
+      <div class="spire-card spire-campfire-card">
+        <h2>🔥 星火營地 · Act ${sp.act}</h2>
+        <p class="muted">在迎戰下一層強敵前，選擇一項星火整備：</p>
+        <div class="spire-campfire-grid">
+          <button class="spire-choice-btn" data-campfire="heal">
+            <strong>❤️ 恢復生命 +6 HP</strong>
+            <span class="muted">目前 ${state.hp} / ${state.maxHp} HP</span>
+          </button>
+          <button class="spire-choice-btn" data-campfire="upgrade_pool">
+            <strong>💎 免費升級抽池</strong>
+            <span class="muted">${state.poolLevel < 8 ? `抽池 Lv.${state.poolLevel} → Lv.${state.poolLevel + 1}` : '已滿級，改領 +50G'}</span>
+          </button>
+          <button class="spire-choice-btn" data-campfire="haste_tower">
+            <strong>⚒️ 鍛造主力塔 +10% 攻速</strong>
+            <span class="muted">${state.towers.length > 0 ? '永久強化場上最強寶石塔' : '尚無寶石塔，改領 +40G'}</span>
+          </button>
+        </div>
+      </div>
+    `;
+    container.querySelectorAll<HTMLButtonElement>('[data-campfire]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        callbacks.dispatch({
+          type: 'RESOLVE_SPIRE_CAMPFIRE',
+          choice: btn.dataset.campfire as SpireCampfireChoice,
+        });
+      });
+    });
+    return;
+  }
+
+  const selectable = new Set(getSelectableSpireNodeIds(state));
+  const visited = new Set(sp.visitedNodeIds);
+  const actSizeLabel = sp.act === 1 ? '11×9' : sp.act === 2 ? '13×11' : '15×13';
+
+  // Render floors from Top (Boss = floor 8) down to Bottom (floor 0) like Slay the Spire
+  const floorsHtml: string[] = [];
+  for (let f = SPIRE_FLOORS_PER_ACT - 1; f >= 0; f--) {
+    const rowNodes = sp.graph.filter((n) => n.floor === f);
+    const cardsHtml = rowNodes
+      .map((n) => {
+        const isSelectable = selectable.has(n.id);
+        const isVisited = visited.has(n.id);
+        const isCurrent = sp.currentNodeId === n.id;
+        const affixBadges = (n.affixes ?? [])
+          .map((a) => `<span class="spire-affix">${SPIRE_AFFIX_META[a].label}</span>`)
+          .join('');
+        const cls = [
+          'spire-node',
+          `spire-node-${n.kind}`,
+          isSelectable ? 'spire-node-selectable' : '',
+          isVisited ? 'spire-node-visited' : '',
+          isCurrent ? 'spire-node-current' : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+        const title = n.legionName ?? `${NODE_KIND_ICON[n.kind]} ${NODE_KIND_TITLE[n.kind]}`;
+        return `
+          <button class="${cls}" data-spire-node="${n.id}" ${isSelectable ? '' : 'disabled'}>
+            <div class="spire-node-head">
+              <span class="spire-node-kind">${NODE_KIND_ICON[n.kind]} ${NODE_KIND_TITLE[n.kind]}</span>
+              ${isVisited ? '<span class="spire-node-done">✓</span>' : ''}
+            </div>
+            <div class="spire-node-title">${title}</div>
+            ${affixBadges ? `<div class="spire-node-affixes">${affixBadges}</div>` : ''}
+            ${n.rewardLabel ? `<div class="spire-node-reward">${n.rewardLabel}</div>` : ''}
+          </button>
+        `;
+      })
+      .join('');
+
+    floorsHtml.push(`
+      <div class="spire-floor-row" data-floor="${f}">
+        <div class="spire-floor-label">F${f + 1}</div>
+        <div class="spire-floor-nodes">${cardsHtml}</div>
+      </div>
+    `);
+  }
+
+  container.innerHTML = `
+    <div class="spire-card spire-map-card">
+      <div class="spire-map-header">
+        <div>
+          <h2>🌌 稜鏡尖塔 · Act ${sp.act} / 3 <span class="badge-proto">星盤 ${actSizeLabel}</span></h2>
+          <div class="muted">已推進 ${sp.totalFloorsCleared} / 27 層 ｜ 種子 <code>${state.seed}</code> ｜ 請選擇下一層路線</div>
+        </div>
+        <button id="btn-spire-peek-board" class="btn-ctrl">🗺️ 檢視目前棋盤</button>
+      </div>
+      <div class="spire-floors-scroll">
+        ${floorsHtml.join('')}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-spire-peek-board')?.addEventListener('click', () => {
+    callbacks.onPeekBoard();
+  });
+
+  container.querySelectorAll<HTMLButtonElement>('[data-spire-node]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      callbacks.dispatch({ type: 'SELECT_SPIRE_NODE', nodeId: btn.dataset.spireNode! });
+    });
+  });
+}

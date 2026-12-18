@@ -13,6 +13,7 @@ export interface TitleScreenCallbacks {
   onContinue(): void;
   onStartNew(seed: number | null): void;
   onSelectMap(mapId: string): void;
+  onStartSpire?(seed?: number | null): void;
   onOpenSettings(): void;
 }
 
@@ -154,8 +155,8 @@ export function renderTitleScreen(
         <div class="title-header-main">
           <span class="title-gem">◆</span>
           <div>
-            <h1>稜鏡迷宮 <span class="badge-proto">v2.1 十二關戰役</span> ${unlockAllBadge}</h1>
-            <div class="muted">Hex Gem TD · 12 關卡制迷宮防禦 × 16 覺醒配方 × 16 遺物構築</div>
+            <h1>稜鏡尖塔 <span class="badge-proto">Spire M2</span> ${unlockAllBadge}</h1>
+            <div class="muted">Spire of Prisms · 殺戮尖塔路線抉擇 × 動態擴張空白星盤 × 16 覺醒 × 24 遺物</div>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
@@ -164,6 +165,17 @@ export function renderTitleScreen(
         </div>
       </div>
       ${noticeHtml}
+      <div class="title-actions" style="margin-bottom:10px">
+        ${continueHtml}
+        ${
+          callbacks.onStartSpire
+            ? `<button id="btn-title-spire" class="btn-primary title-btn-lg" style="border-color:#fde047">
+                <span>🌌 啟動稜鏡尖塔（Spire Run · 3 章動態擴張星盤）</span>
+                <span class="title-btn-sub">空白起終點起步 · 11×9 → 13×11 → 15×13 外環解封 · 自選難度詞綴與獎勵路線</span>
+              </button>`
+            : ''
+        }
+      </div>
       <div>
         <div class="title-section-lbl">
           <span>🗺️ 第一章：晶脈遠征（Stage 1–7 · 已開放 ${unlockAllStages ? MAPS.length : Math.min(MAPS.length, meta.unlockedStageIndex ?? 1)}/${MAPS.length}）</span>
@@ -183,9 +195,8 @@ export function renderTitleScreen(
         }
       </div>
       <div class="title-actions">
-        ${continueHtml}
-        <button id="btn-title-new" class="${savedRun ? '' : 'btn-primary'} title-btn-lg">
-          <span>✨ 開始挑戰：Stage ${selectedMap.stageNumber} · ${selectedMap.name}</span>
+        <button id="btn-title-new" class="title-btn-lg">
+          <span>✨ 經典關卡模式：Stage ${selectedMap.stageNumber} · ${selectedMap.name}</span>
           <span class="title-btn-sub">${savedRun ? `覆寫目前進度，重新挑戰 ${selectedMap.waves.length} 波戰役` : `共 ${selectedMap.waves.length} 波 · 跨幕保留迷宮與防禦塔 · 滿血通關獲得 ★★★`}</span>
         </button>
         <div class="seed-row">
@@ -193,7 +204,7 @@ export function renderTitleScreen(
           <input id="input-seed" type="text" inputmode="numeric" placeholder="留空自動隨機" autocomplete="off" />
         </div>
         <div class="title-sub-actions">
-          <button id="btn-title-settings" class="title-btn-sm">⚙ 遊戲設定（音量 / 視角 / 全部關卡開放 / 存檔）</button>
+          <button id="btn-title-settings" class="title-btn-sm">⚙ 遊戲設定（音量 / 視角 / 極簡視覺 / 存檔）</button>
         </div>
       </div>
       ${statsHtml}
@@ -210,6 +221,12 @@ export function renderTitleScreen(
 
   document.getElementById('btn-title-continue')?.addEventListener('click', () => {
     callbacks.onContinue();
+  });
+  document.getElementById('btn-title-spire')?.addEventListener('click', () => {
+    const input = document.getElementById('input-seed') as HTMLInputElement | null;
+    const raw = input?.value.trim() ?? '';
+    const parsed = raw && /^\d+$/.test(raw) ? Number(raw) : null;
+    callbacks.onStartSpire?.(parsed);
   });
   document.getElementById('btn-title-new')?.addEventListener('click', () => {
     const input = document.getElementById('input-seed') as HTMLInputElement | null;

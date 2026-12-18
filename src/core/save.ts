@@ -38,7 +38,9 @@ export function deserializeState(rawJson: string): GameState {
   if (typeof mapIndex !== 'number' || !Number.isInteger(mapIndex) || mapIndex < 0) {
     throw new Error(`Invalid mapIndex in save payload: ${String(mapIndex)}`);
   }
-  if (typeof mapId !== 'string' || !MAPS_BY_ID[mapId]) {
+  const isSpireSave =
+    isPlainObject(raw.spire) && typeof mapId === 'string' && /^spire_act_[123]$/.test(mapId);
+  if (typeof mapId !== 'string' || (!isSpireSave && !MAPS_BY_ID[mapId])) {
     throw new Error(`Corrupt save payload: invalid mapId=${String(mapId)}`);
   }
 
@@ -75,7 +77,7 @@ export function deserializeState(rawJson: string): GameState {
       throw new Error(`Corrupt save payload: state.colorDryStreak.${col} must be a finite number`);
     }
   }
-  const validPhases = new Set(['PLACE_5', 'PREP', 'COMBAT', 'REWARD', 'VICTORY', 'DEFEAT']);
+  const validPhases = new Set(['SPIRE_MAP', 'PLACE_5', 'PREP', 'COMBAT', 'REWARD', 'VICTORY', 'DEFEAT']);
   if (typeof raw.phase !== 'string' || !validPhases.has(raw.phase)) {
     throw new Error(`Corrupt save payload: invalid state.phase=${String(raw.phase)}`);
   }
@@ -89,9 +91,11 @@ export function deserializeState(rawJson: string): GameState {
     throw new Error('Corrupt save payload: incompatible or missing state.runConfig');
   }
 
-  // Re-attach canonical MapDef reference from validated config
+  // Re-attach canonical MapDef reference from validated config (Spire runs persist their dynamic map)
   const st = raw as unknown as GameState;
-  st.map = MAPS_BY_ID[mapId]!;
+  if (!isSpireSave) {
+    st.map = MAPS_BY_ID[mapId]!;
+  }
   if (!st.runConfig.mapId) {
     st.runConfig.mapId = mapId;
   }

@@ -45,7 +45,7 @@ export type EnemyArchetype =
   | 'BOSS_PHASEWEAVER'
   | 'BOSS_PRISMDEVOURER';
 
-export type GamePhase = 'PLACE_5' | 'PREP' | 'COMBAT' | 'REWARD' | 'VICTORY' | 'DEFEAT';
+export type GamePhase = 'SPIRE_MAP' | 'PLACE_5' | 'PREP' | 'COMBAT' | 'REWARD' | 'VICTORY' | 'DEFEAT';
 
 export interface HexCoord {
   q: number;
@@ -397,6 +397,39 @@ export interface RunConfigInput {
   unlockedFeatures?: readonly UnlockNodeId[];
 }
 
+export type SpireAct = 1 | 2 | 3;
+export type SpireNodeKind = 'combat' | 'elite' | 'shrine' | 'shop' | 'event' | 'campfire' | 'boss';
+export type SpireAffixId = 'armored' | 'swift' | 'bulky' | 'rich';
+export type SpireRewardKind = 'gold' | 'relic' | 'gem' | 'checkpoint' | 'terrain' | 'slate';
+export type SpireCampfireChoice = 'heal' | 'upgrade_pool' | 'haste_tower';
+
+export interface SpireNode {
+  id: string;
+  act: SpireAct;
+  floor: number;
+  col: number;
+  kind: SpireNodeKind;
+  nextIds: string[];
+  legionName?: string;
+  enemyArchetypes?: EnemyArchetype[];
+  affixes?: SpireAffixId[];
+  rewardKind?: SpireRewardKind;
+  rewardLabel?: string;
+  waveDef?: WaveDef;
+}
+
+export interface SpireRunState {
+  act: SpireAct;
+  floor: number;
+  totalFloorsCleared: number;
+  graph: SpireNode[];
+  currentNodeId: string | null;
+  visitedNodeIds: string[];
+  activeNodeId: string | null;
+  activeAffixes: SpireAffixId[];
+  pendingCampfire: boolean;
+}
+
 export interface SpawnQueueEntry {
   time: number;
   archetype: EnemyArchetype;
@@ -414,6 +447,7 @@ export interface GameState {
   wave: number; // 1..10 (11+ in Endless Mode)
   endlessMode?: boolean;
   phase: GamePhase;
+  spire?: SpireRunState;
   hp: number;
   maxHp: number;
   tempShield: number; // from RL-14

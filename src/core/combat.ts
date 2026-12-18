@@ -1,4 +1,5 @@
 import { ECONOMY, ENEMY_META, GEM_COLORS, GEM_SPECS, LORDS_BY_ID, SOCKET_VALUES } from './data';
+import { getSpireActiveAffixBonuses } from './spire';
 import {
   axialToUnitPixel,
   castHexRay,
@@ -77,6 +78,7 @@ export function spawnEnemy(
   const startPx = overridePos ? { x: overridePos.x, y: overridePos.y } : axialToUnitPixel(startHex);
 
   const asc = state.runConfig.ascension;
+  const spireAffix = getSpireActiveAffixBonuses(state);
   const enemy: Enemy = {
     id: state.nextEntityId++,
     archetype,
@@ -85,8 +87,14 @@ export function spawnEnemy(
     isBoss: meta.isBoss,
     hp,
     maxHp: hp,
-    baseSpeed: meta.baseSpeed * (asc >= 6 ? 1.08 : 1.0),
-    baseArmor: Math.max(0, meta.baseArmor + (state.map.modifier?.armorBonus ?? 0) + (meta.isBoss && asc >= 8 ? 15 : 0)),
+    baseSpeed: meta.baseSpeed * (asc >= 6 ? 1.08 : 1.0) * spireAffix.speedMult,
+    baseArmor: Math.max(
+      0,
+      meta.baseArmor +
+        (state.map.modifier?.armorBonus ?? 0) +
+        spireAffix.armorBonus +
+        (meta.isBoss && asc >= 8 ? 15 : 0),
+    ),
     leakCost: meta.leakCost,
     rewardGold: meta.rewardGold,
     x: startPx.x,
