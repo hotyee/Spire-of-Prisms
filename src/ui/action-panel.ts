@@ -44,6 +44,12 @@ export function renderModeBannerPanel(deps: ModeBannerDeps): void {
       <span>⛏️ 拆除石牆模式（${WALL_DEMOLISH_COST}G/格）：點擊黃框脈衝的石牆還原為空地</span>
       <button id="btn-cancel-mode">結束拆牆 (Esc)</button>
     `;
+  } else if (interaction.mode === 'terraform') {
+    modeBanner.classList.remove('hidden');
+    modeBanner.innerHTML = `
+      <span>🪨 地形雕塑／石板鋪設模式：點擊棋盤上合法六角格直接鋪設（支援點石成地貌／祭壇石板可鋪於塔下）</span>
+      <button id="btn-cancel-mode">取消雕塑 (Esc)</button>
+    `;
   } else if (interaction.mode === 'pin_dir') {
     const dirLabel = interaction.hoverDirPreview !== null ? HEX_DIR_LABELS[interaction.hoverDirPreview] : '移動滑鼠選擇';
     modeBanner.classList.remove('hidden');
@@ -61,13 +67,73 @@ export function renderModeBannerPanel(deps: ModeBannerDeps): void {
     modeBanner.classList.add('hidden');
     return;
   }
-  document.getElementById('btn-cancel-mode')?.addEventListener('click', () => setMode('normal'));
+  document.getElementById('btn-cancel-mode')?.addEventListener('click', () => {
+    interaction.activeTerraformCardUid = null;
+    setMode('normal');
+  });
+}
+
+function appendTerraformHandSection(
+  panelAction: HTMLElement,
+  state: GameState,
+  interaction: RenderInteraction,
+  setMode: (mode: RenderInteraction['mode']) => void,
+): void {
+  const hand = state.spire?.terraformHand;
+  if (!hand || hand.length === 0) return;
+
+  const box = document.createElement('div');
+  box.className = 'info-box';
+  box.style.marginTop = '8px';
+  const cardsHtml = hand
+    .map((card) => {
+      const active =
+        interaction.mode === 'terraform' && interaction.activeTerraformCardUid === card.uid;
+      return `
+        <button class="${active ? 'btn-gold' : 'btn-ctrl'}" data-terraform-uid="${card.uid}" title="${card.description}" style="width:100%;text-align:left;margin-top:4px;padding:6px 8px">
+          <strong>${card.name}${(card.charges ?? 1) > 1 ? ` ×${card.charges}` : ''}</strong>
+          <div class="muted" style="font-size:11px;margin-top:2px">${card.description}</div>
+        </button>
+      `;
+    })
+    .join('');
+
+  box.innerHTML = `
+    <div style="font-weight:700;color:#e2e8f0;margin-bottom:2px">🪨 地貌／中繼點／石板手牌 (${hand.length})</div>
+    ${cardsHtml}
+  `;
+  panelAction.appendChild(box);
+  box.querySelectorAll<HTMLButtonElement>('[data-terraform-uid]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const uid = btn.dataset.terraformUid!;
+      if (interaction.mode === 'terraform' && interaction.activeTerraformCardUid === uid) {
+        interaction.activeTerraformCardUid = null;
+        setMode('normal');
+      } else {
+        interaction.activeTerraformCardUid = uid;
+        setMode('terraform');
+      }
+      sound.play('click');
+    });
+  });
 }
 
 export function renderActionPanelView(deps: ActionPanelDeps): void {
   const { panelAction, state, interaction, dispatch, setMode } = deps;
   const wallsCount = countWalls(state);
   const canDemolish = wallsCount > 0 && state.gold >= WALL_DEMOLISH_COST;
+
+  if (state.phase === 'SPIRE_MAP') {
+    panelAction.innerHTML = `
+      <div class="card-title">
+        <span>🌌 尖塔整備 · Act ${state.spire?.act ?? 1}</span>
+        <span class="muted">可隨時雕塑地形與石板</span>
+      </div>
+      <div class="muted">點擊下方手牌直接在棋盤上鋪設地貌、中繼點或法則石板，完成後可切回星圖選擇下一層。</div>
+    `;
+    appendTerraformHandSection(panelAction, state, interaction, setMode);
+    return;
+  }
 
   if (state.phase === 'PLACE_5') {
     const placed = state.candidates.length;
@@ -111,6 +177,7 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
       document.getElementById('btn-demolish-wall')?.addEventListener('click', () => {
         setMode(interaction.mode === 'demolish_wall' ? 'normal' : 'demolish_wall');
       });
+      appendTerraformHandSection(panelAction, state, interaction, setMode);
       return;
     }
 
@@ -261,6 +328,7 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
     document.getElementById('btn-demolish-wall')?.addEventListener('click', () => {
       setMode(interaction.mode === 'demolish_wall' ? 'normal' : 'demolish_wall');
     });
+    appendTerraformHandSection(panelAction, state, interaction, setMode);
     return;
   }
 

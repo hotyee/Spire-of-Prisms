@@ -31,6 +31,8 @@ import {
 } from './hex';
 import { SeededRNG } from './rng';
 import {
+  getMaxPoisonStacks,
+  getPoisonDuration,
   getTowerAttackSpeed,
   getTowerEffectiveness,
   hasFeature,
@@ -792,7 +794,8 @@ export function stepCombatTick(state: GameState, dt: number): void {
       }
     }
 
-    const curTerrain = state.terrain[hexKey(e.currentHex)];
+    const curHexKey = hexKey(e.currentHex);
+    const curTerrain = state.terrain[curHexKey];
     if (curTerrain === 'lava') {
       const lavaRate = e.isBoss ? 0.01 : 0.025;
       dealDamageToEnemy(state, e, e.maxHp * lavaRate * dt, {
@@ -803,6 +806,61 @@ export function stepCombatTick(state: GameState, dt: number): void {
       if (e.hp <= 0) {
         state.enemies.splice(i, 1);
         continue;
+      }
+    }
+
+    // M3 Spire: Affix Checkpoints (trigger once per enemy per checkpoint)
+    const cpAffix = state.checkpointAffixes?.[curHexKey];
+    if (cpAffix && !(e.triggeredCheckpoints?.includes(curHexKey))) {
+      if (!e.triggeredCheckpoints) e.triggeredCheckpoints = [];
+      e.triggeredCheckpoints.push(curHexKey);
+      if (cpAffix === 'shred') {
+        e.baseArmor = Math.max(0, e.baseArmor - 12);
+        pushVisual(state, { kind: 'float_text', color: '#c084fc', x1: e.x, y1: e.y - 0.45, text: '★ 碎甲 -12', duration: 0.7 });
+      } else if (cpAffix === 'gold') {
+        state.gold += 2;
+        pushVisual(state, { kind: 'float_text', color: '#fde047', x1: e.x, y1: e.y - 0.45, text: '★ +2G', duration: 0.7 });
+      } else if (cpAffix === 'frost') {
+        const cap = e.archetype === 'UNSTOPPABLE' ? 0.25 : 0.4;
+        e.chillRatio = Math.max(e.chillRatio, cap);
+        e.chillRemaining = Math.max(e.chillRemaining, 3.0);
+      } else if (cpAffix === 'poison') {
+        const maxStacks = getMaxPoisonStacks(state);
+        const dur = getPoisonDuration(state);
+        const dps = Math.max(4, Math.round(e.maxHp * 0.012));
+        for (let ps = 0; ps < 3 && e.poisonStacks.length < maxStacks; ps++) {
+          e.poisonStacks.push({ dps, remaining: dur });
+        }
+      } else if (cpAffix === 'burn') {
+        const burnDps = Math.max(5, Math.round(e.maxHp * 0.015));
+        e.burnDps = Math.max(e.burnDps, burnDps);
+        e.burnRemaining = Math.max(e.burnRemaining, 4.0);
+      }
+    }
+
+    // M3 Spire: Runic Path Slates (vuln / shatter / catalyze)
+    const curSlate = state.slates?.[curHexKey];
+    if (curSlate === 'slate_vuln') {
+      e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 3.0);
+    } else if (curSlate === 'slate_shatter') {
+      const cap = e.archetype === 'UNSTOPPABLE' ? 0.25 : 0.35;
+      e.chillRatio = Math.max(e.chillRatio, cap);
+      e.chillRemaining = Math.max(e.chillRemaining, 2.5);
+      e.shatterAmount = Math.max(e.shatterAmount, 15);
+      e.shatterRemaining = Math.max(e.shatterRemaining, 2.5);
+    } else if (curSlate === 'slate_catalyze' && (e.slateCatalyzeCd ?? 0) <= 0) {
+      const remBurn = e.burnRemaining > 0 ? e.burnDps * e.burnRemaining : 0;
+      const remPoison = e.poisonStacks.reduce((acc, s) => acc + s.dps * s.remaining, 0);
+      const totalRem = remBurn + remPoison;
+      if (totalRem > 0) {
+        e.slateCatalyzeCd = 3.0;
+        const burst = Math.max(1, totalRem * 0.25);
+        pushVisual(state, { kind: 'float_text', color: '#f97316', x1: e.x, y1: e.y - 0.5, text: `🔥 催化 ${Math.round(burst)}`, duration: 0.75 });
+        dealDamageToEnemy(state, e, burst, { sourceTower: null, isTrueDamage: true, fromDeathChain: true });
+        if (e.hp <= 0) {
+          state.enemies.splice(i, 1);
+          continue;
+        }
       }
     }
 
@@ -857,6 +915,12 @@ export function stepCombatTick(state: GameState, dt: number): void {
     if (e.shatterRemaining > 0) {
       e.shatterRemaining = Math.max(0, e.shatterRemaining - dt);
       if (e.shatterRemaining === 0) e.shatterAmount = 0;
+    }
+    if ((e.vulnRemaining ?? 0) > 0) {
+      e.vulnRemaining = Math.max(0, (e.vulnRemaining ?? 0) - dt);
+    }
+    if ((e.slateCatalyzeCd ?? 0) > 0) {
+      e.slateCatalyzeCd = Math.max(0, (e.slateCatalyzeCd ?? 0) - dt);
     }
 
     if (e.freezeRemaining > 0) {

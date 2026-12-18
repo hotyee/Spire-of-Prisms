@@ -1,5 +1,6 @@
 import { ECONOMY } from '../core/data';
 import { hexKey } from '../core/hex';
+import { CHECKPOINT_AFFIX_META, RUNIC_SLATE_META } from '../core/terraform';
 import type { GameState, HexCoord } from '../core/types';
 import type { ViewMode } from './projection';
 
@@ -16,8 +17,9 @@ export interface BoardTransform {
 
 export interface RenderInteraction {
   hoverHex: HexCoord | null;
-  mode: 'normal' | 'socket_target' | 'pin_dir' | 'pin_hex' | 'demolish_wall';
+  mode: 'normal' | 'socket_target' | 'pin_dir' | 'pin_hex' | 'demolish_wall' | 'terraform';
   hoverDirPreview: number | null;
+  activeTerraformCardUid?: string | null;
 }
 
 export type RendererKind = 'pixi' | 'canvas2d';
@@ -43,6 +45,27 @@ export function getTileHoverHint(state: GameState, coord: HexCoord): TileHoverHi
   const kind = state.tiles[k];
   const terrain = state.terrain[k];
   const canInteract = state.phase === 'PLACE_5' || state.phase === 'PREP';
+
+  const slateId = state.slates?.[k];
+  if (slateId) {
+    const meta = RUNIC_SLATE_META[slateId];
+    return {
+      label: `${meta.name} · ${meta.description}`,
+      bgHex: '#1e1b4b',
+      textHex: '#f8fafc',
+      strokeHex: meta.color,
+    };
+  }
+  const cpAffix = state.checkpointAffixes?.[k];
+  if (kind === 'checkpoint' && cpAffix) {
+    const meta = CHECKPOINT_AFFIX_META[cpAffix];
+    return {
+      label: `${meta.name} · ${meta.description}`,
+      bgHex: '#3b0764',
+      textHex: '#fde047',
+      strokeHex: meta.color,
+    };
+  }
 
   if (kind === 'mine') {
     const canAfford = canInteract && state.gold >= ECONOMY.excavateMineCost;

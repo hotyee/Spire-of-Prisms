@@ -2,6 +2,7 @@ import { ECONOMY, UNLOCK_NODE_IDS } from './data';
 import { hexKey, offsetToAxial } from './hex';
 import { SeededRNG } from './rng';
 import { createRunState, pushSound, pushVisual, recomputePath, withRng } from './state';
+import { createTerraformCard, generateTerraformChoices } from './terraform';
 import type {
   EnemyArchetype,
   GameState,
@@ -336,6 +337,8 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
   base.tiles = {};
   base.terrain = {};
   base.elevation = {};
+  base.slates = {};
+  base.checkpointAffixes = {};
   base.restoredPrisms = [];
   for (let row = 0; row < SPIRE_ROWS; row++) {
     for (let col = 0; col < SPIRE_COLS; col++) {
@@ -348,6 +351,10 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
   recomputePath(base);
 
   const graph = generateSpireActGraph(seed, 1, base.runConfig.ascension);
+  const starterHand = [
+    createTerraformCard(base, 'checkpoint'),
+    createTerraformCard(base, 'slate'),
+  ];
   base.spire = {
     act: 1,
     floor: -1,
@@ -358,6 +365,7 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
     activeNodeId: null,
     activeAffixes: [],
     pendingCampfire: false,
+    terraformHand: starterHand,
   };
   base.phase = 'SPIRE_MAP';
   return base;
@@ -464,14 +472,8 @@ export function selectSpireNode(
   }
 
   if (node.kind === 'shrine') {
-    // M2 baseline: grant immediate bonus gold + T2/T3 support gem (M3 expands into 3-choice Terraform/Slate cards!)
-    sp.totalFloorsCleared++;
-    const colors: GemColor[] = ['red', 'blue', 'yellow', 'green', 'purple'];
-    const color = withRng(state, (r) => colors[Math.floor(r.next() * colors.length)]!);
-    const tier: GemTier = sp.act === 1 ? 2 : sp.act === 2 ? 3 : 4;
-    state.gemBag.push({ color, tier });
-    state.gold += 25 + sp.act * 10;
-    pushSound(state, 'merge');
+    sp.pendingShrineChoices = generateTerraformChoices(state, 3);
+    pushSound(state, 'click');
     return true;
   }
 
@@ -557,6 +559,16 @@ export function handleSpireWaveClear(
     return;
   }
 
+  // Grant node-specific terraform / checkpoint / slate cards before any relic draft
+  if (activeNode?.rewardKind === 'checkpoint') {
+    sp.terraformHand.push(createTerraformCard(state, 'checkpoint'));
+  } else if (activeNode?.rewardKind === 'slate') {
+    sp.terraformHand.push(createTerraformCard(state, 'slate'));
+  } else if (activeNode?.rewardKind === 'terrain') {
+    const picked = generateTerraformChoices(state, 1, 'terrain')[0];
+    if (picked) sp.terraformHand.push(picked);
+  }
+
   if (activeNode?.rewardKind === 'relic' || activeNode?.kind === 'elite') {
     if (onOpenReward) {
       onOpenReward(state, 'elite');
@@ -573,9 +585,6 @@ export function handleSpireWaveClear(
     const color = withRng(state, (r) => colors[Math.floor(r.next() * colors.length)]!);
     const tier: GemTier = sp.act === 1 ? 2 : sp.act === 2 ? 3 : 4;
     state.gemBag.push({ color, tier });
-  } else if (activeNode) {
-    // M3 will drop Terraform / Checkpoint / Slate cards here; grant gold bonus in M2
-    state.gold += 20;
   }
 
   state.phase = 'SPIRE_MAP';

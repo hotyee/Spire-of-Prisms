@@ -8,6 +8,7 @@ import {
   unitPixelToAxial,
 } from '../core/hex';
 import {
+  CHECKPOINT_AFFIX_META,
   EXCAVATE_MINE_COST,
   getMergeOutcome,
   getTowerCoveragePreview,
@@ -17,6 +18,7 @@ import {
   previewCandidatePlacement,
   previewDemolishWall,
   RESTORE_PRISM_COST,
+  RUNIC_SLATE_META,
   WALL_DEMOLISH_COST,
   type PlacementPreview,
 } from '../core/simulation';
@@ -919,13 +921,36 @@ export function renderGame(
       ctx.stroke();
     }
 
+    // Runic Floor Slate rune border & badge
+    const slateId = state.slates?.[k];
+    if (slateId) {
+      const sMeta = RUNIC_SLATE_META[slateId];
+      drawHexPolygon(ctx, x, topY, hexSize * 0.72, ys);
+      ctx.strokeStyle = sMeta.color;
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+      ctx.fillStyle = sMeta.color;
+      ctx.globalAlpha = 0.14;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      if (kind !== 'tower') {
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = `700 ${Math.max(10, Math.round(hexSize * 0.44))}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sMeta.badge, x, topY);
+      }
+    }
+
     // Portal labels
     if (kind === 'start' || kind === 'checkpoint' || kind === 'goal') {
+      const cpAffix = state.checkpointAffixes?.[k];
+      const cpText = cpAffix ? CHECKPOINT_AFFIX_META[cpAffix].badge : '★點';
       ctx.fillStyle = '#f8fafc';
       ctx.font = `700 ${Math.max(10, Math.round(hexSize * 0.42))}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(kind === 'start' ? '起點' : kind === 'goal' ? '終點' : '★點', x, y);
+      ctx.fillText(kind === 'start' ? '起點' : kind === 'goal' ? '終點' : cpText, x, y);
     }
   }
 

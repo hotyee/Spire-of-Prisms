@@ -20,6 +20,7 @@ import {
   getTowerMasteryProcMult,
   getTowerSameColorCount,
   getTowerSameColorMaxTier,
+  getTowerSlate,
   hasRelic,
   isCoordNearRestoredPrism,
   isCoordOnPlateau,
@@ -164,8 +165,8 @@ export function applyElementalPayloads(
   let directDmgBonus = 0;
   let extraCritChance = 0;
   let triggerDetonate = false;
-  const sameColorRed = tower.color === 'red' && getTowerSameColorCount(tower) > 0;
-  const sameColorBlue = tower.color === 'blue' && getTowerSameColorCount(tower) > 0;
+  const sameColorRed = tower.color === 'red' && getTowerSameColorCount(tower, state) > 0;
+  const sameColorBlue = tower.color === 'blue' && getTowerSameColorCount(tower, state) > 0;
 
   for (const el of elements) {
     const tIdx = el.tier - 1;
@@ -317,6 +318,9 @@ export function dealDamageToEnemy(
       relicBonus += 0.15;
     }
   }
+  if ((enemy.vulnRemaining ?? 0) > 0) {
+    relicBonus += 0.25;
+  }
 
   const shockMult = 1 + (enemy.shockRemaining > 0 ? enemy.shockBonus : 0);
   const auraMult = options.ignoreAura ? 1.0 : 1 - enemy.auraDamageReduction;
@@ -425,6 +429,32 @@ export function dealDamageToEnemy(
     }
   }
 
+  // M3 Spire: slate_echo (共振擴散石板) refracts 35% rawDamage to 1 nearby enemy within 2 hexes
+  if (
+    !options.fromDeathChain &&
+    options.sourceTower &&
+    getTowerSlate(options.sourceTower, state) === 'slate_echo'
+  ) {
+    const echoTarget = state.enemies.find(
+      (other) => other.id !== enemy.id && other.hp > 0 && hexDistance(other.currentHex, enemy.currentHex) <= 2,
+    );
+    if (echoTarget) {
+      pushVisual(state, {
+        kind: 'chain',
+        color: '#60a5fa',
+        x1: enemy.x,
+        y1: enemy.y,
+        x2: echoTarget.x,
+        y2: echoTarget.y,
+        duration: 0.2,
+      });
+      dealDamageToEnemy(state, echoTarget, rawDamage * 0.35, {
+        sourceTower: options.sourceTower,
+        fromDeathChain: true,
+      });
+    }
+  }
+
   if (enemy.archetype === 'BOSS_STONEHIDE' && enemy.hp > 0) {
     const lostRatio = 1 - enemy.hp / enemy.maxHp;
     const expectedThresholds = Math.min(3, Math.floor(lostRatio / 0.25));
@@ -510,6 +540,22 @@ function onEnemyKilled(
   state.totalKills++;
   const goldMult = state.map.modifier?.goldMult ?? 1;
   state.gold += Math.round(enemy.rewardGold * goldMult);
+  if (state.slates) {
+    const nearAlchemy =
+      state.slates[hexKey(enemy.currentHex)] === 'slate_alchemy' ||
+      hexNeighbors(enemy.currentHex).some((n) => state.slates?.[hexKey(n)] === 'slate_alchemy');
+    if (nearAlchemy) {
+      state.gold += 3;
+      pushVisual(state, {
+        kind: 'float_text',
+        color: '#fbbf24',
+        x1: enemy.x,
+        y1: enemy.y - 0.55,
+        text: '💰+3G',
+        duration: 0.7,
+      });
+    }
+  }
   if (killer) {
     killer.kills++;
   }

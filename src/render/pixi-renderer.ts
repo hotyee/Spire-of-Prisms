@@ -2,6 +2,7 @@ import { Application, Container, Graphics, Sprite, Text, Texture } from 'pixi.js
 import { AWAKENINGS_BY_ID, GEM_SPECS } from '../core/data';
 import { axialToUnitPixel, hexDisk, hexDistance, hexKey, SQRT3 } from '../core/hex';
 import {
+  CHECKPOINT_AFFIX_META,
   EXCAVATE_MINE_COST,
   getMergeOutcome,
   getTowerCoveragePreview,
@@ -11,6 +12,7 @@ import {
   previewCandidatePlacement,
   previewDemolishWall,
   RESTORE_PRISM_COST,
+  RUNIC_SLATE_META,
   WALL_DEMOLISH_COST,
   type PlacementPreview,
 } from '../core/simulation';
@@ -1221,6 +1223,28 @@ export class PixiRenderer implements GameRenderer {
           .stroke({ width: 2.2, color: 0x4ade80, alpha: 0.9 });
       }
 
+      // Runic Floor Slate rune border & badge
+      const slateId = state.slates?.[k];
+      if (slateId) {
+        const sMeta = RUNIC_SLATE_META[slateId];
+        const sCol = hexToPixiColor(sMeta.color);
+        bgOverlay
+          .poly(buildHexPoints(x, y, hexSize * 0.72, ys), true)
+          .fill({ color: sCol, alpha: 0.14 })
+          .stroke({ width: 2.0, color: sCol, alpha: 0.92 });
+        if (kind !== 'tower') {
+          const sLbl = this.acquireText(
+            this.portalTextPool,
+            portalTextIdx++,
+            this.boardLabelLayer,
+            Math.max(10, Math.round(hexSize * 0.44)),
+            '#f8fafc',
+          );
+          if (sLbl.text !== sMeta.badge) sLbl.text = sMeta.badge;
+          sLbl.position.set(x, y);
+        }
+      }
+
       if (kind === 'start' || kind === 'checkpoint' || kind === 'goal') {
         const ringCol =
           kind === 'start'
@@ -1239,7 +1263,9 @@ export class PixiRenderer implements GameRenderer {
           Math.max(10, Math.round(hexSize * 0.4)),
           '#f8fafc',
         );
-        const textVal = kind === 'start' ? '起點' : kind === 'goal' ? '終點' : '★點';
+        const cpAffix = state.checkpointAffixes?.[k];
+        const cpText = cpAffix ? CHECKPOINT_AFFIX_META[cpAffix].badge : '★點';
+        const textVal = kind === 'start' ? '起點' : kind === 'goal' ? '終點' : cpText;
         if (lbl.text !== textVal) lbl.text = textVal;
         lbl.position.set(x, y);
       }

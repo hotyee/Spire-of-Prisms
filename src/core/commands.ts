@@ -25,6 +25,7 @@ import {
   upgradePool,
 } from './build';
 import { resolveSpireCampfire, selectSpireNode } from './spire';
+import { applyTerraformCard, pickSpireShrineCard } from './terraform';
 import type { GameState, HexCoord, RunConfigInput, SpireCampfireChoice, TargetingMode } from './types';
 import {
   buyShopItem,
@@ -42,6 +43,8 @@ import {
 export type GameCommand =
   | { type: 'SELECT_SPIRE_NODE'; nodeId: string }
   | { type: 'RESOLVE_SPIRE_CAMPFIRE'; choice: SpireCampfireChoice }
+  | { type: 'PICK_SPIRE_SHRINE_CARD'; choiceIndex: number }
+  | { type: 'APPLY_TERRAFORM_CARD'; cardUid: string; coord: HexCoord; insertIndex?: number }
   | { type: 'PLACE_CANDIDATE'; coord: HexCoord }
   | { type: 'UNDO_LAST_CANDIDATE' }
   | { type: 'CLEAR_CANDIDATES' }
@@ -96,6 +99,10 @@ export function dispatchCommand(state: GameState, cmd: GameCommand): boolean {
       return selectSpireNode(state, cmd.nodeId, openSpireRewardDraft);
     case 'RESOLVE_SPIRE_CAMPFIRE':
       return resolveSpireCampfire(state, cmd.choice);
+    case 'PICK_SPIRE_SHRINE_CARD':
+      return pickSpireShrineCard(state, cmd.choiceIndex);
+    case 'APPLY_TERRAFORM_CARD':
+      return applyTerraformCard(state, cmd.cardUid, cmd.coord, cmd.insertIndex);
     case 'PLACE_CANDIDATE':
       return placeCandidate(state, cmd.coord);
     case 'UNDO_LAST_CANDIDATE':
