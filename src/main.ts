@@ -4,6 +4,7 @@ import { GEM_SPECS, MAPS_BY_ID, POOL_LEVELS, RELICS, UNLOCK_NODE_IDS } from './c
 import {
   countWalls,
   createRunState,
+  createSpireRunState,
   dispatchCommand,
   FIXED_DT,
   getMaxPoolLevel,
@@ -74,8 +75,11 @@ import {
   type CampaignSummaryInfo,
   type EndlessSummaryInfo,
 } from './ui/screens';
+import { renderSpireMapOverlay } from './ui/spire-map';
 
 let canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
+const spireMapOverlay = document.getElementById('spire-map-overlay')!;
+let peekingSpireBoard = false;
 
 const hudWave = document.getElementById('hud-wave')!;
 const hudHp = document.getElementById('hud-hp')!;
@@ -479,6 +483,33 @@ function setMode(mode: RenderInteraction['mode']): void {
   if (testMode) scheduleTestFlush();
 }
 
+function startSpireRun(seed?: number | null): void {
+  const chosenSeed =
+    seed && Number.isSafeInteger(seed) && seed > 0 && seed <= 0xffffffff ? seed : nextAutoSeed();
+  currentSeed = chosenSeed;
+  state = createSpireRunState(chosenSeed, buildRunConfigFromMeta());
+  paused = false;
+  peekingSpireBoard = false;
+  speedMult = userSettings.defaultSpeed;
+  runRecorded = false;
+  endlessRecorded = false;
+  lastRunStardustReward = null;
+  lastCampaignSummary = null;
+  lastEndlessSummary = null;
+  titleNotice = null;
+  screen = 'playing';
+  titleScreenEl.classList.add('hidden');
+  clearTouchPreview();
+  setMode('normal');
+  setMobileTab('action', true);
+  resetCamera();
+  applySettingsToRuntime();
+  saveActiveRun(platform, state);
+  resizeCanvas();
+  uiDirty = true;
+  if (testMode) flushPresentation();
+}
+
 function startNewRun(seed?: number | null, runConfigOverride?: Partial<RunConfig>): void {
   const chosenSeed =
     seed && Number.isSafeInteger(seed) && seed > 0 && seed <= 0xffffffff ? seed : nextAutoSeed();
@@ -486,6 +517,7 @@ function startNewRun(seed?: number | null, runConfigOverride?: Partial<RunConfig
   const effectiveConfig = runConfigOverride ?? buildRunConfigFromMeta();
   state = createRunState(chosenSeed, effectiveConfig);
   paused = false;
+  peekingSpireBoard = false;
   speedMult = userSettings.defaultSpeed;
   runRecorded = false;
   endlessRecorded = false;
@@ -576,6 +608,9 @@ function showTitleScreen(saveCurrent = true): void {
     {
       onContinue: () => {
         continueSavedRun();
+      },
+      onStartSpire: (seed) => {
+        startSpireRun(seed);
       },
       onStartNew: (seed) => {
         startNewRun(seed);
@@ -1084,10 +1119,33 @@ function updateHud(): void {
   syncMobileTabBadges();
   renderTouchActionBar();
   renderActionPanel();
+  if (state.phase === 'SPIRE_MAP' && peekingSpireBoard) {
+    panelAction.innerHTML = `
+      <div class="card-title"><span>🌌 檢視棋盤中</span><span class="muted">Act ${state.spire?.act ?? 1}</span></div>
+      <div class="muted" style="margin-bottom:8px">查看完畢後返回尖塔路線圖選擇下一層節點。</div>
+      <button id="btn-return-spire-map" class="btn-primary" style="width:100%">🌌 返回尖塔路線圖</button>
+    `;
+    document.getElementById('btn-return-spire-map')?.addEventListener('click', () => {
+      peekingSpireBoard = false;
+      uiDirty = true;
+      if (testMode) flushPresentation();
+    });
+  }
   renderInspector();
   renderInventory();
   renderWavePreview();
   renderModal();
+  renderSpireMapOverlay(spireMapOverlay, state, screen !== 'playing' || peekingSpireBoard, {
+    dispatch: (cmd) => {
+      peekingSpireBoard = false;
+      dispatch(cmd);
+    },
+    onPeekBoard: () => {
+      peekingSpireBoard = true;
+      uiDirty = true;
+      if (testMode) flushPresentation();
+    },
+  });
   syncCanvasSizeIfNeeded();
 }
 

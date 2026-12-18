@@ -24,10 +24,12 @@ import {
   unequipRuleCore,
   upgradePool,
 } from './build';
-import type { GameState, HexCoord, RunConfigInput, TargetingMode } from './types';
+import { resolveSpireCampfire, selectSpireNode } from './spire';
+import type { GameState, HexCoord, RunConfigInput, SpireCampfireChoice, TargetingMode } from './types';
 import {
   buyShopItem,
   enterEndlessMode,
+  openSpireRewardDraft,
   pickBetweenMapRest,
   pickNextMap,
   pickRewardRelic,
@@ -38,6 +40,8 @@ import {
 } from './waves';
 
 export type GameCommand =
+  | { type: 'SELECT_SPIRE_NODE'; nodeId: string }
+  | { type: 'RESOLVE_SPIRE_CAMPFIRE'; choice: SpireCampfireChoice }
   | { type: 'PLACE_CANDIDATE'; coord: HexCoord }
   | { type: 'UNDO_LAST_CANDIDATE' }
   | { type: 'CLEAR_CANDIDATES' }
@@ -88,6 +92,10 @@ export interface ReplayLog {
  */
 export function dispatchCommand(state: GameState, cmd: GameCommand): boolean {
   switch (cmd.type) {
+    case 'SELECT_SPIRE_NODE':
+      return selectSpireNode(state, cmd.nodeId, openSpireRewardDraft);
+    case 'RESOLVE_SPIRE_CAMPFIRE':
+      return resolveSpireCampfire(state, cmd.choice);
     case 'PLACE_CANDIDATE':
       return placeCandidate(state, cmd.coord);
     case 'UNDO_LAST_CANDIDATE':

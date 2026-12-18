@@ -1,3 +1,4 @@
+import { handleSpireWaveClear } from './spire';
 import {
   applyElementalPayloads,
   dealDamageToEnemy,
@@ -348,6 +349,29 @@ function openRewardDraft(state: GameState, source: 'elite' | 'map_clear'): void 
   pushSound(state, 'victory');
 }
 
+export function openSpireRewardDraft(state: GameState, source: 'elite' | 'shop'): void {
+  if (source === 'elite') {
+    openRewardDraft(state, 'elite');
+    return;
+  }
+  const shop = generateBetweenMapShop(state, [], [], 0);
+  state.rewardDraft = {
+    source: 'map_clear',
+    ruleCoreOptions: [],
+    pickedRuleCore: true,
+    relicOptions: [],
+    pickedRelic: true,
+    needsRestChoice: false,
+    pickedRest: true,
+    nextMapOptions: [],
+    pickedNextMapId: null,
+    rerollsLeft: 0,
+    shop,
+  };
+  state.phase = 'REWARD';
+  pushSound(state, 'click');
+}
+
 export function rerollRewardDraft(state: GameState): boolean {
   const draft = state.rewardDraft;
   if (state.phase !== 'REWARD' || !draft || draft.rerollsLeft <= 0) return false;
@@ -543,6 +567,12 @@ function checkRewardDraftCompletion(state: GameState): void {
 }
 
 function beginNextWaveBuildPhase(state: GameState): void {
+  if (state.spire) {
+    state.candidates = [];
+    state.selectedCandidateIndex = null;
+    state.phase = 'SPIRE_MAP';
+    return;
+  }
   state.wave++;
   state.rerollsThisWave = 0;
   state.freeRuleCoreSwapsLeft = ECONOMY.freeRuleCoreSwapsPerWave;
@@ -557,6 +587,12 @@ function beginNextWaveBuildPhase(state: GameState): void {
  * keep the player's entire maze, stone walls, towers, excavated mines, and restored prisms intact!
  */
 function continueNextActOnSameMap(state: GameState): void {
+  if (state.spire) {
+    state.candidates = [];
+    state.selectedCandidateIndex = null;
+    state.phase = 'SPIRE_MAP';
+    return;
+  }
   const lord = LORDS_BY_ID[state.runConfig.lordId];
   state.wave++;
   state.rerollsThisWave = 0;
@@ -1116,7 +1152,9 @@ export function stepCombatTick(state: GameState, dt: number): void {
     state.gold += Math.round(waveDef.clearGold * goldMult);
     state.hazards = [];
 
-    if (state.endlessMode) {
+    if (state.spire) {
+      handleSpireWaveClear(state, openSpireRewardDraft);
+    } else if (state.endlessMode) {
       if (waveDef.isBoss) {
         openRewardDraft(state, 'elite');
       } else {

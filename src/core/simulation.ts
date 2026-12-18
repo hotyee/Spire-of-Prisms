@@ -195,3 +195,19 @@ export {
   rerollShop,
   startWave,
 } from './waves';
+export {
+  SPIRE_AFFIX_META,
+  SPIRE_COLS,
+  SPIRE_FLOORS_PER_ACT,
+  SPIRE_ROWS,
+  createSpireMapForAct,
+  createSpireRunState,
+  expandSpireBoardToAct,
+  generateSpireActGraph,
+  getSelectableSpireNodeIds,
+  getSpireActiveAffixBonuses,
+  getSpireActiveBounds,
+  isOffsetActiveInAct,
+  resolveSpireCampfire,
+  selectSpireNode,
+} from './spire';

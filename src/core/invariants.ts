@@ -134,10 +134,15 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
   if (!Number.isInteger(state.mapIndex) || state.mapIndex < 0) {
     errors.push(`Invalid mapIndex=${state.mapIndex}`);
   }
-  if (state.mapId !== state.map.id || !MAPS_BY_ID[state.mapId]) {
+  const isSpireMap = Boolean(state.spire) && /^spire_act_[123]$/.test(state.mapId);
+  if (state.mapId !== state.map.id || (!isSpireMap && !MAPS_BY_ID[state.mapId])) {
     errors.push(`Mismatched mapId=${state.mapId} / map.id=${state.map.id}`);
   }
-  if (state.endlessMode) {
+  if (isSpireMap) {
+    if (!Number.isInteger(state.wave) || state.wave < 1 || state.wave > 27) {
+      errors.push(`Invalid Spire wave=${state.wave} for map ${state.map.id}`);
+    }
+  } else if (state.endlessMode) {
     if (!Number.isInteger(state.wave) || state.wave <= state.map.waves.length) {
       errors.push(`Invalid endless wave=${state.wave} for map ${state.map.id}`);
     }
