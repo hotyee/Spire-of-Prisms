@@ -1,4 +1,5 @@
 import { ECONOMY, ENEMY_META, GEM_COLORS, GEM_SPECS, LORDS_BY_ID, SOCKET_VALUES } from './data';
+import { getSchoolTowerDamageMult } from './schools';
 import { getSpireActiveAffixBonuses } from './spire';
 import {
   axialToUnitPixel,
@@ -272,6 +273,9 @@ export function dealDamageToEnemy(
   },
 ): number {
   if (enemy.hp <= 0) return 0;
+  if (options.sourceTower) {
+    rawDamage *= getSchoolTowerDamageMult(state, options.sourceTower);
+  }
 
   let armorMult = 1.0;
   if (!options.isTrueDamage) {

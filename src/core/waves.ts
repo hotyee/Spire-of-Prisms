@@ -1,3 +1,4 @@
+import { applySculptorHexStepDamage } from './schools';
 import { handleSpireWaveClear } from './spire';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
 import {
@@ -1128,6 +1129,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
         e.pathIndex++;
         e.progress += 1;
         moveDist -= dist;
+        applySculptorHexStepDamage(state, e, targetHex);
 
         const newDir = hexDirectionIndex(prevHex, targetHex);
         if (newDir !== -1) {
