@@ -79,6 +79,7 @@ import {
   type CampaignSummaryInfo,
   type EndlessSummaryInfo,
 } from './ui/screens';
+import { EXPANSION_BANNER_DURATION_MS, formatBoardExpansionBanner } from './ui/expansion-banner';
 import { renderFtueGuide, resolveFtueStep } from './ui/ftue-guide';
 import { renderSpireMapOverlay } from './ui/spire-map';
 
@@ -199,9 +200,11 @@ function syncBgmMood(): void {
     return;
   }
   if (screen !== 'playing') {
+    sound.setBgmAct(1);
     sound.setBgmMood('title');
     return;
   }
+  sound.setBgmAct(state.spire?.act ?? 1);
   if (state.phase === 'COMBAT') {
     const hasBoss = Boolean(
       state.enemies.some((e) => e.isBoss) ||
@@ -211,6 +214,64 @@ function syncBgmMood(): void {
     return;
   }
   sound.setBgmMood('build');
+}
+
+let lastSpireActSeen: number | null = null;
+let expansionBannerEl: HTMLElement | null = null;
+let expansionBannerTimer: ReturnType<typeof setTimeout> | null = null;
+
+function ensureExpansionBannerEl(): HTMLElement {
+  if (!expansionBannerEl) {
+    expansionBannerEl = document.getElementById('expansion-banner');
+    if (!expansionBannerEl) {
+      expansionBannerEl = document.createElement('div');
+      expansionBannerEl.id = 'expansion-banner';
+      expansionBannerEl.className = 'expansion-banner hidden';
+      expansionBannerEl.setAttribute('role', 'status');
+      expansionBannerEl.setAttribute('aria-live', 'polite');
+      document.body.appendChild(expansionBannerEl);
+    }
+  }
+  return expansionBannerEl;
+}
+
+function hideExpansionBanner(): void {
+  if (expansionBannerTimer !== null) {
+    clearTimeout(expansionBannerTimer);
+    expansionBannerTimer = null;
+  }
+  if (expansionBannerEl) {
+    expansionBannerEl.classList.add('hidden');
+  }
+}
+
+function showExpansionBanner(message: string): void {
+  const el = ensureExpansionBannerEl();
+  el.textContent = message;
+  // Restart CSS animation when triggered consecutively
+  el.classList.add('hidden');
+  void el.offsetWidth;
+  el.classList.remove('hidden');
+  if (expansionBannerTimer !== null) {
+    clearTimeout(expansionBannerTimer);
+  }
+  expansionBannerTimer = setTimeout(() => {
+    el.classList.add('hidden');
+    expansionBannerTimer = null;
+  }, EXPANSION_BANNER_DURATION_MS);
+}
+
+function checkSpireActExpansion(): void {
+  if (screen !== 'playing' || !state.spire) return;
+  const nextAct = state.spire.act;
+  if (lastSpireActSeen !== null && nextAct > lastSpireActSeen) {
+    const msg = formatBoardExpansionBanner(lastSpireActSeen, nextAct);
+    if (msg) {
+      showExpansionBanner(msg);
+      sound.play('awakening');
+    }
+  }
+  lastSpireActSeen = nextAct;
 }
 
 function applySettingsToRuntime(): void {
@@ -458,6 +519,7 @@ function dispatch(cmd: GameCommand): boolean {
       }
     }
     uiDirty = true;
+    checkSpireActExpansion();
     if (isSaveablePhase(state.phase)) {
       saveActiveRun(platform, state);
     }
@@ -539,6 +601,8 @@ function startSpireRun(seedOrPayload?: number | SeedSharePayload | null): void {
   state = createSpireRunState(chosenSeed, spireCfg);
   paused = false;
   peekingSpireBoard = false;
+  lastSpireActSeen = state.spire?.act ?? null;
+  hideExpansionBanner();
   speedMult = userSettings.defaultSpeed;
   runRecorded = false;
   endlessRecorded = false;
@@ -567,6 +631,8 @@ function startNewRun(seed?: number | null, runConfigOverride?: Partial<RunConfig
   state = createRunState(chosenSeed, effectiveConfig);
   paused = false;
   peekingSpireBoard = false;
+  lastSpireActSeen = state.spire?.act ?? null;
+  hideExpansionBanner();
   speedMult = userSettings.defaultSpeed;
   runRecorded = false;
   endlessRecorded = false;
@@ -593,6 +659,8 @@ function continueSavedRun(): boolean {
     state = loaded.state;
     currentSeed = state.seed;
     paused = false;
+    lastSpireActSeen = state.spire?.act ?? null;
+    hideExpansionBanner();
     speedMult = userSettings.defaultSpeed;
     runRecorded = false;
     endlessRecorded = false;
@@ -625,6 +693,8 @@ function showTitleScreen(saveCurrent = true): void {
   }
   screen = 'title';
   paused = true;
+  lastSpireActSeen = null;
+  hideExpansionBanner();
   syncPauseButton();
   clearTouchPreview();
   setMode('normal');
@@ -1348,6 +1418,7 @@ function frame(now: number): void {
   if (prevPhase !== state.phase) {
     handlePhaseTransitionPersistence(prevPhase);
   }
+  checkSpireActExpansion();
   syncBgmMood();
 
   while (state.soundQueue.length > 0) {

@@ -14,8 +14,8 @@
 | **Spire M5-B1** | 熟練級 Bot ＋ 中繼點上限 3 | 中繼點上限 `MAX_SPIRE_CHECKPOINTS = 3`＋溢出轉為「隨機祭壇石板＋+45G」、Bot 新增覺醒／專精深化／開第 4 槽／鎖珠重骰／目標模式、200 場熟練 Bot A0 基線（勝率 93.5%） | ✅ 完成 | Gate 2 核准（Spec `spire-m5b-balance-and-pacing.md`）；PR #12 `b0230d2`（CI 全綠） |
 | **Spire M5-B2** | 數值平衡校準 ＋ `--strict` 門檻 | 普通戰地貌／石板掉落率 `50% → 25%`、Act 1–3 曲線（`baseHp: 92, exp: 1.235, elite: 1.58, boss: 15/18/22`）、五色平衡（紫塔調整、紅／綠／藍微調）、恢復 Spire A0 `--strict` 門檻＋鎖定新 `CONFIG_HASH 3e4b4752` | ✅ 完成 | Gate 2 核准（Spec `spire-m5b-balance-and-pacing.md`）；PR #13 `ac4250e`（`test:balance:strict` N=200 ✅ 勝率 `50.0%`、五色極差 `9.76%`） |
 | **Spire M5-C** | 資料驅動化與資產清單同步 | 抽離 `RUNIC_SLATE_META`（8 石板）、`CHECKPOINT_AFFIX_META`（5 詞綴）、7 地形卡與 10 星界事件文案至 `src/data/spire.json`＋`src/data/spire-schema.ts`（Zod 驗證）；更新 `asset-manifest.yaml` 至 Spire / `3e4b4752` | ✅ 完成 | Gate 2 核准（Spec `spire-m5c-data-driven-and-cleanup.md`）；PR #14 `01b21bc`（CI 全綠） |
-| **Spire M5-D1** | 新手引導 FTUE ＋ 色盲符號輔助 | 前 3 層漸進式非侵入引導卡（選路／拉路徑／開戰／地貌手牌，可略過與設定重開）；設定新增「🎨 色盲符號輔助」（五色專屬幾何符號 ▲◆●■✦） | 🚧 PR 審查中 | Gate 2 核准（Spec `spire-m5d-ftue-bgm-polish.md`）；輕量 QA |
-| **Spire M5-D2** | Act 1–3 動態 BGM ＋ 星盤擴張演出 | `SoundEngine.setBgmAct(1\|2\|3)` 隨章節切換音階／氛圍＋Act 1→2→3 星盤解封星輝橫幅動畫 | ⬜ 待啟動 | — |
+| **Spire M5-D1** | 新手引導 FTUE ＋ 色盲符號輔助 | 前 3 層漸進式非侵入引導卡（選路／拉路徑／開戰／地貌手牌，可略過與設定重開）；設定新增「🎨 色盲符號輔助」（五色專屬幾何符號 ▲◆●■✦） | ✅ 完成 | Gate 2 核准（Spec `spire-m5d-ftue-bgm-polish.md`）；PR #15 `b264653`（輕量 QA；CI 全綠） |
+| **Spire M5-D2** | Act 1–3 動態 BGM ＋ 星盤擴張演出 | `SoundEngine.setBgmAct(1\|2\|3)` 隨章節微調音高／濾波明暗＋Act 1→2→3 星盤解封星輝橫幅動畫與 `awakening` 音效 | 🚧 PR 審查中 | Gate 2 核准（Spec `spire-m5d-ftue-bgm-polish.md`）；輕量 QA |
 | **Spire M6+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
 
 > **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。
