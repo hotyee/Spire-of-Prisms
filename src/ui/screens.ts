@@ -171,6 +171,7 @@ export function renderTitleScreen(
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+          ${(meta.highestEndlessWave ?? 0) > 10 ? `<div id="title-endless-pill" class="stardust-pill" style="border-color:rgba(192,132,252,0.55);color:#e9d5ff">♾️ 無盡最高 W${meta.highestEndlessWave}</div>` : ''}
           <div id="title-asc-pill" class="stardust-pill">${selectedLord.icon} ${selectedLord.name} · A${selectedAsc}</div>
         </div>
       </div>
