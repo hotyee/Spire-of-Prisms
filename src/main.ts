@@ -1257,9 +1257,9 @@ function updateHud(): void {
   hudWave.textContent = state.endlessMode ? `♾️ 無盡 W${state.wave}` : `${state.wave} / ${state.map.waves.length}`;
   hudHp.textContent =
     state.tempShield > 0
-      ? `❤️ ${state.hp}/${state.maxHp} 🛡+${state.tempShield}`
-      : `❤️ ${state.hp}/${state.maxHp}`;
-  hudGold.textContent = `💰 ${state.gold}`;
+      ? `${state.hp}/${state.maxHp} +${state.tempShield}`
+      : `${state.hp}/${state.maxHp}`;
+  hudGold.textContent = `${state.gold}`;
   const steps = Math.max(0, state.path.length - 1);
   hudPath.textContent = `${steps} 格 · ${state.baselinePathSeconds.toFixed(1)}s`;
 

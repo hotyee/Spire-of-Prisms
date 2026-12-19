@@ -1,22 +1,22 @@
 :root {
-  --bg: #050814;
-  --bg-deep: #090f22;
-  --panel: rgba(12, 19, 38, 0.92);
-  --panel-solid: #0d152a;
-  --panel-alt: #13203d;
-  --panel-inset: #080e1f;
-  --border: rgba(148, 163, 184, 0.22);
-  --border-gold: rgba(212, 175, 90, 0.36);
-  --border-gold-strong: rgba(245, 208, 120, 0.72);
-  --gold: #d4af5a;
-  --gold-bright: #f5d078;
-  --text: #f1f5f9;
-  --muted: #94a3b8;
-  --accent: #38bdf8;
-  --accent-cyan: #22d3ee;
-  --prism-violet: #c084fc;
-  --danger: #f43f5e;
-  --good: #34d399;
+  --bg: #1e2532;
+  --bg-deep: #151922;
+  --panel: rgba(24, 27, 35, 0.92);
+  --panel-solid: #1b1e27;
+  --panel-alt: #252935;
+  --panel-inset: #13161e;
+  --border: rgba(230, 214, 184, 0.16);
+  --border-gold: rgba(196, 154, 69, 0.34);
+  --border-gold-strong: rgba(230, 200, 122, 0.68);
+  --gold: #c49a45;
+  --gold-bright: #e6c87a;
+  --text: #f0eadc;
+  --muted: #a8a296;
+  --accent: #d9a44e;
+  --accent-cyan: #eab363;
+  --prism-violet: #b69cd6;
+  --danger: #e07a5f;
+  --good: #7ab38a;
   --font-ui: 'Noto Sans CJK TC', 'Noto Sans TC', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -35,7 +35,7 @@ body,
   height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
-  background: radial-gradient(circle at 45% 40%, #0b142c 0%, var(--bg) 72%);
+  background: linear-gradient(180deg, #242d3e 0%, #3a3436 62%, #1e2532 100%);
   color: var(--text);
   font-family: var(--font-ui);
   font-size: 13px;
@@ -47,17 +47,28 @@ body,
   flex-direction: column;
 }
 
-/* --- Observatory Topbar --- */
+.astrolabe-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--gold-bright);
+  opacity: 0.9;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: -2px;
+}
+
+/* --- Astrolabe Minimal Topbar --- */
 .topbar {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 12px;
-  background: linear-gradient(180deg, rgba(13, 21, 42, 0.98) 0%, rgba(8, 13, 28, 0.98) 100%);
+  padding: 6px 12px;
+  background: rgba(20, 22, 29, 0.88);
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border-gold);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.32);
   flex-shrink: 0;
   z-index: 5;
 }
@@ -69,14 +80,7 @@ body,
   right: 0;
   bottom: -1px;
   height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(56, 189, 248, 0.45) 22%,
-    rgba(245, 208, 120, 0.7) 50%,
-    rgba(192, 132, 252, 0.45) 78%,
-    transparent 100%
-  );
+  background: linear-gradient(90deg, transparent 0%, rgba(196, 154, 69, 0.45) 50%, transparent 100%);
   pointer-events: none;
 }
 
@@ -85,7 +89,7 @@ body,
   align-items: center;
   gap: 8px;
   min-width: 0;
-  max-width: 256px;
+  max-width: 248px;
 }
 
 .brand > div {
@@ -93,31 +97,30 @@ body,
 }
 
 .brand-icon {
-  font-size: 21px;
+  font-size: 18px;
   color: var(--gold-bright);
-  text-shadow: 0 0 12px rgba(56, 189, 248, 0.7), 0 0 6px rgba(245, 208, 120, 0.65);
   flex-shrink: 0;
 }
 
 .brand-title {
-  font-weight: 800;
+  font-weight: 700;
   font-size: 14px;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.8px;
   display: flex;
   align-items: center;
   gap: 6px;
   white-space: nowrap;
-  color: #f8fafc;
+  color: var(--text);
 }
 
 .badge-proto {
   font-size: 10px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, rgba(212, 175, 90, 0.2), rgba(56, 189, 248, 0.18));
-  border: 1px solid rgba(245, 208, 120, 0.58);
+  padding: 0 6px;
+  border-radius: 3px;
+  background: transparent;
+  border: 1px solid var(--border-gold);
   color: var(--gold-bright);
-  letter-spacing: 0.3px;
+  letter-spacing: 0.6px;
 }
 
 .brand-sub {
@@ -131,7 +134,7 @@ body,
 .hud-pills {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex-wrap: nowrap;
   flex-shrink: 0;
 }
@@ -140,18 +143,23 @@ body,
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 9px;
-  border-radius: 8px;
-  background: linear-gradient(180deg, rgba(16, 25, 48, 0.95), rgba(9, 15, 31, 0.96));
-  border: 1px solid var(--border-gold);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: transparent;
+  border: none;
+  border-right: 1px solid rgba(196, 154, 69, 0.18);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
+.pill:last-child {
+  border-right: none;
+}
+
 .pill strong {
   font-variant-numeric: tabular-nums;
-  color: #f8fafc;
+  font-weight: 600;
+  color: var(--text);
 }
 
 .pill-lbl {
@@ -160,55 +168,46 @@ body,
   letter-spacing: 0.2px;
 }
 
-.pill-hp {
-  border-color: rgba(244, 63, 94, 0.42);
+.pill-hp .astrolabe-icon {
+  color: #e07a5f;
 }
 
 .pill-hp strong {
-  color: #fda4af;
-}
-
-.pill-gold {
-  border-color: rgba(245, 208, 120, 0.5);
+  color: #f3c4b5;
 }
 
 .pill-gold strong {
   color: var(--gold-bright);
 }
 
-.pill-pool {
-  border-color: rgba(56, 189, 248, 0.42);
-}
-
 .topbar-controls {
   display: flex;
-  gap: 5px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
 .topbar-controls button {
   white-space: nowrap;
-  padding: 5px 8px;
+  padding: 4px 8px;
 }
 
-/* --- Tactile Observatory Buttons --- */
+/* --- Tactile Slate & Brass Buttons --- */
 button {
   cursor: pointer;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  background: linear-gradient(180deg, #172546 0%, #101b35 100%);
+  border: 1px solid var(--border);
+  background: rgba(34, 38, 48, 0.85);
   color: var(--text);
-  border-radius: 7px;
+  border-radius: 5px;
   padding: 5px 10px;
   font-size: 12px;
   font-weight: 600;
   font-family: var(--font-ui);
-  transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+  transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
 }
 
 button:hover:not(:disabled) {
-  background: linear-gradient(180deg, #1f325c 0%, #162445 100%);
-  border-color: rgba(245, 208, 120, 0.65);
-  box-shadow: 0 0 10px rgba(56, 189, 248, 0.16);
+  background: rgba(50, 54, 66, 0.92);
+  border-color: var(--border-gold-strong);
 }
 
 button:active:not(:disabled) {
@@ -373,13 +372,13 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 16px;
   flex-wrap: wrap;
-  padding: 6px 10px;
-  background: linear-gradient(180deg, rgba(9, 14, 29, 0.98), rgba(6, 10, 22, 0.98));
-  border-top: 1px solid var(--border-gold);
+  padding: 5px 10px;
+  background: rgba(20, 22, 29, 0.78);
+  border-top: 1px solid rgba(196, 154, 69, 0.22);
   font-size: 11px;
-  color: #cbd5e1;
+  color: var(--muted);
 }
 
 .leg {
@@ -389,18 +388,17 @@ button:disabled {
 }
 
 .leg i {
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
   display: inline-block;
-  box-shadow: 0 0 6px currentColor;
 }
 
-/* --- Observatory Sidebar & Cards --- */
+/* --- Astrolabe Sidebar & Cards --- */
 .sidebar {
   width: 340px;
   flex-shrink: 0;
-  background: linear-gradient(180deg, #090f22 0%, #060a18 100%);
+  background: rgba(20, 22, 29, 0.92);
   border-left: 1px solid var(--border-gold);
   padding: 10px;
   display: flex;
@@ -410,18 +408,18 @@ button:disabled {
 }
 
 .card {
-  background: linear-gradient(180deg, rgba(16, 25, 48, 0.92) 0%, rgba(10, 16, 33, 0.95) 100%);
+  background: rgba(29, 32, 41, 0.88);
   border: 1px solid var(--border);
   border-top-color: var(--border-gold);
-  border-radius: 10px;
+  border-radius: 6px;
   padding: 10px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(245, 208, 120, 0.08);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
 }
 
 .card-title {
   font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.35px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
   color: var(--gold-bright);
   margin-bottom: 8px;
   display: flex;
