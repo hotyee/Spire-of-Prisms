@@ -1,8 +1,8 @@
 import { axialToOffset, findFullPath, hexKey } from './hex';
 import { getSpireCenter } from './spire';
-import { createTerraformCard } from './terraform';
-import { pushVisual, recomputePath } from './state';
-import type { GameState, HexCoord, SchoolId, Tower } from './types';
+import { createTerraformCard, generateTerraformChoices } from './terraform';
+import { pushSound, pushVisual, recomputePath } from './state';
+import type { Enemy, GameState, HexCoord, SchoolId, Tower } from './types';
 
 export interface SchoolDef {
   id: SchoolId;
@@ -278,4 +278,85 @@ export function tryGrantResonanceBonusDraw(
     duration: 1.4,
   });
   return true;
+}
+
+export const SCULPTOR_RESONANCE_PER_STACK = 0.25;
+export const SCULPTOR_RESONANCE_MAX_STACKS = 20;
+export const SCULPTOR_BASE_TRAP_DAMAGE = 28;
+export const SCULPTOR_BOSS_BURN_PCT = 0.03;
+
+/**
+ * M7-C: true when the active run is playing the zero-gem Sculptor ('萬象刻紋師') school.
+ * Scoped to explicit `state.schoolId === 'sculptor'` until M7-D switches legacy defaults.
+ */
+export function isSculptorMode(state: GameState): boolean {
+  return state.schoolId === 'sculptor';
+}
+
+/** Grants the Sculptor starting toolkit: 1 lava card, 1 checkpoint card, and 1 path slate card. */
+export function applySculptorRunStartKit(state: GameState): void {
+  if (!isSculptorMode(state) || !state.spire) return;
+  state.spire.terraformHand.push(
+    createTerraformCard(state, 'lava'),
+    createTerraformCard(state, 'checkpoint'),
+    createTerraformCard(state, 'slate'),
+  );
+}
+
+/** True if a hex carries any player-sculpted terrain, slate, elevation, or checkpoint modifier. */
+export function isModifiedTerrainHex(state: GameState, coord: HexCoord): boolean {
+  const k = hexKey(coord);
+  if (state.terrain[k]) return true;
+  if (state.slates?.[k]) return true;
+  if ((state.elevation?.[k] ?? 0) >= 1) return true;
+  if (state.tiles[k] === 'checkpoint') return true;
+  return false;
+}
+
+/** Deterministic damage multiplier from an enemy's accumulated terrain resonance stacks. */
+export function computeSculptorResonanceMult(stacks: number): number {
+  const clamped = Math.max(0, Math.min(SCULPTOR_RESONANCE_MAX_STACKS, Math.floor(stacks)));
+  return 1 + clamped * SCULPTOR_RESONANCE_PER_STACK;
+}
+
+/** Draws 3 free terrain/slate/checkpoint card choices for Sculptor at the start of a floor. */
+export function drawSculptorCardChoices(state: GameState, count = 3): boolean {
+  const sp = state.spire;
+  if (!isSculptorMode(state) || !sp) return false;
+  sp.pendingSculptorChoices = generateTerraformChoices(state, count);
+  state.candidates = [];
+  state.selectedCandidateIndex = null;
+  state.drawsRemainingThisWave = 0;
+  state.phase = 'PREP';
+  return true;
+}
+
+/** Picks one of Sculptor's pending free terrain/slate cards and adds it to terraformHand. */
+export function pickSculptorCard(state: GameState, choiceIndex: number): boolean {
+  const sp = state.spire;
+  if (!isSculptorMode(state) || !sp || !sp.pendingSculptorChoices?.length) return false;
+  if (!Number.isInteger(choiceIndex) || choiceIndex < 0 || choiceIndex >= sp.pendingSculptorChoices.length) {
+    return false;
+  }
+  const picked = sp.pendingSculptorChoices[choiceIndex]!;
+  sp.terraformHand.push(picked);
+  sp.pendingSculptorChoices = undefined;
+  pushSound(state, 'click');
+  return true;
+}
+
+/**
+ * Deterministic terrain resonance step trigger for Sculptor:
+ * each modified hex stepped on increments `enemy.terrainResonanceStacks` (up to 20) and deals
+ * trap true damage scaled by resonance, plus % max-HP true damage against Bosses.
+ */
+export function applySculptorHexStepDamage(state: GameState, enemy: Enemy, coord: HexCoord): number {
+  if (!isSculptorMode(state) || !isModifiedTerrainHex(state, coord)) return 0;
+  const nextStacks = Math.min(SCULPTOR_RESONANCE_MAX_STACKS, (enemy.terrainResonanceStacks ?? 0) + 1);
+  enemy.terrainResonanceStacks = nextStacks;
+  const mult = computeSculptorResonanceMult(nextStacks);
+  const bossBonus = enemy.isBoss ? enemy.maxHp * SCULPTOR_BOSS_BURN_PCT : 0;
+  const dmg = Math.max(0, Math.round(SCULPTOR_BASE_TRAP_DAMAGE * mult + bossBonus));
+  enemy.hp = Math.max(0, enemy.hp - dmg);
+  return dmg;
 }

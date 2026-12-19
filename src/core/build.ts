@@ -15,7 +15,7 @@ import {
   hexKey,
   isInBounds,
 } from './hex';
-import { getSchoolRerollCostMult, tryGrantResonanceBonusDraw } from './schools';
+import { getSchoolRerollCostMult, isSculptorMode, tryGrantResonanceBonusDraw } from './schools';
 import {
   canExpandTowerSlot,
   getActiveWarpPair,
@@ -405,6 +405,7 @@ export function restoreAncientPrism(state: GameState, coord: HexCoord): boolean 
 }
 
 export function placeCandidate(state: GameState, coord: HexCoord): boolean {
+  if (isSculptorMode(state)) return false;
   const preview = previewCandidatePlacement(state, coord);
   if (!preview.valid) return false;
 
@@ -505,6 +506,7 @@ function finishFivePickResolution(state: GameState): void {
 }
 
 export function confirmBuildTower(state: GameState, candidateIndex: number): boolean {
+  if (isSculptorMode(state)) return false;
   if (state.phase !== 'PLACE_5' || state.candidates.length !== 5) return false;
   if (!Number.isInteger(candidateIndex)) return false;
   const chosen = state.candidates[candidateIndex];

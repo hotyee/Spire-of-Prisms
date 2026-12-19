@@ -516,6 +516,22 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
     }
   }
 
+  // 9. M7-C Sculptor zero-gem invariants
+  if (state.schoolId === 'sculptor' && state.towers.length > 0) {
+    errors.push(`Sculptor mode forbids gem towers, found ${state.towers.length}`);
+  }
+  for (const e of state.enemies) {
+    if (e.terrainResonanceStacks !== undefined) {
+      if (
+        !Number.isInteger(e.terrainResonanceStacks) ||
+        e.terrainResonanceStacks < 0 ||
+        e.terrainResonanceStacks > 20
+      ) {
+        errors.push(`Enemy id=${e.id} invalid terrainResonanceStacks=${String(e.terrainResonanceStacks)}`);
+      }
+    }
+  }
+
   return errors;
 }
 

@@ -192,6 +192,8 @@ export interface Enemy {
   prismMarkRemaining?: number; // M3.24 AW-PRISM 3.0s mark (+15% dmg from 2/3-color awakened towers)
   // M3 Spire Runic Slates & Checkpoint Affixes
   vulnRemaining?: number; // slate_vuln: +25% damage taken for 3.0s
+  /** M7-C: Sculptor terrain resonance stacks accumulated per modified hex stepped on (0..20). */
+  terrainResonanceStacks?: number;
   slateCatalyzeCd?: number; // slate_catalyze: 3.0s per-enemy cooldown
   triggeredCheckpoints?: string[]; // hexKeys of checkpoints already triggered by this enemy
   // Visual flash
@@ -497,6 +499,8 @@ export interface SpireRunState {
   activeAffixes: SpireAffixId[];
   pendingCampfire: boolean;
   pendingShrineChoices?: TerraformCard[];
+  /** M7-C: Sculptor free 3-pick-1 terrain/slate/wall card choices offered at floor start. */
+  pendingSculptorChoices?: TerraformCard[];
   pendingEventId?: SpireEventId;
   terraformHand: TerraformCard[];
   /** M5-E2: current playable hexagon-based shape (axial cells, row-major offset order). */
