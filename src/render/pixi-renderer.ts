@@ -1265,7 +1265,12 @@ export class PixiRenderer implements GameRenderer {
         );
         const cpAffix = state.checkpointAffixes?.[k];
         const cpText = cpAffix ? CHECKPOINT_AFFIX_META[cpAffix].badge : '★點';
-        const textVal = kind === 'start' ? '起點' : kind === 'goal' ? '終點' : cpText;
+        const textVal =
+          kind === 'start'
+            ? state.spire ? '↘入口' : '起點'
+            : kind === 'goal'
+              ? state.spire ? '出口↘' : '終點'
+              : cpText;
         if (lbl.text !== textVal) lbl.text = textVal;
         lbl.position.set(x, y);
       }

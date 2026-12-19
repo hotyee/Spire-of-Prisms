@@ -44,8 +44,8 @@ describe('Spire M5-D2: Act 1–3 adaptive BGM transposition & board expansion ba
   });
 
   it('formats board expansion celebration banners accurately', () => {
-    expect(formatBoardExpansionBanner(1, 2)).toBe('🌌 星盤外環解封！11×9 → 13×11');
-    expect(formatBoardExpansionBanner(2, 3)).toBe('🌌 星盤外環解封！13×11 → 15×13');
+    expect(formatBoardExpansionBanner(1, 2, '↘ 長軸延伸')).toBe('🌌 星盤擴張：↘ 長軸延伸！Act 2');
+    expect(formatBoardExpansionBanner(2, 3)).toBe('🌌 星盤擴張！Act 3');
     expect(formatBoardExpansionBanner(1, 1)).toBeNull();
     expect(formatBoardExpansionBanner(2, 2)).toBeNull();
     expect(formatBoardExpansionBanner(3, 2)).toBeNull();

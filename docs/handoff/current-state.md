@@ -1,20 +1,20 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-19（目前分支 `feat/spire-m5e3-balance`）
-- **main 最新合併**：`634dfe6 feat(m5e2): 擴張系統（9 形狀池、決定性三選一、CHOOSE_SPIRE_EXPANSION、額外五選一、存檔 v3） (#19)`
+- **快照時間**：2026-12-19（目前分支 `feat/spire-m5e4-expansion-ui`）
+- **main 最新合併**：`596f518 docs(m5e3): L3 N=1000 strict confirms balance after expansion system (no data change) (#20)`
 - **CONFIG_HASH**：`3e4b4752`
 - **L2 單元測試檔**：35 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#19 m5e2、#18 m5e1、#17 spec、#16 m5d2、#15 m5d1、#14 m5c
+- **最近合併 PR**：#20 m5e3、#19 m5e2、#18 m5e1、#17 spec、#16 m5d2、#15 m5d1
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
 - **專案**：Spire of Prisms（稜鏡尖塔），Track B。由 Hex Gem TD 引擎分叉，里程碑自 Spire M1 起重新計算（見 `milestone-tracker.md`）。
 - **已合併**：Spire M1～M4.1（#5～#7、#10～#11）、文件同步（#8）、Spire M5-A（#9）、Spire M5-B1（#12）、Spire M5-B2（#13，`CONFIG_HASH 3e4b4752`）、Spire M5-C（#14，`spire.json` 資料驅動化）、Spire M5-D1（#15，FTUE＋色盲符號輔助）、Dependabot #1/#2/#3（vite 8）。
-- **本 PR（Spire M5-E3，輕量 QA：僅文件）**：分支 `feat/spire-m5e3-balance`。E2 後 N=200 strict 色差 `15.96%` 經 **N=1000 (`test:balance:1000`) 重跑** 確認為小樣本雜訊（每色僅約 40 場，σ≈7.5%）：勝率 `57.4%`、五色極差 `8.39%`（53.3%–61.69%）、maxRelic RL-28 `77.88%`，**STRICT PASSED ✅**。未動任何數值／門檻，`CONFIG_HASH` 仍 `3e4b4752`。
+- **本 PR（Spire M5-E4，輕量 QA：UI／渲染／樣式）**：分支 `feat/spire-m5e4-expansion-ui`。擴張抉擇卡加入形狀預覽 SVG（`src/ui/spire-shape-preview.ts`：灰＝現有、金＝新增、綠＝入口、紅＝出口，手機直向為橫排卡片）；橫幅文案改為所選形狀名稱；Spire 大門標籤改為「↘入口／出口↘」（PixiJS＋Canvas2D，舊關卡不變）；新增測試掛鉤 `triggerSpireBossClearForTest` 與 `tests/visual/spire-expansion.spec.ts`（桌面＋手機）。M5-D2 橫幅單元測試文案依 Spec 同步更新。**本機無 Playwright 瀏覽器，L5 以 CI 為準；黃金截圖基線（`CHECK_VISUAL_SNAPSHOTS=1`）未更新。**
 
 ## 下一步唯一行動（Next Single Action）
-- M5-E3 合併後推進 **M5-E4（形狀預覽 Modal、六邊形渲染、大門標記、橫幅文案、Playwright 桌面＋手機）**；人類需核准 L5 黃金截圖基線更新。
+- M5-E4 合併後 **Spire M5-E 全部完成**；下一步由人類決定（M5 收尾／M5 驗收、或新插單）。
 
 ## 已知風險
 - **Spire M5-B2 鎖定平衡（N=200，A0 建築師，`CONFIG_HASH 3e4b4752`）**：`test:balance:strict` **PASSED ✅**（勝率 **`50.0%`**、`monkey: 0%`、五色極差 **`9.76%`**［紅 `51.1%`／藍 `47.1%`／黃 `46.3%`／綠 `48.7%`／紫 `56.1%`］、最高遺物 `RL-15 69.12%`）。
