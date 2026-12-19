@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-19（目前分支 `feat/spire-m64-two-step-title`）
-- **main 最新合併**：`5fa2387 feat(m6.3): skippable opening cinematic based on fractured Spire key art (#28)`
+- **快照時間**：2026-12-19（目前分支 `docs/spec-spire-m7-distinct-lords`）
+- **main 最新合併**：`07c538f feat(m6.4): minimal two-step title screen & 4-school showcase overlay (#29)`
 - **CONFIG_HASH**：`3e4b4752`
 - **L2 單元測試檔**：39 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#28 m6.3、#27 m6.2、#26 m6.1、#25 m6c、#24 m6b、#23 m6a
+- **最近合併 PR**：#29 m6.4、#28 m6.3、#27 m6.2、#26 m6.1、#25 m6c、#24 m6b
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）

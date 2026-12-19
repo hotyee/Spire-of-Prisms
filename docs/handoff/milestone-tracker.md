@@ -21,8 +21,9 @@
 | **Spire M6.1**（插單） | 主視覺資產導入、滿版星軌星座路線圖、雲海棋盤底圖 | `title-keyart.webp` 滿版左側無框標題頁、`cloud-backdrop.webp` 雲海棋盤透明背景＋加粗黃銅刻度外環、`spire-map.ts` SVG 黃銅星軌＋圓形徽章節點（移除過時 `11×9` 文字） | ✅ 完成 | PR #26 `dc4a922`（CI 全綠；輕量 QA） |
 | **Spire M6.2**（插單） | 棋盤雕刻石板材質與琥珀光流路徑 | `textures.ts` 決定性霧面石板顆粒＋微裂縫＋舊黃銅鑲線、裂隙入口／金色塔心聖壇紋章、PixiJS＋Canvas2D 雙層琥珀光流路徑 | ✅ 完成 | PR #27 `c9fccb1`（CI 全綠；輕量 QA） |
 | **Spire M6.3**（插單） | 尖塔主視覺開場動畫 | `intro-cinematic.ts` 重用 `title-keyart.webp`：慢速推鏡、雙層旋轉黃銅星象環、五色稜鏡折射光束、襯線標題浮現、點擊／按鍵即略過（`?testMode=1` 與 `prefers-reduced-motion` 自動略過） | ✅ 完成 | PR #28 `5fa2387`（CI 全綠；輕量 QA） |
-| **Spire M6.4**（插單） | 兩段式極簡標題頁＋四學派展示頁 | 第一屏只留主視覺＋標題＋極簡主選單（踏入折光塔／選擇學派與難度／殿堂／設定）；四張學派代表色展示卡、Ascension、種子碼收進獨立彈層 | 🚧 PR 審查中 | 人類回饋（去 dashboard 感）；輕量 QA |
-| **Spire M7+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
+| **Spire M6.4**（插單） | 兩段式極簡標題頁＋四學派展示頁 | 第一屏只留主視覺＋標題＋極簡主選單（踏入折光塔／選擇學派與難度／殿堂／設定）；四張學派代表色展示卡、Ascension、種子碼收進獨立彈層 | ✅ 完成 | PR #29 `07c538f`（CI 全綠；輕量 QA） |
+| **Spire M7** | 四大登塔學派核心機制重做 | 建築師（路徑即戰力）、鍊金師（毒火蒸爆）、幾何師（光束折射）、賭徒（押注升階／禁鎖定）；切 M7-A／B／C | 📝 Spec 草案待核准 | Spec `spire-m7-distinct-lords.md`（完整 QA） |
+| **Spire M8+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
 
 > **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。
 > **平衡鎖定**：現行 `CONFIG_HASH 3e4b4752`（M5-B2 熟練 Bot Spire A0 `--strict` N=200 通過：勝率 `50.0%`、五色極差 `9.76%`；前代 `90db0ebc`）。
