@@ -184,63 +184,104 @@ export function renderSpireMapOverlay(
 
   const selectable = new Set(getSelectableSpireNodeIds(state));
   const visited = new Set(sp.visitedNodeIds);
-  const actSizeLabel = sp.act === 1 ? '11×9' : sp.act === 2 ? '13×11' : '15×13';
+  const actName = sp.act === 1 ? '暮光石基' : sp.act === 2 ? '星穹迴廊' : '蝕光之巔';
 
-  // Render floors from Top (Boss = floor 8) down to Bottom (floor 0) like Slay the Spire
-  const floorsHtml: string[] = [];
-  for (let f = SPIRE_FLOORS_PER_ACT - 1; f >= 0; f--) {
-    const rowNodes = sp.graph.filter((n) => n.floor === f);
-    const cardsHtml = rowNodes
-      .map((n) => {
-        const isSelectable = selectable.has(n.id);
-        const isVisited = visited.has(n.id);
-        const isCurrent = sp.currentNodeId === n.id;
-        const affixBadges = (n.affixes ?? [])
-          .map((a) => `<span class="spire-affix">${SPIRE_AFFIX_META[a].label}</span>`)
-          .join('');
-        const cls = [
-          'spire-node',
-          `spire-node-${n.kind}`,
-          isSelectable ? 'spire-node-selectable' : '',
-          isVisited ? 'spire-node-visited' : '',
-          isCurrent ? 'spire-node-current' : '',
-        ]
-          .filter(Boolean)
-          .join(' ');
-        const title = n.legionName ?? `${NODE_KIND_ICON[n.kind]} ${NODE_KIND_TITLE[n.kind]}`;
-        return `
-          <button class="${cls}" data-spire-node="${n.id}" ${isSelectable ? '' : 'disabled'}>
-            <div class="spire-node-head">
-              <span class="spire-node-kind">${NODE_KIND_ICON[n.kind]} ${NODE_KIND_TITLE[n.kind]}</span>
-              ${isVisited ? '<span class="spire-node-done">✓</span>' : ''}
-            </div>
-            <div class="spire-node-title">${title}</div>
-            ${affixBadges ? `<div class="spire-node-affixes">${affixBadges}</div>` : ''}
-            ${n.rewardLabel ? `<div class="spire-node-reward">${n.rewardLabel}</div>` : ''}
-          </button>
-        `;
-      })
-      .join('');
-
-    floorsHtml.push(`
-      <div class="spire-floor-row" data-floor="${f}">
-        <div class="spire-floor-label">F${f + 1}</div>
-        <div class="spire-floor-nodes">${cardsHtml}</div>
-      </div>
-    `);
+  // Deterministic node positions (0..1000 x 0..900 SVG coordinate space, Boss at top, Floor 0 at bottom)
+  const W = 920;
+  const H = 840;
+  const posById = new Map<string, { x: number; y: number }>();
+  for (let f = 0; f < SPIRE_FLOORS_PER_ACT; f++) {
+    const rowNodes = sp.graph.filter((n) => n.floor === f).sort((a, b) => a.col - b.col);
+    const y = H - 72 - (f / Math.max(1, SPIRE_FLOORS_PER_ACT - 1)) * (H - 144);
+    const span = rowNodes.length === 1 ? 0 : Math.min(600, rowNodes.length * 168);
+    rowNodes.forEach((n, i) => {
+      const base = rowNodes.length === 1 ? W / 2 : W / 2 - span / 2 + (i / (rowNodes.length - 1)) * span;
+      // Subtle organic stagger so the path feels like a hand-drawn star chart
+      const jitter = f === 0 || f === SPIRE_FLOORS_PER_ACT - 1 ? 0 : (((n.floor * 31 + n.col * 17) % 5) - 2) * 14;
+      posById.set(n.id, { x: base + jitter, y });
+    });
   }
 
+  // Brass constellation edges connecting floor f -> floor f+1
+  const edgeLines: string[] = [];
+  for (const node of sp.graph) {
+    const p1 = posById.get(node.id);
+    if (!p1) continue;
+    for (const nextId of node.nextIds) {
+      const p2 = posById.get(nextId);
+      if (!p2) continue;
+      const isActiveEdge = node.id === sp.currentNodeId && selectable.has(nextId);
+      const isTraveled = visited.has(node.id) && visited.has(nextId);
+      const cls = isActiveEdge
+        ? 'constellation-edge active'
+        : isTraveled
+          ? 'constellation-edge traveled'
+          : 'constellation-edge';
+      const mx = (p1.x + p2.x) / 2 + (p2.x - p1.x) * 0.08;
+      const my = (p1.y + p2.y) / 2;
+      edgeLines.push(`<path class="${cls}" d="M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}" />`);
+    }
+  }
+
+  // Circular antique-brass medallions positioned directly on the constellation
+  const nodesHtml = sp.graph
+    .map((n) => {
+      const p = posById.get(n.id);
+      if (!p) return '';
+      const isSelectable = selectable.has(n.id);
+      const isVisited = visited.has(n.id);
+      const isCurrent = sp.currentNodeId === n.id;
+      const affixesText = (n.affixes ?? []).map((a) => SPIRE_AFFIX_META[a].label).join(' · ');
+      const tooltipParts = [
+        `F${n.floor + 1} · ${NODE_KIND_TITLE[n.kind]}`,
+        n.legionName ?? '',
+        affixesText,
+        n.rewardLabel ?? '',
+      ].filter(Boolean);
+      const cls = [
+        'constellation-node',
+        `cnode-${n.kind}`,
+        isSelectable ? 'selectable' : '',
+        isVisited ? 'visited' : '',
+        isCurrent ? 'current' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      const shortLabel = n.kind === 'boss' ? '首領' : n.legionName ? n.legionName.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '').slice(0, 4) : NODE_KIND_TITLE[n.kind];
+      return `
+        <button
+          class="${cls}"
+          data-spire-node="${n.id}"
+          style="left:${((p.x / W) * 100).toFixed(2)}%;top:${((p.y / H) * 100).toFixed(2)}%"
+          title="${tooltipParts.join(' ｜ ')}"
+          ${isSelectable ? '' : 'disabled'}
+        >
+          <span class="cnode-ring">
+            <span class="cnode-glyph">${NODE_KIND_ICON[n.kind]}</span>
+          </span>
+          <span class="cnode-label">${shortLabel}</span>
+          ${isVisited ? '<span class="cnode-check" aria-hidden="true">✓</span>' : ''}
+        </button>
+      `;
+    })
+    .join('');
+
   container.innerHTML = `
-    <div class="spire-card spire-map-card">
-      <div class="spire-map-header">
+    <div class="constellation-screen">
+      <div class="constellation-header">
         <div>
-          <h2>🌌 稜鏡尖塔 · Act ${sp.act} / 3 <span class="badge-proto">星盤 ${actSizeLabel}</span></h2>
-          <div class="muted">已推進 ${sp.totalFloorsCleared} / 27 層 ｜ 種子 <code>${state.seed}</code> ｜ 請選擇下一層路線</div>
+          <h2 class="title-heading-serif">Act ${sp.act} · ${actName}</h2>
+          <div class="constellation-sub">第 ${sp.totalFloorsCleared + 1} / 27 層 · 選擇星軌前進</div>
         </div>
-        <button id="btn-spire-peek-board" class="btn-ctrl">🗺️ 檢視目前棋盤</button>
+        <button id="btn-spire-peek-board" class="btn-ctrl">檢視星盤</button>
       </div>
-      <div class="spire-floors-scroll">
-        ${floorsHtml.join('')}
+      <div class="constellation-stage">
+        <div class="constellation-canvas">
+          <svg class="constellation-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+            ${edgeLines.join('')}
+          </svg>
+          ${nodesHtml}
+        </div>
       </div>
     </div>
   `;
