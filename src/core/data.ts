@@ -1,4 +1,5 @@
 import { GAME_CONFIG } from '../data/schema';
+export { SPIRE_DATA, type ValidatedSpireData } from '../data/spire-schema';
 
 export type { EnemyArchetypeMeta, PoolLevelDef, EconomyConfig } from '../data/schema';
 

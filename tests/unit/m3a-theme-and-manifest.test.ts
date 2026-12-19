@@ -102,7 +102,7 @@ describe('M3-A: Art Bible Theme Tokens, Asset Manifest & PixiJS v8 Foundation', 
 
     const yaml = fs.readFileSync(manifestPath, 'utf8');
     expect(yaml).toContain('schemaVersion: 1');
-    expect(yaml).toContain('lockedBalanceConfigHash: "5c15e49b"');
+    expect(yaml).toContain('lockedBalanceConfigHash: "3e4b4752"');
     expect(yaml).toContain('licenseDefault: original-procedural-cc0');
     expect(yaml).toContain('totalCount: 35');
 
