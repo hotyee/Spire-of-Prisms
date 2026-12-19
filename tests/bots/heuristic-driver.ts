@@ -3,11 +3,14 @@ import { castHexRay, hexDistance, hexKey } from '../../src/core/hex';
 import { SeededRNG } from '../../src/core/rng';
 import {
   assertInvariants,
+  canExpandTowerSlot,
   canPlaceTerraformCard,
   createRunState,
   createSpireRunState,
   dispatchCommand,
   FIXED_DT,
+  getAwakeningMasteryCost,
+  getEligibleAwakenings,
   getMaxElementSockets,
   getMaxRuleCoreSockets,
   getMergeOutcome,
@@ -46,6 +49,11 @@ export interface RunSummary {
   map3Id: string | null;
   ownedRuleCores: string[];
   ownedRelics: string[];
+  // Pro-bot telemetry
+  awakeningsDone?: number;
+  masteriesDone?: number;
+  slotsExpanded?: number;
+  locksUsed?: number;
   // Spire-specific telemetry (populated when mode === 'spire')
   spireActReached?: number;
   spireFloorReached?: number; // 0..8 within spireActReached
@@ -508,6 +516,10 @@ export function runHeuristicGame(
     shopsVisited: 0,
     shrinesVisited: 0,
   };
+  let awakeningsDone = 0;
+  let masteriesDone = 0;
+  let slotsExpanded = 0;
+  let locksUsed = 0;
   const triedCardUids = new Set<string>();
   let lastSpireSnapshot = mode === 'spire' ? takeSpireBoardSnapshot(state) : null;
 
@@ -557,9 +569,23 @@ export function runHeuristicGame(
         }
       }
 
-      // Use free reroll when no candidate upgrades via jump-merge
+      // Pro Bot: lock best high-tier/merge candidate before using free reroll
       const hasAnyMerge = state.candidates.some((_, i) => getMergeOutcome(state, i).didUpgrade);
       if (!hasAnyMerge && getRerollCost(state) === 0) {
+        let bestLockIdx = -1;
+        let bestLockTier = 2;
+        for (let i = 0; i < state.candidates.length; i++) {
+          const c = state.candidates[i]!;
+          if (c.tier > bestLockTier) {
+            bestLockTier = c.tier;
+            bestLockIdx = i;
+          }
+        }
+        if (bestLockIdx >= 0 && !state.candidates[bestLockIdx]!.locked) {
+          if (dispatchCommand(state, { type: 'TOGGLE_CANDIDATE_LOCK', candidateIndex: bestLockIdx })) {
+            locksUsed++;
+          }
+        }
         dispatchCommand(state, { type: 'REROLL_CANDIDATES' });
       }
 
@@ -665,6 +691,56 @@ export function runHeuristicGame(
           .sort((a, b) => b.tier + b.overcharge - (a.tier + a.overcharge))[0];
         if (target) {
           dispatchCommand(state, { type: 'EQUIP_RULE_CORE', towerId: target.id, coreId });
+        }
+      }
+
+      // Pro Bot: expand 4th socket slot on strongest T4+ tower when gold is healthy
+      const towersByPower = [...state.towers].sort(
+        (a, b) => b.tier + b.overcharge - (a.tier + a.overcharge) || b.totalDamage - a.totalDamage,
+      );
+      if (state.gold >= 95) {
+        for (const t of towersByPower) {
+          if (canExpandTowerSlot(t, state)) {
+            if (dispatchCommand(state, { type: 'EXPAND_TOWER_SLOT', towerId: t.id })) {
+              slotsExpanded++;
+              break;
+            }
+          }
+        }
+      }
+
+      // Pro Bot: trigger eligible multi-color Awakenings when affordable
+      for (const t of towersByPower) {
+        if (t.awakeningId) continue;
+        const eligible = getEligibleAwakenings(t, state);
+        if (eligible.length === 0) continue;
+        for (const aw of eligible) {
+          if (state.gold >= aw.cost) {
+            if (dispatchCommand(state, { type: 'AWAKEN_TOWER', towerId: t.id, awakeningId: aw.def.id })) {
+              awakeningsDone++;
+              break;
+            }
+          }
+        }
+      }
+
+      // Pro Bot: upgrade awakened towers to Mastery Lv.2 when affordable
+      for (const t of towersByPower) {
+        if (!t.awakeningId || (t.masteryLevel ?? 0) >= 2) continue;
+        const mCost = getAwakeningMasteryCost(t, state);
+        if (mCost !== null && state.gold >= mCost) {
+          if (dispatchCommand(state, { type: 'MASTER_AWAKENING', towerId: t.id })) {
+            masteriesDone++;
+          }
+        }
+      }
+
+      // Pro Bot: assign smart targeting (purple/awakened snipers focus elites)
+      for (const t of towersByPower) {
+        if (t.color === 'purple' && t.tier >= 2 && t.targeting !== 'elite') {
+          dispatchCommand(state, { type: 'SET_TOWER_TARGETING', towerId: t.id, mode: 'elite' });
+        } else if (t.awakeningId && t.color !== 'green' && t.targeting === 'first') {
+          dispatchCommand(state, { type: 'SET_TOWER_TARGETING', towerId: t.id, mode: 'strongest' });
         }
       }
 
@@ -777,6 +853,10 @@ export function runHeuristicGame(
     map3Id,
     ownedRuleCores: [...state.ruleCoreBag],
     ownedRelics: [...state.relics],
+    awakeningsDone,
+    masteriesDone,
+    slotsExpanded,
+    locksUsed,
     ...(mode === 'spire' && state.spire
       ? {
           spireActReached: state.spire.act,

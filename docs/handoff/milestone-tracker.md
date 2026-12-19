@@ -9,9 +9,10 @@
 | **Spire M2** | 尖塔路線圖 DAG＋動態擴張星盤 | 決定性 3 Act × 9 層 DAG 生成、路線圖 UI、`11×9 → 13×11 → 15×13` 擴張 | ✅ 完成 | PR #5 `5f2c784`（CI 綠；⚠️ 無 Gate 2 Spec 紀錄） |
 | **Spire M3** | 自造地形、詞綴中繼點、8 種地表法則石板 | 地貌手牌、地形雕塑卡、★ 詞綴中繼點、8 種石板 | ✅ 完成 | PR #6 `6809b91`（CI 綠；⚠️ 無 Gate 2 Spec 紀錄） |
 | **Spire M4** | 非戰鬥節點、奇遇事件、Seed 分享碼與歷史通關殿堂 | 10 個星界奇遇事件、稜鏡黑市地貌卡（#7）、結構化 Seed 分享碼（`SOP-A<n>-<LORD>-<B36>` 與 `?seed=` 連結）、歷史通關殿堂（`hall_of_fame` 30 筆＋一鍵復盤） | ✅ 完成 | PR #7 `a35d4e9`；收尾 PR #10 `3db636e`（Gate 2 Spec `spire-m4-seed-and-hall-of-fame.md`；L1–L5 CI 全綠） |
-| **Spire M4.1**（插單） | 主選單與設定 UI 清理 | 移除舊版第一章／第二章 12 關卡與「經典關卡模式／全部關卡開放」，改放 Spire 4 位領主＋Ascension 0–10（100% 開放），同步更新 Playwright E2E | 🚧 PR 審查中 | Gate 2 核准（2026-12-19，Spec `spire-m4-1-title-cleanup.md`）；輕量 QA |
+| **Spire M4.1**（插單） | 主選單與設定 UI 清理 | 移除舊版第一章／第二章 12 關卡與「經典關卡模式／全部關卡開放」，改放 Spire 4 位領主＋Ascension 0–10（100% 開放），同步更新 Playwright E2E | ✅ 完成 | PR #11 `87fa42e`（輕量 QA；L1–L5 CI 全綠） |
 | **Spire M5-A** | Spire L4 Bot 防軟鎖壓測與 L3 平衡模擬改造 | L4 Fuzz/Heuristic 與 L3 預設切換 Spire（`--mode=legacy` 保留）、Spire 核心不變量、修復黑市 `terraform` 商項驗證與 `chasm` 殘留石板 Bug、200 場 Spire 遙測報表（0 軟鎖／0 崩潰） | ✅ 完成 | Gate 2 核准（Spec `spire-m5a-bot-and-sim.md`）；PR #9 `b6a4ff2`（CI 全綠） |
-| **Spire M5-B（待撰寫 Spec）** | 數值平衡調校與視覺打磨 | 依 M5-A 200 場報表（A0 勝率 88.5%、紫塔 100%、均餘血 14.49）調校 Act 1–3 曲線與嚴格門檻；路線圖與擴張演出打磨；補寫 M2–M4 事後 Spec | ⬜ 待啟動 | — |
+| **Spire M5-B1** | 熟練級 Bot ＋ 中繼點上限 3 | 中繼點上限 `MAX_SPIRE_CHECKPOINTS = 3`＋溢出轉為「隨機祭壇石板＋+45G」、Bot 新增覺醒／專精深化／開第 4 槽／鎖珠重骰／目標模式、200 場熟練 Bot A0 基線（勝率 93.5%） | 🚧 PR 審查中 | Gate 2 核准（Spec `spire-m5b-balance-and-pacing.md`）；完整 QA 待執行 |
+| **Spire M5-B2** | 數值平衡校準 ＋ `--strict` 門檻 | 依 M5-B1 基線調降普通戰地貌／石板掉落率、拉高 Act 1–3 曲線與紫塔平衡（目標 A0 勝率 `45%–60%`、均餘血 `5–9`、五色極差 `≤ 12%`），恢復 `--strict` 門檻＋鎖定新 `CONFIG_HASH` | ⬜ 待啟動 | — |
 | **Spire M6+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
 
 > **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。

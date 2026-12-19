@@ -287,6 +287,18 @@ async function main(): Promise<void> {
           avgShrinesVisited: Number(
             (summaries.reduce((acc, s) => acc + (s.shrinesVisited ?? 0), 0) / summaries.length).toFixed(2),
           ),
+          avgAwakenings: Number(
+            (summaries.reduce((acc, s) => acc + (s.awakeningsDone ?? 0), 0) / summaries.length).toFixed(2),
+          ),
+          avgMasteries: Number(
+            (summaries.reduce((acc, s) => acc + (s.masteriesDone ?? 0), 0) / summaries.length).toFixed(2),
+          ),
+          avgSlotsExpanded: Number(
+            (summaries.reduce((acc, s) => acc + (s.slotsExpanded ?? 0), 0) / summaries.length).toFixed(2),
+          ),
+          avgLocksUsed: Number(
+            (summaries.reduce((acc, s) => acc + (s.locksUsed ?? 0), 0) / summaries.length).toFixed(2),
+          ),
         }
       : undefined;
 

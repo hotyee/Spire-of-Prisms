@@ -234,12 +234,43 @@ export function createTerraformCard(
   };
 }
 
+export const MAX_SPIRE_CHECKPOINTS = 3;
+export const CHECKPOINT_OVERFLOW_GOLD = 45;
+
+export function isSpireCheckpointCapReached(state: GameState): boolean {
+  return state.map.checkpoints.length >= MAX_SPIRE_CHECKPOINTS;
+}
+
+function createRandomAltarSlateCard(state: GameState): TerraformCard {
+  const altarIds = RUNIC_SLATE_IDS.filter((id) => isAltarSlate(id));
+  const slateId = withRng(state, (r) => altarIds[Math.floor(r.next() * altarIds.length)]!);
+  return createTerraformCard(state, 'slate', { slateId });
+}
+
+/**
+ * Grants a checkpoint terraform card, or if the board is already at MAX_SPIRE_CHECKPOINTS,
+ * converts it into a random altar slate + CHECKPOINT_OVERFLOW_GOLD so it is never a dead reward.
+ */
+export function grantCheckpointOrOverflow(state: GameState): { converted: boolean; card: TerraformCard } {
+  const sp = state.spire;
+  if (isSpireCheckpointCapReached(state)) {
+    const card = createRandomAltarSlateCard(state);
+    if (sp) sp.terraformHand.push(card);
+    state.gold += CHECKPOINT_OVERFLOW_GOLD;
+    return { converted: true, card };
+  }
+  const card = createTerraformCard(state, 'checkpoint');
+  if (sp) sp.terraformHand.push(card);
+  return { converted: false, card };
+}
+
 export function generateTerraformChoices(
   state: GameState,
   count = 3,
   bias?: 'checkpoint' | 'terrain' | 'slate',
 ): TerraformCard[] {
   const out: TerraformCard[] = [];
+  const cpFull = isSpireCheckpointCapReached(state);
   const terrainPool: Array<Exclude<TerraformCardKind, 'checkpoint' | 'slate'>> = [
     'plateau',
     'vein',
@@ -254,19 +285,23 @@ export function generateTerraformChoices(
   for (let i = 0; i < count; i++) {
     let kind: TerraformCardKind;
     if (bias === 'checkpoint' && i === 0) {
-      kind = 'checkpoint';
+      kind = cpFull ? 'slate' : 'checkpoint';
     } else if (bias === 'slate' && i === 0) {
       kind = 'slate';
     } else if (bias === 'terrain' && i === 0) {
       kind = withRng(state, (r) => terrainPool[Math.floor(r.next() * terrainPool.length)]!);
     } else if (i === 0) {
-      kind = 'checkpoint';
+      kind = cpFull ? 'slate' : 'checkpoint';
     } else if (i === 1) {
       kind = 'slate';
     } else {
       kind = withRng(state, (r) => terrainPool[Math.floor(r.next() * terrainPool.length)]!);
     }
-    out.push(createTerraformCard(state, kind));
+    if (kind === 'slate' && cpFull && (bias === 'checkpoint' || i === 0)) {
+      out.push(createRandomAltarSlateCard(state));
+    } else {
+      out.push(createTerraformCard(state, kind));
+    }
   }
   return out;
 }
@@ -343,6 +378,9 @@ export function canPlaceTerraformCard(
   const warp = getActiveWarpPair(state);
 
   if (card.kind === 'checkpoint') {
+    if (isSpireCheckpointCapReached(state)) {
+      return { valid: false, reason: `中繼點已達上限（最多 ${MAX_SPIRE_CHECKPOINTS} 個）` };
+    }
     if (
       hexDistance(coord, state.map.start) < 2 ||
       hexDistance(coord, state.map.goal) < 2 ||

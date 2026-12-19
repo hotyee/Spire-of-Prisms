@@ -225,14 +225,18 @@ export {
 export {
   CHECKPOINT_AFFIX_IDS,
   CHECKPOINT_AFFIX_META,
+  CHECKPOINT_OVERFLOW_GOLD,
+  MAX_SPIRE_CHECKPOINTS,
   RUNIC_SLATE_IDS,
   RUNIC_SLATE_META,
   applyTerraformCard,
   canPlaceTerraformCard,
   createTerraformCard,
   generateTerraformChoices,
+  grantCheckpointOrOverflow,
   isAltarSlate,
   isPathSlate,
+  isSpireCheckpointCapReached,
   pickSpireShrineCard,
   type RunicSlateMeta,
 } from './terraform';

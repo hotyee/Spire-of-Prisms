@@ -10,6 +10,7 @@ import {
 import { getMaxPoolLevel } from './build';
 import { findFullPath, hexKey, offsetToAxial } from './hex';
 import { getSelectableSpireNodeIds, isOffsetActiveInAct, SPIRE_COLS, SPIRE_ROWS } from './spire';
+import { MAX_SPIRE_CHECKPOINTS } from './terraform';
 import {
   getActiveWarpPair,
   getAwakeningDef,
@@ -541,6 +542,9 @@ function checkSpireInvariants(state: GameState, errors: string[]): void {
   }
 
   // Checkpoints & checkpoint affixes
+  if (state.map.checkpoints.length > MAX_SPIRE_CHECKPOINTS) {
+    errors.push(`Spire checkpoints (${state.map.checkpoints.length}) exceed cap (${MAX_SPIRE_CHECKPOINTS})`);
+  }
   const seenCpKeys = new Set<string>();
   const startKey = hexKey(state.map.start);
   const goalKey = hexKey(state.map.goal);
