@@ -209,9 +209,19 @@ export {
   getSpireActiveAffixBonuses,
   getSpireActiveBounds,
   isOffsetActiveInAct,
+  leaveSpireShop,
   resolveSpireCampfire,
   selectSpireNode,
 } from './spire';
+export {
+  SPIRE_EVENTS,
+  SPIRE_EVENTS_BY_ID,
+  SPIRE_EVENT_IDS,
+  pickSpireEventForNode,
+  resolveSpireEvent,
+  type SpireEventChoice,
+  type SpireEventDef,
+} from './spire-events';
 export {
   CHECKPOINT_AFFIX_IDS,
   CHECKPOINT_AFFIX_META,

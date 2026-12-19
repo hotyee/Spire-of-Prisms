@@ -310,13 +310,14 @@ export type DomainEvent =
   | { kind: 'visual'; event: VisualEvent }
   | { kind: 'sound'; cue: string };
 
-export type ShopItemKind = 'rule_core' | 'relic' | 'heal';
+export type ShopItemKind = 'rule_core' | 'relic' | 'heal' | 'terraform';
 
 export interface ShopItem {
   kind: ShopItemKind;
-  id: string; // coreId, relicId, or 'heal'
+  id: string; // coreId, relicId, 'heal', or terraformCard.uid
   price: number;
   purchased: boolean;
+  terraformCard?: TerraformCard;
 }
 
 export interface BetweenMapShop {
@@ -456,6 +457,18 @@ export interface SpireNode {
   waveDef?: WaveDef;
 }
 
+export type SpireEventId =
+  | 'meteor_forge'
+  | 'astral_usurer'
+  | 'shattered_obelisk'
+  | 'void_crucible'
+  | 'geologist_notes'
+  | 'lost_caravan'
+  | 'time_rift'
+  | 'gilded_altar'
+  | 'prism_spring'
+  | 'stardust_vault';
+
 export interface SpireRunState {
   act: SpireAct;
   floor: number;
@@ -467,6 +480,7 @@ export interface SpireRunState {
   activeAffixes: SpireAffixId[];
   pendingCampfire: boolean;
   pendingShrineChoices?: TerraformCard[];
+  pendingEventId?: SpireEventId;
   terraformHand: TerraformCard[];
 }
 

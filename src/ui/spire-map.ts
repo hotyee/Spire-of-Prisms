@@ -1,5 +1,6 @@
 import {
   SPIRE_AFFIX_META,
+  SPIRE_EVENTS_BY_ID,
   SPIRE_FLOORS_PER_ACT,
   getSelectableSpireNodeIds,
   type GameCommand,
@@ -109,6 +110,42 @@ export function renderSpireMapOverlay(
       });
     });
     return;
+  }
+
+  // If currently resolving an Astral Narrative Event, render the interactive Event modal
+  if (sp.pendingEventId) {
+    const ev = SPIRE_EVENTS_BY_ID[sp.pendingEventId];
+    if (ev) {
+      const choicesHtml = ev.choices
+        .map((c, idx) => {
+          const allowed = !c.canSelect || c.canSelect(state);
+          return `
+            <button class="spire-choice-btn" data-event-idx="${idx}" ${allowed ? '' : 'disabled'}>
+              <strong>${c.label}</strong>
+              <span class="muted">${c.detail}${allowed ? '' : '（條件不足）'}</span>
+            </button>
+          `;
+        })
+        .join('');
+      container.innerHTML = `
+        <div class="spire-card spire-campfire-card">
+          <h2>${ev.icon} 星界奇遇 · ${ev.title}</h2>
+          <p class="muted">${ev.description}</p>
+          <div class="spire-campfire-grid">
+            ${choicesHtml}
+          </div>
+        </div>
+      `;
+      container.querySelectorAll<HTMLButtonElement>('[data-event-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          callbacks.dispatch({
+            type: 'RESOLVE_SPIRE_EVENT',
+            choiceIndex: Number(btn.dataset.eventIdx),
+          });
+        });
+      });
+      return;
+    }
   }
 
   const selectable = new Set(getSelectableSpireNodeIds(state));
