@@ -1,3 +1,4 @@
+import { SPIRE_DATA } from './data';
 import { axialToUnitPixel, findFullPath, hexDistance, hexKey } from './hex';
 import { getActiveWarpPair, pushSound, pushVisual, recomputePath, withRng } from './state';
 import type {
@@ -18,115 +19,14 @@ export interface RunicSlateMeta {
   description: string;
 }
 
-export const RUNIC_SLATE_META: Record<RunicSlateId, RunicSlateMeta> = {
-  slate_vuln: {
-    id: 'slate_vuln',
-    category: 'path',
-    name: '⚡ 易傷石板',
-    badge: '⚡',
-    color: '#facc15',
-    description: '路徑石板：怪物踩過時 3 秒內承受所有傷害 +25%',
-  },
-  slate_catalyze: {
-    id: 'slate_catalyze',
-    category: 'path',
-    name: '🔥 催化石板',
-    badge: '🔥',
-    color: '#f97316',
-    description: '路徑石板：踩過時立即引爆 25% 剩餘毒／火總傷為真傷（每怪 CD 3s）',
-  },
-  slate_alchemy: {
-    id: 'slate_alchemy',
-    category: 'path',
-    name: '💰 煉金石板',
-    badge: '💰',
-    color: '#fbbf24',
-    description: '路徑石板：於此格或鄰格被擊殺的敵人額外掉落 +3G',
-  },
-  slate_shatter: {
-    id: 'slate_shatter',
-    category: 'path',
-    name: '🌀 碎甲緩速石板',
-    badge: '🌀',
-    color: '#38bdf8',
-    description: '路徑石板：踩過時施加 2.5 秒 35% 緩速與 -15 破甲',
-  },
-  slate_sniper: {
-    id: 'slate_sniper',
-    category: 'altar',
-    name: '🎯 重砲狙擊石板',
-    badge: '🎯',
-    color: '#c084fc',
-    description: '祭壇石板（可鋪於空地或塔下）：此格上的塔射程 +2、傷害 +40%、攻速 -15%',
-  },
-  slate_path_haste: {
-    id: 'slate_path_haste',
-    category: 'altar',
-    name: '🛣️ 鄰路加速石板',
-    badge: '🛣',
-    color: '#4ade80',
-    description: '祭壇石板（可鋪於空地或塔下）：周圍每有 1 格路徑，攻速 +14%（上限 5 格 +70%）',
-  },
-  slate_purity: {
-    id: 'slate_purity',
-    category: 'altar',
-    name: '💠 純度增幅石板',
-    badge: '💠',
-    color: '#f472b6',
-    description: '祭壇石板（可鋪於空地或塔下）：此格上的塔視為額外多鑲嵌 1 顆同階本色輔助寶石',
-  },
-  slate_echo: {
-    id: 'slate_echo',
-    category: 'altar',
-    name: '⛓️ 共振擴散石板',
-    badge: '⛓',
-    color: '#60a5fa',
-    description: '祭壇石板（可鋪於空地或塔下）：此格上的塔每次直擊額外對 1 名鄰近敵人造成 35% 折射傷',
-  },
-};
+export const RUNIC_SLATE_META: Record<RunicSlateId, RunicSlateMeta> = SPIRE_DATA.runicSlates;
 
 export const RUNIC_SLATE_IDS: readonly RunicSlateId[] = Object.keys(RUNIC_SLATE_META) as RunicSlateId[];
 
 export const CHECKPOINT_AFFIX_META: Record<
   CheckpointAffixId,
   { id: CheckpointAffixId; name: string; badge: string; color: string; description: string }
-> = {
-  shred: {
-    id: 'shred',
-    name: '★ 碎甲中繼點',
-    badge: '★甲',
-    color: '#c084fc',
-    description: '新增必經中繼點（自動插在最長路徑區間）；怪物經過時護甲永久 -12',
-  },
-  gold: {
-    id: 'gold',
-    name: '★ 黃金中繼點',
-    badge: '★金',
-    color: '#fde047',
-    description: '新增必經中繼點（自動插在最長路徑區間）；每隻怪物經過掉落 +2G',
-  },
-  frost: {
-    id: 'frost',
-    name: '★ 寒霜中繼點',
-    badge: '★霜',
-    color: '#38bdf8',
-    description: '新增必經中繼點（自動插在最長路徑區間）；怪物經過時施加 3 秒 40% 緩速',
-  },
-  poison: {
-    id: 'poison',
-    name: '★ 劇毒中繼點',
-    badge: '★毒',
-    color: '#4ade80',
-    description: '新增必經中繼點（自動插在最長路徑區間）；怪物經過時施加 3 層劇毒',
-  },
-  burn: {
-    id: 'burn',
-    name: '★ 燃燼中繼點',
-    badge: '★焰',
-    color: '#fb923c',
-    description: '新增必經中繼點（自動插在最長路徑區間）；怪物經過時施加 4 秒灼燒（反治療）',
-  },
-};
+> = SPIRE_DATA.checkpointAffixes;
 
 export const CHECKPOINT_AFFIX_IDS: readonly CheckpointAffixId[] = Object.keys(
   CHECKPOINT_AFFIX_META,
@@ -176,54 +76,7 @@ export function createTerraformCard(
       charges: 1,
     };
   }
-  const terrainDefs: Record<
-    Exclude<TerraformCardKind, 'checkpoint' | 'slate'>,
-    { name: string; badge: string; description: string; charges: number }
-  > = {
-    plateau: {
-      name: '⛰ 隆起高台',
-      badge: '⛰',
-      description: '將空地或石牆隆起為 2.5D 戰術高台（+1 射程、+10% 傷、阻擋地面怪）',
-      charges: 2,
-    },
-    vein: {
-      name: '✨ 晶脈湧泉',
-      badge: '✨',
-      description: '創造靈脈地基（建塔 +8% 攻速、+5% 元素效應，可使用 2 次）',
-      charges: 2,
-    },
-    lava: {
-      name: '🌋 熔岩裂隙',
-      badge: '🌋',
-      description: '鋪設熔岩帶（敵人每秒承受 2.5% 最大生命火傷，可使用 2 次）',
-      charges: 2,
-    },
-    mire: {
-      name: '🟣 晶化泥沼',
-      badge: '🟣',
-      description: '鋪設泥沼帶（敵人移動速度 -25%，可使用 2 次）',
-      charges: 2,
-    },
-    chasm: {
-      name: '🕳 深淵裂隙',
-      badge: '🕳',
-      description: '挖出深淵（阻擋地面怪，藍光貫穿延距 +2 並 +15% 聚焦傷）',
-      charges: 1,
-    },
-    ancient_prism: {
-      name: '◇ 古代稜鏡',
-      badge: '✦',
-      description: '直接立起已覺醒古代稜鏡（2 格內塔 +15% 傷 / +1 射程 / 折射藍光）',
-      charges: 1,
-    },
-    demolish_kit: {
-      name: '⛏️ 爆破開山',
-      badge: '⛏',
-      description: '免費拆除 3 顆既有石牆，自由重塑迷宮路線',
-      charges: 3,
-    },
-  };
-  const td = terrainDefs[kind];
+  const td = SPIRE_DATA.terrainCards[kind];
   return {
     uid,
     kind,

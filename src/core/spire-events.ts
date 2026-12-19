@@ -1,4 +1,4 @@
-import { GEM_COLORS, RELIC_IDS } from './data';
+import { GEM_COLORS, RELIC_IDS, SPIRE_DATA } from './data';
 import { pushSound, withRng } from './state';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
 import type { GameState, GemColor, GemTier, RunicSlateId, SpireEventId } from './types';
@@ -29,7 +29,7 @@ const ALTAR_SLATES: readonly RunicSlateId[] = [
   'slate_echo',
 ];
 
-export const SPIRE_EVENTS: readonly SpireEventDef[] = [
+const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
   {
     id: 'meteor_forge',
     icon: '☄️',
@@ -309,7 +309,22 @@ export const SPIRE_EVENTS: readonly SpireEventDef[] = [
   },
 ];
 
-export const SPIRE_EVENT_IDS: readonly SpireEventId[] = SPIRE_EVENTS.map((e) => e.id);
+export const SPIRE_EVENT_IDS: readonly SpireEventId[] = SPIRE_EVENT_LOGIC.map((e) => e.id);
+
+export const SPIRE_EVENTS: readonly SpireEventDef[] = SPIRE_EVENT_LOGIC.map((ev) => {
+  const text = SPIRE_DATA.events[ev.id];
+  return {
+    ...ev,
+    icon: text.icon,
+    title: text.title,
+    description: text.description,
+    choices: ev.choices.map((ch, i) => ({
+      ...ch,
+      label: text.choices[i]?.label ?? ch.label,
+      detail: text.choices[i]?.detail ?? ch.detail,
+    })),
+  };
+});
 
 export const SPIRE_EVENTS_BY_ID: Record<SpireEventId, SpireEventDef> = Object.fromEntries(
   SPIRE_EVENTS.map((e) => [e.id, e]),
