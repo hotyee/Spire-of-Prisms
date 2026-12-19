@@ -1,20 +1,20 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-19（目前分支 `docs/spec-spire-m6-art-and-lore`）
-- **main 最新合併**：`dde411b feat(m5e4): expansion choice shape previews, gate arrows, shape-name banner, Playwright E2E (#21)`
+- **快照時間**：2026-12-19（目前分支 `feat/spire-m6a-astrolabe-theme`）
+- **main 最新合併**：`9b20029 docs(spec): Spire M6 《斷光紀》世界觀、黃銅星象儀美術升級與 HUD 減法（草案，待 Gate 2） (#22)`
 - **CONFIG_HASH**：`3e4b4752`
-- **L2 單元測試檔**：35 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#21 m5e4、#20 m5e3、#19 m5e2、#18 m5e1、#17 spec、#16 m5d2
+- **L2 單元測試檔**：36 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#22 spec、#21 m5e4、#20 m5e3、#19 m5e2、#18 m5e1、#17 spec
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
 - **專案**：Spire of Prisms（稜鏡尖塔），Track B。由 Hex Gem TD 引擎分叉，里程碑自 Spire M1 起重新計算（見 `milestone-tracker.md`）。
 - **已合併**：Spire M1～M4.1（#5～#7、#10～#11）、文件同步（#8）、Spire M5-A（#9）、Spire M5-B1（#12）、Spire M5-B2（#13，`CONFIG_HASH 3e4b4752`）、Spire M5-C（#14，`spire.json` 資料驅動化）、Spire M5-D1（#15，FTUE＋色盲符號輔助）、Dependabot #1/#2/#3（vite 8）。
-- **本 PR（Spire M5-E4，輕量 QA：UI／渲染／樣式）**：分支 `feat/spire-m5e4-expansion-ui`。擴張抉擇卡加入形狀預覽 SVG（`src/ui/spire-shape-preview.ts`：灰＝現有、金＝新增、綠＝入口、紅＝出口，手機直向為橫排卡片）；橫幅文案改為所選形狀名稱；Spire 大門標籤改為「↘入口／出口↘」（PixiJS＋Canvas2D，舊關卡不變）；新增測試掛鉤 `triggerSpireBossClearForTest` 與 `tests/visual/spire-expansion.spec.ts`（桌面＋手機）。M5-D2 橫幅單元測試文案依 Spec 同步更新。**本機無 Playwright 瀏覽器，L5 以 CI 為準；黃金截圖基線（`CHECK_VISUAL_SNAPSHOTS=1`）未更新。**
+- **本 PR（Spire M6-A，輕量 QA：渲染／色票／資產清單）**：分支 `feat/spire-m6a-astrolabe-theme`，Spec `docs/specs/spire-m6-astrolabe-art-and-lore.md`（已核准 PR #22）。新增 `ASTROLABE_THEME` 與 `spire_act_1..3` 三章節黃銅星象儀色票（Act 1 暮光石基／Act 2 星穹迴廊／Act 3 蝕光之巔）；PixiJS 與 Canvas2D 為 `spire_act_*` 繪製黃昏雲海漸層＋細緻黃銅刻度星象外環；Canvas2D 棋盤改用霧面石磚＋細金線＋琥珀光流路徑（舊關卡不變）；同步更新 `docs/art/asset-manifest.yaml`；新增 `tests/unit/spire-m6a-astrolabe-theme.test.ts`。未動 `src/core/**` 或 `src/data/**`，`CONFIG_HASH 3e4b4752` 不變；**未更新任何 L5 黃金截圖基線**。
 
 ## 下一步唯一行動（Next Single Action）
-- M5-E4 合併後 **Spire M5-E 全部完成**；下一步由人類決定（M5 收尾／M5 驗收、或新插單）。
+- M6-A 合併後推進 **M6-B（HUD 減法與單色幾何 SVG 圖示系統）**，再推進 **M6-C（標題主視覺氛圍與《斷光紀》劇情文案融入）**。
 
 ## 已知風險
 - **Spire M5-B2 鎖定平衡（N=200，A0 建築師，`CONFIG_HASH 3e4b4752`）**：`test:balance:strict` **PASSED ✅**（勝率 **`50.0%`**、`monkey: 0%`、五色極差 **`9.76%`**［紅 `51.1%`／藍 `47.1%`／黃 `46.3%`／綠 `48.7%`／紫 `56.1%`］、最高遺物 `RL-15 69.12%`）。

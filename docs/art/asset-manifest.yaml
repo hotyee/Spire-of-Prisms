@@ -28,6 +28,24 @@ renderer:
       aspect: "16:10"
 
 mapBiomes:
+  - id: spire_act_1
+    name: Spire Act 1 · 暮光石基（黃銅星象儀）
+    stage: 1
+    themeKey: spire_act_1
+    generator: src/render/theme.ts#MAP_BIOME_THEMES
+    license: original-procedural-cc0
+  - id: spire_act_2
+    name: Spire Act 2 · 星穹迴廊（黃銅星象儀）
+    stage: 2
+    themeKey: spire_act_2
+    generator: src/render/theme.ts#MAP_BIOME_THEMES
+    license: original-procedural-cc0
+  - id: spire_act_3
+    name: Spire Act 3 · 蝕光之巔（黃銅星象儀）
+    stage: 3
+    themeKey: spire_act_3
+    generator: src/render/theme.ts#MAP_BIOME_THEMES
+    license: original-procedural-cc0
   - id: map_1_vein
     name: Map 1 · 礦脈試煉場
     stage: 1
