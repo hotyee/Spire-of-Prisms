@@ -1456,6 +1456,23 @@ export class PixiRenderer implements GameRenderer {
     shadowG.clear();
     eg.clear();
 
+    if (state.schoolId === 'mirror') {
+      const pStart = hexToScreen(state.map.start, tr);
+      const pGoal = hexToScreen(state.map.goal, tr);
+      const dx = pGoal.x - pStart.x;
+      const dy = pGoal.y - pStart.y;
+      const len = Math.hypot(dx, dy);
+      const steps = Math.max(1, Math.floor(len / 14));
+      for (let i = 0; i < steps; i += 2) {
+        const t0 = i / steps;
+        const t1 = Math.min(1, (i + 1) / steps);
+        shadowG
+          .moveTo(pStart.x + dx * t0, pStart.y + dy * t0)
+          .lineTo(pStart.x + dx * t1, pStart.y + dy * t1)
+          .stroke({ width: 2, color: 0xe6c87a, alpha: 0.52 });
+      }
+    }
+
     const sortedTowers = oblique
       ? [...state.towers].sort((a, b) => hexToScreen(a.coord, tr).y - hexToScreen(b.coord, tr).y)
       : state.towers;
@@ -1920,7 +1937,10 @@ export class PixiRenderer implements GameRenderer {
     const ringY = pedBaseY + baseLift;
     const hoverBob = oblique && !this.minimalVisual ? Math.sin(state.simTime * 3.2 + tower.id * 1.3) * hexSize * 0.035 : 0;
 
-    // 1. Selection / socket_target / Rule Core / Overcharge / Awakening rings on pedestal top
+    // 1. Selection / socket_target / Mirror Echo / Rule Core / Overcharge / Awakening rings on pedestal top
+    if (tower.isMirrorEcho) {
+      eg.poly(buildHexPoints(x, ringY, hexSize * 0.94, ys), true).stroke({ width: 2.0, color: 0x6bb8f5, alpha: 0.85 });
+    }
     if (interaction.mode === 'socket_target') {
       const pulse = 0.88 + 0.1 * Math.sin(state.simTime * 10);
       eg.poly(buildHexPoints(x, ringY, hexSize * pulse, ys), true).stroke({ width: 2.8, color: 0x38bdf8, alpha: 0.94 });

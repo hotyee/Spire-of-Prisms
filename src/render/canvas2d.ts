@@ -1104,6 +1104,21 @@ export function renderGame(
     ctx.restore();
   }
 
+  // 3.5 Mirror School symmetry axis (NW->SE entry to exit)
+  if (state.schoolId === 'mirror') {
+    const pStart = hexToScreen(state.map.start, tr);
+    const pGoal = hexToScreen(state.map.goal, tr);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pStart.x, pStart.y);
+    ctx.lineTo(pGoal.x, pGoal.y);
+    ctx.strokeStyle = 'rgba(230, 200, 122, 0.52)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 7]);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // 4. Draw Towers (Y-sorted in 2.5D)
   const orderedTowers = oblique
     ? [...state.towers].sort((a, b) => hexToScreen(a.coord, tr).y - hexToScreen(b.coord, tr).y)
@@ -1115,6 +1130,11 @@ export function renderGame(
     const y = groundY + ((state.elevation?.[hexKey(tower.coord)] ?? 0) >= 1 ? plateauLiftPx : 0);
     const topY = y + towerLift;
     const isSelected = tower.id === state.selectedTowerId;
+
+    ctx.save();
+    if (tower.isMirrorEcho) {
+      ctx.globalAlpha = 0.68;
+    }
 
     if (oblique) {
       // Ground contact shadow
@@ -1140,6 +1160,13 @@ export function renderGame(
       ctx.stroke();
     }
 
+    if (tower.isMirrorEcho) {
+      drawHexPolygon(ctx, x, topY, hexSize * 0.94, ys);
+      ctx.strokeStyle = 'rgba(107, 184, 245, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
     if (interaction.mode === 'socket_target') {
       // Pulse valid socket targets!
       const pulse = 0.88 + 0.1 * Math.sin(state.simTime * 10);
@@ -1160,6 +1187,7 @@ export function renderGame(
       drawGemCrystal(ctx, x, y, hexSize * 0.78, tower.color, tower.tier, 1, tower.overcharge);
     }
     drawTowerExtras(ctx, tower, x, topY, hexSize * 0.82, state.simTime, ys);
+    ctx.restore();
   }
 
   // 5. Draw Candidate Gems (5-pick-1, Y-sorted in 2.5D)
