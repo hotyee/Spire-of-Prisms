@@ -681,7 +681,7 @@ function continueSavedRun(): boolean {
     return true;
   }
   if (loaded.status === 'corrupted') {
-    titleNotice = '偵測到舊版或損毀存檔，已自動清除並重設。';
+    titleNotice = '偵測到舊版或損毀存檔（含地圖系統更新前的存檔），已自動清除並重設。';
     showTitleScreen(false);
   }
   return false;
@@ -707,7 +707,7 @@ function showTitleScreen(saveCurrent = true): void {
   if (loaded.status === 'ok') {
     savedRun = loaded.state;
   } else if (loaded.status === 'corrupted') {
-    titleNotice = '偵測到舊版或損毀存檔，已自動清除並重設。';
+    titleNotice = '偵測到舊版或損毀存檔（含地圖系統更新前的存檔），已自動清除並重設。';
   }
 
   runStats = loadRunStats(platform);

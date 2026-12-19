@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { spawnEnemy } from '../../src/core/combat';
-import { hexKey, offsetToAxial } from '../../src/core/hex';
+import { hexKey } from '../../src/core/hex';
+import { spireHex } from '../helpers/spire-coords';
 import { checkInvariants } from '../../src/core/invariants';
 import {
   SPIRE_COLS,
@@ -48,7 +49,7 @@ describe('Spire of Prisms M2: Spire DAG Generator & Expanding Blank Board', () =
     }
   });
 
-  it('starts Act 1 with blank 11x9 active board inside 15x13 grid and expands cleanly to 13x11 (Act 2) and 15x13 (Act 3) preserving existing builds', () => {
+  it('starts Act 1 with a blank r=5 hexagon (91 cells) inside the 21x21 grid and expands to r=6 (Act 2) and r=7 (Act 3) preserving existing builds, with gates following the top-left/bottom-right boundary', () => {
     const s = createSpireRunState(20260202);
     expect(s.phase).toBe('SPIRE_MAP');
     expect(s.spire?.act).toBe(1);
@@ -56,26 +57,37 @@ describe('Spire of Prisms M2: Spire DAG Generator & Expanding Blank Board', () =
     expect(s.map.rocks).toHaveLength(0);
 
     const countActive = () => Object.values(s.tiles).filter((t) => t !== 'void').length;
-    expect(Object.keys(s.tiles)).toHaveLength(SPIRE_COLS * SPIRE_ROWS); // 195
-    expect(countActive()).toBe(11 * 9); // 99 active tiles in Act 1
+    expect(Object.keys(s.tiles)).toHaveLength(SPIRE_COLS * SPIRE_ROWS); // 441
+    expect(countActive()).toBe(91); // r=5 hexagon: 3r(r+1)+1
     expect(s.path.length).toBeGreaterThanOrEqual(11);
     expect(checkInvariants(s)).toEqual([]);
+    // Gates: entry = top-left corner, exit = bottom-right corner of the hexagon (axis length 10)
+    const g1 = { start: hexKey(s.map.start), goal: hexKey(s.map.goal) };
+    expect(s.map.start.q + 2 * s.map.start.r).toBeLessThan(s.map.goal.q + 2 * s.map.goal.r);
+    expect(s.tiles[g1.start]).toBe('start');
+    expect(s.tiles[g1.goal]).toBe('goal');
 
     // Place a permanent stone wall inside Act 1 arena
-    const wallHex = offsetToAxial(6, 5);
+    const wallHex = spireHex(6, 5);
     s.tiles[hexKey(wallHex)] = 'wall';
 
-    // Expand to Act 2 (13x11 = 143 active tiles)
+    // Expand to Act 2 (r=6 = 127 active tiles)
     expect(expandSpireBoardToAct(s, 2)).toBe(true);
     expect(s.spire?.act).toBe(2);
-    expect(countActive()).toBe(13 * 11);
+    expect(countActive()).toBe(127);
+    // Gates moved outward; former gates became plain path hexes
+    expect(hexKey(s.map.start)).not.toBe(g1.start);
+    expect(s.tiles[g1.start]).toBe('empty');
+    expect(s.tiles[g1.goal]).toBe('empty');
+    expect(s.tiles[hexKey(s.map.start)]).toBe('start');
+    expect(s.tiles[hexKey(s.map.goal)]).toBe('goal');
     expect(s.tiles[hexKey(wallHex)]).toBe('wall'); // Preserved in place!
     expect(checkInvariants(s)).toEqual([]);
 
-    // Expand to Act 3 (15x13 = 195 active tiles, 0 void)
+    // Expand to Act 3 (r=7 = 169 active tiles)
     expect(expandSpireBoardToAct(s, 3)).toBe(true);
     expect(s.spire?.act).toBe(3);
-    expect(countActive()).toBe(15 * 13);
+    expect(countActive()).toBe(169);
     expect(s.tiles[hexKey(wallHex)]).toBe('wall'); // Still preserved!
     expect(checkInvariants(s)).toEqual([]);
   });

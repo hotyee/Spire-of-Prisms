@@ -270,6 +270,8 @@ export interface MapDef {
   modifier?: MapModifier;
   cols: number;
   rows: number;
+  /** Optional offset-space bounding box of the playable area (camera fit for non-rectangular boards). */
+  view?: { minCol: number; maxCol: number; minRow: number; maxRow: number };
   start: HexCoord;
   checkpoints: HexCoord[];
   goal: HexCoord;

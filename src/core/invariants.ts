@@ -9,7 +9,14 @@ import {
 } from './data';
 import { getMaxPoolLevel } from './build';
 import { findFullPath, hexKey, offsetToAxial } from './hex';
-import { getSelectableSpireNodeIds, isOffsetActiveInAct, SPIRE_COLS, SPIRE_ROWS } from './spire';
+import {
+  computeSpireGates,
+  getSelectableSpireNodeIds,
+  getSpireActiveCells,
+  isOffsetActiveInAct,
+  SPIRE_COLS,
+  SPIRE_ROWS,
+} from './spire';
 import { MAX_SPIRE_CHECKPOINTS } from './terraform';
 import {
   getActiveWarpPair,
@@ -532,6 +539,15 @@ function checkSpireInvariants(state: GameState, errors: string[]): void {
         errors.push(`Spire Act ${sp.act} sealed outer hex ${key} (col=${col},row=${row}) has tile=${String(state.tiles[key])}`);
       }
     }
+  }
+
+  // M5-E1: enemy gates must sit on the top-left / bottom-right boundary of the active hexagon
+  const expectedGates = computeSpireGates(getSpireActiveCells(sp.act));
+  if (hexKey(state.map.start) !== hexKey(expectedGates.start) || state.tiles[hexKey(state.map.start)] !== 'start') {
+    errors.push(`Spire Act ${sp.act} entry gate mismatch: expected ${hexKey(expectedGates.start)}, got ${hexKey(state.map.start)}`);
+  }
+  if (hexKey(state.map.goal) !== hexKey(expectedGates.goal) || state.tiles[hexKey(state.map.goal)] !== 'goal') {
+    errors.push(`Spire Act ${sp.act} exit gate mismatch: expected ${hexKey(expectedGates.goal)}, got ${hexKey(state.map.goal)}`);
   }
 
   for (const t of state.towers) {
