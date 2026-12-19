@@ -7,7 +7,9 @@ import {
 import {
   formatSeedShareCode,
   getAwakeningUpgradeCost,
+  normalizeSchoolId,
   parseSeedShareInput,
+  SCHOOL_DEFS,
   type SeedSharePayload,
 } from '../core/simulation';
 import type { GameState, LordId, Tower } from '../core/types';
@@ -123,20 +125,17 @@ export function renderTitleScreen(
     `
     : '';
 
-  const lordAccent: Record<LordId, string> = {
-    architect: '#e6c87a',
-    alchemist: '#5ec98f',
-    geometer: '#6bb8f5',
-    gambler: '#c79cf2',
-  };
+  const selectedSchool = SCHOOL_DEFS[normalizeSchoolId(selectedLord.id)];
 
   const lordCardsHtml = LORDS.map((lord) => {
     const active = lord.id === selectedLord.id;
+    const school = SCHOOL_DEFS[normalizeSchoolId(lord.id)];
     return `
-      <button class="lord-showcase-card ${active ? 'selected' : ''}" data-lord-id="${lord.id}" style="--lord-accent:${lordAccent[lord.id]}" title="${lord.description}">
-        <span class="lord-showcase-crest">${lord.icon}</span>
-        <strong class="lord-showcase-name title-heading-serif">${lord.name}</strong>
-        <span class="lord-showcase-perk">${lord.shortPerk}</span>
+      <button class="lord-showcase-card ${active ? 'selected' : ''}" data-lord-id="${lord.id}" style="--lord-accent:${school.accent}" title="${school.description}">
+        <span class="lord-showcase-crest">${school.icon}</span>
+        <strong class="lord-showcase-name title-heading-serif">${school.name}</strong>
+        <span class="lord-showcase-perk">${school.shortRule}</span>
+        <span class="lord-showcase-tradeoff">${school.tradeoff}</span>
       </button>
     `;
   }).join('');
@@ -164,7 +163,7 @@ export function renderTitleScreen(
           ${continueHtml}
           <button id="btn-title-spire" class="btn-primary title-menu-primary">
             <span>踏入折光塔</span>
-            <span id="title-asc-pill" class="title-menu-badge">${selectedLord.name} · A${selectedAsc}</span>
+            <span id="title-asc-pill" class="title-menu-badge">${selectedSchool.name} · A${selectedAsc}</span>
           </button>
           <button id="btn-open-lord-select" class="title-menu-btn">
             <span>選擇學派與難度</span>
@@ -189,7 +188,7 @@ export function renderTitleScreen(
           <button id="btn-close-lord-select" class="btn-ctrl">返回</button>
         </div>
         <div id="lord-selector" class="lord-showcase-grid">${lordCardsHtml}</div>
-        <div class="lord-select-desc">${selectedLord.description}</div>
+        <div class="lord-select-desc">${selectedSchool.description}</div>
         <div class="lord-select-footer">
           <div class="lord-asc-wrap">
             <span class="muted">進階難度 Ascension</span>
@@ -197,7 +196,7 @@ export function renderTitleScreen(
           </div>
           <div class="lord-seed-wrap">
             <input id="input-seed" type="text" placeholder="種子碼（選填，留空隨機）" value="${initialSeedInput ? initialSeedInput.replace(/"/g, '&quot;') : ''}" autocomplete="off" />
-            <button id="btn-confirm-lord-start" class="btn-primary">以「${selectedLord.name}」啟程</button>
+            <button id="btn-confirm-lord-start" class="btn-primary">以「${selectedSchool.name}」啟程</button>
           </div>
         </div>
         ${statsHtml}

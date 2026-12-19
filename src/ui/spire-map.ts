@@ -42,13 +42,47 @@ export function renderSpireMapOverlay(
   callbacks: SpireMapUiCallbacks,
 ): void {
   const sp = state.spire;
-  if (!sp || state.phase !== 'SPIRE_MAP' || peekingBoard) {
+  const hasSculptorDraft = Boolean(
+    state.phase === 'PREP' && sp?.pendingSculptorChoices && sp.pendingSculptorChoices.length > 0,
+  );
+  if (!sp || (state.phase !== 'SPIRE_MAP' && !hasSculptorDraft) || peekingBoard) {
     container.classList.add('hidden');
     container.innerHTML = '';
     return;
   }
 
   container.classList.remove('hidden');
+
+  if (hasSculptorDraft && sp.pendingSculptorChoices) {
+    const cardsHtml = sp.pendingSculptorChoices
+      .map(
+        (card, idx) => `
+          <button class="spire-choice-btn" data-sculptor-idx="${idx}">
+            <strong>${card.name}${(card.charges ?? 1) > 1 ? ` ×${card.charges}` : ''}</strong>
+            <span class="muted">${card.description}</span>
+          </button>
+        `,
+      )
+      .join('');
+    container.innerHTML = `
+      <div class="spire-card spire-campfire-card">
+        <h2>🪨 萬象刻紋 · 免費 3 選 1</h2>
+        <p class="muted">不立寶石塔，以地貌與石板構築死亡地毯。挑選 1 張加入手牌：</p>
+        <div class="spire-campfire-grid">
+          ${cardsHtml}
+        </div>
+      </div>
+    `;
+    container.querySelectorAll<HTMLButtonElement>('[data-sculptor-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        callbacks.dispatch({
+          type: 'PICK_SCULPTOR_CARD',
+          choiceIndex: Number(btn.dataset.sculptorIdx),
+        });
+      });
+    });
+    return;
+  }
 
   // M5-E2: post-Boss board expansion choice (E4 upgrades this to shape previews)
   if (sp.pendingExpansion) {
