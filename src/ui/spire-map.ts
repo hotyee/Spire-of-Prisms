@@ -7,6 +7,7 @@ import {
   getSpireShapeMeta,
   type GameCommand,
 } from '../core/simulation';
+import { renderSpireShapePreviewSvg } from './spire-shape-preview';
 import type { GameState, SpireCampfireChoice, SpireNode, SpireShapeId } from '../core/types';
 
 export interface SpireMapUiCallbacks {
@@ -57,7 +58,8 @@ export function renderSpireMapOverlay(
         const meta = getSpireShapeMeta(id);
         const gain = computeSpireShapeAddition(sp.shapeCells, id).length;
         return `
-          <button class="spire-choice-btn" data-expansion="${id}">
+          <button class="spire-choice-btn spire-expansion-btn" data-expansion="${id}">
+            ${renderSpireShapePreviewSvg(sp.shapeCells, id)}
             <strong>${meta.name} · ${tagLabel[meta.tag]} · +${gain} 格</strong>
             <span class="muted">${meta.description}</span>
           </button>`;
@@ -67,7 +69,8 @@ export function renderSpireMapOverlay(
       <div class="spire-card spire-campfire-card">
         <h2>🌌 星盤擴張 · Act ${sp.act} → Act ${sp.act + 1}</h2>
         <p class="muted">選擇一種擴張方式（原有迷宮、塔與地形完整保留；選定後下一場戰鬥多一輪五選一）：</p>
-        <div class="spire-campfire-grid">${cardsHtml}</div>
+        <p class="muted spire-preview-legend">■ 灰：現有星盤 ｜ ■ 金：新增區域 ｜ ■ 綠：入口 ｜ ■ 紅：出口</p>
+        <div class="spire-campfire-grid spire-expansion-grid">${cardsHtml}</div>
       </div>
     `;
     container.querySelectorAll<HTMLButtonElement>('[data-expansion]').forEach((btn) => {

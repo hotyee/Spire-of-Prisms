@@ -959,7 +959,12 @@ export function renderGame(
       ctx.font = `700 ${Math.max(10, Math.round(hexSize * 0.42))}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(kind === 'start' ? '起點' : kind === 'goal' ? '終點' : cpText, x, y);
+      const spireGates = Boolean(state.spire);
+      ctx.fillText(
+        kind === 'start' ? (spireGates ? '↘入口' : '起點') : kind === 'goal' ? (spireGates ? '出口↘' : '終點') : cpText,
+        x,
+        y,
+      );
     }
   }
 

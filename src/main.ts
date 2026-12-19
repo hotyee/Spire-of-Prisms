@@ -20,6 +20,8 @@ import {
   type MetaProgression,
   type RunStardustReward,
   type SeedSharePayload,
+  getSpireShapeMeta,
+  handleSpireWaveClear,
 } from './core/simulation';
 import type { GameState, HexCoord, RunConfig } from './core/types';
 import {
@@ -265,7 +267,12 @@ function checkSpireActExpansion(): void {
   if (screen !== 'playing' || !state.spire) return;
   const nextAct = state.spire.act;
   if (lastSpireActSeen !== null && nextAct > lastSpireActSeen) {
-    const msg = formatBoardExpansionBanner(lastSpireActSeen, nextAct);
+    const lastShape = state.spire.expansionHistory[state.spire.expansionHistory.length - 1];
+    const msg = formatBoardExpansionBanner(
+      lastSpireActSeen,
+      nextAct,
+      lastShape ? getSpireShapeMeta(lastShape).name : undefined,
+    );
     if (msg) {
       showExpansionBanner(msg);
       sound.play('awakening');
@@ -1474,6 +1481,7 @@ interface GameTestDriver {
   resetRun(seed: number, runConfig?: Partial<RunConfig>): string;
   triggerVictoryForTest(): void;
   triggerDefeatForTest(): void;
+  triggerSpireBossClearForTest(): void;
 }
 
 declare global {
@@ -1561,6 +1569,17 @@ async function boot(): Promise<void> {
         state.wave = state.map.waves.length;
         state.phase = 'VICTORY';
         handlePhaseTransitionPersistence(prev);
+        flushPresentation();
+      },
+      triggerSpireBossClearForTest: () => {
+        const sp = state.spire;
+        const boss = sp?.graph.find((n) => n.kind === 'boss');
+        if (!sp || !boss) return;
+        sp.currentNodeId = boss.id;
+        sp.activeNodeId = boss.id;
+        sp.floor = boss.floor;
+        state.phase = 'SPIRE_MAP';
+        handleSpireWaveClear(state);
         flushPresentation();
       },
       triggerDefeatForTest: () => {

@@ -201,3 +201,19 @@ describe('M5-E2 expansion flow', () => {
     expect(sp.shapeCells.length).toBeGreaterThan(91);
   });
 });
+
+describe('M5-E4 shape preview SVG', () => {
+  it('renders gold new cells, slate old cells and both gates for every shape', async () => {
+    const { renderSpireShapePreviewSvg } = await import('../../src/ui/spire-shape-preview');
+    const base = getSpireActiveCells(1);
+    for (const id of ALL_IDS) {
+      const svg = renderSpireShapePreviewSvg(base, id);
+      const added = computeSpireShapeAddition(base, id).length;
+      expect(svg.startsWith('<svg')).toBe(true);
+      expect(svg.split('<polygon').length - 1).toBe(base.length + added);
+      expect(svg).toContain('#34d399'); // entry
+      expect(svg).toContain('#f87171'); // exit
+      expect(svg).toContain('#fbbf24'); // new area
+    }
+  });
+});

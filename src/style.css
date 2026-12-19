@@ -2439,3 +2439,38 @@ body[data-colorblind="1"] .gem-dot {
   }
 }
 
+
+/* Spire M5-E4: expansion choice with shape previews */
+.spire-expansion-btn {
+  align-items: stretch;
+}
+.spire-shape-preview {
+  width: 100%;
+  height: 120px;
+  display: block;
+  background: rgba(2, 6, 23, 0.6);
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+.spire-preview-legend {
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+@media (min-width: 760px) {
+  .spire-expansion-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 759px) {
+  .spire-expansion-btn {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    column-gap: 10px;
+    align-items: center;
+  }
+  .spire-expansion-btn .spire-shape-preview {
+    grid-row: 1 / span 2;
+    height: 90px;
+    margin: 0;
+  }
+}
