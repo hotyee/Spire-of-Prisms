@@ -500,7 +500,7 @@ test.describe('L5 Visual Regression & Vertical Slice E2E', () => {
         { q: 2, r: 6 },
       ];
       for (const coord of w2) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
-      drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
+      drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 1 });
       drv.dispatch({ type: 'START_WAVE' });
       for (let i = 0; i < 12 && drv.getPhase() === 'COMBAT'; i++) {
         drv.stepFrames(180);
