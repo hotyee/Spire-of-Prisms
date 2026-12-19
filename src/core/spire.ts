@@ -1,5 +1,5 @@
 import { ECONOMY, UNLOCK_NODE_IDS } from './data';
-import { hexKey, offsetToAxial } from './hex';
+import { axialToOffset, hexDistance, hexKey, offsetToAxial } from './hex';
 import { SeededRNG } from './rng';
 import { createRunState, pushSound, pushVisual, recomputePath, withRng } from './state';
 import { pickSpireEventForNode } from './spire-events';
@@ -21,9 +21,17 @@ import type {
   WaveDef,
 } from './types';
 
-export const SPIRE_COLS = 15;
-export const SPIRE_ROWS = 13;
+/**
+ * M5-E1: persistent Spire coordinate grid (odd-r offset). Large enough for the largest expansion
+ * shapes introduced in M5-E2; the playable area is a hexagon masked inside it by `void` tiles.
+ */
+export const SPIRE_COLS = 21;
+export const SPIRE_ROWS = 21;
 export const SPIRE_FLOORS_PER_ACT = 9; // Floors 0..7 branching + Floor 8 Boss
+/** Initial hexagon radius (cells from center to edge): 3r(r+1)+1 = 91 cells. */
+export const SPIRE_BASE_RADIUS = 5;
+/** Offset coordinates of the hexagon center inside the persistent grid. */
+export const SPIRE_CENTER_OFFSET = { col: 10, row: 10 } as const;
 
 export const SPIRE_AFFIX_META: Record<
   SpireAffixId,
@@ -71,59 +79,101 @@ const REWARD_LABELS: Record<SpireRewardKind, string> = {
 };
 
 /**
- * Returns the active rectangular offset bounds for a given Spire Act inside the unified 15x13 grid:
- * - Act 1: 11x9 inner arena (cols 2..12, rows 2..10)
- * - Act 2: 13x11 expanded arena (cols 1..13, rows 1..11)
- * - Act 3: 15x13 full astral arena (cols 0..14, rows 0..12)
+ * Hexagon radius of the playable star-disk for a given Act.
+ * M5-E1 placeholder rule (full-ring growth: r=5 → 6 → 7); M5-E2 replaces this with player-chosen
+ * expansion shapes persisted in `state.spire`.
  */
-export function getSpireActiveBounds(act: SpireAct): {
-  minCol: number;
-  maxCol: number;
-  minRow: number;
-  maxRow: number;
-} {
-  const margin = 3 - act; // Act 1 -> 2, Act 2 -> 1, Act 3 -> 0
-  return {
-    minCol: margin,
-    maxCol: SPIRE_COLS - 1 - margin,
-    minRow: margin,
-    maxRow: SPIRE_ROWS - 1 - margin,
-  };
+export function spireRadiusForAct(act: SpireAct): number {
+  return SPIRE_BASE_RADIUS + act - 1;
+}
+
+/** Axial coordinate of the hexagon center inside the persistent grid. */
+export function getSpireCenter(): HexCoord {
+  return offsetToAxial(SPIRE_CENTER_OFFSET.col, SPIRE_CENTER_OFFSET.row);
 }
 
 export function isOffsetActiveInAct(col: number, row: number, act: SpireAct): boolean {
-  const b = getSpireActiveBounds(act);
-  return col >= b.minCol && col <= b.maxCol && row >= b.minRow && row <= b.maxRow;
+  return hexDistance(offsetToAxial(col, row), getSpireCenter()) <= spireRadiusForAct(act);
+}
+
+/** All in-grid playable hexes for an Act (row-major offset order → deterministic). */
+export function getSpireActiveCells(act: SpireAct): HexCoord[] {
+  const out: HexCoord[] = [];
+  for (let row = 0; row < SPIRE_ROWS; row++) {
+    for (let col = 0; col < SPIRE_COLS; col++) {
+      if (isOffsetActiveInAct(col, row, act)) out.push(offsetToAxial(col, row));
+    }
+  }
+  return out;
 }
 
 /**
- * Builds the blank persistent Spire MapDef (unified 15x13 coordinate space, outer sealed void rings
- * unlock cleanly in Act 2 and Act 3 without ever shifting existing tower/wall axial coordinates).
+ * Enemy gates for any playable shape: the entry is the top-left-most boundary hex and the exit is
+ * the bottom-right-most (projection onto the NW→SE axis of a pointy-top hex grid is `q + 2r`).
+ * Ties break deterministically by (r, q). Enemies conceptually enter from outside the top-left and
+ * leave outside the bottom-right.
+ */
+export function computeSpireGates(cells: readonly HexCoord[]): { start: HexCoord; goal: HexCoord } {
+  if (cells.length === 0) throw new Error('computeSpireGates: empty shape');
+  let start = cells[0]!;
+  let goal = cells[0]!;
+  const score = (h: HexCoord): number => h.q + 2 * h.r;
+  for (const h of cells) {
+    const s = score(h);
+    const ss = score(start);
+    if (s < ss || (s === ss && (h.r < start.r || (h.r === start.r && h.q < start.q)))) start = h;
+    const gs = score(goal);
+    if (s > gs || (s === gs && (h.r > goal.r || (h.r === goal.r && h.q > goal.q)))) goal = h;
+  }
+  return { start: { q: start.q, r: start.r }, goal: { q: goal.q, r: goal.r } };
+}
+
+/** Offset-space bounding box of a shape; renderers use it to fit the camera to the hexagon. */
+export function computeSpireViewBounds(cells: readonly HexCoord[]): NonNullable<MapDef['view']> {
+  let minCol = Infinity;
+  let maxCol = -Infinity;
+  let minRow = Infinity;
+  let maxRow = -Infinity;
+  for (const h of cells) {
+    const { col, row } = axialToOffset(h);
+    if (col < minCol) minCol = col;
+    if (col > maxCol) maxCol = col;
+    if (row < minRow) minRow = row;
+    if (row > maxRow) maxRow = row;
+  }
+  return { minCol, maxCol, minRow, maxRow };
+}
+
+/**
+ * Builds the blank persistent Spire MapDef: a hexagon masked inside the unified 21x21 grid. Outer
+ * rings unlock without ever shifting existing tower/wall axial coordinates.
  */
 export function createSpireMapForAct(act: SpireAct): MapDef {
-  const start = offsetToAxial(2, 6);
-  const goal = offsetToAxial(12, 6);
+  const cells = getSpireActiveCells(act);
+  const { start, goal } = computeSpireGates(cells);
+  const activeKeys = new Set(cells.map(hexKey));
   const voidHexes: HexCoord[] = [];
   for (let row = 0; row < SPIRE_ROWS; row++) {
     for (let col = 0; col < SPIRE_COLS; col++) {
-      if (!isOffsetActiveInAct(col, row, act)) {
-        voidHexes.push(offsetToAxial(col, row));
-      }
+      const h = offsetToAxial(col, row);
+      if (!activeKeys.has(hexKey(h))) voidHexes.push(h);
     }
   }
+  const radius = spireRadiusForAct(act);
   const actNames: Record<SpireAct, string> = {
-    1: 'Act 1 · 初始星盤（11×9）',
-    2: 'Act 2 · 外環解封（13×11）',
-    3: 'Act 3 · 終焉星盤（15×13）',
+    1: `Act 1 · 初始六邊星盤（r=${radius}）`,
+    2: `Act 2 · 外環解封（r=${radius}）`,
+    3: `Act 3 · 終焉星盤（r=${radius}）`,
   };
   return {
     id: `spire_act_${act}`,
     index: act - 1,
     stageNumber: act,
     name: actNames[act],
-    subtitle: '空白起終點 · 自由雕塑地形、中繼點與地表法則石板',
+    subtitle: '左上入口 → 右下出口 · 自由雕塑地形、中繼點與地表法則石板',
     cols: SPIRE_COLS,
     rows: SPIRE_ROWS,
+    view: computeSpireViewBounds(cells),
     start,
     checkpoints: [],
     goal,
@@ -403,6 +453,13 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct): bool
       }
     }
   }
+  // M5-E1: gates follow the new top-left / bottom-right boundary; former gates become plain path hexes
+  const oldStartKey = hexKey(state.map.start);
+  const oldGoalKey = hexKey(state.map.goal);
+  if (state.tiles[oldStartKey] === 'start') state.tiles[oldStartKey] = 'empty';
+  if (state.tiles[oldGoalKey] === 'goal') state.tiles[oldGoalKey] = 'empty';
+  state.tiles[hexKey(nextMap.start)] = 'start';
+  state.tiles[hexKey(nextMap.goal)] = 'goal';
   state.map = nextMap;
   state.mapId = nextMap.id;
   state.mapIndex = nextAct - 1;

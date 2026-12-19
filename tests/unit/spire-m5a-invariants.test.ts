@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hexKey, offsetToAxial } from '../../src/core/hex';
+import { hexKey } from '../../src/core/hex';
+import { spireHex } from '../helpers/spire-coords';
 import {
   assertInvariants,
   checkInvariants,
@@ -16,8 +17,8 @@ describe('Spire M5-A: Spire core invariants & board expansion preservation', () 
     expect(checkInvariants(state)).toEqual([]);
 
     // Place a slate and a wall inside Act 1 inner bounds (col=6, row=4 and col=7, row=4)
-    const wallCoord = offsetToAxial(6, 4);
-    const slateCoord = offsetToAxial(7, 4);
+    const wallCoord = spireHex(6, 4);
+    const slateCoord = spireHex(7, 4);
     state.tiles[hexKey(wallCoord)] = 'wall';
     state.slates = { [hexKey(slateCoord)]: 'slate_vuln' };
     state.spire!.terraformHand.push(createTerraformCard(state, 'plateau'));
@@ -55,9 +56,9 @@ describe('Spire M5-A: Spire core invariants & board expansion preservation', () 
   it('detects sealed outer hex corruption, orphan checkpoint affixes, and invalid slates', () => {
     const state = createSpireRunState(20260503);
     // Corrupt an Act 1 sealed outer ring hex (col=0, row=0)
-    const outerKey = hexKey(offsetToAxial(0, 0));
+    const outerKey = hexKey(spireHex(0, 0));
     state.tiles[outerKey] = 'empty';
-    state.checkpointAffixes = { [hexKey(offsetToAxial(5, 5))]: 'frost' };
+    state.checkpointAffixes = { [hexKey(spireHex(5, 5))]: 'frost' };
     state.slates = { [outerKey]: 'slate_sniper' };
 
     const errs = checkInvariants(state, { verifyPath: false });
@@ -88,7 +89,7 @@ describe('Spire M5-A: Spire core invariants & board expansion preservation', () 
 
   it('clears existing slate and elevation when digging a chasm terraform card', () => {
     const state = createSpireRunState(20260505);
-    const coord = offsetToAxial(6, 4);
+    const coord = spireHex(6, 4);
     const key = hexKey(coord);
     const slateCard = createTerraformCard(state, 'slate', { slateId: 'slate_sniper' });
     const chasmCard = createTerraformCard(state, 'chasm');

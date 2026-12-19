@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hexKey, offsetToAxial } from '../../src/core/hex';
+import { hexKey } from '../../src/core/hex';
+import { spireHex } from '../helpers/spire-coords';
 import {
   CHECKPOINT_OVERFLOW_GOLD,
   MAX_SPIRE_CHECKPOINTS,
@@ -18,10 +19,10 @@ describe('Spire M5-B1: Checkpoint cap (3) & overflow conversion', () => {
   it('enforces MAX_SPIRE_CHECKPOINTS = 3 and rejects placing a 4th checkpoint', () => {
     const state = createSpireRunState(20260521);
     const coords = [
-      offsetToAxial(4, 3),
-      offsetToAxial(7, 3),
-      offsetToAxial(10, 3),
-      offsetToAxial(7, 9),
+      spireHex(4, 3),
+      spireHex(7, 3),
+      spireHex(10, 3),
+      spireHex(7, 9),
     ];
 
     for (let i = 0; i < MAX_SPIRE_CHECKPOINTS; i++) {
@@ -55,7 +56,7 @@ describe('Spire M5-B1: Checkpoint cap (3) & overflow conversion', () => {
 
   it('converts overflow checkpoint rewards into an altar slate + 45G and substitutes shrine drafts', () => {
     const state = createSpireRunState(20260522);
-    const cps = [offsetToAxial(4, 3), offsetToAxial(7, 3), offsetToAxial(10, 3)];
+    const cps = [spireHex(4, 3), spireHex(7, 3), spireHex(10, 3)];
     for (const c of cps) {
       const card = createTerraformCard(state, 'checkpoint');
       state.spire!.terraformHand.push(card);
@@ -78,10 +79,10 @@ describe('Spire M5-B1: Checkpoint cap (3) & overflow conversion', () => {
   it('flags invariant violation if a Spire state somehow has > 3 checkpoints', () => {
     const state = createSpireRunState(20260523);
     const cps = [
-      offsetToAxial(4, 3),
-      offsetToAxial(7, 3),
-      offsetToAxial(10, 3),
-      offsetToAxial(7, 9),
+      spireHex(4, 3),
+      spireHex(7, 3),
+      spireHex(10, 3),
+      spireHex(7, 9),
     ];
     for (const c of cps) {
       state.tiles[hexKey(c)] = 'checkpoint';

@@ -59,10 +59,14 @@ export function computeBoardTransform(
   const compact = canvasWidth < 520 || canvasHeight < 420;
   const padX = compact ? 10 : 28;
   const padY = compact ? 12 : 26;
-  const unitW = (state.map.cols + 0.5) * SQRT3;
+  // Non-rectangular boards (Spire hexagon) fit the camera to their playable bounding box
+  const view = state.map.view;
+  const viewCols = view ? view.maxCol - view.minCol + 1 : state.map.cols;
+  const viewRows = view ? view.maxRow - view.minRow + 1 : state.map.rows;
+  const unitW = (viewCols + 0.5) * SQRT3;
   // Reserve slight vertical headroom in 2.5D for extruded towers/walls and bottom slab depth
   const extraH = yScale < 0.99 ? 0.6 : 0;
-  const unitH = (state.map.rows * 1.5 + 0.5) * yScale + extraH;
+  const unitH = (viewRows * 1.5 + 0.5) * yScale + extraH;
   const hexSize = Math.max(
     6,
     Math.min((canvasWidth - padX * 2) / unitW, (canvasHeight - padY * 2) / unitH),
@@ -70,8 +74,13 @@ export function computeBoardTransform(
 
   const boardPxW = unitW * hexSize;
   const boardPxH = unitH * hexSize;
-  const originX = (canvasWidth - boardPxW) / 2 + (SQRT3 / 2) * hexSize;
-  const originY = (canvasHeight - boardPxH) / 2 + hexSize * yScale + (yScale < 0.99 ? hexSize * 0.25 : 0);
+  const originX =
+    (canvasWidth - boardPxW) / 2 + (SQRT3 / 2) * hexSize - (view ? view.minCol * SQRT3 * hexSize : 0);
+  const originY =
+    (canvasHeight - boardPxH) / 2 +
+    hexSize * yScale +
+    (yScale < 0.99 ? hexSize * 0.25 : 0) -
+    (view ? view.minRow * 1.5 * hexSize * yScale : 0);
 
   return { hexSize, originX, originY, width: canvasWidth, height: canvasHeight, yScale };
 }

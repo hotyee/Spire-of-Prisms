@@ -343,7 +343,11 @@ describe('Track B M0: Data Schema, Invariants, Save/Load Round-Trip, and Replay 
   });
 
   it('deserializeState rejects truncated, structurally corrupt, and invariant-violating saves (P1-3 regression)', () => {
-    expect(() => deserializeState('{"version":1,"state":{"mapIndex":0}}')).toThrow(/Corrupt save payload/);
+    expect(() =>
+      deserializeState(`{"version":${SAVE_FORMAT_VERSION},"state":{"mapIndex":0}}`),
+    ).toThrow(/Corrupt save payload/);
+    // M5-E1: pre-hexagon (v1) saves are discarded
+    expect(() => deserializeState('{"version":1,"state":{"mapIndex":0}}')).toThrow(/Unsupported/);
     expect(() => deserializeState('{"version":999,"state":{}}')).toThrow(/Unsupported/);
 
     // Valid structure but negative gold (invariant violation) must be rejected
