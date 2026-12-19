@@ -1,4 +1,5 @@
 import { handleSpireWaveClear } from './spire';
+import { createTerraformCard, generateTerraformChoices } from './terraform';
 import {
   applyElementalPayloads,
   dealDamageToEnemy,
@@ -295,7 +296,29 @@ function generateBetweenMapShop(
     });
   }
 
-  // 3. Repair Core (+3 HP) slot
+  // 3. Spire Black Market exclusive: 1 Runic Floor Slate + 1 Terrain/Checkpoint card!
+  if (state.spire) {
+    const slateCard = createTerraformCard(state, 'slate');
+    items.push({
+      kind: 'terraform',
+      id: slateCard.uid,
+      price: 65,
+      purchased: false,
+      terraformCard: slateCard,
+    });
+    const landCard = generateTerraformChoices(state, 1, rng.next() < 0.45 ? 'checkpoint' : 'terrain')[0];
+    if (landCard) {
+      items.push({
+        kind: 'terraform',
+        id: landCard.uid,
+        price: 55,
+        purchased: false,
+        terraformCard: landCard,
+      });
+    }
+  }
+
+  // 4. Repair Core (+3 HP) slot
   items.push({
     kind: 'heal',
     id: 'heal',
@@ -441,6 +464,15 @@ export function buyShopItem(state: GameState, slotIndex: number): boolean {
     state.gold -= item.price;
     state.relics.push(item.id);
     applyRelicImmediateEffects(state, item.id);
+    item.purchased = true;
+    pushSound(state, 'merge');
+    return true;
+  }
+
+  if (item.kind === 'terraform') {
+    if (!state.spire || !item.terraformCard) return false;
+    state.gold -= item.price;
+    state.spire.terraformHand.push({ ...item.terraformCard });
     item.purchased = true;
     pushSound(state, 'merge');
     return true;

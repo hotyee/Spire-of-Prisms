@@ -24,7 +24,8 @@ import {
   unequipRuleCore,
   upgradePool,
 } from './build';
-import { resolveSpireCampfire, selectSpireNode } from './spire';
+import { leaveSpireShop, resolveSpireCampfire, selectSpireNode } from './spire';
+import { resolveSpireEvent } from './spire-events';
 import { applyTerraformCard, pickSpireShrineCard } from './terraform';
 import type { GameState, HexCoord, RunConfigInput, SpireCampfireChoice, TargetingMode } from './types';
 import {
@@ -44,6 +45,8 @@ export type GameCommand =
   | { type: 'SELECT_SPIRE_NODE'; nodeId: string }
   | { type: 'RESOLVE_SPIRE_CAMPFIRE'; choice: SpireCampfireChoice }
   | { type: 'PICK_SPIRE_SHRINE_CARD'; choiceIndex: number }
+  | { type: 'RESOLVE_SPIRE_EVENT'; choiceIndex: number }
+  | { type: 'LEAVE_SPIRE_SHOP' }
   | { type: 'APPLY_TERRAFORM_CARD'; cardUid: string; coord: HexCoord; insertIndex?: number }
   | { type: 'PLACE_CANDIDATE'; coord: HexCoord }
   | { type: 'UNDO_LAST_CANDIDATE' }
@@ -101,6 +104,10 @@ export function dispatchCommand(state: GameState, cmd: GameCommand): boolean {
       return resolveSpireCampfire(state, cmd.choice);
     case 'PICK_SPIRE_SHRINE_CARD':
       return pickSpireShrineCard(state, cmd.choiceIndex);
+    case 'RESOLVE_SPIRE_EVENT':
+      return resolveSpireEvent(state, cmd.choiceIndex);
+    case 'LEAVE_SPIRE_SHOP':
+      return leaveSpireShop(state);
     case 'APPLY_TERRAFORM_CARD':
       return applyTerraformCard(state, cmd.cardUid, cmd.coord, cmd.insertIndex);
     case 'PLACE_CANDIDATE':

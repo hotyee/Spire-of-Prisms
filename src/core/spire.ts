@@ -2,6 +2,7 @@ import { ECONOMY, UNLOCK_NODE_IDS } from './data';
 import { hexKey, offsetToAxial } from './hex';
 import { SeededRNG } from './rng';
 import { createRunState, pushSound, pushVisual, recomputePath, withRng } from './state';
+import { pickSpireEventForNode } from './spire-events';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
 import type {
   EnemyArchetype,
@@ -478,15 +479,21 @@ export function selectSpireNode(
   }
 
   if (node.kind === 'event') {
-    // M2 baseline: instant astral cache reward (M4 expands into 10 interactive narrative events!)
-    sp.totalFloorsCleared++;
-    state.gold += 35 + sp.act * 15;
-    state.hp = Math.min(state.maxHp, state.hp + 2);
-    pushSound(state, 'merge');
+    sp.pendingEventId = pickSpireEventForNode(state);
+    pushSound(state, 'click');
     return true;
   }
 
   return false;
+}
+
+export function leaveSpireShop(state: GameState): boolean {
+  if (!state.spire || state.phase !== 'REWARD' || !state.rewardDraft?.shop) return false;
+  if (!state.rewardDraft.pickedRelic) return false;
+  state.rewardDraft = null;
+  state.phase = 'SPIRE_MAP';
+  pushSound(state, 'click');
+  return true;
 }
 
 export function resolveSpireCampfire(state: GameState, choice: SpireCampfireChoice): boolean {

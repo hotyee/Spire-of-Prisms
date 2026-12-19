@@ -148,6 +148,18 @@ export function renderRunModal(deps: RunModalDeps): void {
                     </button>
                   `;
                 }
+                if (item.kind === 'terraform' && item.terraformCard) {
+                  const card = item.terraformCard;
+                  const disabled = item.purchased || state.gold < item.price;
+                  const statusTxt = item.purchased ? '✓ 已購得' : `購買 · ${item.price} G`;
+                  return `
+                    <button class="draft-opt ${item.purchased ? 'sold' : ''}" data-buy-shop="${idx}" ${disabled ? 'disabled' : ''}>
+                      <strong style="color:#c084fc">${card.name}${(card.charges ?? 1) > 1 ? ` ×${card.charges}` : ''}</strong>
+                      <span class="muted">${card.description}</span>
+                      <div class="shop-price-row"><span>黑市地貌／石板</span><span>${statusTxt}</span></div>
+                    </button>
+                  `;
+                }
                 const fullHp = state.hp >= state.maxHp;
                 const disabled = item.purchased || fullHp || state.gold < item.price;
                 const statusTxt = item.purchased ? '✓ 已修復' : fullHp ? '生命已滿' : `購買 · ${item.price} G`;
@@ -161,6 +173,11 @@ export function renderRunModal(deps: RunModalDeps): void {
               })
               .join('')}
           </div>
+          ${
+            state.spire && d.pickedRelic
+              ? `<div class="action-row" style="margin-top:12px"><button id="btn-leave-spire-shop" class="btn-primary">🌌 離開黑市，返回尖塔星圖</button></div>`
+              : ''
+          }
         </div>
       `;
 
@@ -216,6 +233,9 @@ export function renderRunModal(deps: RunModalDeps): void {
     });
     document.getElementById('btn-reroll-shop')?.addEventListener('click', () => {
       dispatch({ type: 'REROLL_SHOP' });
+    });
+    document.getElementById('btn-leave-spire-shop')?.addEventListener('click', () => {
+      dispatch({ type: 'LEAVE_SPIRE_SHOP' });
     });
     modalContent.querySelectorAll<HTMLButtonElement>('[data-buy-shop]').forEach((b) => {
       b.addEventListener('click', () => {
