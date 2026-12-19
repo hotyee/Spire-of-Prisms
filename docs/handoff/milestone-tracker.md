@@ -1,5 +1,24 @@
 # 里程碑進度總表（Track B Milestone Tracker）
 
+> **Spire of Prisms** 的里程碑與舊 Hex Gem TD 編號分開計算。藍圖見 `docs/design/spire-of-prisms-blueprint.md`。
+
+| 里程碑 | 目標定義 | 核心交付項目 | 狀態 | Gate 紀錄 |
+| :--- | :--- | :--- | :---: | :--- |
+| **繼承：Hex Gem TD 引擎歷史** | Track A、M0–M3.13、舊 M4/M5 規劃 | 六角尋路、Headless Core、L1–L5 CI、PixiJS 2.5D、寶石／覺醒／遺物、手機觸控、無盡模式等（完整表見下方〈附錄〉） | ✅ 繼承 | 舊專案 Gate 紀錄；舊 M4（Steam）與 M5 **未繼承**，見下方 M5+ 草案 |
+| **Spire M1** | 專案啟動與引擎底盤移植 | 獨立 repo、移植精簡核心、移除舊關卡制、L1–L2 CI | ✅ 完成 | commit `548a76b`（無獨立 PR／Spec） |
+| **Spire M2** | 尖塔路線圖 DAG＋動態擴張星盤 | 決定性 3 Act × 9 層 DAG 生成、路線圖 UI、`11×9 → 13×11 → 15×13` 擴張 | ✅ 完成 | PR #5 `5f2c784`（CI 綠；⚠️ 無 Gate 2 Spec 紀錄） |
+| **Spire M3** | 自造地形、詞綴中繼點、8 種地表法則石板 | 地貌手牌、地形雕塑卡、★ 詞綴中繼點、8 種石板 | ✅ 完成 | PR #6 `6809b91`（CI 綠；⚠️ 無 Gate 2 Spec 紀錄） |
+| **Spire M4** | 非戰鬥節點與奇遇事件（部分） | 10 個星界奇遇事件、稜鏡黑市地貌卡（營火、Ascension 1–10 沿用繼承實作） | 🚧 未完成 | PR #7 `a35d4e9`（CI 綠；⚠️ 無 Gate 2 Spec 紀錄）；藍圖 M4 的 **Seed 分享碼、歷史通關殿堂** 視為未完成，併入 M5 前補齊 |
+| **Spire M5（草案，待人類確認）** | 平衡模擬、Bot 壓測與視覺打磨 | L3/L4 驗證 3 Act 27 層無死鎖、擴張零 bug、經濟與血量曲線；路線圖與擴張演出打磨；補齊 M4 殘項；補寫 M2–M4 事後 Spec | ⬜ 待確認 | — |
+| **Spire M6+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
+
+> **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。
+> **平衡鎖定**：現行 `CONFIG_HASH 90db0ebc`（繼承平衡沿革：M2-C `5c15e49b` → M3.5 `1f409615` → M3.7 `88a9ace4` → M3.10-A `de6eb5d7` → M3.11 `f7720505` → M3.13 `53640dd2`）。
+
+---
+
+## 附錄：繼承的 Hex Gem TD 里程碑表（封存，僅供查閱）
+
 | 里程碑 | 目標定義 | 核心交付項目 | 狀態 | Gate 紀錄 |
 | :--- | :--- | :--- | :---: | :--- |
 | **Track A** | 原型驗證（Greybox） | 13×13 六角迷宮、設計 1.5、點石成寶/拆牆、T1–T7 + 方案 A 超載、雙圖試玩版（commit `44a694d`） | ✅ 完成 | Gate 1 (Fun Gate) 2026-12-09 通過 |
@@ -18,6 +37,3 @@
 | **M3.13**（插單） | **戰鬥節奏與波次手感調校** | 全敵人移速約 -15%（`GRUNT 1.15`）、生成間隔拉大 3x–4.5x（`0.28–0.85s`）消除疊影、單波怪量 +30%、單體血量 +2%～+16% 並以 L3 18/18 嚴格校準（主線 30 波＋無盡 W11+ 同步） | ✅ 完成 | 人類核准直接實作合併自測（2026-12-16）；Spec `m313-wave-pacing-tuning.md`；`CONFIG_HASH 53640dd2`（L3 18/18 全綠）；完整 QA |
 | **M4** | **Beta（Steam 整合與全壓測）** | **Electron + `steamworks.js`** 封裝（成就、Steam Cloud、Overlay）、Steam Deck 1280×800 適配、多語系（繁中/簡中/英/日）、Web Demo 裁切版（前 1 圖導願望清單）、長時長 Bot 壓測清完 P0/P1 | ⬜ 待啟動 | — |
 | **M5** | **Release Candidate（上架準備）** | 全 L1–L5 CI 通過、Windows/Steam Deck 實機通關盲測、資產授權清冊與 Steam 商店素材完備 | ⬜ 待啟動 | — |
-
-> **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。
-> **平衡鎖定沿革**：M2-C `5c15e49b` → M3.5-A/C `1f409615` → M3.7 `88a9ace4` → M3.10-A `de6eb5d7` → M3.11 `f7720505` → M3.13 `53640dd2`（現行，慢速＋大間隔＋增怪增血節奏調校）。

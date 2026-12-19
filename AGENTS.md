@@ -1,4 +1,4 @@
-# AGENTS.md — Hex Gem TD / 稜鏡迷宮（Track B 正式期）
+# AGENTS.md — Spire of Prisms / 稜鏡尖塔（Track B 正式期）
 
 > **給 Coding Agent（Antigravity / Claude Code / Cursor 等）**：
 > 每次開始新任務前，**必讀本檔與 `docs/handoff/current-state.md`**。未經人類明確核准，嚴禁違反以下鐵律。
@@ -7,29 +7,22 @@
 
 ## 1. 專案基本資訊
 
-- **遊戲名稱**：Hex Gem TD — 稜鏡迷宮（`hex-gem-td`）
-- **目標平台與類型**：Steam（PC / Steam Deck）+ Web Demo（Cloudflare Pages / itch.io，**含手機網頁版直向/橫向觸控**，見 `docs/adr/002-mobile-web-platform.md`）— 六邊形網格肉鴿迷宮塔防（Hex-Grid Roguelite Maze TD）
-- **引擎與技術棧**：TypeScript 5.7+（`strict: true`）+ Vite 6 + Headless Core + DOM HUD；渲染層 M0–M2 維持 Canvas2D 灰盒，M3 升級 **PixiJS v8（WebGL2/WebGPU）**；發行層 M4/M5 採 **Electron + `steamworks.js`** 打包 Steam（見 `docs/adr/001-engine-and-track-b-architecture.md`）
+- **遊戲名稱**：Spire of Prisms — 稜鏡尖塔（repo `hotyee/Spire-of-Prisms`；由 `Hex-Gem-TD` 引擎分叉而來，舊專案代號 `hex-gem-td`）
+- **目標平台與類型**：Web（含手機網頁版直向/橫向觸控，見 `docs/adr/002-mobile-web-platform.md`），Steam 發行為後續選項（`docs/adr/001-engine-and-track-b-architecture.md`）— 《殺戮尖塔》式路線抉擇 × 動態擴張六角星盤 × 玩家自造地形的 Roguelike 地貌構築塔防
+- **引擎與技術棧**：TypeScript（`strict: true`）+ Vite + Headless Core + DOM HUD；渲染層為 PixiJS v8（2.5D）與 Canvas2D 備援
 - **目前軌道（Track）**：`Track B: 規格驅動正式期（Production Track）`
-- **目前里程碑**：`M3 完成（含插單 M3.5 玩法 2.0 與 M3.6 手機觸控 2.0，main f246566）；下一步 M4 Beta Gate 2 規格`（即時事實以 `docs/handoff/current-state.md` 為準）
+- **目前里程碑**：`Spire M1～M4 已合併（PR #5～#7）；M5 為草案待人類確認`（即時事實以 `docs/handoff/current-state.md` 為準；完整藍圖見 `docs/design/spire-of-prisms-blueprint.md`）
 
 ---
 
 ## 2. 核心設計定案摘要（不可違背的玩法共識）
 
-1. **六邊形平舖＋可控迷宮石牆**：
-   - 基礎石牆無機關效果，但允許「**點石成寶**」（五選一候選格可直接落在既有石牆上）與規劃階段「**10G 拆牆**」（不可拆天然岩石或戰鬥中拆牆）。
-   - 所有空間深度來自「怪物拓撲規則」（直線加速衝鋒、穿牆幽靈過檢查點且穿過石牆/塔/天然岩均受 12% 最大生命真傷、跨牆光環）與「六角群攻幾何」（跨牆爆破 vs 遇牆停止的 60° 貫穿 vs 跨牆連鎖 vs 瓶頸毒池）。
-2. **設計 1.5（雙重用途五選一鑲嵌融合＋跨圖規則核心＋方案 A 超載）**：
-   - 徹底廢除固定 A+B+C 傳說合成表。
-   - 五選一每回合可擇一「**落地成塔（1 留 4 變牆）**」或「**鑲嵌進場上既有塔（5 格全變石牆＋同色專精）**」。
-   - **通用同輪合成階梯**：同色同階 `2 → +1`、`3 → +2`、`4 → +3`、`5 → +4`。
-   - **階級與超載溢出（方案 A）**：寶石階級上限 `T7 創世`（T5–T7 開 3 元素槽）；超過 T7 轉為 `overcharge`（基礎傷害 × `2^overcharge`）：
-     - `4×T5 → T7 ★超載+1`：基礎傷害 ×2 + 解鎖**第 2 個規則核心插槽**。
-     - `5×T5 → T7 ★超載+2`：基礎傷害 ×4 + 雙規則核心插槽 + **五晶稜鏡化**（每次命中自動觸發全 5 種基礎元素狀態）。
-   - 載體採用公開「鑲嵌效率係數 `E`」防堵群攻壓倒單體。
-3. **單輪多短圖消耗戰**：3 張圖 × 每圖 10 波（約 25 分鐘），全輪共用 20 HP，首波雙抽；過圖清空迷宮與塔，完整帶走規則核心背包＋遺物＋抽池等級。
-4. **純策略零手速＋軟性弱點**：禁止閃避 Miss、完全免疫、對空限定與反隱門票；戰鬥支援暫停與 `1x / 2x / 4x` 加速。
+1. **三章節尖塔路線圖**：每輪 3 Act × 9 層（8 層分叉 DAG＋章節 Boss），依 `seed` 決定性生成；戰鬥／菁英節點直接預覽敵軍主題、難度詞綴與獎勵；非戰鬥節點為地貌祭壇、稜鏡黑市、星界奇遇、星火營地。
+2. **單一持久星盤動態擴張**：Act 1 `11×9` → Act 2 `13×11` → Act 3 `15×13`，原有迷宮、塔與地形完整保留於中央；初始只有起終點。
+3. **自造地形與中繼點**：地貌手牌（8 類地形雕塑卡）、8 種地表法則石板（4 路徑＋4 祭壇）、★ 詞綴中繼點自由插序；放置須即時預覽路徑並防堵死。
+4. **寶石構築底盤（繼承自 Hex Gem TD）**：五選一落地成塔／鑲嵌、同色合成階梯、16 種多色覺醒、Mastery 與同色純度、遺物、拔晶回收。
+5. **純策略零手速**：禁止閃避 Miss、完全免疫、對空限定與反隱門票；戰鬥支援暫停與 `1x / 2x / 4x`。
+6. **開局 100% 開放、無農度**：以 Ascension 1–10、種子碼分享與通關殿堂驅動重玩。
 
 ---
 
