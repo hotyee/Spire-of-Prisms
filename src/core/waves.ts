@@ -159,6 +159,7 @@ export function enterEndlessMode(state: GameState): boolean {
   state.gold += ECONOMY.endless.entryGoldBonus;
   state.hp = Math.min(state.maxHp, state.hp + ECONOMY.endless.entryHealAmount);
   state.rerollsThisWave = 0;
+  state.resonanceChainsThisWave = 0;
   state.freeRuleCoreSwapsLeft = ECONOMY.freeRuleCoreSwapsPerWave;
   state.drawsRemainingThisWave = 1;
   state.candidates = [];
@@ -609,6 +610,7 @@ function beginNextWaveBuildPhase(state: GameState): void {
   }
   state.wave++;
   state.rerollsThisWave = 0;
+  state.resonanceChainsThisWave = 0;
   state.freeRuleCoreSwapsLeft = ECONOMY.freeRuleCoreSwapsPerWave;
   state.drawsRemainingThisWave = 1;
   state.candidates = [];
@@ -630,6 +632,7 @@ function continueNextActOnSameMap(state: GameState): void {
   const lord = LORDS_BY_ID[state.runConfig.lordId];
   state.wave++;
   state.rerollsThisWave = 0;
+  state.resonanceChainsThisWave = 0;
   state.freeRerollsLeftThisMap = lord.freeRerollsPerMap;
   state.freeRuleCoreSwapsLeft = ECONOMY.freeRuleCoreSwapsPerWave;
   state.drawsRemainingThisWave = hasRelic(state, 'RL-04') ? 2 : 1;
