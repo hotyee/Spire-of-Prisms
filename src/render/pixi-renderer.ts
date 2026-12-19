@@ -1372,19 +1372,20 @@ export class PixiRenderer implements GameRenderer {
           pCore.lineTo(screenPts[i]!.x, screenPts[i]!.y);
         }
       }
+      const isAstrolabePath = this.biome.id.startsWith('spire_act_') && !isPreviewExtend && !isPreviewDemolish;
       if (!this.minimalVisual) {
         pGlow.stroke({
-          width: isPreviewExtend || isPreviewDemolish ? 7 : 4.5,
+          width: isPreviewExtend || isPreviewDemolish ? 7 : isAstrolabePath ? 9.5 : 4.5,
           color: ribbonOuterColor,
-          alpha: isPreviewExtend || isPreviewDemolish ? 0.3 : 0.13,
+          alpha: isPreviewExtend || isPreviewDemolish ? 0.3 : isAstrolabePath ? 0.24 : 0.13,
           cap: 'round',
           join: 'round',
         });
       }
       pCore.stroke({
-        width: isPreviewExtend || isPreviewDemolish ? 2.4 : 1.6,
+        width: isPreviewExtend || isPreviewDemolish ? 2.4 : isAstrolabePath ? 2.8 : 1.6,
         color: ribbonCoreColor,
-        alpha: isPreviewExtend || isPreviewDemolish ? 0.88 : 0.52,
+        alpha: isPreviewExtend || isPreviewDemolish ? 0.88 : isAstrolabePath ? 0.84 : 0.52,
         cap: 'round',
         join: 'round',
       });

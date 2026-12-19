@@ -230,6 +230,8 @@ export function drawHexTileCanvas(
 
   tracePolygon(ctx, cx, cy, r, 6, Math.PI / 6);
 
+  const isAstrolabe = biome.id.startsWith('spire_act_');
+
   if (kind === 'tile_hex_empty') {
     const g = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
     g.addColorStop(0, biome.hexBevelLight);
@@ -237,9 +239,55 @@ export function drawHexTileCanvas(
     g.addColorStop(1, biome.hexBevelDark);
     ctx.fillStyle = g;
     ctx.fill();
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = `${biome.hexBorderGold}66`;
-    ctx.stroke();
+
+    if (isAstrolabe) {
+      // M6.2: carved matte slate grain + subtle stone fissures inside hex clip
+      ctx.save();
+      tracePolygon(ctx, cx, cy, r * 0.96, 6, Math.PI / 6);
+      ctx.clip();
+      let seed = 0x51f15e;
+      for (let i = 0; i < biome.id.length; i++) seed = (seed * 31 + biome.id.charCodeAt(i)) | 0;
+      const rand = (): number => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      // Subtle mineral speckles
+      for (let i = 0; i < 42; i++) {
+        const px = cx + (rand() - 0.5) * r * 1.9;
+        const py = cy + (rand() - 0.5) * r * 1.9;
+        const rad = 0.8 + rand() * 2.2;
+        ctx.fillStyle = rand() > 0.45 ? 'rgba(255, 244, 218, 0.045)' : 'rgba(8, 10, 14, 0.14)';
+        ctx.beginPath();
+        ctx.arc(px, py, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Subtle chiselled hairline fissure
+      ctx.strokeStyle = 'rgba(10, 12, 18, 0.28)';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      const fx = cx - r * 0.34;
+      const fy = cy + r * 0.12;
+      ctx.moveTo(fx, fy);
+      ctx.lineTo(fx + r * 0.18, fy - r * 0.09);
+      ctx.lineTo(fx + r * 0.33, fy + r * 0.04);
+      ctx.stroke();
+      ctx.restore();
+
+      // Inner recessed stone bevel + antique brass hairline inlay
+      tracePolygon(ctx, cx, cy, r * 0.89, 6, Math.PI / 6);
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(255, 236, 196, 0.09)';
+      ctx.stroke();
+
+      tracePolygon(ctx, cx, cy, r, 6, Math.PI / 6);
+      ctx.lineWidth = 2.0;
+      ctx.strokeStyle = `${biome.hexBorderGold}88`;
+      ctx.stroke();
+    } else {
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = `${biome.hexBorderGold}66`;
+      ctx.stroke();
+    }
   } else if (kind === 'tile_hex_wall') {
     const g = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
     g.addColorStop(0, biome.wallTop);
@@ -247,12 +295,12 @@ export function drawHexTileCanvas(
     ctx.fillStyle = g;
     ctx.fill();
     ctx.lineWidth = 2.4;
-    ctx.strokeStyle = biome.wallEdge;
+    ctx.strokeStyle = isAstrolabe ? `${biome.hexBorderGold}aa` : biome.wallEdge;
     ctx.stroke();
 
     // Raised bevel cap
     tracePolygon(ctx, cx, cy - 3, r * 0.72, 6, Math.PI / 6);
-    ctx.fillStyle = `${biome.wallEdge}33`;
+    ctx.fillStyle = isAstrolabe ? 'rgba(24, 27, 35, 0.35)' : `${biome.wallEdge}33`;
     ctx.fill();
     ctx.lineWidth = 1.4;
     ctx.strokeStyle = `${biome.hexBorderGold}99`;
@@ -270,6 +318,50 @@ export function drawHexTileCanvas(
     tracePolygon(ctx, cx + 10, cy - 5, r * 0.26, 5, 0.4);
     ctx.fillStyle = `${biome.rockAccent}dd`;
     ctx.fill();
+  } else if (isAstrolabe) {
+    const ringColor =
+      kind === 'tile_hex_start'
+        ? '#e07a5f'
+        : kind === 'tile_hex_checkpoint'
+          ? '#e6c87a'
+          : '#f4d58d';
+    const g = ctx.createRadialGradient(cx, cy, r * 0.06, cx, cy, r);
+    g.addColorStop(0, `${ringColor}b8`);
+    g.addColorStop(0.55, `${biome.hexFill}f2`);
+    g.addColorStop(1, biome.hexBevelDark);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = ringColor;
+    ctx.stroke();
+
+    if (kind === 'tile_hex_start') {
+      // Cracked amber Rift fissure motif
+      ctx.strokeStyle = '#fde4a6';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.45, cy - r * 0.28);
+      ctx.lineTo(cx - r * 0.08, cy - r * 0.04);
+      ctx.lineTo(cx + r * 0.22, cy + r * 0.14);
+      ctx.lineTo(cx + r * 0.48, cy + r * 0.32);
+      ctx.stroke();
+    } else if (kind === 'tile_hex_goal') {
+      // Concentric golden Sun-Core Sanctum rings
+      ctx.strokeStyle = `${ringColor}ee`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.56, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.34, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.46, 0, Math.PI * 2);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = `${ringColor}dd`;
+      ctx.stroke();
+    }
   } else {
     const ringColor =
       kind === 'tile_hex_start'
