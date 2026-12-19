@@ -10,11 +10,11 @@
 
 ## 目前狀態（人工撰寫）
 - **專案**：Spire of Prisms（稜鏡尖塔），Track B。由 Hex Gem TD 引擎分叉，里程碑自 Spire M1 起重新計算（見 `milestone-tracker.md`）。
-- **已合併**：Spire M1（底盤移植）、M2（路線圖 DAG＋擴張星盤，#5）、M3（地形卡／詞綴中繼點／8 石板，#6）、M4 部分（10 星界事件＋黑市地貌卡，#7）。`main` CI 全綠。
+- **已合併**：Spire M1（底盤移植）、M2（路線圖 DAG＋擴張星盤，#5）、M3（地形卡／詞綴中繼點／8 石板，#6）、M4（未完成；10 星界事件＋黑市地貌卡，#7）。`main` CI 全綠。
 - **本 PR**：文件同步（AGENTS.md §1–2、tracker、本檔），無程式碼變更；QA 風險分級：**輕量**。
 
 ## 下一步唯一行動（Next Single Action）
-- 人類確認 tracker 內 **M5／M6+ 草案**與 M4 殘項（Seed 分享碼、通關殿堂是否完成）後，為 M5 撰寫 Gate 2 Spec。
+- 人類確認 tracker 內 **M5／M6+ 草案**後（M4 視為未完成，殘項：Seed 分享碼、通關殿堂），為 M5 撰寫 Gate 2 Spec。
 
 ## 已知風險
 - Spire M2–M4 皆**沒有經 Gate 2 Spec** 即合併，且無獨立 Gate 4 QA 紀錄；M5 內須補寫事後 Spec。
