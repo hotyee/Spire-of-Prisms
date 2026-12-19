@@ -11,7 +11,7 @@ import {
   stepSimulation,
   type GameCommand,
 } from '../../src/core/simulation';
-import type { RunConfigInput, SpireCampfireChoice, TargetingMode } from '../../src/core/types';
+import type { RunConfigInput, SpireCampfireChoice, SpireShapeId, TargetingMode } from '../../src/core/types';
 import { runHeuristicGame, type BotGameMode } from './heuristic-driver';
 
 function parseArgInt(flag: string, fallback: number): number {
@@ -246,9 +246,19 @@ function runFuzzMonkeyGame(
         cmd = { type: 'RESOLVE_SPIRE_EVENT', choiceIndex: idx };
         break;
       }
-      case 36:
-        cmd = { type: 'LEAVE_SPIRE_SHOP' };
+      case 36: {
+        if (rng.int(2) === 0) {
+          const opts = state.spire?.pendingExpansion?.options ?? [];
+          const shapeId =
+            opts.length > 0 && rng.int(4) !== 0
+              ? opts[rng.int(opts.length)]!
+              : (['ring', 'waist', 'invalid_shape'][rng.int(3)] as SpireShapeId);
+          cmd = { type: 'CHOOSE_SPIRE_EXPANSION', shapeId };
+        } else {
+          cmd = { type: 'LEAVE_SPIRE_SHOP' };
+        }
         break;
+      }
       case 37:
       case 38: {
         const hand = state.spire?.terraformHand ?? [];

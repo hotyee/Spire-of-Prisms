@@ -3,7 +3,7 @@ import { assertInvariants } from './invariants';
 import { buildElevationForMap } from './state';
 import type { GameState } from './types';
 
-export const SAVE_FORMAT_VERSION = 2; // v2 (M5-E1): hexagonal Spire board; older saves are discarded
+export const SAVE_FORMAT_VERSION = 3; // v3 (M5-E2): player-chosen Spire shapes; older saves are discarded
 
 export interface SerializedRunSave {
   version: number;

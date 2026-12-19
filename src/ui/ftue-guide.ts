@@ -62,6 +62,7 @@ export function resolveFtueStep(
   const sp = state.spire;
   const hasModal =
     sp.pendingCampfire ||
+    Boolean(sp.pendingExpansion) ||
     Boolean(sp.pendingShrineChoices && sp.pendingShrineChoices.length > 0) ||
     Boolean(sp.pendingEventId);
   if (hasModal) return null;

@@ -110,6 +110,7 @@ export {
 } from './build';
 export { buildPhaserPath, getTowerCoveragePreview } from './combat';
 export { dispatchCommand, type GameCommand, type ReplayLog } from './commands';
+export { SPIRE_DATA } from '../data/spire-schema';
 export { canonicalSerialize, hashState } from './hash';
 export { assertInvariants, checkInvariants, type InvariantCheckOptions } from './invariants';
 export {
@@ -203,7 +204,14 @@ export {
   SPIRE_ROWS,
   createSpireMapForAct,
   createSpireRunState,
+  chooseSpireExpansion,
+  handleSpireWaveClear,
+  computeSpireShapeAddition,
+  createSpireMapForShape,
+  drawSpireExpansionOptions,
   expandSpireBoardToAct,
+  getSpireShapeMeta,
+  previewSpireShape,
   generateSpireActGraph,
   getSelectableSpireNodeIds,
   getSpireActiveAffixBonuses,

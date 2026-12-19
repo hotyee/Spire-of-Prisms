@@ -6,7 +6,9 @@ import {
   canExpandTowerSlot,
   canPlaceTerraformCard,
   createRunState,
+  computeSpireGates,
   createSpireRunState,
+  previewSpireShape,
   dispatchCommand,
   FIXED_DT,
   getAwakeningMasteryCost,
@@ -373,6 +375,29 @@ function stepSpireMapPhase(
   triedCardUids: Set<string>,
 ): void {
   const sp = state.spire!;
+
+  // 0. Choose board expansion (M5-E2): value longer enemy route (path gain) and extra build space
+  if (sp.pendingExpansion) {
+    const oldGates = computeSpireGates(sp.shapeCells);
+    const oldLen = hexDistance(oldGates.start, oldGates.goal);
+    let bestId = sp.pendingExpansion.options[0]!;
+    let bestScore = -1e9;
+    for (const id of sp.pendingExpansion.options) {
+      const next = previewSpireShape(sp.shapeCells, id);
+      const g = computeSpireGates(next);
+      const pathGain = hexDistance(g.start, g.goal) - oldLen;
+      const spaceGain = next.length - sp.shapeCells.length;
+      const score = pathGain * 3 + spaceGain * 0.2;
+      if (score > bestScore) {
+        bestScore = score;
+        bestId = id;
+      }
+    }
+    if (!dispatchCommand(state, { type: 'CHOOSE_SPIRE_EXPANSION', shapeId: bestId })) {
+      throw new Error(`Failed to choose Spire expansion ${bestId} (seed=${seed})`);
+    }
+    return;
+  }
 
   // 1. Resolve pending Campfire
   if (sp.pendingCampfire) {
@@ -897,7 +922,12 @@ export function runMonkeyGame(
         throw new Error(`Monkey softlock in SPIRE_MAP (seed=${seed})`);
       }
       const sp = state.spire!;
-      if (sp.pendingCampfire) {
+      if (sp.pendingExpansion) {
+        dispatchCommand(state, {
+          type: 'CHOOSE_SPIRE_EXPANSION',
+          shapeId: sp.pendingExpansion.options[rng.int(sp.pendingExpansion.options.length)]!,
+        });
+      } else if (sp.pendingCampfire) {
         const choices: SpireCampfireChoice[] = ['heal', 'upgrade_pool', 'haste_tower'];
         dispatchCommand(state, { type: 'RESOLVE_SPIRE_CAMPFIRE', choice: choices[rng.int(choices.length)]! });
       } else if (sp.pendingShrineChoices && sp.pendingShrineChoices.length > 0) {

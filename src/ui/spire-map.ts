@@ -2,10 +2,12 @@ import {
   SPIRE_AFFIX_META,
   SPIRE_EVENTS_BY_ID,
   SPIRE_FLOORS_PER_ACT,
+  computeSpireShapeAddition,
   getSelectableSpireNodeIds,
+  getSpireShapeMeta,
   type GameCommand,
 } from '../core/simulation';
-import type { GameState, SpireCampfireChoice, SpireNode } from '../core/types';
+import type { GameState, SpireCampfireChoice, SpireNode, SpireShapeId } from '../core/types';
 
 export interface SpireMapUiCallbacks {
   dispatch: (cmd: GameCommand) => void;
@@ -46,6 +48,35 @@ export function renderSpireMapOverlay(
   }
 
   container.classList.remove('hidden');
+
+  // M5-E2: post-Boss board expansion choice (E4 upgrades this to shape previews)
+  if (sp.pendingExpansion) {
+    const tagLabel = { path: '路徑型', space: '空間型', uniform: '均勻型' } as const;
+    const cardsHtml = sp.pendingExpansion.options
+      .map((id) => {
+        const meta = getSpireShapeMeta(id);
+        const gain = computeSpireShapeAddition(sp.shapeCells, id).length;
+        return `
+          <button class="spire-choice-btn" data-expansion="${id}">
+            <strong>${meta.name} · ${tagLabel[meta.tag]} · +${gain} 格</strong>
+            <span class="muted">${meta.description}</span>
+          </button>`;
+      })
+      .join('');
+    container.innerHTML = `
+      <div class="spire-card spire-campfire-card">
+        <h2>🌌 星盤擴張 · Act ${sp.act} → Act ${sp.act + 1}</h2>
+        <p class="muted">選擇一種擴張方式（原有迷宮、塔與地形完整保留；選定後下一場戰鬥多一輪五選一）：</p>
+        <div class="spire-campfire-grid">${cardsHtml}</div>
+      </div>
+    `;
+    container.querySelectorAll<HTMLButtonElement>('[data-expansion]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        callbacks.dispatch({ type: 'CHOOSE_SPIRE_EXPANSION', shapeId: btn.dataset.expansion as SpireShapeId });
+      });
+    });
+    return;
+  }
 
   // If currently resolving a Campfire node, render the 3-choice Campfire card
   if (sp.pendingCampfire) {

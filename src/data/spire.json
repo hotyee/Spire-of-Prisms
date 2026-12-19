@@ -297,5 +297,94 @@
         }
       ]
     }
-  }
+  },
+  "expansionShapes": [
+    {
+      "id": "ring",
+      "name": "🌐 全周環",
+      "tag": "uniform",
+      "description": "整圈外擴一格：四面八方各多一圈，大門隨左上／右下外移。",
+      "rule": {
+        "kind": "ring"
+      }
+    },
+    {
+      "id": "long_axis",
+      "name": "↘ 長軸延伸",
+      "tag": "path",
+      "description": "沿左上→右下對角軸兩端拉長，路徑變長、大門外移，適合加長迷宮。",
+      "rule": {
+        "kind": "long_axis"
+      }
+    },
+    {
+      "id": "waist",
+      "name": "↔ 側腰膨脹",
+      "tag": "space",
+      "description": "垂直於入口／出口軸的兩側鼓出，大門不動，獲得大片建造空間。",
+      "rule": {
+        "kind": "waist"
+      }
+    },
+    {
+      "id": "wing_nw",
+      "name": "↖ 左上翼",
+      "tag": "path",
+      "description": "左上角長出一個側翼，入口外移、敵人行程變長。",
+      "rule": {
+        "kind": "wing",
+        "dir": "NW"
+      }
+    },
+    {
+      "id": "wing_se",
+      "name": "↘ 右下翼",
+      "tag": "path",
+      "description": "右下角長出一個側翼，出口外移、敵人行程變長。",
+      "rule": {
+        "kind": "wing",
+        "dir": "SE"
+      }
+    },
+    {
+      "id": "wing_ne",
+      "name": "↗ 右上翼",
+      "tag": "space",
+      "description": "右上方長出一個側翼，大門不動，多一塊建造空間。",
+      "rule": {
+        "kind": "wing",
+        "dir": "NE"
+      }
+    },
+    {
+      "id": "wing_e",
+      "name": "→ 右翼",
+      "tag": "space",
+      "description": "右方長出一個側翼，大門不動，多一塊建造空間。",
+      "rule": {
+        "kind": "wing",
+        "dir": "E"
+      }
+    },
+    {
+      "id": "wing_sw",
+      "name": "↙ 左下翼",
+      "tag": "space",
+      "description": "左下方長出一個側翼，大門不動，多一塊建造空間。",
+      "rule": {
+        "kind": "wing",
+        "dir": "SW"
+      }
+    },
+    {
+      "id": "wing_w",
+      "name": "← 左翼",
+      "tag": "space",
+      "description": "左方長出一個側翼，大門不動，多一塊建造空間。",
+      "rule": {
+        "kind": "wing",
+        "dir": "W"
+      }
+    }
+  ]
 }

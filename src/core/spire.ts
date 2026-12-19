@@ -1,5 +1,5 @@
-import { ECONOMY, UNLOCK_NODE_IDS } from './data';
-import { axialToOffset, hexDistance, hexKey, offsetToAxial } from './hex';
+import { ECONOMY, SPIRE_DATA, UNLOCK_NODE_IDS } from './data';
+import { axialToOffset, hexDistance, hexKey, hexNeighbors, offsetToAxial } from './hex';
 import { SeededRNG } from './rng';
 import { createRunState, pushSound, pushVisual, recomputePath, withRng } from './state';
 import { pickSpireEventForNode } from './spire-events';
@@ -18,6 +18,7 @@ import type {
   SpireNode,
   SpireNodeKind,
   SpireRewardKind,
+  SpireShapeId,
   WaveDef,
 } from './types';
 
@@ -144,12 +145,165 @@ export function computeSpireViewBounds(cells: readonly HexCoord[]): NonNullable<
   return { minCol, maxCol, minRow, maxRow };
 }
 
+/** Sorts cells in row-major offset order (deterministic serialization order). */
+function sortSpireCells(cells: Iterable<HexCoord>): HexCoord[] {
+  return [...cells]
+    .map((h) => ({ h, o: axialToOffset(h) }))
+    .sort((a, b) => a.o.row - b.o.row || a.o.col - b.o.col)
+    .map((x) => ({ q: x.h.q, r: x.h.r }));
+}
+
+function isInSpireGrid(h: HexCoord): boolean {
+  const { col, row } = axialToOffset(h);
+  return col >= 0 && col < SPIRE_COLS && row >= 0 && row < SPIRE_ROWS;
+}
+
+const SPIRE_DIRS: Record<'NW' | 'NE' | 'E' | 'SE' | 'SW' | 'W', HexCoord> = {
+  NW: { q: 0, r: -1 },
+  NE: { q: 1, r: -1 },
+  E: { q: 1, r: 0 },
+  SE: { q: 0, r: 1 },
+  SW: { q: -1, r: 1 },
+  W: { q: -1, r: 0 },
+};
+
+function spireDisk(center: HexCoord, radius: number): HexCoord[] {
+  const out: HexCoord[] = [];
+  for (let dq = -radius; dq <= radius; dq++) {
+    for (let dr = Math.max(-radius, -dq - radius); dr <= Math.min(radius, -dq + radius); dr++) {
+      out.push({ q: center.q + dq, r: center.r + dr });
+    }
+  }
+  return out;
+}
+
+/** One-layer dilation of a cell set (in-grid only). */
+function dilateSpireCells(keys: Set<string>, cells: readonly HexCoord[]): HexCoord[] {
+  const added = new Map<string, HexCoord>();
+  for (const c of cells) {
+    for (const n of hexNeighbors(c)) {
+      const k = hexKey(n);
+      if (!keys.has(k) && !added.has(k) && isInSpireGrid(n)) added.set(k, n);
+    }
+  }
+  return [...added.values()];
+}
+
+/** Walks from the center along `u` and returns the last step still inside the shape. */
+function spireExtentAlong(keys: Set<string>, u: HexCoord): number {
+  const c = getSpireCenter();
+  let t = 0;
+  while (keys.has(hexKey({ q: c.q + u.q * (t + 1), r: c.r + u.r * (t + 1) }))) t++;
+  return t;
+}
+
+export function getSpireShapeMeta(shapeId: SpireShapeId) {
+  const meta = SPIRE_DATA.expansionShapes.find((m) => m.id === shapeId);
+  if (!meta) throw new Error(`Unknown Spire expansion shape: ${shapeId}`);
+  return meta;
+}
+
 /**
- * Builds the blank persistent Spire MapDef: a hexagon masked inside the unified 21x21 grid. Outer
- * rings unlock without ever shifting existing tower/wall axial coordinates.
+ * M5-E2: cells a given expansion shape would ADD to the current shape (new cells only; in-grid,
+ * always connected to the existing shape). Pure function of (cells, shapeId).
  */
-export function createSpireMapForAct(act: SpireAct): MapDef {
-  const cells = getSpireActiveCells(act);
+export function computeSpireShapeAddition(cells: readonly HexCoord[], shapeId: SpireShapeId): HexCoord[] {
+  const keys = new Set(cells.map(hexKey));
+  const rule = getSpireShapeMeta(shapeId).rule;
+  const c = getSpireCenter();
+  const out = new Map<string, HexCoord>();
+  // Space-type shapes never move the gates: new cells must stay strictly inside the current gate-axis band.
+  const gateScore = (h: HexCoord): number => h.q + 2 * h.r;
+  let minScore = Infinity;
+  let maxScore = -Infinity;
+  for (const h of cells) {
+    minScore = Math.min(minScore, gateScore(h));
+    maxScore = Math.max(maxScore, gateScore(h));
+  }
+  const keepGates = getSpireShapeMeta(shapeId).tag === 'space';
+  const add = (h: HexCoord): void => {
+    const k = hexKey(h);
+    if (keys.has(k) || !isInSpireGrid(h)) return;
+    if (keepGates && (gateScore(h) <= minScore || gateScore(h) >= maxScore)) return;
+    out.set(k, h);
+  };
+
+  if (rule.kind === 'ring') {
+    for (const h of dilateSpireCells(keys, cells)) add(h);
+  } else if (rule.kind === 'wing') {
+    const u = SPIRE_DIRS[rule.dir!];
+    const e = spireExtentAlong(keys, u);
+    const p = { q: c.q + u.q * (e + 1), r: c.r + u.r * (e + 1) };
+    for (const h of spireDisk(p, 3)) add(h);
+  } else if (rule.kind === 'long_axis') {
+    for (const u of [SPIRE_DIRS.NW, SPIRE_DIRS.SE]) {
+      const e = spireExtentAlong(keys, u);
+      for (let t = e + 1; t <= e + 5; t++) {
+        for (const h of spireDisk({ q: c.q + u.q * t, r: c.r + u.r * t }, 1)) add(h);
+      }
+    }
+  } else {
+    // waist: two dilation layers restricted to the flanks perpendicular to the NW→SE gate axis
+    const layer1 = dilateSpireCells(keys, cells);
+    const keys1 = new Set([...keys, ...layer1.map(hexKey)]);
+    const layer2 = dilateSpireCells(keys1, [...cells, ...layer1]);
+    for (const h of [...layer1, ...layer2]) {
+      const dq = h.q - c.q;
+      const da = h.q + 2 * h.r - (c.q + 2 * c.r);
+      if (7 * Math.abs(dq) > 4 * Math.abs(da)) add(h);
+    }
+  }
+  // Keep only cells connected to the existing shape (defensive; all rules are connected by construction)
+  const all = new Set([...keys, ...out.keys()]);
+  const seen = new Set<string>(keys);
+  const queue: HexCoord[] = [...cells];
+  while (queue.length > 0) {
+    const cur = queue.pop()!;
+    for (const n of hexNeighbors(cur)) {
+      const k = hexKey(n);
+      if (all.has(k) && !seen.has(k)) {
+        seen.add(k);
+        queue.push(n);
+      }
+    }
+  }
+  return sortSpireCells([...out.values()].filter((h) => seen.has(hexKey(h))));
+}
+
+/** Resulting full shape after applying an expansion (used for choice previews). */
+export function previewSpireShape(cells: readonly HexCoord[], shapeId: SpireShapeId): HexCoord[] {
+  return sortSpireCells([...cells, ...computeSpireShapeAddition(cells, shapeId)]);
+}
+
+/**
+ * Deterministically draws 3 distinct expansion options from `(seed, act, currentShape)`:
+ * >= 1 path-type, >= 1 space-type, third any. Does not consume `state.rngState`.
+ */
+export function drawSpireExpansionOptions(seed: number, act: SpireAct, cells: readonly HexCoord[]): SpireShapeId[] {
+  const rng = new SeededRNG(((seed ^ Math.imul(act, 0x85ebca6b)) ^ 0x5eed1234) >>> 0 || 1);
+  const viable = SPIRE_DATA.expansionShapes.filter((m) => computeSpireShapeAddition(cells, m.id).length >= 12);
+  const pick = <T,>(arr: T[]): T => arr[Math.floor(rng.next() * arr.length)]!;
+  const paths = viable.filter((m) => m.tag === 'path').map((m) => m.id);
+  const spaces = viable.filter((m) => m.tag === 'space').map((m) => m.id);
+  const chosen: SpireShapeId[] = [];
+  if (paths.length > 0) chosen.push(pick(paths));
+  if (spaces.length > 0) chosen.push(pick(spaces));
+  const rest = viable.map((m) => m.id).filter((id) => !chosen.includes(id));
+  while (chosen.length < 3 && rest.length > 0) {
+    const id = pick(rest);
+    rest.splice(rest.indexOf(id), 1);
+    chosen.push(id);
+  }
+  // Fisher-Yates shuffle for presentation order
+  for (let i = chosen.length - 1; i > 0; i--) {
+    const j = Math.floor(rng.next() * (i + 1));
+    [chosen[i], chosen[j]] = [chosen[j]!, chosen[i]!];
+  }
+  return chosen;
+}
+
+/** Builds the Spire MapDef for an arbitrary playable shape masked inside the unified 21x21 grid. */
+export function createSpireMapForShape(cells: readonly HexCoord[], act: SpireAct): MapDef {
   const { start, goal } = computeSpireGates(cells);
   const activeKeys = new Set(cells.map(hexKey));
   const voidHexes: HexCoord[] = [];
@@ -159,11 +313,10 @@ export function createSpireMapForAct(act: SpireAct): MapDef {
       if (!activeKeys.has(hexKey(h))) voidHexes.push(h);
     }
   }
-  const radius = spireRadiusForAct(act);
   const actNames: Record<SpireAct, string> = {
-    1: `Act 1 · 初始六邊星盤（r=${radius}）`,
-    2: `Act 2 · 外環解封（r=${radius}）`,
-    3: `Act 3 · 終焉星盤（r=${radius}）`,
+    1: `Act 1 · 初始六邊星盤（${cells.length} 格）`,
+    2: `Act 2 · 擴張星盤（${cells.length} 格）`,
+    3: `Act 3 · 終焉星盤（${cells.length} 格）`,
   };
   return {
     id: `spire_act_${act}`,
@@ -181,6 +334,11 @@ export function createSpireMapForAct(act: SpireAct): MapDef {
     voidHexes,
     waves: [],
   };
+}
+
+/** Act-baseline map (full-ring hexagon for the Act); used for the opening board and legacy callers. */
+export function createSpireMapForAct(act: SpireAct): MapDef {
+  return createSpireMapForShape(getSpireActiveCells(act), act);
 }
 
 function buildSpireWaveDef(
@@ -417,6 +575,9 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
     activeAffixes: [],
     pendingCampfire: false,
     terraformHand: starterHand,
+    shapeCells: getSpireActiveCells(1),
+    expansionHistory: [],
+    bonusDraws: 0,
   };
   base.phase = 'SPIRE_MAP';
   return base;
@@ -424,7 +585,7 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
 
 export function getSelectableSpireNodeIds(state: GameState): string[] {
   const sp = state.spire;
-  if (!sp || state.phase !== 'SPIRE_MAP') return [];
+  if (!sp || state.phase !== 'SPIRE_MAP' || sp.pendingExpansion) return [];
   if (sp.currentNodeId === null) {
     return sp.graph.filter((n) => n.floor === 0).map((n) => n.id);
   }
@@ -433,27 +594,26 @@ export function getSelectableSpireNodeIds(state: GameState): string[] {
 }
 
 /**
- * Unseals the next Act's outer ring from 'void' -> 'empty' while preserving 100% of existing
- * towers, walls, checkpoints, terrains, and elevations in place!
+ * Applies an expansion shape (default: full ring) and advances to `nextAct`: new cells turn
+ * 'void' -> 'empty' while 100% of existing towers, walls, checkpoints, terrain and elevation stay
+ * in place; gates follow the new top-left / bottom-right boundary.
  */
-export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct): boolean {
+export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shapeId: SpireShapeId = 'ring'): boolean {
   if (!state.spire || nextAct <= state.spire.act) return false;
-  const nextMap = createSpireMapForAct(nextAct);
+  const added = computeSpireShapeAddition(state.spire.shapeCells, shapeId);
+  if (added.length === 0) return false;
+  const shapeCells = sortSpireCells([...state.spire.shapeCells, ...added]);
+  const nextMap = createSpireMapForShape(shapeCells, nextAct);
   // Preserve player-placed checkpoints & landmarks on the map object
   nextMap.checkpoints = [...state.map.checkpoints];
   nextMap.warpPair = state.map.warpPair;
   nextMap.ancientPrisms = state.map.ancientPrisms ? [...state.map.ancientPrisms] : undefined;
 
-  for (let row = 0; row < SPIRE_ROWS; row++) {
-    for (let col = 0; col < SPIRE_COLS; col++) {
-      const h = offsetToAxial(col, row);
-      const k = hexKey(h);
-      if (isOffsetActiveInAct(col, row, nextAct) && state.tiles[k] === 'void') {
-        state.tiles[k] = 'empty';
-      }
-    }
+  for (const h of added) {
+    const k = hexKey(h);
+    if (state.tiles[k] === 'void') state.tiles[k] = 'empty';
   }
-  // M5-E1: gates follow the new top-left / bottom-right boundary; former gates become plain path hexes
+  // Gates follow the new boundary; former gates become plain path hexes
   const oldStartKey = hexKey(state.map.start);
   const oldGoalKey = hexKey(state.map.goal);
   if (state.tiles[oldStartKey] === 'start') state.tiles[oldStartKey] = 'empty';
@@ -464,12 +624,26 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct): bool
   state.mapId = nextMap.id;
   state.mapIndex = nextAct - 1;
   state.spire.act = nextAct;
+  state.spire.shapeCells = shapeCells;
+  state.spire.expansionHistory.push(shapeId);
   state.spire.floor = -1;
   state.spire.currentNodeId = null;
   state.spire.activeNodeId = null;
   state.spire.graph = generateSpireActGraph(state.seed, nextAct, state.runConfig.ascension);
   recomputePath(state);
   pushSound(state, 'awakening');
+  return true;
+}
+
+/** Player picks one of the drawn options after an Act boss: expands the board and grants +1 PLACE_5 round. */
+export function chooseSpireExpansion(state: GameState, shapeId: SpireShapeId): boolean {
+  const sp = state.spire;
+  if (!sp || !sp.pendingExpansion || state.phase !== 'SPIRE_MAP' || sp.act >= 3) return false;
+  if (!sp.pendingExpansion.options.includes(shapeId)) return false;
+  const nextAct = (sp.act + 1) as SpireAct;
+  if (!expandSpireBoardToAct(state, nextAct, shapeId)) return false;
+  sp.pendingExpansion = undefined;
+  sp.bonusDraws += 1;
   return true;
 }
 
@@ -504,7 +678,8 @@ export function selectSpireNode(
         idx === waveDef.waveNumber - 1 ? waveDef : state.map.waves[idx] ?? waveDef,
       ),
     };
-    state.drawsRemainingThisWave = sp.totalFloorsCleared === 0 ? 2 : 1;
+    state.drawsRemainingThisWave = (sp.totalFloorsCleared === 0 ? 2 : 1) + sp.bonusDraws;
+    sp.bonusDraws = 0;
     state.rerollsThisWave = 0;
     state.candidates = [];
     state.selectedCandidateIndex = null;
@@ -594,7 +769,7 @@ export function resolveSpireCampfire(state: GameState, choice: SpireCampfireChoi
 
 /**
  * Called by waves.ts when a combat wave finishes in Spire mode:
- * - Boss of Act 1/2 -> expands board to next Act & opens Boss relic draft
+ * - Boss of Act 1/2 -> draws 3 expansion options (player chooses after the Boss relic draft)
  * - Boss of Act 3 -> VICTORY
  * - Normal / Elite -> grants node bonus reward or opens Elite relic draft, then returns to SPIRE_MAP
  */
@@ -609,8 +784,7 @@ export function handleSpireWaveClear(
 
   if (activeNode?.kind === 'boss') {
     if (sp.act < 3) {
-      const nextAct = (sp.act + 1) as SpireAct;
-      expandSpireBoardToAct(state, nextAct);
+      sp.pendingExpansion = { options: drawSpireExpansionOptions(state.seed, sp.act, sp.shapeCells) };
       if (onOpenReward) {
         onOpenReward(state, 'elite');
         return;
