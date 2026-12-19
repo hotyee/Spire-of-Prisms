@@ -3,7 +3,7 @@ import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { CONFIG_HASH, GEM_COLORS } from '../../src/core/data';
 import type { GemColor, LordId } from '../../src/core/types';
-import { runHeuristicGame, runMonkeyGame, type RunSummary } from '../bots/heuristic-driver';
+import { runHeuristicGame, runMonkeyGame, type BotGameMode, type RunSummary } from '../bots/heuristic-driver';
 
 function parseArgInt(flag: string, fallback: number): number {
   const arg = process.argv.find((a) => a.startsWith(`${flag}=`));
@@ -16,6 +16,10 @@ function parseArgStr(flag: string, fallback: string): string {
   const arg = process.argv.find((a) => a.startsWith(`${flag}=`));
   if (!arg) return fallback;
   return arg.split('=')[1] ?? fallback;
+}
+
+function parseArgMode(fallback: BotGameMode = 'spire'): BotGameMode {
+  return parseArgStr('--mode', fallback) === 'legacy' ? 'legacy' : fallback;
 }
 
 function hasFlag(flag: string): boolean {
@@ -36,12 +40,14 @@ function runShard(
   lordId: LordId,
   ascension: number,
   invStride: number,
+  mode: BotGameMode,
 ): WorkerPayload {
   const summaries: RunSummary[] = [];
   for (let i = startIdx; i < endIdx; i++) {
     const seed = baseSeed + i * 7919;
     summaries.push(
       runHeuristicGame(seed, {
+        mode,
         checkInvariantsEveryNTicks: invStride,
         runConfig: { lordId, ascension },
       }),
@@ -52,6 +58,7 @@ function runShard(
     const seed = baseSeed + 500000 + i * 7919;
     monkeySummaries.push(
       runMonkeyGame(seed, {
+        mode,
         runConfig: { lordId, ascension },
       }),
     );
@@ -97,6 +104,7 @@ function spawnWorkerShard(
 }
 
 async function main(): Promise<void> {
+  const mode = parseArgMode('spire');
   const runs = parseArgInt('--runs', 200);
   const baseSeed = parseArgInt('--seed', 42);
   const ascension = parseArgInt('--ascension', 0);
@@ -111,7 +119,7 @@ async function main(): Promise<void> {
     const endIdx = parseArgInt('--end', runs);
     const mStart = parseArgInt('--mstart', 0);
     const mEnd = parseArgInt('--mend', monkeyRuns);
-    const payload = runShard(startIdx, endIdx, mStart, mEnd, baseSeed, lordId, ascension, invStride);
+    const payload = runShard(startIdx, endIdx, mStart, mEnd, baseSeed, lordId, ascension, invStride, mode);
     process.stdout.write(`__WORKER_JSON__${JSON.stringify(payload)}`);
     return;
   }
@@ -124,7 +132,7 @@ async function main(): Promise<void> {
   let monkeySummaries: RunSummary[] = [];
 
   if (workerCount <= 1) {
-    const res = runShard(0, runs, 0, monkeyRuns, baseSeed, lordId, ascension, invStride);
+    const res = runShard(0, runs, 0, monkeyRuns, baseSeed, lordId, ascension, invStride, mode);
     summaries = res.summaries;
     monkeySummaries = res.monkeySummaries;
   } else {
@@ -137,6 +145,7 @@ async function main(): Promise<void> {
       const mEnd = Math.floor(((w + 1) * monkeyRuns) / workerCount);
       promises.push(
         spawnWorkerShard(scriptPath, [
+          `--mode=${mode}`,
           `--runs=${runs}`,
           `--seed=${baseSeed}`,
           `--ascension=${ascension}`,
@@ -163,7 +172,10 @@ async function main(): Promise<void> {
       : 0;
   const avgWaveReached = Number(
     (
-      summaries.reduce((acc, s) => acc + (s.mapReached - 1) * 10 + s.waveReached, 0) / summaries.length
+      summaries.reduce(
+        (acc, s) => acc + (mode === 'spire' ? (s.spireFloorsCleared ?? 0) : (s.mapReached - 1) * 10 + s.waveReached),
+        0,
+      ) / summaries.length
     ).toFixed(2),
   );
   const avgKills = Number((summaries.reduce((acc, s) => acc + s.totalKills, 0) / summaries.length).toFixed(1));
@@ -234,10 +246,49 @@ async function main(): Promise<void> {
   const deathDistribution: Record<string, number> = {};
   for (const s of summaries) {
     if (!s.victory) {
-      const key = `M${s.mapReached}-W${s.waveReached}`;
+      const key =
+        mode === 'spire'
+          ? `A${s.spireActReached ?? s.mapReached}-F${(s.spireFloorReached ?? 0) + 1}`
+          : `M${s.mapReached}-W${s.waveReached}`;
       deathDistribution[key] = (deathDistribution[key] ?? 0) + 1;
     }
   }
+
+  const spireTelemetry =
+    mode === 'spire'
+      ? {
+          act1ReachRatePct: 100,
+          act2ReachRatePct: Number(
+            ((summaries.filter((s) => (s.spireActReached ?? 1) >= 2).length / summaries.length) * 100).toFixed(2),
+          ),
+          act3ReachRatePct: Number(
+            ((summaries.filter((s) => (s.spireActReached ?? 1) >= 3).length / summaries.length) * 100).toFixed(2),
+          ),
+          act3BossClearPct: winRatePct,
+          avgFloorsCleared: avgWaveReached,
+          avgTerraformApplied: Number(
+            (summaries.reduce((acc, s) => acc + (s.terraformCardsApplied ?? 0), 0) / summaries.length).toFixed(2),
+          ),
+          avgSlatesPlaced: Number(
+            (summaries.reduce((acc, s) => acc + (s.slatesPlaced ?? 0), 0) / summaries.length).toFixed(2),
+          ),
+          avgCheckpointsPlaced: Number(
+            (summaries.reduce((acc, s) => acc + (s.checkpointsPlaced ?? 0), 0) / summaries.length).toFixed(2),
+          ),
+          avgEventsResolved: Number(
+            (summaries.reduce((acc, s) => acc + (s.eventsResolved ?? 0), 0) / summaries.length).toFixed(2),
+          ),
+          avgCampfiresVisited: Number(
+            (summaries.reduce((acc, s) => acc + (s.campfiresVisited ?? 0), 0) / summaries.length).toFixed(2),
+          ),
+          avgShopsVisited: Number(
+            (summaries.reduce((acc, s) => acc + (s.shopsVisited ?? 0), 0) / summaries.length).toFixed(2),
+          ),
+          avgShrinesVisited: Number(
+            (summaries.reduce((acc, s) => acc + (s.shrinesVisited ?? 0), 0) / summaries.length).toFixed(2),
+          ),
+        }
+      : undefined;
 
   const buildVariantStats = (pickId: (s: RunSummary) => string | null) => {
     const map = new Map<string, { runs: number; wins: number; hpSum: number }>();
@@ -278,7 +329,7 @@ async function main(): Promise<void> {
   let maxNonBossDeathWave = '';
   if (totalDefeats > 0) {
     for (const [wk, count] of Object.entries(deathDistribution)) {
-      if (wk.endsWith('-W10')) continue;
+      if (wk.endsWith('-W10') || wk.endsWith('-F9')) continue;
       const share = Number(((count / totalDefeats) * 100).toFixed(2));
       if (share > maxNonBossDeathSharePct) {
         maxNonBossDeathSharePct = share;
@@ -290,6 +341,7 @@ async function main(): Promise<void> {
   const elapsedSec = Number(((Date.now() - t0) / 1000).toFixed(2));
 
   const report = {
+    mode,
     configHash: CONFIG_HASH,
     lordId,
     ascension,
@@ -302,6 +354,7 @@ async function main(): Promise<void> {
     victories: victories.length,
     avgHpOnWin,
     monkeyWinRatePct,
+    ...(spireTelemetry ? { spireTelemetry } : {}),
     colorWinRateSpreadPct,
     colorStats,
     map2VariantStats,

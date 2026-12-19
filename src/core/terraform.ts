@@ -435,6 +435,8 @@ export function applyTerraformCard(
   } else if (card.kind === 'chasm') {
     state.tiles[k] = 'chasm';
     delete state.terrain[k];
+    delete state.elevation[k];
+    if (state.slates) delete state.slates[k];
   } else if (card.kind === 'ancient_prism') {
     state.tiles[k] = 'ancient_prism';
     if (!state.restoredPrisms.includes(k)) {
