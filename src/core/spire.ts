@@ -681,6 +681,7 @@ export function selectSpireNode(
     state.drawsRemainingThisWave = (sp.totalFloorsCleared === 0 ? 2 : 1) + sp.bonusDraws;
     sp.bonusDraws = 0;
     state.rerollsThisWave = 0;
+    state.resonanceChainsThisWave = 0;
     state.candidates = [];
     state.selectedCandidateIndex = null;
     state.phase = 'PLACE_5';

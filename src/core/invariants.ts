@@ -505,6 +505,17 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
     }
   }
 
+  // 8. M7-B Resonance Alchemist chain counter invariant
+  if (state.resonanceChainsThisWave !== undefined) {
+    if (
+      !Number.isInteger(state.resonanceChainsThisWave) ||
+      state.resonanceChainsThisWave < 0 ||
+      state.resonanceChainsThisWave > 3
+    ) {
+      errors.push(`Invalid resonanceChainsThisWave=${String(state.resonanceChainsThisWave)}`);
+    }
+  }
+
   return errors;
 }
 

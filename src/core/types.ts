@@ -531,6 +531,8 @@ export interface GameState {
   schoolId?: SchoolId;
   /** M7-A: Mirror Architect echo-wall hexKey -> owner-wall hexKey mapping. */
   mirrorWalls?: Record<string, string>;
+  /** M7-B: Resonance Alchemist free bonus draws triggered by merges this wave (0..3). */
+  resonanceChainsThisWave?: number;
   hp: number;
   maxHp: number;
   tempShield: number; // from RL-14

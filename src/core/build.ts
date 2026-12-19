@@ -15,6 +15,7 @@ import {
   hexKey,
   isInBounds,
 } from './hex';
+import { getSchoolRerollCostMult, tryGrantResonanceBonusDraw } from './schools';
 import {
   canExpandTowerSlot,
   getActiveWarpPair,
@@ -577,6 +578,9 @@ export function confirmBuildTower(state: GameState, candidateIndex: number): boo
     pushSound(state, 'build');
   }
 
+  if (merge.didUpgrade) {
+    tryGrantResonanceBonusDraw(state, true, p.x, p.y);
+  }
   finishFivePickResolution(state);
   return true;
 }
@@ -882,11 +886,13 @@ export function getRerollBaseCost(state: GameState): number {
   if (state.freeRerollsLeftThisMap > 0) return 0;
   const lord = LORDS_BY_ID[state.runConfig.lordId];
   const asc = state.runConfig.ascension;
+  const mult = getSchoolRerollCostMult(state);
   if (lord && lord.fixedRerollCost !== null) {
-    return asc >= 9 ? 15 : lord.fixedRerollCost;
+    const fixed = asc >= 9 ? 15 : lord.fixedRerollCost;
+    return Math.ceil(fixed * mult);
   }
   const baseCost = asc >= 9 ? 20 : ECONOMY.rerollBaseCost;
-  return baseCost + state.rerollsThisWave * ECONOMY.rerollIncrementCost;
+  return Math.ceil((baseCost + state.rerollsThisWave * ECONOMY.rerollIncrementCost) * mult);
 }
 
 export function getRerollCost(state: GameState): number {
