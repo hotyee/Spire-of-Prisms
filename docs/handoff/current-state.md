@@ -1,20 +1,20 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-19（目前分支 `feat/spire-m63-intro-cinematic`）
-- **main 最新合併**：`c9fccb1 feat(m6.2): carved matte slate hex textures, rift/core motifs & amber path glow (#27)`
+- **快照時間**：2026-12-19（目前分支 `feat/spire-m64-two-step-title`）
+- **main 最新合併**：`5fa2387 feat(m6.3): skippable opening cinematic based on fractured Spire key art (#28)`
 - **CONFIG_HASH**：`3e4b4752`
 - **L2 單元測試檔**：39 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#27 m6.2、#26 m6.1、#25 m6c、#24 m6b、#23 m6a、#22 spec
+- **最近合併 PR**：#28 m6.3、#27 m6.2、#26 m6.1、#25 m6c、#24 m6b、#23 m6a
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
 - **專案**：Spire of Prisms（稜鏡尖塔），Track B。由 Hex Gem TD 引擎分叉，里程碑自 Spire M1 起重新計算（見 `milestone-tracker.md`）。
 - **已合併**：Spire M1～M4.1（#5～#7、#10～#11）、文件同步（#8）、Spire M5-A（#9）、Spire M5-B1（#12）、Spire M5-B2（#13，`CONFIG_HASH 3e4b4752`）、Spire M5-C（#14，`spire.json` 資料驅動化）、Spire M5-D1（#15，FTUE＋色盲符號輔助）、Dependabot #1/#2/#3（vite 8）。
-- **本 PR（Spire M6.3，輕量 QA：UI／動畫／樣式）**：分支 `feat/spire-m63-intro-cinematic`。新增 `src/ui/intro-cinematic.ts`，重用第二張概念圖 `src/assets/title-keyart.webp` 製作約 4.6 秒的開場過場（慢速 Ken Burns 推鏡、雙層旋轉黃銅星象環、五道稜鏡折射光束、襯線標題《稜鏡尖塔・斷光紀》浮現、平滑淡入標題頁）。支援點擊／觸控／任意鍵即時略過，每個瀏覽器工作階段僅播一次；`?testMode=1` 與 `prefers-reduced-motion` 自動跳過。新增 `tests/unit/spire-m63-intro-cinematic.test.ts`。未動 `src/core/**`、`src/data/**`，`CONFIG_HASH 3e4b4752` 不變；**未更新任何 L5 黃金截圖基線**。
+- **本 PR（Spire M6.4，輕量 QA：UI／樣式／E2E 流程）**：分支 `feat/spire-m64-two-step-title`。標題頁拆成兩段：① 第一屏只留滿版尖塔主視覺＋襯線大標＋極簡選單（繼續／踏入折光塔／選擇學派與難度／殿堂・設定），徹底移除第一屏的表單卡片群與 11 顆難度鈕；② 四張代表色學派展示卡、Ascension、種子碼與戰績收進獨立 `#lord-select-overlay`。同步更新 `vertical-slice.spec.ts` M4.1 測試先點開學派選擇層（未削弱斷言）。未動 `src/core/**`、`src/data/**`，`CONFIG_HASH 3e4b4752` 不變。
 
 ## 下一步唯一行動（Next Single Action）
-- M6.3 合併後請人類開無痕視窗（或清除 `sessionStorage`）實機體驗開場動畫；後續可決定是否推進 M7 發行準備。
+- M6.4 合併後審查並核准 **Spire M7（四個學派核心機制重做）Gate 2 Spec**，讓四大流派具備真正不同的《殺戮尖塔》級玩法體驗。
 
 ## 已知風險
 - **Spire M5-B2 鎖定平衡（N=200，A0 建築師，`CONFIG_HASH 3e4b4752`）**：`test:balance:strict` **PASSED ✅**（勝率 **`50.0%`**、`monkey: 0%`、五色極差 **`9.76%`**［紅 `51.1%`／藍 `47.1%`／黃 `46.3%`／綠 `48.7%`／紫 `56.1%`］、最高遺物 `RL-15 69.12%`）。

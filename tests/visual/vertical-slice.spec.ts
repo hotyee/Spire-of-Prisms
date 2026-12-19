@@ -292,7 +292,8 @@ test.describe('L5 Visual Regression & Vertical Slice E2E', () => {
     await expect(page.locator('#btn-title-new')).toHaveCount(0);
     await expect(page.locator('#title-stars-pill')).toHaveCount(0);
 
-    // 2. Spire 4 Lords & Ascension 0..10 are 100% unlocked and selectable
+    // 2. Spire 4 Lords & Ascension 0..10 live inside the dedicated School Select overlay (M6.4)
+    await page.locator('#btn-open-lord-select').click();
     await expect(page.locator('[data-lord-id]')).toHaveCount(4);
     await expect(page.locator('[data-asc]')).toHaveCount(11);
     await page.locator('[data-lord-id="geometer"]').click();
@@ -303,10 +304,11 @@ test.describe('L5 Visual Regression & Vertical Slice E2E', () => {
     await page.reload();
     await page.waitForFunction(() => typeof window.__GAME_DRIVER__ === 'object');
     await expect(page.locator('#title-asc-pill')).toContainText('A5');
+    await page.locator('#btn-open-lord-select').click();
     await expect(page.locator('[data-lord-id="geometer"]')).toHaveClass(/selected/);
 
     // 4. Launch Spire run -> enters SPIRE_MAP with chosen lord/ascension, then select floor 0 node into PLACE_5
-    await page.locator('#btn-title-spire').click();
+    await page.locator('#btn-confirm-lord-start').click();
     await expect(page.locator('#title-screen')).toBeHidden();
     await expect(page.locator('#spire-map-overlay')).toBeVisible();
     const runCfg = await page.evaluate(() => {
