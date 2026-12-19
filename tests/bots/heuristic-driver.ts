@@ -3,7 +3,9 @@ import { castHexRay, hexDistance, hexKey } from '../../src/core/hex';
 import { SeededRNG } from '../../src/core/rng';
 import {
   assertInvariants,
+  canPlaceTerraformCard,
   createRunState,
+  createSpireRunState,
   dispatchCommand,
   FIXED_DT,
   getMaxElementSockets,
@@ -11,16 +13,23 @@ import {
   getMergeOutcome,
   getNextPoolUpgradeCost,
   getRerollCost,
+  getSelectableSpireNodeIds,
   getTowerCoveragePreview,
   getTowerEffectiveRange,
+  isAltarSlate,
+  isPathSlate,
   isRuleCoreEquippedElsewhere,
   listAllMapHexes,
   previewCandidatePlacement,
+  SPIRE_EVENTS_BY_ID,
   stepSimulation,
 } from '../../src/core/simulation';
-import type { GameState, GemColor, HexCoord, RunConfigInput } from '../../src/core/types';
+import type { GameState, GemColor, HexCoord, RunConfigInput, SpireCampfireChoice, TerraformCard } from '../../src/core/types';
+
+export type BotGameMode = 'spire' | 'legacy';
 
 export interface RunSummary {
+  mode: BotGameMode;
   seed: number;
   victory: boolean;
   finalPhase: GameState['phase'];
@@ -37,6 +46,17 @@ export interface RunSummary {
   map3Id: string | null;
   ownedRuleCores: string[];
   ownedRelics: string[];
+  // Spire-specific telemetry (populated when mode === 'spire')
+  spireActReached?: number;
+  spireFloorReached?: number; // 0..8 within spireActReached
+  spireFloorsCleared?: number; // 0..27
+  terraformCardsApplied?: number;
+  slatesPlaced?: number;
+  checkpointsPlaced?: number;
+  eventsResolved?: number;
+  campfiresVisited?: number;
+  shopsVisited?: number;
+  shrinesVisited?: number;
 }
 
 function getProtectedBlueCorridors(state: GameState, pathSet: Set<string>): Set<string> {
@@ -199,6 +219,262 @@ function resolvePrimaryColor(
   return best;
 }
 
+interface SpireTelemetryCounters {
+  terraformCardsApplied: number;
+  slatesPlaced: number;
+  checkpointsPlaced: number;
+  eventsResolved: number;
+  campfiresVisited: number;
+  shopsVisited: number;
+  shrinesVisited: number;
+}
+
+interface SpireBoardSnapshot {
+  act: number;
+  towers: Map<number, string>;
+  slates: Map<string, string>;
+  checkpoints: Set<string>;
+}
+
+function takeSpireBoardSnapshot(state: GameState): SpireBoardSnapshot {
+  return {
+    act: state.spire?.act ?? 1,
+    towers: new Map(state.towers.map((t) => [t.id, hexKey(t.coord)])),
+    slates: new Map(Object.entries(state.slates ?? {})),
+    checkpoints: new Set(state.map.checkpoints.map((c) => hexKey(c))),
+  };
+}
+
+function assertSpireExpansionPreserved(prev: SpireBoardSnapshot, state: GameState, seed: number): void {
+  const curTowers = new Map(state.towers.map((t) => [t.id, hexKey(t.coord)]));
+  for (const [id, coordKey] of prev.towers) {
+    if (curTowers.get(id) !== coordKey) {
+      throw new Error(
+        `Spire expansion lost/moved tower id=${id} (was ${coordKey}, now ${String(curTowers.get(id))}, seed=${seed}, act=${state.spire?.act})`,
+      );
+    }
+  }
+  const curSlates = state.slates ?? {};
+  for (const [k, slateId] of prev.slates) {
+    if (curSlates[k] !== slateId) {
+      throw new Error(
+        `Spire expansion lost slate ${slateId} at ${k} (seed=${seed}, act=${state.spire?.act})`,
+      );
+    }
+  }
+  const curCps = new Set(state.map.checkpoints.map((c) => hexKey(c)));
+  for (const cpKey of prev.checkpoints) {
+    if (!curCps.has(cpKey)) {
+      throw new Error(`Spire expansion lost checkpoint at ${cpKey} (seed=${seed}, act=${state.spire?.act})`);
+    }
+  }
+}
+
+function chooseTerraformCoord(state: GameState, card: TerraformCard): HexCoord | null {
+  const pathSet = new Set(state.path.map((h) => hexKey(h)));
+
+  // Altar slates prefer strongest existing tower without a slate
+  if (card.kind === 'slate' && isAltarSlate(card.slateId)) {
+    const towersByPower = [...state.towers].sort((a, b) => b.tier - a.tier || b.totalDamage - a.totalDamage);
+    for (const t of towersByPower) {
+      if (!state.slates?.[hexKey(t.coord)] && canPlaceTerraformCard(state, card.uid, t.coord).valid) {
+        return t.coord;
+      }
+    }
+  }
+
+  // Path slates / lava / mire prefer interior path hexes
+  if (
+    (card.kind === 'slate' && isPathSlate(card.slateId)) ||
+    card.kind === 'lava' ||
+    card.kind === 'mire'
+  ) {
+    for (let i = 1; i < state.path.length - 1; i++) {
+      const h = state.path[i]!;
+      if (canPlaceTerraformCard(state, card.uid, h).valid) return h;
+    }
+  }
+
+  // Checkpoint: pick the legal hex that yields the longest path
+  const allHexes = listAllMapHexes(state);
+  if (card.kind === 'checkpoint') {
+    let best: HexCoord | null = null;
+    let bestPathLen = -1;
+    for (const h of allHexes) {
+      const check = canPlaceTerraformCard(state, card.uid, h);
+      if (check.valid && (check.newPathLength ?? 0) > bestPathLen) {
+        bestPathLen = check.newPathLength ?? 0;
+        best = h;
+      }
+    }
+    return best;
+  }
+
+  // Skip demolish_kit unless there are many walls
+  if (card.kind === 'demolish_kit') {
+    const wallKeys = Object.entries(state.tiles).filter(([, kind]) => kind === 'wall');
+    if (wallKeys.length < 8) return null;
+  }
+
+  // General terrain / altar slate fallback: prefer legal hex near current path
+  let bestHex: HexCoord | null = null;
+  let bestScore = -1e9;
+  for (const h of allHexes) {
+    const check = canPlaceTerraformCard(state, card.uid, h);
+    if (!check.valid) continue;
+    let score = (check.newPathLength ?? state.path.length) - state.path.length;
+    if (!pathSet.has(hexKey(h))) {
+      let minDist = 99;
+      for (const p of state.path) {
+        const d = hexDistance(h, p);
+        if (d < minDist) minDist = d;
+      }
+      score += Math.max(0, 4 - minDist) * 2;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestHex = h;
+    }
+  }
+  return bestHex;
+}
+
+function scoreSpireNode(state: GameState, kind: string, hpRatio: number): number {
+  if (kind === 'boss') return 100;
+  if (hpRatio <= 0.45) {
+    if (kind === 'campfire') return 90;
+    if (kind === 'shrine') return 60;
+    if (kind === 'shop') return 55;
+    if (kind === 'event') return 45;
+    if (kind === 'combat') return 30;
+    return 10; // elite
+  }
+  if (kind === 'shrine') return 75;
+  if (kind === 'elite') return state.towers.length >= 3 ? 72 : 35;
+  if (kind === 'shop') return state.gold >= 65 ? 68 : 35;
+  if (kind === 'event') return 60;
+  if (kind === 'combat') return 50;
+  if (kind === 'campfire') return state.poolLevel < 8 ? 52 : 30;
+  return 20;
+}
+
+function stepSpireMapPhase(
+  state: GameState,
+  seed: number,
+  counters: SpireTelemetryCounters,
+  triedCardUids: Set<string>,
+): void {
+  const sp = state.spire!;
+
+  // 1. Resolve pending Campfire
+  if (sp.pendingCampfire) {
+    counters.campfiresVisited++;
+    const choice: SpireCampfireChoice =
+      state.hp <= Math.floor(state.maxHp * 0.55)
+        ? 'heal'
+        : state.poolLevel < 8
+          ? 'upgrade_pool'
+          : 'haste_tower';
+    if (!dispatchCommand(state, { type: 'RESOLVE_SPIRE_CAMPFIRE', choice })) {
+      throw new Error(`Failed to resolve Spire campfire (seed=${seed}, choice=${choice})`);
+    }
+    return;
+  }
+
+  // 2. Resolve pending Shrine
+  if (sp.pendingShrineChoices && sp.pendingShrineChoices.length > 0) {
+    counters.shrinesVisited++;
+    const choices = sp.pendingShrineChoices;
+    let bestIdx = 0;
+    let bestScore = -1;
+    for (let i = 0; i < choices.length; i++) {
+      const c = choices[i]!;
+      let s = 10;
+      if (c.kind === 'checkpoint' && state.map.checkpoints.length < 2) s = 90;
+      else if (c.kind === 'slate') s = 75;
+      else if (c.kind === 'plateau' || c.kind === 'vein' || c.kind === 'ancient_prism') s = 65;
+      else if (c.kind === 'lava' || c.kind === 'mire') s = 50;
+      if (s > bestScore) {
+        bestScore = s;
+        bestIdx = i;
+      }
+    }
+    if (!dispatchCommand(state, { type: 'PICK_SPIRE_SHRINE_CARD', choiceIndex: bestIdx })) {
+      throw new Error(`Failed to pick Spire shrine card (seed=${seed}, idx=${bestIdx})`);
+    }
+    return;
+  }
+
+  // 3. Resolve pending Event
+  if (sp.pendingEventId) {
+    counters.eventsResolved++;
+    const ev = SPIRE_EVENTS_BY_ID[sp.pendingEventId];
+    const legalIndices: number[] = [];
+    for (let i = 0; i < ev.choices.length; i++) {
+      const ch = ev.choices[i]!;
+      if (!ch.canSelect || ch.canSelect(state)) {
+        legalIndices.push(i);
+      }
+    }
+    if (legalIndices.length === 0) {
+      throw new Error(`Spire event ${sp.pendingEventId} has 0 legal choices (seed=${seed})`);
+    }
+    // Prefer safe choice (usually last) when HP is low; otherwise try first exciting choice
+    const choiceIndex =
+      state.hp <= 8 ? legalIndices[legalIndices.length - 1]! : legalIndices[0]!;
+    if (!dispatchCommand(state, { type: 'RESOLVE_SPIRE_EVENT', choiceIndex })) {
+      throw new Error(`Failed to resolve Spire event ${sp.pendingEventId} (seed=${seed}, idx=${choiceIndex})`);
+    }
+    return;
+  }
+
+  // 4. Opportunistically apply terraform hand cards (attempt each UID at most once per visit)
+  if (sp.terraformHand.length > 0) {
+    for (const card of [...sp.terraformHand]) {
+      if (triedCardUids.has(card.uid)) continue;
+      triedCardUids.add(card.uid);
+      const coord = chooseTerraformCoord(state, card);
+      if (!coord) continue;
+      const applied = dispatchCommand(state, {
+        type: 'APPLY_TERRAFORM_CARD',
+        cardUid: card.uid,
+        coord,
+      });
+      if (applied) {
+        counters.terraformCardsApplied++;
+        if (card.kind === 'slate') counters.slatesPlaced++;
+        if (card.kind === 'checkpoint') counters.checkpointsPlaced++;
+      }
+    }
+  }
+
+  // 5. Select next Spire DAG node
+  const selectable = getSelectableSpireNodeIds(state);
+  if (selectable.length === 0) {
+    throw new Error(`Spire DAG softlock: 0 selectable nodes (seed=${seed}, act=${sp.act}, floor=${sp.floor})`);
+  }
+  const hpRatio = state.hp / Math.max(1, state.maxHp);
+  let bestNodeId = selectable[0]!;
+  let bestScore = -1e9;
+  for (let i = 0; i < selectable.length; i++) {
+    const id = selectable[i]!;
+    const node = sp.graph.find((n) => n.id === id)!;
+    // Slight deterministic tie-break by seed + floor so different seeds explore diverse paths
+    const tieBreak = ((seed + sp.act * 31 + sp.floor * 13 + i * 7) % 11) * 0.1;
+    const score = scoreSpireNode(state, node.kind, hpRatio) + tieBreak;
+    if (score > bestScore) {
+      bestScore = score;
+      bestNodeId = id;
+    }
+  }
+  const chosenNode = sp.graph.find((n) => n.id === bestNodeId)!;
+  if (chosenNode.kind === 'shop') counters.shopsVisited++;
+  triedCardUids.clear();
+  if (!dispatchCommand(state, { type: 'SELECT_SPIRE_NODE', nodeId: bestNodeId })) {
+    throw new Error(`Failed to select Spire node ${bestNodeId} (seed=${seed})`);
+  }
+}
+
 /**
  * Runs a complete deterministic game using a rule-based Heuristic Playtest Bot
  * exclusively via `dispatchCommand()` and `stepSimulation()`, with strict Softlock
@@ -206,23 +482,57 @@ function resolvePrimaryColor(
  */
 export function runHeuristicGame(
   seed: number,
-  options: { checkInvariantsEveryNTicks?: number; runConfig?: RunConfigInput } = {},
+  options: { checkInvariantsEveryNTicks?: number; runConfig?: RunConfigInput; mode?: BotGameMode } = {},
 ): RunSummary {
-  const state = createRunState(seed, options.runConfig);
+  const mode: BotGameMode = options.mode ?? 'spire';
+  const state =
+    mode === 'spire'
+      ? createSpireRunState(seed, options.runConfig)
+      : createRunState(seed, options.runConfig);
   const invStride = options.checkInvariantsEveryNTicks ?? 30;
   let totalTicks = 0;
   let nonCombatActions = 0;
-  const maxNonCombatActions = 2400;
+  const maxNonCombatActions = mode === 'spire' ? 4000 : 2400;
   const maxTicksPerWave = 60 * 180; // 180 sim seconds hard softlock ceiling per wave
 
   const dmgByColor: Record<GemColor, number> = { red: 0, blue: 0, yellow: 0, green: 0, purple: 0 };
   const countByColor: Record<GemColor, number> = { red: 0, blue: 0, yellow: 0, green: 0, purple: 0 };
   let map2Id: string | null = null;
   let map3Id: string | null = null;
+  const spireCounters: SpireTelemetryCounters = {
+    terraformCardsApplied: 0,
+    slatesPlaced: 0,
+    checkpointsPlaced: 0,
+    eventsResolved: 0,
+    campfiresVisited: 0,
+    shopsVisited: 0,
+    shrinesVisited: 0,
+  };
+  const triedCardUids = new Set<string>();
+  let lastSpireSnapshot = mode === 'spire' ? takeSpireBoardSnapshot(state) : null;
 
   assertInvariants(state);
 
   while (state.phase !== 'VICTORY' && state.phase !== 'DEFEAT') {
+    if (mode === 'spire' && state.spire && lastSpireSnapshot) {
+      if (state.spire.act > lastSpireSnapshot.act) {
+        assertSpireExpansionPreserved(lastSpireSnapshot, state, seed);
+      }
+      lastSpireSnapshot = takeSpireBoardSnapshot(state);
+    }
+
+    if (state.phase === 'SPIRE_MAP') {
+      nonCombatActions++;
+      if (nonCombatActions > maxNonCombatActions) {
+        throw new Error(
+          `Softlock detected in SPIRE_MAP (seed=${seed}, act=${state.spire?.act}, floor=${state.spire?.floor})`,
+        );
+      }
+      stepSpireMapPhase(state, seed, spireCounters, triedCardUids);
+      if (invStride > 0) assertInvariants(state);
+      continue;
+    }
+
     if (state.phase === 'PLACE_5') {
       nonCombatActions++;
       if (nonCombatActions > maxNonCombatActions) {
@@ -368,6 +678,7 @@ export function runHeuristicGame(
 
     if (state.phase === 'COMBAT') {
       let waveTicks = 0;
+      const dynamicMaxTicks = Math.max(maxTicksPerWave, Math.ceil((state.path.length / 0.25 + 60) * 60));
       while (state.phase === 'COMBAT') {
         stepSimulation(state, FIXED_DT);
         totalTicks++;
@@ -375,9 +686,13 @@ export function runHeuristicGame(
         if (invStride > 0 && waveTicks % invStride === 0) {
           assertInvariants(state, { verifyPath: false });
         }
-        if (waveTicks > maxTicksPerWave) {
+        if (waveTicks > dynamicMaxTicks) {
+          const e0 = state.enemies[0];
+          const eInfo = e0
+            ? `${e0.archetype}(hp=${Math.round(e0.hp)}/${Math.round(e0.maxHp)},idx=${e0.pathIndex}/${state.path.length},spd=${e0.baseSpeed.toFixed(2)})`
+            : 'none';
           throw new Error(
-            `Combat softlock detected (> ${maxTicksPerWave} ticks) on seed=${seed}, map=${state.mapIndex + 1}, wave=${state.wave}, remaining=${state.enemies.length}`,
+            `Combat softlock detected (> ${dynamicMaxTicks} ticks) on seed=${seed}, map=${state.mapIndex + 1}, wave=${state.wave}, remaining=${state.enemies.length}, queue=${state.spawnQueue.length}, pathLen=${state.path.length}, cps=${state.map.checkpoints.length}, e0=${eInfo}`,
           );
         }
       }
@@ -399,7 +714,7 @@ export function runHeuristicGame(
         dispatchCommand(state, { type: 'PICK_REWARD_RULE_CORE', coreId: draft.ruleCoreOptions[idx]! });
       }
       if (state.rewardDraft && !state.rewardDraft.pickedRelic && state.rewardDraft.relicOptions.length > 0) {
-        const idx = Math.abs(seed + state.mapIndex * 11) % state.rewardDraft.relicOptions.length;
+        const idx = Math.abs(seed + state.mapIndex * 11 + state.wave) % state.rewardDraft.relicOptions.length;
         dispatchCommand(state, { type: 'PICK_REWARD_RELIC', relicId: state.rewardDraft.relicOptions[idx]! });
       }
       if (state.rewardDraft && state.rewardDraft.needsRestChoice && !state.rewardDraft.pickedRest) {
@@ -407,6 +722,23 @@ export function runHeuristicGame(
           type: 'PICK_BETWEEN_MAP_REST',
           choice: state.hp <= Math.floor(state.maxHp * 0.3) ? 'heal' : 'gold',
         });
+      }
+      if (state.rewardDraft?.shop && state.spire) {
+        // Spire Black Market: buy affordable relics, terraform cards, or heal, then leave
+        for (let si = 0; si < state.rewardDraft.shop.items.length; si++) {
+          const item = state.rewardDraft.shop.items[si]!;
+          if (item.purchased || state.gold < item.price) continue;
+          if (item.kind === 'relic' || item.kind === 'terraform') {
+            dispatchCommand(state, { type: 'BUY_SHOP_ITEM', slotIndex: si });
+          } else if (item.kind === 'heal' && state.hp <= Math.floor(state.maxHp * 0.55)) {
+            dispatchCommand(state, { type: 'BUY_SHOP_ITEM', slotIndex: si });
+          }
+        }
+        if (state.phase === 'REWARD') {
+          if (!dispatchCommand(state, { type: 'LEAVE_SPIRE_SHOP' })) {
+            throw new Error(`Failed to leave Spire shop (seed=${seed})`);
+          }
+        }
       }
       if (
         state.rewardDraft &&
@@ -428,10 +760,11 @@ export function runHeuristicGame(
   accumulateMapTowerStats(state, dmgByColor, countByColor);
   assertInvariants(state);
   return {
+    mode,
     seed,
     victory: state.phase === 'VICTORY',
     finalPhase: state.phase,
-    mapReached: state.mapIndex + 1,
+    mapReached: state.spire ? state.spire.act : state.mapIndex + 1,
     waveReached: state.wave,
     hpRemaining: state.hp,
     totalKills: state.totalKills,
@@ -444,6 +777,14 @@ export function runHeuristicGame(
     map3Id,
     ownedRuleCores: [...state.ruleCoreBag],
     ownedRelics: [...state.relics],
+    ...(mode === 'spire' && state.spire
+      ? {
+          spireActReached: state.spire.act,
+          spireFloorReached: Math.max(0, state.spire.floor),
+          spireFloorsCleared: state.spire.totalFloorsCleared,
+          ...spireCounters,
+        }
+      : {}),
   };
 }
 
@@ -453,9 +794,13 @@ export function runHeuristicGame(
  */
 export function runMonkeyGame(
   seed: number,
-  options: { runConfig?: RunConfigInput } = {},
+  options: { runConfig?: RunConfigInput; mode?: BotGameMode } = {},
 ): RunSummary {
-  const state = createRunState(seed, options.runConfig);
+  const mode: BotGameMode = options.mode ?? 'spire';
+  const state =
+    mode === 'spire'
+      ? createSpireRunState(seed, options.runConfig)
+      : createRunState(seed, options.runConfig);
   const rng = new SeededRNG((seed ^ 0x5bd1e995) >>> 0 || 1);
   let totalTicks = 0;
   let nonCombatActions = 0;
@@ -466,9 +811,43 @@ export function runMonkeyGame(
   let map3Id: string | null = null;
 
   while (state.phase !== 'VICTORY' && state.phase !== 'DEFEAT') {
+    if (state.phase === 'SPIRE_MAP') {
+      nonCombatActions++;
+      if (nonCombatActions > 3000) {
+        throw new Error(`Monkey softlock in SPIRE_MAP (seed=${seed})`);
+      }
+      const sp = state.spire!;
+      if (sp.pendingCampfire) {
+        const choices: SpireCampfireChoice[] = ['heal', 'upgrade_pool', 'haste_tower'];
+        dispatchCommand(state, { type: 'RESOLVE_SPIRE_CAMPFIRE', choice: choices[rng.int(choices.length)]! });
+      } else if (sp.pendingShrineChoices && sp.pendingShrineChoices.length > 0) {
+        dispatchCommand(state, {
+          type: 'PICK_SPIRE_SHRINE_CARD',
+          choiceIndex: rng.int(sp.pendingShrineChoices.length),
+        });
+      } else if (sp.pendingEventId) {
+        const ev = SPIRE_EVENTS_BY_ID[sp.pendingEventId];
+        const legal = ev.choices
+          .map((c, idx) => (!c.canSelect || c.canSelect(state) ? idx : -1))
+          .filter((idx) => idx >= 0);
+        dispatchCommand(state, {
+          type: 'RESOLVE_SPIRE_EVENT',
+          choiceIndex: legal[rng.int(legal.length)]!,
+        });
+      } else {
+        const selectable = getSelectableSpireNodeIds(state);
+        if (selectable.length === 0) throw new Error(`Monkey Spire DAG softlock (seed=${seed})`);
+        dispatchCommand(state, {
+          type: 'SELECT_SPIRE_NODE',
+          nodeId: selectable[rng.int(selectable.length)]!,
+        });
+      }
+      continue;
+    }
+
     if (state.phase === 'PLACE_5') {
       nonCombatActions++;
-      if (nonCombatActions > 2000) {
+      if (nonCombatActions > 3000) {
         throw new Error(`Monkey softlock in PLACE_5 (seed=${seed})`);
       }
       const all = listAllMapHexes(state);
@@ -533,6 +912,9 @@ export function runMonkeyGame(
       if (state.rewardDraft && state.rewardDraft.needsRestChoice && !state.rewardDraft.pickedRest) {
         dispatchCommand(state, { type: 'PICK_BETWEEN_MAP_REST', choice: rng.next() < 0.5 ? 'heal' : 'gold' });
       }
+      if (state.rewardDraft?.shop && state.spire && state.phase === 'REWARD') {
+        dispatchCommand(state, { type: 'LEAVE_SPIRE_SHOP' });
+      }
       if (state.rewardDraft && state.rewardDraft.nextMapOptions.length > 0 && state.rewardDraft.pickedNextMapId === null) {
         const opts = state.rewardDraft.nextMapOptions;
         const chosenMap = opts[rng.int(opts.length)]!;
@@ -546,10 +928,11 @@ export function runMonkeyGame(
   accumulateMapTowerStats(state, dmgByColor, countByColor);
   assertInvariants(state);
   return {
+    mode,
     seed,
     victory: state.phase === 'VICTORY',
     finalPhase: state.phase,
-    mapReached: state.mapIndex + 1,
+    mapReached: state.spire ? state.spire.act : state.mapIndex + 1,
     waveReached: state.wave,
     hpRemaining: state.hp,
     totalKills: state.totalKills,
@@ -562,5 +945,12 @@ export function runMonkeyGame(
     map3Id,
     ownedRuleCores: [...state.ruleCoreBag],
     ownedRelics: [...state.relics],
+    ...(mode === 'spire' && state.spire
+      ? {
+          spireActReached: state.spire.act,
+          spireFloorReached: Math.max(0, state.spire.floor),
+          spireFloorsCleared: state.spire.totalFloorsCleared,
+        }
+      : {}),
   };
 }

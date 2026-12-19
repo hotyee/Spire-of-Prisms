@@ -8,7 +8,8 @@ import {
   UNLOCK_NODE_IDS,
 } from './data';
 import { getMaxPoolLevel } from './build';
-import { findFullPath, hexKey } from './hex';
+import { findFullPath, hexKey, offsetToAxial } from './hex';
+import { getSelectableSpireNodeIds, isOffsetActiveInAct, SPIRE_COLS, SPIRE_ROWS } from './spire';
 import {
   getActiveWarpPair,
   getAwakeningDef,
@@ -196,6 +197,10 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
           } else if (item.kind === 'heal') {
             if (item.id !== 'heal') {
               errors.push(`Invalid shop heal id=${String(item.id)}`);
+            }
+          } else if (item.kind === 'terraform') {
+            if (!item.terraformCard || typeof item.terraformCard.uid !== 'string' || !item.terraformCard.uid) {
+              errors.push(`Invalid shop terraform item id=${String(item.id)}`);
             }
           } else {
             errors.push(`Invalid shop item kind=${String(item.kind)}`);
@@ -460,7 +465,186 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
     }
   }
 
+  // 6. Spire mode invariants
+  if (state.spire) {
+    checkSpireInvariants(state, errors);
+  }
+
   return errors;
+}
+
+const VALID_TERRAFORM_KINDS = new Set([
+  'checkpoint',
+  'plateau',
+  'vein',
+  'lava',
+  'mire',
+  'chasm',
+  'ancient_prism',
+  'demolish_kit',
+  'slate',
+]);
+const VALID_CHECKPOINT_AFFIXES = new Set(['shred', 'gold', 'frost', 'poison', 'burn']);
+const VALID_SLATE_IDS = new Set([
+  'slate_vuln',
+  'slate_catalyze',
+  'slate_alchemy',
+  'slate_shatter',
+  'slate_sniper',
+  'slate_path_haste',
+  'slate_purity',
+  'slate_echo',
+]);
+
+function checkSpireInvariants(state: GameState, errors: string[]): void {
+  const sp = state.spire!;
+  if (sp.act !== 1 && sp.act !== 2 && sp.act !== 3) {
+    errors.push(`Invalid spire.act=${String(sp.act)}`);
+    return;
+  }
+  const expectedMapId = `spire_act_${sp.act}`;
+  if (state.mapId !== expectedMapId) {
+    errors.push(`Spire mapId mismatch: expected ${expectedMapId}, got ${state.mapId}`);
+  }
+  if (state.map.cols !== SPIRE_COLS || state.map.rows !== SPIRE_ROWS) {
+    errors.push(`Spire map dimensions mismatch: ${state.map.cols}x${state.map.rows}`);
+  }
+  if (!Number.isInteger(sp.floor) || sp.floor < -1 || sp.floor > 8) {
+    errors.push(`Invalid spire.floor=${String(sp.floor)}`);
+  }
+  if (!Number.isInteger(sp.totalFloorsCleared) || sp.totalFloorsCleared < 0) {
+    errors.push(`Invalid spire.totalFloorsCleared=${String(sp.totalFloorsCleared)}`);
+  }
+
+  // Active arena bounds vs sealed void rings
+  const activeHexKeys = new Set<string>();
+  for (let row = 0; row < SPIRE_ROWS; row++) {
+    for (let col = 0; col < SPIRE_COLS; col++) {
+      const key = hexKey(offsetToAxial(col, row));
+      const active = isOffsetActiveInAct(col, row, sp.act);
+      if (active) {
+        activeHexKeys.add(key);
+        if (state.tiles[key] === 'void') {
+          errors.push(`Spire Act ${sp.act} active hex ${key} (col=${col},row=${row}) is sealed void`);
+        }
+      } else if (state.tiles[key] !== 'void') {
+        errors.push(`Spire Act ${sp.act} sealed outer hex ${key} (col=${col},row=${row}) has tile=${String(state.tiles[key])}`);
+      }
+    }
+  }
+
+  for (const t of state.towers) {
+    const key = hexKey(t.coord);
+    if (!activeHexKeys.has(key)) {
+      errors.push(`Spire tower id=${t.id} at ${key} is outside Act ${sp.act} active bounds`);
+    }
+  }
+
+  // Checkpoints & checkpoint affixes
+  const seenCpKeys = new Set<string>();
+  const startKey = hexKey(state.map.start);
+  const goalKey = hexKey(state.map.goal);
+  for (const cp of state.map.checkpoints) {
+    const cpKey = hexKey(cp);
+    if (seenCpKeys.has(cpKey)) {
+      errors.push(`Duplicate Spire checkpoint at ${cpKey}`);
+    }
+    seenCpKeys.add(cpKey);
+    if (!activeHexKeys.has(cpKey)) {
+      errors.push(`Spire checkpoint at ${cpKey} is outside Act ${sp.act} active bounds`);
+    }
+    if (cpKey === startKey || cpKey === goalKey) {
+      errors.push(`Spire checkpoint overlaps start/goal at ${cpKey}`);
+    }
+    if (state.tiles[cpKey] !== 'checkpoint') {
+      errors.push(`Spire checkpoint at ${cpKey} has mismatched tile=${String(state.tiles[cpKey])}`);
+    }
+  }
+  if (state.checkpointAffixes) {
+    for (const [k, affix] of Object.entries(state.checkpointAffixes)) {
+      if (!seenCpKeys.has(k)) {
+        errors.push(`Orphan checkpointAffix at ${k} with no checkpoint`);
+      }
+      if (!VALID_CHECKPOINT_AFFIXES.has(affix)) {
+        errors.push(`Invalid checkpointAffix=${String(affix)} at ${k}`);
+      }
+    }
+  }
+
+  // Runic Floor Slates
+  if (state.slates) {
+    for (const [k, slateId] of Object.entries(state.slates)) {
+      if (!VALID_SLATE_IDS.has(slateId)) {
+        errors.push(`Invalid slateId=${String(slateId)} at ${k}`);
+      }
+      if (!activeHexKeys.has(k) || state.tiles[k] === 'void' || state.tiles[k] === 'chasm') {
+        errors.push(`Slate ${String(slateId)} at ${k} sits on invalid tile=${String(state.tiles[k])}`);
+      }
+    }
+  }
+
+  // Terraform hand
+  if (!Array.isArray(sp.terraformHand)) {
+    errors.push('spire.terraformHand must be an array');
+  } else {
+    const seenUids = new Set<string>();
+    for (const card of sp.terraformHand) {
+      if (!card || typeof card.uid !== 'string' || !card.uid) {
+        errors.push('Invalid terraform card uid');
+        continue;
+      }
+      if (seenUids.has(card.uid)) {
+        errors.push(`Duplicate terraform card uid=${card.uid}`);
+      }
+      seenUids.add(card.uid);
+      if (!VALID_TERRAFORM_KINDS.has(card.kind)) {
+        errors.push(`Invalid terraform card kind=${String(card.kind)} (uid=${card.uid})`);
+      }
+    }
+  }
+
+  // DAG graph & node state machine
+  const nodeIds = new Set<string>();
+  for (const node of sp.graph) {
+    if (nodeIds.has(node.id)) {
+      errors.push(`Duplicate Spire DAG node id=${node.id}`);
+    }
+    nodeIds.add(node.id);
+  }
+  const visitedSet = new Set<string>();
+  const curActPrefix = `a${sp.act}_`;
+  for (const vid of sp.visitedNodeIds) {
+    if (visitedSet.has(vid)) {
+      errors.push(`Duplicate Spire visitedNodeId=${vid}`);
+    }
+    visitedSet.add(vid);
+    if (vid.startsWith(curActPrefix)) {
+      if (!nodeIds.has(vid)) {
+        errors.push(`Spire visitedNodeId=${vid} not found in current Act graph`);
+      }
+    } else if (!/^a[123]_f\d+_c\d+$/.test(vid)) {
+      errors.push(`Invalid Spire visitedNodeId format=${vid}`);
+    }
+  }
+  if (sp.currentNodeId !== null && !nodeIds.has(sp.currentNodeId)) {
+    errors.push(`Spire currentNodeId=${sp.currentNodeId} not found in current Act graph`);
+  }
+
+  const pendingModals =
+    (sp.pendingCampfire ? 1 : 0) +
+    (sp.pendingShrineChoices && sp.pendingShrineChoices.length > 0 ? 1 : 0) +
+    (sp.pendingEventId ? 1 : 0);
+
+  if (pendingModals > 1) {
+    errors.push(`Multiple Spire non-combat modals pending simultaneously (count=${pendingModals})`);
+  }
+  if (state.phase === 'SPIRE_MAP') {
+    if (pendingModals === 0 && getSelectableSpireNodeIds(state).length === 0) {
+      errors.push(`Spire softlock: phase=SPIRE_MAP with no pending modal and 0 selectable nodes (act=${sp.act}, floor=${sp.floor})`);
+    }
+  } else if (pendingModals > 0) {
+    errors.push(`Spire non-combat modal pending outside SPIRE_MAP (phase=${state.phase})`);
+  }
 }
 
 /**

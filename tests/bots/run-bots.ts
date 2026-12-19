@@ -3,14 +3,16 @@ import { SeededRNG } from '../../src/core/rng';
 import {
   assertInvariants,
   createRunState,
+  createSpireRunState,
   dispatchCommand,
   FIXED_DT,
+  getSelectableSpireNodeIds,
   listAllMapHexes,
   stepSimulation,
   type GameCommand,
 } from '../../src/core/simulation';
-import type { RunConfigInput, TargetingMode } from '../../src/core/types';
-import { runHeuristicGame } from './heuristic-driver';
+import type { RunConfigInput, SpireCampfireChoice, TargetingMode } from '../../src/core/types';
+import { runHeuristicGame, type BotGameMode } from './heuristic-driver';
 
 function parseArgInt(flag: string, fallback: number): number {
   const arg = process.argv.find((a) => a.startsWith(`${flag}=`));
@@ -19,14 +21,22 @@ function parseArgInt(flag: string, fallback: number): number {
   return Number.isInteger(val) && val > 0 ? val : fallback;
 }
 
+function parseArgMode(fallback: BotGameMode = 'spire'): BotGameMode {
+  const arg = process.argv.find((a) => a.startsWith('--mode='));
+  const val = arg?.split('=')[1];
+  return val === 'legacy' ? 'legacy' : fallback;
+}
+
 const TARGETING_MODES: readonly TargetingMode[] = ['first', 'strongest', 'elite', 'smart_spread'];
+const CAMPFIRE_CHOICES: readonly SpireCampfireChoice[] = ['heal', 'upgrade_pool', 'haste_tower'];
 
 function runFuzzMonkeyGame(
   seed: number,
   actions: number,
   runConfig?: RunConfigInput,
+  mode: BotGameMode = 'spire',
 ): { ticks: number; commandsIssued: number } {
-  const state = createRunState(seed, runConfig);
+  const state = mode === 'spire' ? createSpireRunState(seed, runConfig) : createRunState(seed, runConfig);
   const rng = new SeededRNG(seed ^ 0x5f3759df);
   const allHexes = listAllMapHexes(state);
   let ticks = 0;
@@ -36,7 +46,7 @@ function runFuzzMonkeyGame(
   for (let step = 0; step < actions; step++) {
     if (state.phase === 'VICTORY' || state.phase === 'DEFEAT') break;
 
-    const roll = rng.int(32);
+    const roll = rng.int(mode === 'spire' ? 40 : 32);
     let cmd: GameCommand;
     switch (roll) {
       case 0:
@@ -205,6 +215,52 @@ function runFuzzMonkeyGame(
         cmd = { type: 'RESTORE_PRISM', coord };
         break;
       }
+      case 31:
+      case 32: {
+        // SELECT_SPIRE_NODE (mix selectable, graph nodes, and invalid IDs)
+        const selectable = state.spire ? getSelectableSpireNodeIds(state) : [];
+        const nodeId =
+          selectable.length > 0 && rng.int(3) !== 0
+            ? selectable[rng.int(selectable.length)]!
+            : rng.int(2) === 0
+              ? 'invalid_node_id'
+              : state.spire?.graph[rng.int(Math.max(1, state.spire.graph.length))]?.id ?? 'none';
+        cmd = { type: 'SELECT_SPIRE_NODE', nodeId };
+        break;
+      }
+      case 33: {
+        const choice =
+          rng.int(4) === 0
+            ? ('invalid_choice' as SpireCampfireChoice)
+            : CAMPFIRE_CHOICES[rng.int(CAMPFIRE_CHOICES.length)]!;
+        cmd = { type: 'RESOLVE_SPIRE_CAMPFIRE', choice };
+        break;
+      }
+      case 34: {
+        const idx = rng.int(4) === 0 ? Number.NaN : rng.int(6) - 2;
+        cmd = { type: 'PICK_SPIRE_SHRINE_CARD', choiceIndex: idx };
+        break;
+      }
+      case 35: {
+        const idx = rng.int(4) === 0 ? Number.NaN : rng.int(5) - 1;
+        cmd = { type: 'RESOLVE_SPIRE_EVENT', choiceIndex: idx };
+        break;
+      }
+      case 36:
+        cmd = { type: 'LEAVE_SPIRE_SHOP' };
+        break;
+      case 37:
+      case 38: {
+        const hand = state.spire?.terraformHand ?? [];
+        const cardUid =
+          hand.length > 0 && rng.int(3) !== 0 ? hand[rng.int(hand.length)]!.uid : 'nonexistent_card_uid';
+        const coord =
+          rng.int(4) === 0 ? { q: rng.int(40) - 20, r: rng.int(40) - 20 } : allHexes[rng.int(allHexes.length)]!;
+        const insertIndex =
+          rng.int(3) === 0 ? undefined : rng.int(4) === 0 ? Number.NaN : rng.int(6) - 2;
+        cmd = { type: 'APPLY_TERRAFORM_CARD', cardUid, coord, insertIndex };
+        break;
+      }
       default:
         cmd = { type: 'START_WAVE' };
         break;
@@ -231,6 +287,7 @@ function runFuzzMonkeyGame(
 }
 
 function main(): void {
+  const mode = parseArgMode('spire');
   const baseSeed = parseArgInt('--seed', 42);
   const fuzzGames = parseArgInt('--fuzz', 20);
   const heuristicGames = parseArgInt('--heuristic', 10);
@@ -238,11 +295,16 @@ function main(): void {
   let totalFuzzCommands = 0;
   let totalFuzzTicks = 0;
   for (let i = 0; i < fuzzGames; i++) {
-    const res = runFuzzMonkeyGame(baseSeed + i * 97, 350, {
-      lordId: LORD_IDS[i % LORD_IDS.length]!,
-      ascension: (i * 3) % 11,
-      unlockedFeatures: i % 2 === 0 ? [] : undefined,
-    });
+    const res = runFuzzMonkeyGame(
+      baseSeed + i * 97,
+      350,
+      {
+        lordId: LORD_IDS[i % LORD_IDS.length]!,
+        ascension: (i * 3) % 11,
+        unlockedFeatures: i % 2 === 0 ? [] : undefined,
+      },
+      mode,
+    );
     totalFuzzCommands += res.commandsIssued;
     totalFuzzTicks += res.ticks;
   }
@@ -250,8 +312,15 @@ function main(): void {
   let victories = 0;
   let totalHeuristicTicks = 0;
   let maxWaveReached = 0;
+  let maxActReached = 0;
+  let maxFloorsCleared = 0;
+  let totalTerraformApplied = 0;
+  let totalSlatesPlaced = 0;
+  let totalCheckpointsPlaced = 0;
+  let totalEventsResolved = 0;
   for (let i = 0; i < heuristicGames; i++) {
     const summary = runHeuristicGame(baseSeed + 10000 + i * 131, {
+      mode,
       checkInvariantsEveryNTicks: 10,
       runConfig: {
         lordId: LORD_IDS[i % LORD_IDS.length]!,
@@ -260,11 +329,23 @@ function main(): void {
     });
     if (summary.victory) victories++;
     totalHeuristicTicks += summary.ticksSimulated;
-    const progressWave = (summary.mapReached - 1) * 10 + summary.waveReached;
+    const progressWave =
+      mode === 'spire'
+        ? (summary.spireFloorsCleared ?? 0)
+        : (summary.mapReached - 1) * 10 + summary.waveReached;
     if (progressWave > maxWaveReached) maxWaveReached = progressWave;
+    if ((summary.spireActReached ?? 0) > maxActReached) maxActReached = summary.spireActReached ?? 0;
+    if ((summary.spireFloorsCleared ?? 0) > maxFloorsCleared) {
+      maxFloorsCleared = summary.spireFloorsCleared ?? 0;
+    }
+    totalTerraformApplied += summary.terraformCardsApplied ?? 0;
+    totalSlatesPlaced += summary.slatesPlaced ?? 0;
+    totalCheckpointsPlaced += summary.checkpointsPlaced ?? 0;
+    totalEventsResolved += summary.eventsResolved ?? 0;
   }
 
   const report = {
+    mode,
     seed: baseSeed,
     fuzzMonkey: {
       games: fuzzGames,
@@ -278,6 +359,16 @@ function main(): void {
       victories,
       defeats: heuristicGames - victories,
       maxWaveReached,
+      ...(mode === 'spire'
+        ? {
+            maxActReached,
+            maxFloorsCleared,
+            totalTerraformApplied,
+            totalSlatesPlaced,
+            totalCheckpointsPlaced,
+            totalEventsResolved,
+          }
+        : {}),
       ticksSimulated: totalHeuristicTicks,
       softlocks: 0,
     },
