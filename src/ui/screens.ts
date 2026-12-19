@@ -123,15 +123,20 @@ export function renderTitleScreen(
     `
     : '';
 
+  const lordAccent: Record<LordId, string> = {
+    architect: '#e6c87a',
+    alchemist: '#5ec98f',
+    geometer: '#6bb8f5',
+    gambler: '#c79cf2',
+  };
+
   const lordCardsHtml = LORDS.map((lord) => {
     const active = lord.id === selectedLord.id;
     return `
-      <button class="lord-card ${active ? 'selected' : ''}" data-lord-id="${lord.id}" title="${lord.description}">
-        <div class="lord-card-head">
-          <span class="lord-icon">${lord.icon}</span>
-          <strong>${lord.name}</strong>
-        </div>
-        <div class="lord-perk">${lord.shortPerk}</div>
+      <button class="lord-showcase-card ${active ? 'selected' : ''}" data-lord-id="${lord.id}" style="--lord-accent:${lordAccent[lord.id]}" title="${lord.description}">
+        <span class="lord-showcase-crest">${lord.icon}</span>
+        <strong class="lord-showcase-name title-heading-serif">${lord.name}</strong>
+        <span class="lord-showcase-perk">${lord.shortPerk}</span>
       </button>
     `;
   }).join('');
@@ -143,56 +148,56 @@ export function renderTitleScreen(
 
   const statsHtml =
     stats.totalRuns > 0
-      ? `
-        <div id="title-stats" class="info-box title-stats">
-          <div class="card-title" style="margin-bottom:3px"><span>登塔紀錄</span></div>
-          <div>
-            總局數 <strong>${stats.totalRuns}</strong>（登頂 <strong>${stats.victories}</strong>） ｜
-            累計擊殺 <strong>${stats.totalKills}</strong>
-          </div>
-          <div class="muted">
-            聚光合成 ${stats.totalMerges} 次 ｜ 寶石鑲嵌 ${stats.totalSockets} 次
-          </div>
-        </div>
-      `
-      : `
-        <div id="title-stats" class="info-box title-stats muted">
-          三章二十七層 · 六角日晷星盤 · 每次章節後挑選板塊拼接擴張，將西北裂隙的蝕影導向光之彼端。
-        </div>
-      `;
+      ? `<div id="title-stats" class="title-stats-quiet">總局數 <strong>${stats.totalRuns}</strong>（登頂 <strong>${stats.victories}</strong>） ｜ 擊殺 <strong>${stats.totalKills}</strong></div>`
+      : `<div id="title-stats" class="title-stats-quiet">三章二十七層 · 六角日晷星盤 · 兩次板塊拼接擴張</div>`;
+
+  const selectOpen = container.dataset.lordSelectOpen === '1';
 
   container.innerHTML = `
     <div class="title-layout">
-      <div class="title-hero-col">
+      <div class="title-hero-col title-clean-menu">
         <div class="title-eyebrow">SPIRE OF PRISMS · 斷光紀</div>
         <h1 class="title-heading-serif title-hero-h1">稜鏡尖塔</h1>
-        <p class="title-hero-lore">大稜鏡既碎，蝕影自裂隙滲入。<br />以六角星盤折射五光，逐層拼回白晝。</p>
-        <div class="title-status-row">
-          ${(meta.highestEndlessWave ?? 0) > 10 ? `<div id="title-endless-pill" class="stardust-pill">無盡最高 W${meta.highestEndlessWave}</div>` : ''}
-          <div id="title-asc-pill" class="stardust-pill">${selectedLord.name} · A${selectedAsc}</div>
-        </div>
+        <p class="title-hero-lore">大稜鏡既碎，蝕影自裂隙滲入。</p>
         ${noticeHtml}
-        <div class="title-actions">
+        <nav class="title-menu-stack" aria-label="主選單">
           ${continueHtml}
-          <button id="btn-title-spire" class="btn-primary title-btn-lg">
-            <span>踏入折光塔（${selectedLord.name} · A${selectedAsc}）</span>
+          <button id="btn-title-spire" class="btn-primary title-menu-primary">
+            <span>踏入折光塔</span>
+            <span id="title-asc-pill" class="title-menu-badge">${selectedLord.name} · A${selectedAsc}</span>
           </button>
+          <button id="btn-open-lord-select" class="title-menu-btn">
+            <span>選擇學派與難度</span>
+          </button>
+          <div class="title-menu-links">
+            ${(meta.highestEndlessWave ?? 0) > 10 ? `<span id="title-endless-pill" class="title-endless-quiet">無盡 W${meta.highestEndlessWave}</span>` : ''}
+            <button id="btn-title-hof" class="title-link-btn">通關殿堂</button>
+            <span class="title-link-sep">·</span>
+            <button id="btn-title-settings" class="title-link-btn">設定</button>
+          </div>
+        </nav>
+      </div>
+    </div>
+
+    <div id="lord-select-overlay" class="lord-select-overlay ${selectOpen ? '' : 'hidden'}" role="dialog" aria-modal="true" aria-label="選擇登塔學派">
+      <div class="lord-select-shell">
+        <div class="lord-select-head">
+          <div>
+            <div class="title-eyebrow">CHOOSE YOUR SCHOOL</div>
+            <h2 class="title-heading-serif">選擇登塔學派</h2>
+          </div>
+          <button id="btn-close-lord-select" class="btn-ctrl">返回</button>
         </div>
-        <div class="title-setup-panel">
-          <div class="title-section-lbl">
-            <span>登塔學派</span>
-            <span class="muted">${selectedLord.description}</span>
+        <div id="lord-selector" class="lord-showcase-grid">${lordCardsHtml}</div>
+        <div class="lord-select-desc">${selectedLord.description}</div>
+        <div class="lord-select-footer">
+          <div class="lord-asc-wrap">
+            <span class="muted">進階難度 Ascension</span>
+            <div id="ascension-selector" class="asc-row">${ascPillsHtml}</div>
           </div>
-          <div id="lord-selector" class="lord-grid">${lordCardsHtml}</div>
-          <div class="title-section-lbl" style="margin-top:8px">
-            <span>進階難度</span>
-            <span class="muted">A${selectedAsc}</span>
-          </div>
-          <div id="ascension-selector" class="asc-row">${ascPillsHtml}</div>
-          <div class="title-utility-row">
+          <div class="lord-seed-wrap">
             <input id="input-seed" type="text" placeholder="種子碼（選填，留空隨機）" value="${initialSeedInput ? initialSeedInput.replace(/"/g, '&quot;') : ''}" autocomplete="off" />
-            <button id="btn-title-hof" class="title-btn-sm">殿堂</button>
-            <button id="btn-title-settings" class="title-btn-sm">設定</button>
+            <button id="btn-confirm-lord-start" class="btn-primary">以「${selectedLord.name}」啟程</button>
           </div>
         </div>
         ${statsHtml}
@@ -200,10 +205,21 @@ export function renderTitleScreen(
     </div>
   `;
 
+  const setSelectOpen = (open: boolean): void => {
+    container.dataset.lordSelectOpen = open ? '1' : '0';
+    document.getElementById('lord-select-overlay')?.classList.toggle('hidden', !open);
+  };
+
+  document.getElementById('btn-open-lord-select')?.addEventListener('click', () => setSelectOpen(true));
+  document.getElementById('btn-close-lord-select')?.addEventListener('click', () => setSelectOpen(false));
+
   container.querySelectorAll<HTMLButtonElement>('[data-lord-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const id = btn.dataset.lordId as LordId | undefined;
-      if (id) callbacks.onSelectLord(id);
+      if (id) {
+        container.dataset.lordSelectOpen = '1';
+        callbacks.onSelectLord(id);
+      }
     });
   });
 
@@ -211,19 +227,25 @@ export function renderTitleScreen(
     btn.addEventListener('click', () => {
       const val = Number(btn.dataset.asc);
       if (Number.isInteger(val) && val >= 0 && val <= 10) {
+        container.dataset.lordSelectOpen = '1';
         callbacks.onSelectAscension(val);
       }
     });
   });
 
-  document.getElementById('btn-title-continue')?.addEventListener('click', () => {
-    callbacks.onContinue();
-  });
-  document.getElementById('btn-title-spire')?.addEventListener('click', () => {
+  const launchRun = (): void => {
     const input = document.getElementById('input-seed') as HTMLInputElement | null;
     const payload = parseSeedShareInput(input?.value ?? '');
+    container.dataset.lordSelectOpen = '0';
     callbacks.onStartSpire(payload);
+  };
+
+  document.getElementById('btn-title-continue')?.addEventListener('click', () => {
+    container.dataset.lordSelectOpen = '0';
+    callbacks.onContinue();
   });
+  document.getElementById('btn-title-spire')?.addEventListener('click', launchRun);
+  document.getElementById('btn-confirm-lord-start')?.addEventListener('click', launchRun);
   document.getElementById('btn-title-hof')?.addEventListener('click', () => {
     callbacks.onOpenHallOfFame();
   });
