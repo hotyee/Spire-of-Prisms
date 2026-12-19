@@ -2075,3 +2075,126 @@ button:disabled {
   border-color: #fde047;
   background: rgba(51, 65, 85, 0.92);
 }
+
+/* Spire M4: Seed Share Code & Hall of Fame */
+.share-code-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(15, 23, 42, 0.72);
+}
+
+.share-code-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(30, 41, 59, 0.9);
+  color: #fde047;
+  user-select: all;
+}
+
+.hof-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.hof-filter-row,
+.hof-stats-bar,
+.hof-card-meta,
+.hof-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hof-stats-bar {
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.hof-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 52vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.hof-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.78);
+}
+
+.hof-card.is-win {
+  border-color: rgba(250, 204, 21, 0.48);
+  background: rgba(30, 41, 59, 0.85);
+}
+
+.hof-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.hof-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.hof-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.hof-win {
+  background: rgba(74, 222, 128, 0.18);
+  color: #4ade80;
+}
+
+.hof-loss {
+  background: rgba(251, 113, 133, 0.18);
+  color: #fb7185;
+}
+
+.hof-asc {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(192, 132, 252, 0.2);
+  color: #e9d5ff;
+}
+
+.hof-card-meta {
+  font-size: 12.5px;
+  color: #cbd5e1;
+}
+
+.hof-date {
+  font-size: 12px;
+}
