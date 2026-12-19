@@ -2377,3 +2377,65 @@ body[data-colorblind="1"] .gem-dot {
   outline: 2px solid rgba(255, 255, 255, 0.85);
   outline-offset: 1px;
 }
+
+/* M5-D2: Act 1 -> 2 -> 3 board expansion celebration banner */
+.expansion-banner {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 48;
+  pointer-events: none;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(49, 46, 129, 0.92));
+  border: 1px solid rgba(167, 139, 250, 0.75);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.5),
+    0 0 22px rgba(139, 92, 246, 0.45);
+  color: #f5f3ff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: expansion-banner-pulse 2.5s ease-out forwards;
+}
+
+.expansion-banner.hidden {
+  display: none;
+}
+
+@keyframes expansion-banner-pulse {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -10px) scale(0.95);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.02);
+  }
+  24%,
+  78% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+    box-shadow:
+      0 10px 28px rgba(0, 0, 0, 0.5),
+      0 0 26px rgba(167, 139, 250, 0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -6px) scale(0.98);
+  }
+}
+
+@media (max-width: 720px) {
+  .expansion-banner {
+    top: 62px;
+    font-size: 13px;
+    padding: 8px 16px;
+  }
+}
+

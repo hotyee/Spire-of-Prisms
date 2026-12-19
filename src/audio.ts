@@ -48,6 +48,32 @@ export type AudioCue = (typeof AUDIO_CUES)[number];
 export const BGM_MOODS = ['off', 'title', 'build', 'combat', 'boss'] as const;
 export type BgmMood = (typeof BGM_MOODS)[number];
 
+export type BgmAct = 1 | 2 | 3;
+
+export function normalizeBgmAct(act: number): BgmAct {
+  if (!Number.isFinite(act)) return 1;
+  const rounded = Math.round(act);
+  if (rounded <= 1) return 1;
+  if (rounded >= 3) return 3;
+  return 2;
+}
+
+/**
+ * Chapter-level transposition in semitones:
+ * - Act 1: 0 (standard D Dorian)
+ * - Act 2: +2 (brighter, tighter tension)
+ * - Act 3: -2 (deeper, monumental finale)
+ */
+export function getBgmActTransposeSemitones(act: BgmAct): number {
+  if (act === 2) return 2;
+  if (act === 3) return -2;
+  return 0;
+}
+
+export function getBgmActPitchMultiplier(act: BgmAct): number {
+  return Math.pow(2, getBgmActTransposeSemitones(act) / 12);
+}
+
 export const AUDIO_RATE_LIMIT_MS = 50;
 export const PITCH_VARIANCE_RATIO = 0.04;
 
@@ -153,6 +179,7 @@ export class SoundEngine {
   private callCounter = 0;
 
   private bgmMood: BgmMood = 'off';
+  private bgmAct: BgmAct = 1;
   private bgmTimer: ReturnType<typeof setInterval> | null = null;
   private bgmNextNoteTime = 0;
   private bgmStep = 0;
@@ -170,6 +197,18 @@ export class SoundEngine {
 
   public getBgmMood(): BgmMood {
     return this.bgmMood;
+  }
+
+  public getBgmAct(): BgmAct {
+    return this.bgmAct;
+  }
+
+  /**
+   * Shift adaptive BGM chapter transposition (Act 1: 0, Act 2: +2, Act 3: -2 semitones).
+   * Takes effect smoothly on subsequent scheduled BGM steps without affecting SFX.
+   */
+  public setBgmAct(act: number): void {
+    this.bgmAct = normalizeBgmAct(act);
   }
 
   /**
@@ -354,12 +393,14 @@ export class SoundEngine {
     if (!this.ctx || !this.bgmGain) return;
     const ctx = this.ctx;
     const bus = this.bgmGain;
+    const actPitch = getBgmActPitchMultiplier(this.bgmAct);
+    const cutoffMult = this.bgmAct === 2 ? 1.08 : this.bgmAct === 3 ? 0.92 : 1;
 
     // 1. Warm sustained astral pad every 16 steps (once per bar)
     if (step16 === 0) {
       const barDur = pattern.stepSec * 15.8;
       for (let i = 0; i < pattern.padRoots.length; i++) {
-        const freq = pattern.padRoots[i]!;
+        const freq = pattern.padRoots[i]! * actPitch;
         const osc = ctx.createOscillator();
         const filter = ctx.createBiquadFilter();
         const gain = ctx.createGain();
@@ -367,7 +408,7 @@ export class SoundEngine {
         osc.frequency.setValueAtTime(freq, time);
         osc.detune.setValueAtTime(i === 0 ? -5 : +5, time);
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(420, time);
+        filter.frequency.setValueAtTime(420 * cutoffMult, time);
         gain.gain.setValueAtTime(0.0001, time);
         gain.gain.linearRampToValueAtTime(0.042, time + barDur * 0.28);
         gain.gain.exponentialRampToValueAtTime(0.0001, time + barDur);
@@ -392,11 +433,12 @@ export class SoundEngine {
       const osc = ctx.createOscillator();
       const filter = ctx.createBiquadFilter();
       const gain = ctx.createGain();
+      const cutoff = pattern.bassCutoff * cutoffMult;
       osc.type = pattern.bassType;
-      osc.frequency.setValueAtTime(bassFreq, time);
+      osc.frequency.setValueAtTime(bassFreq * actPitch, time);
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(pattern.bassCutoff, time);
-      filter.frequency.exponentialRampToValueAtTime(Math.max(120, pattern.bassCutoff * 0.45), time + dur);
+      filter.frequency.setValueAtTime(cutoff, time);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(120, cutoff * 0.45), time + dur);
       gain.gain.setValueAtTime(0.0001, time);
       gain.gain.linearRampToValueAtTime(0.075, time + 0.014);
       gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
@@ -414,7 +456,7 @@ export class SoundEngine {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(arpFreq, time);
+      osc.frequency.setValueAtTime(arpFreq * actPitch, time);
       gain.gain.setValueAtTime(0.0001, time);
       gain.gain.linearRampToValueAtTime(0.038, time + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
