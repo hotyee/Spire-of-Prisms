@@ -19,7 +19,8 @@
 | **Spire M5-E** | 六邊形星盤重設計＋玩家選擇式擴張 | r=5 正六邊形（91 格）、左上入口→右下出口（大門隨邊界外移）、21×21 座標網格、擴張形狀池（全周環／單側翼×6／長軸／側腰）三選一＋額外五選一；切 E1 幾何／E2 擴張系統／E3 平衡／E4 UI | ✅ 完成 | Gate 2 核准（Spec `spire-m5e-expansion-choice.md`）；PR #18–#21（`dde411b`，CI 全綠；N=1000 strict ✅ 57.4% / 色差 8.39%） |
 | **Spire M6** | 《斷光紀》世界觀、黃銅星象儀美術升級與 HUD 減法 | 色票／材質與 Act 1–3 雲海＋星象外環（M6-A）、HUD 減法與單色 SVG 圖示（M6-B）、標題主視覺與精簡劇情文案（M6-C） | ✅ 完成 | Gate 2 核准（PR #22–#25 `f9fdb3c`，CI 全綠；輕量 QA） |
 | **Spire M6.1**（插單） | 主視覺資產導入、滿版星軌星座路線圖、雲海棋盤底圖 | `title-keyart.webp` 滿版左側無框標題頁、`cloud-backdrop.webp` 雲海棋盤透明背景＋加粗黃銅刻度外環、`spire-map.ts` SVG 黃銅星軌＋圓形徽章節點（移除過時 `11×9` 文字） | ✅ 完成 | PR #26 `dc4a922`（CI 全綠；輕量 QA） |
-| **Spire M6.2**（插單） | 棋盤雕刻石板材質與琥珀光流路徑 | `textures.ts` 決定性霧面石板顆粒＋微裂縫＋舊黃銅鑲線、裂隙入口／金色塔心聖壇紋章、PixiJS＋Canvas2D 雙層琥珀光流路徑 | 🚧 PR 審查中 | 人類回饋選項 1；輕量 QA |
+| **Spire M6.2**（插單） | 棋盤雕刻石板材質與琥珀光流路徑 | `textures.ts` 決定性霧面石板顆粒＋微裂縫＋舊黃銅鑲線、裂隙入口／金色塔心聖壇紋章、PixiJS＋Canvas2D 雙層琥珀光流路徑 | ✅ 完成 | PR #27 `c9fccb1`（CI 全綠；輕量 QA） |
+| **Spire M6.3**（插單） | 尖塔主視覺開場動畫 | `intro-cinematic.ts` 重用 `title-keyart.webp`：慢速推鏡、雙層旋轉黃銅星象環、五色稜鏡折射光束、襯線標題浮現、點擊／按鍵即略過（`?testMode=1` 與 `prefers-reduced-motion` 自動略過） | 🚧 PR 審查中 | 人類需求（依第二張概念圖）；輕量 QA |
 | **Spire M7+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
 
 > **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。

@@ -84,6 +84,7 @@ import {
 import { EXPANSION_BANNER_DURATION_MS, formatBoardExpansionBanner } from './ui/expansion-banner';
 import { renderFtueGuide, resolveFtueStep } from './ui/ftue-guide';
 import { renderSpireMapOverlay } from './ui/spire-map';
+import { playIntroCinematic } from './ui/intro-cinematic';
 
 let canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const spireMapOverlay = document.getElementById('spire-map-overlay')!;
@@ -1600,6 +1601,7 @@ async function boot(): Promise<void> {
     window.addEventListener('pointerdown', unlockOnGesture, { once: true, passive: true });
     window.addEventListener('keydown', unlockOnGesture, { once: true });
     showTitleScreen(false);
+    playIntroCinematic();
     updateHud();
     renderer?.render(state, interaction);
     lastTs = performance.now();
