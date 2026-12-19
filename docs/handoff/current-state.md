@@ -1,20 +1,20 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-19（目前分支 `feat/spire-m61-keyart-and-constellation`）
-- **main 最新合併**：`f9fdb3c feat(m6c): twilight title screen, serif typography & 斷光紀 lore copy (#25)`
+- **快照時間**：2026-12-19（目前分支 `feat/spire-m62-slate-textures`）
+- **main 最新合併**：`dc4a922 feat(m6.1): real key-art title screen, brass constellation route map & cloud-sea board backdrop (#26)`
 - **CONFIG_HASH**：`3e4b4752`
 - **L2 單元測試檔**：38 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#25 m6c、#24 m6b、#23 m6a、#22 spec、#21 m5e4、#20 m5e3
+- **最近合併 PR**：#26 m6.1、#25 m6c、#24 m6b、#23 m6a、#22 spec、#21 m5e4
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
 - **專案**：Spire of Prisms（稜鏡尖塔），Track B。由 Hex Gem TD 引擎分叉，里程碑自 Spire M1 起重新計算（見 `milestone-tracker.md`）。
 - **已合併**：Spire M1～M4.1（#5～#7、#10～#11）、文件同步（#8）、Spire M5-A（#9）、Spire M5-B1（#12）、Spire M5-B2（#13，`CONFIG_HASH 3e4b4752`）、Spire M5-C（#14，`spire.json` 資料驅動化）、Spire M5-D1（#15，FTUE＋色盲符號輔助）、Dependabot #1/#2/#3（vite 8）。
-- **本 PR（Spire M6.1，輕量 QA：資產／UI／樣式／渲染）**：分支 `feat/spire-m61-keyart-and-constellation`。依人類回饋直接落地概念圖視覺：① `src/assets/title-keyart.webp`（46 KB）滿版背景＋左側無框標題排版（`src/ui/screens.ts`），尖塔與大稜鏡完整露出；② `src/assets/cloud-backdrop.webp`（20 KB）設為 `.board-stage` 底圖，PixiJS（`backgroundAlpha: 0`）與 Canvas2D 透明疊於雲海之上並加強黃銅刻度外環；③ `src/ui/spire-map.ts` 改為滿版雲海 **SVG 黃銅星軌星座圖**＋圓形徽章節點（移除方塊表格與過時 `11×9` 文字）。未動 `src/core/**`、`src/data/**`，`CONFIG_HASH 3e4b4752` 不變；**未更新任何 L5 黃金截圖基線**。
+- **本 PR（Spire M6.2，輕量 QA：渲染／紋理）**：分支 `feat/spire-m62-slate-textures`。在 `src/render/textures.ts` 為 `spire_act_*` 烘培決定性雕刻霧面石板貼圖（礦物顆粒、微裂縫、內凹斜邊、舊黃銅鑲線）；入口改為琥珀裂隙紋章、終點改為金色同心太陽塔心、石牆改為暗石板配銅邊（舊關卡不變）；PixiJS 與 Canvas2D 將 Spire 路徑升級為雙層溫潤琥珀光流溝槽。未動 `src/core/**`、`src/data/**`，`CONFIG_HASH 3e4b4752` 不變；**未更新任何 L5 黃金截圖基線**。
 
 ## 下一步唯一行動（Next Single Action）
-- M6.1 合併後請人類實機檢視標題頁、選路星軌圖與雲海棋盤；後續可評估將 `src/render/textures.ts` 內舊深藍六角貼圖改為霧面雕刻石紋以進一步貼合概念圖。
+- M6.2 合併後請人類實機試玩驗收整體美術（標題頁＋星軌圖＋雲海石板棋盤）；後續可決定是否推進 M7 發行準備。
 
 ## 已知風險
 - **Spire M5-B2 鎖定平衡（N=200，A0 建築師，`CONFIG_HASH 3e4b4752`）**：`test:balance:strict` **PASSED ✅**（勝率 **`50.0%`**、`monkey: 0%`、五色極差 **`9.76%`**［紅 `51.1%`／藍 `47.1%`／黃 `46.3%`／綠 `48.7%`／紫 `56.1%`］、最高遺物 `RL-15 69.12%`）。

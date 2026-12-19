@@ -1072,14 +1072,21 @@ export function renderGame(
         ctx.lineTo(p.x, p.y);
       }
     }
+    if (isAstrolabe && !isPreviewingDemolish && !isPreviewingExtension) {
+      ctx.strokeStyle = `${biome.pathGlow}44`;
+      ctx.lineWidth = 9.0;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
     ctx.strokeStyle = isPreviewingDemolish
       ? 'rgba(251, 191, 36, 0.9)'
       : isPreviewingExtension
         ? 'rgba(52, 211, 153, 0.88)'
         : isAstrolabe
-          ? `${biome.pathStart}b8`
+          ? `${biome.pathEnd}dc`
           : 'rgba(250, 204, 21, 0.42)';
-    ctx.lineWidth = isPreviewingExtension || isPreviewingDemolish ? 3.2 : 2.2;
+    ctx.lineWidth = isPreviewingExtension || isPreviewingDemolish ? 3.2 : isAstrolabe ? 2.6 : 2.2;
     ctx.setLineDash([7, 6]);
     ctx.lineDashOffset = -state.simTime * 22;
     ctx.stroke();
