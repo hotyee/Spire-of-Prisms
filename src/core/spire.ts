@@ -146,7 +146,7 @@ function buildSpireWaveDef(
   const affixHpMult = affixes.reduce((acc, a) => acc * SPIRE_AFFIX_META[a].hpMult, 1);
   const affixGoldMult = affixes.reduce((acc, a) => acc * SPIRE_AFFIX_META[a].goldMult, 1);
 
-  const baseHp = Math.round(75 * Math.pow(1.19, globalFloor - 1) * ascHpMult * affixHpMult);
+  const baseHp = Math.round(92 * Math.pow(1.235, globalFloor - 1) * ascHpMult * affixHpMult);
   const clearGold = Math.round(
     (18 + globalFloor * 2 + (kind === 'elite' ? 24 : kind === 'boss' ? 45 : 0)) * affixGoldMult,
   );
@@ -154,7 +154,7 @@ function buildSpireWaveDef(
 
   if (kind === 'boss') {
     const bossMeta = ACT_BOSS_META[act];
-    const bossHp = Math.round(baseHp * (act === 1 ? 14 : act === 2 ? 17 : 22));
+    const bossHp = Math.round(baseHp * (act === 1 ? 15 : act === 2 ? 18 : 22));
     return {
       waveNumber: globalFloor,
       title: `Act ${act} Boss · ${bossMeta.name}`,
@@ -172,7 +172,7 @@ function buildSpireWaveDef(
   const primary = archetypes[0] ?? 'GRUNT';
   const secondary = archetypes[1];
   const baseCount = kind === 'elite' ? 10 + act * 2 : 12 + Math.floor(floor * 0.7);
-  const unitHp = Math.round(baseHp * (kind === 'elite' ? 1.45 : 1.0));
+  const unitHp = Math.round(baseHp * (kind === 'elite' ? 1.58 : 1.0));
   const groups: WaveDef['groups'] = [
     {
       archetype: primary,
@@ -264,7 +264,7 @@ export function generateSpireActGraph(seed: number, act: SpireAct, ascension = 0
           const rewardPool: SpireRewardKind[] =
             kind === 'elite'
               ? ['relic', 'checkpoint', 'slate', 'terrain']
-              : ['gold', 'gem', 'terrain', 'slate'];
+              : ['gold', 'gold', 'gold', 'gem', 'gem', 'gem', 'terrain', 'slate'];
           const rewardKind = rewardPool[Math.floor(rng.next() * rewardPool.length)]!;
           node.legionName = legion.name;
           node.enemyArchetypes = [...legion.archetypes];
