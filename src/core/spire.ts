@@ -3,7 +3,7 @@ import { hexKey, offsetToAxial } from './hex';
 import { SeededRNG } from './rng';
 import { createRunState, pushSound, pushVisual, recomputePath, withRng } from './state';
 import { pickSpireEventForNode } from './spire-events';
-import { createTerraformCard, generateTerraformChoices } from './terraform';
+import { createTerraformCard, generateTerraformChoices, grantCheckpointOrOverflow } from './terraform';
 import type {
   EnemyArchetype,
   GameState,
@@ -568,7 +568,7 @@ export function handleSpireWaveClear(
 
   // Grant node-specific terraform / checkpoint / slate cards before any relic draft
   if (activeNode?.rewardKind === 'checkpoint') {
-    sp.terraformHand.push(createTerraformCard(state, 'checkpoint'));
+    grantCheckpointOrOverflow(state);
   } else if (activeNode?.rewardKind === 'slate') {
     sp.terraformHand.push(createTerraformCard(state, 'slate'));
   } else if (activeNode?.rewardKind === 'terrain') {

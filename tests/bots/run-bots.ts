@@ -318,6 +318,10 @@ function main(): void {
   let totalSlatesPlaced = 0;
   let totalCheckpointsPlaced = 0;
   let totalEventsResolved = 0;
+  let totalAwakenings = 0;
+  let totalMasteries = 0;
+  let totalSlotsExpanded = 0;
+  let totalLocksUsed = 0;
   for (let i = 0; i < heuristicGames; i++) {
     const summary = runHeuristicGame(baseSeed + 10000 + i * 131, {
       mode,
@@ -342,6 +346,10 @@ function main(): void {
     totalSlatesPlaced += summary.slatesPlaced ?? 0;
     totalCheckpointsPlaced += summary.checkpointsPlaced ?? 0;
     totalEventsResolved += summary.eventsResolved ?? 0;
+    totalAwakenings += summary.awakeningsDone ?? 0;
+    totalMasteries += summary.masteriesDone ?? 0;
+    totalSlotsExpanded += summary.slotsExpanded ?? 0;
+    totalLocksUsed += summary.locksUsed ?? 0;
   }
 
   const report = {
@@ -359,6 +367,10 @@ function main(): void {
       victories,
       defeats: heuristicGames - victories,
       maxWaveReached,
+      totalAwakenings,
+      totalMasteries,
+      totalSlotsExpanded,
+      totalLocksUsed,
       ...(mode === 'spire'
         ? {
             maxActReached,
