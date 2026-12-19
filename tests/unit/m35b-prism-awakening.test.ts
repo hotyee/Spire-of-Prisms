@@ -446,9 +446,9 @@ describe('M3.5-B: Multi-Color Prism Awakening System (7 Unordered Recipes, 4th S
       s.phase = 'PREP';
       s.candidates = [];
 
-      // Place a single flagship T5 tower right beside the midpoint of Map 3 path
+      // Place a single flagship T6 tower right beside the midpoint of Map 3 path
       const midHex = findFreeHexNearPath(s, Math.floor(s.path.length / 2));
-      const flagship = placeTowerAt(s, midHex, 'purple', 5, []);
+      const flagship = placeTowerAt(s, midHex, 'purple', 6, []);
       setup(s, flagship);
 
       expect(dispatchCommand(s, { type: 'START_WAVE' })).toBe(true);
@@ -691,6 +691,13 @@ describe('M3.5-B: Multi-Color Prism Awakening System (7 Unordered Recipes, 4th S
         { q: 1, r: 7 },
         { q: 2, r: 7 },
       ];
+      const draw3: HexCoord[] = [
+        { q: -2, r: 6 },
+        { q: -1, r: 6 },
+        { q: 0, r: 6 },
+        { q: 1, r: 6 },
+        { q: 2, r: 6 },
+      ];
       const log: ReplayLog = {
         version: 1,
         seed: 1,
@@ -702,11 +709,14 @@ describe('M3.5-B: Multi-Color Prism Awakening System (7 Unordered Recipes, 4th S
           ...draw2.map((coord) => ({ tick: 0, cmd: { type: 'PLACE_CANDIDATE' as const, coord } })),
           { tick: 0, cmd: { type: 'CONFIRM_SOCKET_TOWER' as const, candidateIndex: 0, targetTowerId: 1 } },
           { tick: 0, cmd: { type: 'START_WAVE' as const } },
-          { tick: 1200, cmd: { type: 'AWAKEN_TOWER' as const, towerId: 1, awakeningId: 'AW-YP' } },
+          ...draw3.map((coord) => ({ tick: 1800, cmd: { type: 'PLACE_CANDIDATE' as const, coord } })),
+          { tick: 1800, cmd: { type: 'CONFIRM_BUILD_TOWER' as const, candidateIndex: 1 } },
+          { tick: 1800, cmd: { type: 'START_WAVE' as const } },
+          { tick: 3600, cmd: { type: 'AWAKEN_TOWER' as const, towerId: 1, awakeningId: 'AW-YP' } },
         ],
       };
-      const runA = replayLog(log, 1260);
-      const runB = replayLog(log, 1260);
+      const runA = replayLog(log, 3660);
+      const runB = replayLog(log, 3660);
       expect(hashState(runA)).toBe(hashState(runB));
       expect(runA.towers[0]!.awakeningId).toBe('AW-YP');
       assertInvariants(runA);

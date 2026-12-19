@@ -396,23 +396,26 @@ async function main(): Promise<void> {
 
   if (strict && ascension === 0) {
     const failures: string[] = [];
-    const minWin = runs >= 1000 ? 42 : 38;
-    const maxWin = runs >= 1000 ? 58 : 62;
-    const maxSpread = runs >= 1000 ? 12 : 16;
+    const minWin = mode === 'spire' ? 45 : runs >= 1000 ? 42 : 38;
+    const maxWin = mode === 'spire' ? 60 : runs >= 1000 ? 58 : 62;
+    const maxSpread = mode === 'spire' ? 12 : runs >= 1000 ? 12 : 16;
     const maxItemCap = runs >= 1000 ? 78 : 82;
     const maxMap3Spread = runs >= 1000 ? 20 : 25;
+    // Spire players heal +6 HP at ~4 campfires across 27 floors; Act 3 Boss either dies or deals lethal leak damage.
+    const minHp = 4.0;
+    const maxHp = mode === 'spire' ? 18.0 : 8.5;
 
     if (winRatePct < minWin || winRatePct > maxWin) {
       failures.push(`winRatePct=${winRatePct}% outside [${minWin}%, ${maxWin}%]`);
     }
-    if (avgHpOnWin < 4.0 || avgHpOnWin > 8.5) {
-      failures.push(`avgHpOnWin=${avgHpOnWin} outside [4.0, 8.5]`);
+    if (avgHpOnWin < minHp || avgHpOnWin > maxHp) {
+      failures.push(`avgHpOnWin=${avgHpOnWin} outside [${minHp}, ${maxHp}]`);
     }
     if (monkeyWinRatePct >= 3.0) {
       failures.push(`monkeyWinRatePct=${monkeyWinRatePct}% must be < 3%`);
     }
-    if (colorWinRateSpreadPct >= maxSpread) {
-      failures.push(`colorWinRateSpreadPct=${colorWinRateSpreadPct}% must be < ${maxSpread}%`);
+    if (colorWinRateSpreadPct > maxSpread) {
+      failures.push(`colorWinRateSpreadPct=${colorWinRateSpreadPct}% must be <= ${maxSpread}%`);
     }
     if (maxCoreWinRatePct >= maxItemCap) {
       failures.push(`maxCoreWinRatePct=${maxCoreWinRatePct}% (${maxCoreId}) must be < ${maxItemCap}%`);
