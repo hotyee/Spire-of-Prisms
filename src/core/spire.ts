@@ -3,6 +3,12 @@ import { axialToOffset, hexDistance, hexKey, hexNeighbors, offsetToAxial } from 
 import { SeededRNG } from './rng';
 import { createRunState, pushSound, pushVisual, recomputePath, withRng } from './state';
 import { pickSpireEventForNode } from './spire-events';
+import {
+  applySculptorRunStartKit,
+  applyTinkerActBonus,
+  drawSculptorCardChoices,
+  isSculptorMode,
+} from './schools';
 import { createTerraformCard, generateTerraformChoices, grantCheckpointOrOverflow } from './terraform';
 import type {
   EnemyArchetype,
@@ -580,6 +586,14 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
     bonusDraws: 0,
   };
   base.phase = 'SPIRE_MAP';
+  if (configInput?.schoolId) {
+    base.schoolId = configInput.schoolId;
+    if (configInput.schoolId === 'tinker') {
+      applyTinkerActBonus(base, true);
+    } else if (configInput.schoolId === 'sculptor') {
+      applySculptorRunStartKit(base);
+    }
+  }
   return base;
 }
 
@@ -630,6 +644,7 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shape
   state.spire.currentNodeId = null;
   state.spire.activeNodeId = null;
   state.spire.graph = generateSpireActGraph(state.seed, nextAct, state.runConfig.ascension);
+  applyTinkerActBonus(state, false);
   recomputePath(state);
   pushSound(state, 'awakening');
   return true;
@@ -678,13 +693,20 @@ export function selectSpireNode(
         idx === waveDef.waveNumber - 1 ? waveDef : state.map.waves[idx] ?? waveDef,
       ),
     };
-    state.drawsRemainingThisWave = (sp.totalFloorsCleared === 0 ? 2 : 1) + sp.bonusDraws;
-    sp.bonusDraws = 0;
     state.rerollsThisWave = 0;
     state.resonanceChainsThisWave = 0;
     state.candidates = [];
     state.selectedCandidateIndex = null;
-    state.phase = 'PLACE_5';
+    if (isSculptorMode(state)) {
+      state.drawsRemainingThisWave = 0;
+      sp.bonusDraws = 0;
+      drawSculptorCardChoices(state, 3);
+      state.phase = 'PREP';
+    } else {
+      state.drawsRemainingThisWave = (sp.totalFloorsCleared === 0 ? 2 : 1) + sp.bonusDraws;
+      sp.bonusDraws = 0;
+      state.phase = 'PLACE_5';
+    }
     pushSound(state, 'click');
     return true;
   }

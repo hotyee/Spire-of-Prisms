@@ -406,6 +406,7 @@ export interface RunConfig {
 export interface RunConfigInput {
   mapId?: string;
   lordId?: LordId;
+  schoolId?: SchoolId;
   ascension?: number;
   unlockedFeatures?: readonly UnlockNodeId[];
 }

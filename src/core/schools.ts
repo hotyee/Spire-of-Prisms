@@ -96,7 +96,7 @@ export function getActiveSchoolId(state: GameState): SchoolId {
 
 /** Damage multiplier for a tower based on active SchoolId & Mirror Echo status. */
 export function getSchoolTowerDamageMult(state: GameState, tower: Tower): number {
-  if (getActiveSchoolId(state) !== 'mirror') return 1;
+  if (state.schoolId !== 'mirror') return 1;
   return tower.isMirrorEcho ? MIRROR_ECHO_DAMAGE_MULT : MIRROR_OWNER_DAMAGE_MULT;
 }
 
@@ -105,7 +105,7 @@ export function getSchoolTowerDamageMult(state: GameState, tower: Tower): number
  * on a fresh Spire run.
  */
 export function applyTinkerActBonus(state: GameState, isRunStart = false): void {
-  if (getActiveSchoolId(state) !== 'tinker') return;
+  if (state.schoolId !== 'tinker') return;
   state.freeRerollsLeftThisMap += 1;
   if (isRunStart && state.spire) {
     state.spire.terraformHand.push(createTerraformCard(state, 'checkpoint'));
@@ -122,7 +122,7 @@ function isInGrid(state: GameState, h: HexCoord): boolean {
  * (inside grid, currently 'empty', not the owner itself, not start/goal/checkpoint, and does not block path).
  */
 export function getValidMirrorTarget(state: GameState, ownerCoord: HexCoord): HexCoord | null {
-  if (getActiveSchoolId(state) !== 'mirror') return null;
+  if (state.schoolId !== 'mirror') return null;
   const m = mirrorSpireCoord(ownerCoord);
   const ownerKey = hexKey(ownerCoord);
   const mKey = hexKey(m);
@@ -180,7 +180,7 @@ export function removeMirrorWallForDemolish(state: GameState, ownerCoord: HexCoo
  * Echo inherits color & tier (45% dmg via `getSchoolTowerDamageMult`), cannot be independently upgraded/socketed.
  */
 export function syncMirrorTowerForOwner(state: GameState, ownerTower: Tower): Tower | null {
-  if (getActiveSchoolId(state) !== 'mirror' || ownerTower.isMirrorEcho) return null;
+  if (state.schoolId !== 'mirror' || ownerTower.isMirrorEcho) return null;
   const existing = state.towers.find((t) => t.isMirrorEcho && t.mirrorOwnerId === ownerTower.id);
   if (existing) {
     existing.color = ownerTower.color;

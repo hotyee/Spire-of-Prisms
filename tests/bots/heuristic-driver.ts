@@ -692,6 +692,15 @@ export function runHeuristicGame(
         throw new Error(`Softlock detected in PREP (seed=${seed}, map=${state.mapIndex + 1}, wave=${state.wave})`);
       }
 
+      if (state.spire?.pendingSculptorChoices && state.spire.pendingSculptorChoices.length > 0) {
+        const choices = state.spire.pendingSculptorChoices;
+        const preferredIdx = choices.findIndex((c) => c.kind === 'lava');
+        const cpIdx = preferredIdx >= 0 ? preferredIdx : choices.findIndex((c) => c.kind === 'checkpoint');
+        const slateIdx = cpIdx >= 0 ? cpIdx : choices.findIndex((c) => c.kind === 'slate');
+        const choiceIndex = slateIdx >= 0 ? slateIdx : 0;
+        dispatchCommand(state, { type: 'PICK_SCULPTOR_CARD', choiceIndex });
+      }
+
       // If holding RL-16 and no overload tower is designated yet, designate strongest T3+ tower
       if (state.relics.includes('RL-16') && state.overloadTowerId === null) {
         const bestT3 = state.towers
@@ -993,6 +1002,10 @@ export function runMonkeyGame(
     }
 
     if (state.phase === 'PREP') {
+      if (state.spire?.pendingSculptorChoices && state.spire.pendingSculptorChoices.length > 0) {
+        const choices = state.spire.pendingSculptorChoices;
+        dispatchCommand(state, { type: 'PICK_SCULPTOR_CARD', choiceIndex: rng.int(choices.length) });
+      }
       dispatchCommand(state, { type: 'START_WAVE' });
       continue;
     }

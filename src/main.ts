@@ -14,6 +14,7 @@ import {
   hashState,
   isSocketColorLockedByAwakening,
   isStageUnlocked,
+  normalizeSchoolId,
   stepSimulation,
   WALL_DEMOLISH_COST,
   type GameCommand,
@@ -605,6 +606,7 @@ function startSpireRun(seedOrPayload?: number | SeedSharePayload | null): void {
     ...baseCfg,
     ...(payload?.lordId ? { lordId: payload.lordId } : {}),
     ...(payload?.ascension !== undefined ? { ascension: payload.ascension } : {}),
+    schoolId: normalizeSchoolId(payload?.lordId ?? baseCfg.lordId),
   };
   state = createSpireRunState(chosenSeed, spireCfg);
   paused = false;
