@@ -39,6 +39,8 @@ export interface UserSettings {
   unlockAllStages: boolean;
   viewMode: ViewMode;
   minimalVisual: boolean;
+  tutorialDismissed?: boolean;
+  colorblindMode?: boolean;
 }
 
 export interface RunStats {
@@ -127,6 +129,8 @@ export const DEFAULT_SETTINGS: Readonly<UserSettings> = {
   unlockAllStages: false,
   viewMode: '2.5d',
   minimalVisual: false,
+  tutorialDismissed: false,
+  colorblindMode: false,
 };
 
 export const DEFAULT_RUN_STATS: Readonly<RunStats> = {
@@ -225,6 +229,14 @@ export function loadSettings(platform: PlatformAdapter): UserSettings {
         typeof parsed.minimalVisual === 'boolean'
           ? parsed.minimalVisual
           : DEFAULT_SETTINGS.minimalVisual,
+      tutorialDismissed:
+        typeof parsed.tutorialDismissed === 'boolean'
+          ? parsed.tutorialDismissed
+          : DEFAULT_SETTINGS.tutorialDismissed,
+      colorblindMode:
+        typeof parsed.colorblindMode === 'boolean'
+          ? parsed.colorblindMode
+          : DEFAULT_SETTINGS.colorblindMode,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -246,6 +258,8 @@ export function saveSettings(platform: PlatformAdapter, settings: UserSettings):
     unlockAllStages: Boolean(settings.unlockAllStages),
     viewMode: normalizeViewMode(settings.viewMode),
     minimalVisual: Boolean(settings.minimalVisual),
+    tutorialDismissed: Boolean(settings.tutorialDismissed),
+    colorblindMode: Boolean(settings.colorblindMode),
   };
   return platform.writeSave(SAVE_SLOT_SETTINGS, JSON.stringify(normalized));
 }

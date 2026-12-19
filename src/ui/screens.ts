@@ -12,6 +12,7 @@ import {
 } from '../core/simulation';
 import type { GameState, LordId, Tower } from '../core/types';
 import type { BattleSpeed, HallOfFameEntry, RunStats, UserSettings } from '../platform/storage';
+import { formatGemSymbol } from './ftue-guide';
 
 async function copyTextWithFallback(text: string): Promise<boolean> {
   try {
@@ -338,6 +339,26 @@ export function renderSettingsModal(
         </button>
       </div>
 
+      <div class="settings-row">
+        <div>
+          <strong>🎨 色盲符號輔助</strong>
+          <div class="muted">開啟後於五色寶石標記專屬幾何符號（▲紅 ◆藍 ●黃 ■綠 ✦紫）強化辨識</div>
+        </div>
+        <button id="set-colorblind-mode" class="${liveSettings.colorblindMode ? 'btn-active' : ''}">
+          ${liveSettings.colorblindMode ? '✅ 已開啟' : '關閉'}
+        </button>
+      </div>
+
+      <div class="settings-row">
+        <div>
+          <strong>💡 新手引導提示</strong>
+          <div class="muted">於稜鏡尖塔前 3 層顯示非侵入式操作引導（選路、拉路徑、開戰、地貌手牌）</div>
+        </div>
+        <button id="set-tutorial-guide" class="${!liveSettings.tutorialDismissed ? 'btn-active' : ''}">
+          ${!liveSettings.tutorialDismissed ? '✅ 顯示中' : '已關閉'}
+        </button>
+      </div>
+
       <div class="settings-row settings-danger">
         <div>
           <strong>清除本地存檔與戰績</strong>
@@ -382,6 +403,16 @@ export function renderSettingsModal(
       ...liveSettings,
       touchConfirmMode: liveSettings.touchConfirmMode === 'preview' ? 'instant' : 'preview',
     };
+    callbacks.onChange(liveSettings, true);
+  });
+
+  document.getElementById('set-colorblind-mode')?.addEventListener('click', () => {
+    liveSettings = { ...liveSettings, colorblindMode: !liveSettings.colorblindMode };
+    callbacks.onChange(liveSettings, true);
+  });
+
+  document.getElementById('set-tutorial-guide')?.addEventListener('click', () => {
+    liveSettings = { ...liveSettings, tutorialDismissed: !liveSettings.tutorialDismissed };
     callbacks.onChange(liveSettings, true);
   });
 
@@ -538,6 +569,7 @@ export function renderHallOfFameModal(
   entries: readonly HallOfFameEntry[],
   callbacks: HallOfFameModalCallbacks,
   victoriesOnly = false,
+  colorblindMode = false,
 ): void {
   const totalWins = entries.filter((e) => e.victory).length;
   const bestAsc = entries.reduce((acc, e) => (e.victory && e.ascension > acc ? e.ascension : acc), -1);
@@ -568,7 +600,7 @@ export function renderHallOfFameModal(
                 </div>
                 <div class="hof-card-meta">
                   <span>❤️ ${e.hpRemaining}/${e.maxHp}</span>
-                  <span style="color:${gem.hexFill}">◆ ${gem.name}</span>
+                  <span style="color:${gem.hexFill}">${formatGemSymbol(e.primaryColor, colorblindMode)} ${gem.name}</span>
                   <span>🗼 ${e.towerCount} 塔</span>
                   <span>🎁 ${e.relicCount} 遺物</span>
                   <span>🪨 ${e.slatesPlaced} 石板</span>
@@ -606,10 +638,10 @@ export function renderHallOfFameModal(
   `;
 
   document.getElementById('btn-hof-all')?.addEventListener('click', () => {
-    renderHallOfFameModal(container, entries, callbacks, false);
+    renderHallOfFameModal(container, entries, callbacks, false, colorblindMode);
   });
   document.getElementById('btn-hof-wins')?.addEventListener('click', () => {
-    renderHallOfFameModal(container, entries, callbacks, true);
+    renderHallOfFameModal(container, entries, callbacks, true, colorblindMode);
   });
   container.querySelectorAll<HTMLButtonElement>('[data-hof-copy]').forEach((btn) => {
     btn.addEventListener('click', async () => {

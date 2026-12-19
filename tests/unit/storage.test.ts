@@ -115,6 +115,8 @@ describe('M1 Platform Storage: Auto-Save, Corrupt Self-Healing, Settings & Run S
       unlockAllStages: false,
       viewMode: '2.5d',
       minimalVisual: true,
+      tutorialDismissed: false,
+      colorblindMode: false,
     });
 
     // Legacy settings payload without bgmVolume, screenShake, touchConfirmMode, fullUnlockMode, viewMode, or minimalVisual defaults cleanly
@@ -130,6 +132,8 @@ describe('M1 Platform Storage: Auto-Save, Corrupt Self-Healing, Settings & Run S
       unlockAllStages: false,
       viewMode: DEFAULT_SETTINGS.viewMode,
       minimalVisual: false,
+      tutorialDismissed: false,
+      colorblindMode: false,
     });
 
     // Corrupted settings JSON falls back cleanly to defaults

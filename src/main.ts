@@ -79,6 +79,7 @@ import {
   type CampaignSummaryInfo,
   type EndlessSummaryInfo,
 } from './ui/screens';
+import { renderFtueGuide, resolveFtueStep } from './ui/ftue-guide';
 import { renderSpireMapOverlay } from './ui/spire-map';
 
 let canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
@@ -218,6 +219,7 @@ function applySettingsToRuntime(): void {
   sound.bgmVolume = userSettings.bgmVolume;
   sound.syncBusGains();
   syncBgmMood();
+  document.body.dataset.colorblind = userSettings.colorblindMode ? '1' : '0';
   btnMute.textContent = sound.muted ? '🔇' : '🔊';
   btnSpeed.textContent = `${speedMult}x`;
   if (renderer) {
@@ -226,6 +228,35 @@ function applySettingsToRuntime(): void {
     transform = renderer.setViewMode(userSettings.viewMode, state);
   }
   syncPauseButton();
+  syncFtueGuide();
+}
+
+let ftueGuideEl: HTMLElement | null = null;
+function ensureFtueGuideEl(): HTMLElement {
+  if (!ftueGuideEl) {
+    ftueGuideEl = document.getElementById('ftue-guide');
+    if (!ftueGuideEl) {
+      ftueGuideEl = document.createElement('div');
+      ftueGuideEl.id = 'ftue-guide';
+      ftueGuideEl.className = 'ftue-guide hidden';
+      document.body.appendChild(ftueGuideEl);
+    }
+  }
+  return ftueGuideEl;
+}
+
+function syncFtueGuide(): void {
+  const el = ensureFtueGuideEl();
+  if (screen !== 'playing' || settingsOpen) {
+    renderFtueGuide(el, null, () => {});
+    return;
+  }
+  const step = resolveFtueStep(state, Boolean(userSettings.tutorialDismissed));
+  renderFtueGuide(el, step, () => {
+    userSettings = { ...userSettings, tutorialDismissed: true };
+    saveSettings(platform, userSettings);
+    syncFtueGuide();
+  });
 }
 
 function nextAutoSeed(): number {
@@ -664,18 +695,24 @@ function openHallOfFameModal(): void {
   settingsOverlay.classList.remove('hidden');
   renderBossBanner();
   const entries = loadHallOfFame(platform);
-  renderHallOfFameModal(settingsContent, entries, {
-    onReplayEntry: (entry) => {
-      closeSettingsModal();
-      startSpireRun({
-        seed: entry.seed,
-        lordId: entry.lordId,
-        ascension: entry.ascension,
-        rawCode: entry.shareCode,
-      });
+  renderHallOfFameModal(
+    settingsContent,
+    entries,
+    {
+      onReplayEntry: (entry) => {
+        closeSettingsModal();
+        startSpireRun({
+          seed: entry.seed,
+          lordId: entry.lordId,
+          ascension: entry.ascension,
+          rawCode: entry.shareCode,
+        });
+      },
+      onClose: () => closeSettingsModal(),
     },
-    onClose: () => closeSettingsModal(),
-  });
+    false,
+    Boolean(userSettings.colorblindMode),
+  );
 }
 
 function openSettingsModal(): void {
@@ -1195,6 +1232,7 @@ function updateHud(): void {
       if (testMode) flushPresentation();
     },
   });
+  syncFtueGuide();
   syncCanvasSizeIfNeeded();
 }
 
