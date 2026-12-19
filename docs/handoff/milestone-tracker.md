@@ -17,7 +17,7 @@
 | **Spire M5-D1** | 新手引導 FTUE ＋ 色盲符號輔助 | 前 3 層漸進式非侵入引導卡（選路／拉路徑／開戰／地貌手牌，可略過與設定重開）；設定新增「🎨 色盲符號輔助」（五色專屬幾何符號 ▲◆●■✦） | ✅ 完成 | Gate 2 核准（Spec `spire-m5d-ftue-bgm-polish.md`）；PR #15 `b264653`（輕量 QA；CI 全綠） |
 | **Spire M5-D2** | Act 1–3 動態 BGM ＋ 星盤擴張演出 | `SoundEngine.setBgmAct(1\|2\|3)` 隨章節微調音高／濾波明暗＋Act 1→2→3 星盤解封星輝橫幅動畫與 `awakening` 音效 | ✅ 完成 | Gate 2 核准（Spec `spire-m5d-ftue-bgm-polish.md`）；輕量 QA |
 | **Spire M5-E** | 六邊形星盤重設計＋玩家選擇式擴張 | r=5 正六邊形（91 格）、左上入口→右下出口（大門隨邊界外移）、21×21 座標網格、擴張形狀池（全周環／單側翼×6／長軸／側腰）三選一＋額外五選一；切 E1 幾何／E2 擴張系統／E3 平衡／E4 UI | ✅ 完成 | Gate 2 核准（Spec `spire-m5e-expansion-choice.md`）；PR #18–#21（`dde411b`，CI 全綠；N=1000 strict ✅ 57.4% / 色差 8.39%） |
-| **Spire M6** | 《斷光紀》世界觀、黃銅星象儀美術升級與 HUD 減法 | 色票／材質與 Act 1–3 雲海＋星象外環（M6-A）、HUD 減法與單色 SVG 圖示（M6-B）、標題主視覺與精簡劇情文案（M6-C） | 🚧 M6-A ✅ 已合併（#23）；M6-B PR 審查中（M6-C 待啟動） | Gate 2 核准（PR #22 `9b20029`）；輕量 QA |
+| **Spire M6** | 《斷光紀》世界觀、黃銅星象儀美術升級與 HUD 減法 | 色票／材質與 Act 1–3 雲海＋星象外環（M6-A）、HUD 減法與單色 SVG 圖示（M6-B）、標題主視覺與精簡劇情文案（M6-C） | 🚧 M6-A/B ✅ 已合併（#23–#24）；M6-C PR 審查中 | Gate 2 核准（PR #22 `9b20029`）；輕量 QA |
 | **Spire M7+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
 
 > **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。

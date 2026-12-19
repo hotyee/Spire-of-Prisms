@@ -145,19 +145,19 @@ export function renderTitleScreen(
     stats.totalRuns > 0
       ? `
         <div id="title-stats" class="info-box title-stats">
-          <div class="card-title" style="margin-bottom:3px"><span>📊 尖塔征途紀錄</span></div>
+          <div class="card-title" style="margin-bottom:3px"><span>登塔紀錄</span></div>
           <div>
             總局數 <strong>${stats.totalRuns}</strong>（登頂 <strong>${stats.victories}</strong>） ｜
             累計擊殺 <strong>${stats.totalKills}</strong>
           </div>
           <div class="muted">
-            跳階合成 ${stats.totalMerges} 次 ｜ 寶石鑲嵌 ${stats.totalSockets} 次
+            聚光合成 ${stats.totalMerges} 次 ｜ 寶石鑲嵌 ${stats.totalSockets} 次
           </div>
         </div>
       `
       : `
         <div id="title-stats" class="info-box title-stats muted">
-          3 章節 × 9 層分叉路線圖 · 11×9 → 13×11 → 15×13 動態擴張星盤 · 8 類地貌卡與 8 種地表法則石板 · 開局 100% 開放！
+          三章二十七層 · 六角日晷星盤 · 每次章節後挑選板塊拼接擴張，將西北裂隙的蝕影導向光之彼端。
         </div>
       `;
 
@@ -165,45 +165,45 @@ export function renderTitleScreen(
     <div class="title-card">
       <div class="title-header">
         <div class="title-header-main">
-          <span class="title-gem">◆</span>
+          <span class="title-gem" aria-hidden="true">◆</span>
           <div>
-            <h1>稜鏡尖塔 <span class="badge-proto">Spire</span></h1>
-            <div class="muted">Spire of Prisms · 路線抉擇 × 動態擴張星盤 × 自造地形與法則石板</div>
+            <h1 class="title-heading-serif">稜鏡尖塔 <span class="badge-proto">斷光紀</span></h1>
+            <div class="muted">大稜鏡既碎，蝕影自裂隙滲入。以六角星盤折射五光，逐層拼回白晝。</div>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
-          ${(meta.highestEndlessWave ?? 0) > 10 ? `<div id="title-endless-pill" class="stardust-pill" style="border-color:rgba(192,132,252,0.55);color:#e9d5ff">♾️ 無盡最高 W${meta.highestEndlessWave}</div>` : ''}
-          <div id="title-asc-pill" class="stardust-pill">${selectedLord.icon} ${selectedLord.name} · A${selectedAsc}</div>
+          ${(meta.highestEndlessWave ?? 0) > 10 ? `<div id="title-endless-pill" class="stardust-pill">無盡最高 W${meta.highestEndlessWave}</div>` : ''}
+          <div id="title-asc-pill" class="stardust-pill">${selectedLord.name} · A${selectedAsc}</div>
         </div>
       </div>
       ${noticeHtml}
       <div class="title-actions">
         ${continueHtml}
-        <button id="btn-title-spire" class="btn-primary title-btn-lg" style="border-color:#fde047">
-          <span>🌌 啟動稜鏡尖塔（${selectedLord.icon} ${selectedLord.name} · A${selectedAsc}）</span>
-          <span class="title-btn-sub">空白起終點起步 · 11×9 → 13×11 → 15×13 外環解封 · 27 層尖塔征途</span>
+        <button id="btn-title-spire" class="btn-primary title-btn-lg">
+          <span>踏入折光塔（${selectedLord.name} · A${selectedAsc}）</span>
+          <span class="title-btn-sub">六邊形星盤起步 · 兩次板塊拼接擴張 · 27 層登塔征途</span>
         </button>
       </div>
       <div class="spire-setup-section">
         <div class="title-section-lbl">
-          <span>👑 開局領主（100% 開放）</span>
+          <span>登塔學派</span>
           <span class="muted">${selectedLord.description}</span>
         </div>
         <div id="lord-selector" class="lord-grid">${lordCardsHtml}</div>
         <div class="title-section-lbl" style="margin-top:10px">
-          <span>🔥 進階難度 Ascension（A0 標準 ～ A10 極限）</span>
-          <span class="muted">目前：A${selectedAsc}</span>
+          <span>進階難度 Ascension</span>
+          <span class="muted">A${selectedAsc}</span>
         </div>
         <div id="ascension-selector" class="asc-row">${ascPillsHtml}</div>
       </div>
       <div class="title-actions">
         <div class="seed-row">
-          <label for="input-seed" class="muted">自訂種子 / 分享碼（選填）</label>
+          <label for="input-seed" class="muted">種子碼 / 分享碼（選填）</label>
           <input id="input-seed" type="text" placeholder="留空隨機，或貼上 SOP-A0-ARC-..." value="${initialSeedInput ? initialSeedInput.replace(/"/g, '&quot;') : ''}" autocomplete="off" />
         </div>
         <div class="title-sub-actions">
-          <button id="btn-title-hof" class="title-btn-sm">🏆 歷史通關殿堂</button>
-          <button id="btn-title-settings" class="title-btn-sm">⚙ 遊戲設定（音量 / 視角 / 極簡視覺 / 存檔）</button>
+          <button id="btn-title-hof" class="title-btn-sm">通關殿堂</button>
+          <button id="btn-title-settings" class="title-btn-sm">遊戲設定</button>
         </div>
       </div>
       ${statsHtml}
