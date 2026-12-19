@@ -24,10 +24,10 @@ import {
   unequipRuleCore,
   upgradePool,
 } from './build';
-import { leaveSpireShop, resolveSpireCampfire, selectSpireNode } from './spire';
+import { chooseSpireExpansion, leaveSpireShop, resolveSpireCampfire, selectSpireNode } from './spire';
 import { resolveSpireEvent } from './spire-events';
 import { applyTerraformCard, pickSpireShrineCard } from './terraform';
-import type { GameState, HexCoord, RunConfigInput, SpireCampfireChoice, TargetingMode } from './types';
+import type { GameState, HexCoord, RunConfigInput, SpireCampfireChoice, SpireShapeId, TargetingMode } from './types';
 import {
   buyShopItem,
   enterEndlessMode,
@@ -43,6 +43,7 @@ import {
 
 export type GameCommand =
   | { type: 'SELECT_SPIRE_NODE'; nodeId: string }
+  | { type: 'CHOOSE_SPIRE_EXPANSION'; shapeId: SpireShapeId }
   | { type: 'RESOLVE_SPIRE_CAMPFIRE'; choice: SpireCampfireChoice }
   | { type: 'PICK_SPIRE_SHRINE_CARD'; choiceIndex: number }
   | { type: 'RESOLVE_SPIRE_EVENT'; choiceIndex: number }
@@ -100,6 +101,8 @@ export function dispatchCommand(state: GameState, cmd: GameCommand): boolean {
   switch (cmd.type) {
     case 'SELECT_SPIRE_NODE':
       return selectSpireNode(state, cmd.nodeId, openSpireRewardDraft);
+    case 'CHOOSE_SPIRE_EXPANSION':
+      return chooseSpireExpansion(state, cmd.shapeId);
     case 'RESOLVE_SPIRE_CAMPFIRE':
       return resolveSpireCampfire(state, cmd.choice);
     case 'PICK_SPIRE_SHRINE_CARD':

@@ -408,6 +408,17 @@ export type SpireAct = 1 | 2 | 3;
 export type SpireNodeKind = 'combat' | 'elite' | 'shrine' | 'shop' | 'event' | 'campfire' | 'boss';
 export type SpireAffixId = 'armored' | 'swift' | 'bulky' | 'rich';
 export type SpireRewardKind = 'gold' | 'relic' | 'gem' | 'checkpoint' | 'terrain' | 'slate';
+export type SpireShapeId =
+  | 'ring'
+  | 'wing_nw'
+  | 'wing_ne'
+  | 'wing_e'
+  | 'wing_se'
+  | 'wing_sw'
+  | 'wing_w'
+  | 'long_axis'
+  | 'waist';
+export type SpireShapeTag = 'path' | 'space' | 'uniform';
 export type SpireCampfireChoice = 'heal' | 'upgrade_pool' | 'haste_tower';
 
 export type CheckpointAffixId = 'shred' | 'gold' | 'frost' | 'poison' | 'burn';
@@ -484,6 +495,14 @@ export interface SpireRunState {
   pendingShrineChoices?: TerraformCard[];
   pendingEventId?: SpireEventId;
   terraformHand: TerraformCard[];
+  /** M5-E2: current playable hexagon-based shape (axial cells, row-major offset order). */
+  shapeCells: HexCoord[];
+  /** M5-E2: set after an Act 1/2 boss; blocks node selection until CHOOSE_SPIRE_EXPANSION. */
+  pendingExpansion?: { options: SpireShapeId[] };
+  /** M5-E2: shapes chosen so far (index 0 = after Act 1 boss). */
+  expansionHistory: SpireShapeId[];
+  /** M5-E2: extra PLACE_5 draws granted to the next combat (expansion compensation). */
+  bonusDraws: number;
 }
 
 export interface SpawnQueueEntry {

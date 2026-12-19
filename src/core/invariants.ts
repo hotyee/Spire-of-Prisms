@@ -8,12 +8,12 @@ import {
   UNLOCK_NODE_IDS,
 } from './data';
 import { getMaxPoolLevel } from './build';
-import { findFullPath, hexKey, offsetToAxial } from './hex';
+import { findFullPath, hexKey, hexNeighbors, offsetToAxial } from './hex';
 import {
   computeSpireGates,
   getSelectableSpireNodeIds,
+  computeSpireShapeAddition,
   getSpireActiveCells,
-  isOffsetActiveInAct,
   SPIRE_COLS,
   SPIRE_ROWS,
 } from './spire';
@@ -524,14 +524,37 @@ function checkSpireInvariants(state: GameState, errors: string[]): void {
     errors.push(`Invalid spire.totalFloorsCleared=${String(sp.totalFloorsCleared)}`);
   }
 
-  // Active arena bounds vs sealed void rings
-  const activeHexKeys = new Set<string>();
+  // M5-E2: persisted shape (source of truth for the playable area)
+  const shape = Array.isArray(sp.shapeCells) ? sp.shapeCells : [];
+  const activeHexKeys = new Set<string>(shape.map(hexKey));
+  if (shape.length === 0) {
+    errors.push('Spire shapeCells missing or empty');
+  }
+  if (activeHexKeys.size !== shape.length) errors.push('Spire shapeCells contains duplicate cells');
+  const baseKeys = new Set(getSpireActiveCells(1).map(hexKey));
+  for (const k of baseKeys) {
+    if (!activeHexKeys.has(k)) errors.push(`Spire shapeCells lost initial hexagon cell ${k}`);
+  }
+  // connectivity
+  if (shape.length > 0) {
+    const seen = new Set<string>([hexKey(shape[0]!)]);
+    const stack = [shape[0]!];
+    while (stack.length > 0) {
+      const cur = stack.pop()!;
+      for (const n of hexNeighbors(cur)) {
+        const k = hexKey(n);
+        if (activeHexKeys.has(k) && !seen.has(k)) {
+          seen.add(k);
+          stack.push(n);
+        }
+      }
+    }
+    if (seen.size !== activeHexKeys.size) errors.push('Spire shape is not connected');
+  }
   for (let row = 0; row < SPIRE_ROWS; row++) {
     for (let col = 0; col < SPIRE_COLS; col++) {
       const key = hexKey(offsetToAxial(col, row));
-      const active = isOffsetActiveInAct(col, row, sp.act);
-      if (active) {
-        activeHexKeys.add(key);
+      if (activeHexKeys.has(key)) {
         if (state.tiles[key] === 'void') {
           errors.push(`Spire Act ${sp.act} active hex ${key} (col=${col},row=${row}) is sealed void`);
         }
@@ -541,8 +564,31 @@ function checkSpireInvariants(state: GameState, errors: string[]): void {
     }
   }
 
-  // M5-E1: enemy gates must sit on the top-left / bottom-right boundary of the active hexagon
-  const expectedGates = computeSpireGates(getSpireActiveCells(sp.act));
+  // expansion bookkeeping
+  const history = Array.isArray(sp.expansionHistory) ? sp.expansionHistory : [];
+  if (history.length !== sp.act - 1) {
+    errors.push(`Spire expansionHistory length ${history.length} != act-1 (${sp.act - 1})`);
+  }
+  if (!Number.isInteger(sp.bonusDraws) || sp.bonusDraws < 0 || sp.bonusDraws > 2) {
+    errors.push(`Invalid spire.bonusDraws=${String(sp.bonusDraws)}`);
+  }
+  if (sp.pendingExpansion) {
+    const opts = sp.pendingExpansion.options;
+    if (sp.act >= 3) errors.push('Spire pendingExpansion present in Act 3');
+    if (state.phase !== 'SPIRE_MAP' && state.phase !== 'REWARD') {
+      errors.push(`Spire pendingExpansion outside SPIRE_MAP/REWARD (phase=${state.phase})`);
+    }
+    if (!Array.isArray(opts) || opts.length !== 3 || new Set(opts).size !== 3) {
+      errors.push('Spire pendingExpansion must hold exactly 3 distinct options');
+    } else {
+      for (const id of opts) {
+        if (computeSpireShapeAddition(shape, id).length === 0) errors.push(`Spire pending option ${id} adds no cells`);
+      }
+    }
+  }
+
+  // M5-E1: enemy gates must sit on the top-left / bottom-right boundary of the active shape
+  const expectedGates = computeSpireGates(shape.length > 0 ? shape : getSpireActiveCells(1));
   if (hexKey(state.map.start) !== hexKey(expectedGates.start) || state.tiles[hexKey(state.map.start)] !== 'start') {
     errors.push(`Spire Act ${sp.act} entry gate mismatch: expected ${hexKey(expectedGates.start)}, got ${hexKey(state.map.start)}`);
   }
@@ -655,11 +701,14 @@ function checkSpireInvariants(state: GameState, errors: string[]): void {
     (sp.pendingShrineChoices && sp.pendingShrineChoices.length > 0 ? 1 : 0) +
     (sp.pendingEventId ? 1 : 0);
 
+  if (sp.pendingExpansion && pendingModals > 0) {
+    errors.push('Spire pendingExpansion coexists with another pending modal');
+  }
   if (pendingModals > 1) {
     errors.push(`Multiple Spire non-combat modals pending simultaneously (count=${pendingModals})`);
   }
   if (state.phase === 'SPIRE_MAP') {
-    if (pendingModals === 0 && getSelectableSpireNodeIds(state).length === 0) {
+    if (pendingModals === 0 && !sp.pendingExpansion && getSelectableSpireNodeIds(state).length === 0) {
       errors.push(`Spire softlock: phase=SPIRE_MAP with no pending modal and 0 selectable nodes (act=${sp.act}, floor=${sp.floor})`);
     }
   } else if (pendingModals > 0) {
