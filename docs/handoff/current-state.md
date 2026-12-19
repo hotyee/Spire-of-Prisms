@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-19（目前分支 `feat/spire-m5e4-expansion-ui`）
-- **main 最新合併**：`596f518 docs(m5e3): L3 N=1000 strict confirms balance after expansion system (no data change) (#20)`
+- **快照時間**：2026-12-19（目前分支 `docs/spec-spire-m6-art-and-lore`）
+- **main 最新合併**：`dde411b feat(m5e4): expansion choice shape previews, gate arrows, shape-name banner, Playwright E2E (#21)`
 - **CONFIG_HASH**：`3e4b4752`
 - **L2 單元測試檔**：35 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#20 m5e3、#19 m5e2、#18 m5e1、#17 spec、#16 m5d2、#15 m5d1
+- **最近合併 PR**：#21 m5e4、#20 m5e3、#19 m5e2、#18 m5e1、#17 spec、#16 m5d2
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
