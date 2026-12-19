@@ -478,6 +478,33 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
     checkSpireInvariants(state, errors);
   }
 
+  // 7. M7-A Mirror Architect invariants (no orphan echo towers/walls)
+  const towerById = new Map(state.towers.map((t) => [t.id, t]));
+  for (const t of state.towers) {
+    if (t.isMirrorEcho) {
+      if (t.mirrorOwnerId === undefined) {
+        errors.push(`Mirror echo tower id=${t.id} is missing mirrorOwnerId`);
+      } else {
+        const owner = towerById.get(t.mirrorOwnerId);
+        if (!owner) {
+          errors.push(`Mirror echo tower id=${t.id} references missing owner id=${t.mirrorOwnerId}`);
+        } else if (owner.isMirrorEcho) {
+          errors.push(`Mirror echo tower id=${t.id} cannot be owned by another echo tower id=${owner.id}`);
+        }
+      }
+    }
+  }
+  if (state.mirrorWalls) {
+    for (const [echoKey, ownerKey] of Object.entries(state.mirrorWalls)) {
+      if (state.tiles[echoKey] !== 'wall') {
+        errors.push(`Mirror echo wall at ${echoKey} has tile=${String(state.tiles[echoKey])}`);
+      }
+      if (state.tiles[ownerKey] !== 'wall') {
+        errors.push(`Mirror echo wall at ${echoKey} references non-wall owner at ${ownerKey}`);
+      }
+    }
+  }
+
   return errors;
 }
 

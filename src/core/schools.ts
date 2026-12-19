@@ -1,0 +1,237 @@
+import { axialToOffset, findFullPath, hexKey } from './hex';
+import { getSpireCenter } from './spire';
+import { createTerraformCard } from './terraform';
+import { recomputePath } from './state';
+import type { GameState, HexCoord, SchoolId, Tower } from './types';
+
+export interface SchoolDef {
+  id: SchoolId;
+  name: string;
+  icon: string;
+  accent: string;
+  shortRule: string;
+  tradeoff: string;
+  description: string;
+}
+
+export const SCHOOL_IDS: readonly SchoolId[] = ['tinker', 'mirror', 'resonance', 'sculptor'];
+
+export const LEGACY_LORD_TO_SCHOOL: Record<string, SchoolId> = {
+  architect: 'tinker',
+  geometer: 'mirror',
+  gambler: 'resonance',
+  alchemist: 'sculptor',
+  tinker: 'tinker',
+  mirror: 'mirror',
+  resonance: 'resonance',
+  sculptor: 'sculptor',
+};
+
+/** Maps either a new SchoolId or a legacy LordId safely to a valid SchoolId. */
+export function normalizeSchoolId(id?: string | null): SchoolId {
+  if (!id) return 'tinker';
+  return LEGACY_LORD_TO_SCHOOL[id] ?? 'tinker';
+}
+
+export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
+  tinker: {
+    id: 'tinker',
+    name: '原典修補匠',
+    icon: '🏛️',
+    accent: '#e6c87a',
+    shortRule: '標準規則 · 每章多 1 次免費重骰 · 起始多 1 顆中繼點',
+    tradeoff: '無負面代價（基準教學）',
+    description: '依循古塔原典的修補匠，擁有完整標準規則與親切輔助，最適合初入折光塔與種子碼基準挑戰。',
+  },
+  mirror: {
+    id: 'mirror',
+    name: '鏡像對稱師',
+    icon: '🪞',
+    accent: '#6bb8f5',
+    shortRule: '沿入口→出口鏡軸，放牆／塔免費投影虛影（45% 傷害）',
+    tradeoff: '本體塔傷害降為 75%（對稱成功 = 120%）',
+    description: '以對稱美學構築星盤：每次築牆或立塔時，對側可用且不堵路的格位將自動浮現虛影倒影，隨本體同步升級或消散。',
+  },
+  resonance: {
+    id: 'resonance',
+    name: '共鳴鍊成師',
+    icon: '✨',
+    accent: '#c79cf2',
+    shortRule: '五選一觸發合成時，立刻免費補抽 1 顆（每層上限 3 次）',
+    tradeoff: '付費重骰費用 +50%',
+    description: '追逐連鎖反應的鍊成師：每一次成功的聚光合成都能喚來下一顆碎晶，把每層變成緊湊的連消節奏。',
+  },
+  sculptor: {
+    id: 'sculptor',
+    name: '萬象刻紋師',
+    icon: '🪨',
+    accent: '#5ec98f',
+    shortRule: '禁用寶石塔 · 每層免費 3 選 1 地貌／石板／牆體卡＋地紋共振',
+    tradeoff: '無寶石塔、無合成／覺醒（純機關設計）',
+    description: '不立一座寶石塔的異端雕塑家：以熔岩、沼澤、法則石板與詞綴中繼點交織出越走越致命的死亡地毯，含對 Boss 百分比灼燒。',
+  },
+};
+
+export const MIRROR_OWNER_DAMAGE_MULT = 0.75;
+export const MIRROR_ECHO_DAMAGE_MULT = 0.45;
+
+/**
+ * Exact integer reflection across the NW->SE entry-to-exit axis (dq = 0 in pointy-top axial coords).
+ * Cube coords reflection: (x, y, z) -> (-x, -z, -y), i.e. (dq, dr) -> (-dq, dr + dq).
+ * Double application always returns the exact original coord; axis cells (q = center.q) stay fixed.
+ */
+export function mirrorSpireCoord(coord: HexCoord, center: HexCoord = getSpireCenter()): HexCoord {
+  const dq = coord.q - center.q;
+  const dr = coord.r - center.r;
+  return {
+    q: center.q - dq,
+    r: center.r + dr + dq,
+  };
+}
+
+/** Returns the active SchoolId for a run state (falls back to legacy runConfig.lordId mapping). */
+export function getActiveSchoolId(state: GameState): SchoolId {
+  return state.schoolId ? normalizeSchoolId(state.schoolId) : normalizeSchoolId(state.runConfig.lordId);
+}
+
+/** Damage multiplier for a tower based on active SchoolId & Mirror Echo status. */
+export function getSchoolTowerDamageMult(state: GameState, tower: Tower): number {
+  if (getActiveSchoolId(state) !== 'mirror') return 1;
+  return tower.isMirrorEcho ? MIRROR_ECHO_DAMAGE_MULT : MIRROR_OWNER_DAMAGE_MULT;
+}
+
+/**
+ * M7-A Tinker ('原典修補匠') Act bonus: +1 free reroll per Act, plus +1 starting checkpoint card
+ * on a fresh Spire run.
+ */
+export function applyTinkerActBonus(state: GameState, isRunStart = false): void {
+  if (getActiveSchoolId(state) !== 'tinker') return;
+  state.freeRerollsLeftThisMap += 1;
+  if (isRunStart && state.spire) {
+    state.spire.terraformHand.push(createTerraformCard(state, 'checkpoint'));
+  }
+}
+
+function isInGrid(state: GameState, h: HexCoord): boolean {
+  const { col, row } = axialToOffset(h);
+  return col >= 0 && col < state.map.cols && row >= 0 && row < state.map.rows;
+}
+
+/**
+ * Checks whether placing a mirror echo at the reflected coord of `ownerCoord` is legal
+ * (inside grid, currently 'empty', not the owner itself, not start/goal/checkpoint, and does not block path).
+ */
+export function getValidMirrorTarget(state: GameState, ownerCoord: HexCoord): HexCoord | null {
+  if (getActiveSchoolId(state) !== 'mirror') return null;
+  const m = mirrorSpireCoord(ownerCoord);
+  const ownerKey = hexKey(ownerCoord);
+  const mKey = hexKey(m);
+  if (mKey === ownerKey) return null; // lies on mirror axis
+  if (!isInGrid(state, m)) return null;
+  if (state.tiles[mKey] !== 'empty') return null;
+  if (mKey === hexKey(state.map.start) || mKey === hexKey(state.map.goal)) return null;
+  if (state.map.checkpoints.some((c) => hexKey(c) === mKey)) return null;
+
+  // Verify placing an obstacle at `m` does not block the path
+  const prev = state.tiles[mKey];
+  state.tiles[mKey] = 'wall';
+  const path = findFullPath(
+    state.map.start,
+    state.map.checkpoints,
+    state.map.goal,
+    state.tiles,
+    state.map.cols,
+    state.map.rows,
+  );
+  state.tiles[mKey] = prev!;
+  return path && path.length > 0 ? m : null;
+}
+
+/** Projects a free Mirror Echo Wall for a newly placed owner wall, if legal. */
+export function syncMirrorWallForPlacement(state: GameState, ownerCoord: HexCoord): HexCoord | null {
+  const target = getValidMirrorTarget(state, ownerCoord);
+  if (!target) return null;
+  const mKey = hexKey(target);
+  state.tiles[mKey] = 'wall';
+  if (!state.mirrorWalls) state.mirrorWalls = {};
+  state.mirrorWalls[mKey] = hexKey(ownerCoord);
+  recomputePath(state);
+  return target;
+}
+
+/** Removes any Mirror Echo Wall linked to a demolished owner wall. */
+export function removeMirrorWallForDemolish(state: GameState, ownerCoord: HexCoord): HexCoord | null {
+  if (!state.mirrorWalls) return null;
+  const ownerKey = hexKey(ownerCoord);
+  const entry = Object.entries(state.mirrorWalls).find(([, oKey]) => oKey === ownerKey);
+  if (!entry) return null;
+  const [echoKey] = entry;
+  delete state.mirrorWalls[echoKey];
+  if (state.tiles[echoKey] === 'wall') {
+    state.tiles[echoKey] = 'empty';
+    recomputePath(state);
+  }
+  const [q, r] = echoKey.split(',').map(Number);
+  return { q: q!, r: r! };
+}
+
+/**
+ * Creates or updates the Mirror Echo Tower linked to `ownerTower`.
+ * Echo inherits color & tier (45% dmg via `getSchoolTowerDamageMult`), cannot be independently upgraded/socketed.
+ */
+export function syncMirrorTowerForOwner(state: GameState, ownerTower: Tower): Tower | null {
+  if (getActiveSchoolId(state) !== 'mirror' || ownerTower.isMirrorEcho) return null;
+  const existing = state.towers.find((t) => t.isMirrorEcho && t.mirrorOwnerId === ownerTower.id);
+  if (existing) {
+    existing.color = ownerTower.color;
+    existing.tier = ownerTower.tier;
+    existing.overcharge = ownerTower.overcharge;
+    existing.awakeningId = ownerTower.awakeningId;
+    existing.masteryLevel = ownerTower.masteryLevel;
+    return existing;
+  }
+
+  const target = getValidMirrorTarget(state, ownerTower.coord);
+  if (!target) return null;
+
+  const echoId = state.nextEntityId++;
+  const echo: Tower = {
+    id: echoId,
+    coord: { q: target.q, r: target.r },
+    color: ownerTower.color,
+    tier: ownerTower.tier,
+    overcharge: ownerTower.overcharge,
+    elementSockets: [],
+    awakeningId: ownerTower.awakeningId,
+    masteryLevel: ownerTower.masteryLevel,
+    ruleCoreIds: [],
+    targeting: ownerTower.targeting,
+    pinnedDir: ownerTower.pinnedDir,
+    pinnedHex: ownerTower.pinnedHex,
+    cooldown: 0,
+    mergeHasteBonus: 0,
+    totalDamage: 0,
+    kills: 0,
+    lastFireAngle: 0,
+    lastFireTime: -99,
+    isMirrorEcho: true,
+    mirrorOwnerId: ownerTower.id,
+  };
+  state.towers.push(echo);
+  state.tiles[hexKey(target)] = 'tower';
+  recomputePath(state);
+  return echo;
+}
+
+/** Removes any Mirror Echo Tower linked to `ownerTowerId` and frees its tile. */
+export function removeMirrorTowerForOwner(state: GameState, ownerTowerId: number): boolean {
+  const idx = state.towers.findIndex((t) => t.isMirrorEcho && t.mirrorOwnerId === ownerTowerId);
+  if (idx < 0) return false;
+  const [removed] = state.towers.splice(idx, 1);
+  if (removed) {
+    const k = hexKey(removed.coord);
+    if (state.tiles[k] === 'tower') state.tiles[k] = 'empty';
+    recomputePath(state);
+  }
+  return true;
+}

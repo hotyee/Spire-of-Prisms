@@ -260,3 +260,21 @@ export {
   parseSeedShareInput,
   type SeedSharePayload,
 } from './seed-code';
+export {
+  LEGACY_LORD_TO_SCHOOL,
+  MIRROR_ECHO_DAMAGE_MULT,
+  MIRROR_OWNER_DAMAGE_MULT,
+  SCHOOL_DEFS,
+  SCHOOL_IDS,
+  applyTinkerActBonus,
+  getActiveSchoolId,
+  getSchoolTowerDamageMult,
+  getValidMirrorTarget,
+  mirrorSpireCoord,
+  normalizeSchoolId,
+  removeMirrorTowerForOwner,
+  removeMirrorWallForDemolish,
+  syncMirrorTowerForOwner,
+  syncMirrorWallForPlacement,
+  type SchoolDef,
+} from './schools';

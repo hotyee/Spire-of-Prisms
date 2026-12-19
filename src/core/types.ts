@@ -99,6 +99,9 @@ export interface Tower {
   lastFireAngle: number;
   lastFireTime: number;
   lastShotCrit?: boolean; // transient per-shot flag for RL-26 crit cooldown reduction
+  /** M7-A: true when this tower is a free Mirror Architect reflection linked to `mirrorOwnerId`. */
+  isMirrorEcho?: boolean;
+  mirrorOwnerId?: number;
 }
 
 export interface AwakeningDef {
@@ -343,6 +346,7 @@ export interface RewardDraft {
 }
 
 export type LordId = 'architect' | 'alchemist' | 'geometer' | 'gambler';
+export type SchoolId = 'tinker' | 'mirror' | 'resonance' | 'sculptor';
 
 export type UnlockNodeId =
   | 'alchemy_workshop'
@@ -523,6 +527,10 @@ export interface GameState {
   endlessMode?: boolean;
   phase: GamePhase;
   spire?: SpireRunState;
+  /** M7-A: active redesigned school (falls back to mapped legacy runConfig.lordId). */
+  schoolId?: SchoolId;
+  /** M7-A: Mirror Architect echo-wall hexKey -> owner-wall hexKey mapping. */
+  mirrorWalls?: Record<string, string>;
   hp: number;
   maxHp: number;
   tempShield: number; // from RL-14
