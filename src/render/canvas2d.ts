@@ -609,50 +609,43 @@ export function renderGame(
 
   // Background gradient
   if (isAstrolabe) {
-    const sky = ctx.createLinearGradient(0, 0, 0, height);
-    sky.addColorStop(0, biome.voidTop);
-    sky.addColorStop(0.62, biome.voidBottom);
-    sky.addColorStop(1, biome.voidTop);
-    ctx.fillStyle = sky;
+    // Soft vignette only — real twilight cloud-sea image lives on .board-stage behind the canvas
+    const vig = ctx.createRadialGradient(width * 0.5, height * 0.48, Math.min(width, height) * 0.28, width * 0.5, height * 0.5, Math.max(width, height) * 0.72);
+    vig.addColorStop(0, 'rgba(18, 22, 30, 0.06)');
+    vig.addColorStop(1, 'rgba(14, 17, 25, 0.46)');
+    ctx.fillStyle = vig;
     ctx.fillRect(0, 0, width, height);
 
-    // Warm horizon cloud glow
-    const horizon = ctx.createRadialGradient(width * 0.25, height * 0.56, 20, width * 0.35, height * 0.62, Math.max(width, height) * 0.62);
-    horizon.addColorStop(0, `${biome.nebulaTint}44`);
-    horizon.addColorStop(0.6, `${biome.nebulaTint}18`);
-    horizon.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = horizon;
-    ctx.fillRect(0, 0, width, height);
-
-    // Delicate concentric antique brass astrolabe rings behind the floating board
+    // Crisp antique brass astrolabe rings framing the floating board
     const cx = width * 0.5;
     const cy = height * 0.48;
-    const r1 = Math.min(width, height) * 0.42;
-    const r2 = Math.min(width, height) * 0.475;
-    const r3 = Math.min(width, height) * 0.53;
+    const r1 = Math.min(width, height) * 0.41;
+    const r2 = Math.min(width, height) * 0.455;
+    const r3 = Math.min(width, height) * 0.505;
     ctx.save();
-    ctx.strokeStyle = `${biome.hexBorderGold}33`;
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = `${biome.hexBorderGold}6e`;
+    ctx.lineWidth = 2.0;
     ctx.beginPath();
     ctx.arc(cx, cy, r1, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.strokeStyle = `${biome.hexBorderGold}26`;
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = `${biome.hexBorderGold}55`;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.arc(cx, cy, r2, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.setLineDash([6, 8]);
-    ctx.strokeStyle = `${biome.hexBorderGold}22`;
+    ctx.setLineDash([7, 9]);
+    ctx.strokeStyle = `${biome.hexBorderGold}42`;
     ctx.beginPath();
     ctx.arc(cx, cy, r3, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
-    for (let i = 0; i < 36; i++) {
-      const a = (i * Math.PI) / 18;
-      const inner = i % 3 === 0 ? r1 * 0.965 : r1 * 0.985;
-      const outer = i % 3 === 0 ? r2 : r1 * 1.02;
-      ctx.strokeStyle = i % 3 === 0 ? `${biome.hexBorderGold}2e` : `${biome.hexBorderGold}1a`;
-      ctx.lineWidth = i % 3 === 0 ? 1.2 : 0.75;
+    for (let i = 0; i < 48; i++) {
+      const a = (i * Math.PI) / 24;
+      const major = i % 4 === 0;
+      const inner = major ? r1 * 0.96 : r1 * 0.982;
+      const outer = major ? r2 : r1 * 1.022;
+      ctx.strokeStyle = major ? `${biome.hexBorderGold}66` : `${biome.hexBorderGold}30`;
+      ctx.lineWidth = major ? 1.5 : 0.85;
       ctx.beginPath();
       ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
       ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer);

@@ -162,51 +162,41 @@ export function renderTitleScreen(
       `;
 
   container.innerHTML = `
-    <div class="title-card">
-      <div class="title-header">
-        <div class="title-header-main">
-          <span class="title-gem" aria-hidden="true">◆</span>
-          <div>
-            <h1 class="title-heading-serif">稜鏡尖塔 <span class="badge-proto">斷光紀</span></h1>
-            <div class="muted">大稜鏡既碎，蝕影自裂隙滲入。以六角星盤折射五光，逐層拼回白晝。</div>
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+    <div class="title-layout">
+      <div class="title-hero-col">
+        <div class="title-eyebrow">SPIRE OF PRISMS · 斷光紀</div>
+        <h1 class="title-heading-serif title-hero-h1">稜鏡尖塔</h1>
+        <p class="title-hero-lore">大稜鏡既碎，蝕影自裂隙滲入。<br />以六角星盤折射五光，逐層拼回白晝。</p>
+        <div class="title-status-row">
           ${(meta.highestEndlessWave ?? 0) > 10 ? `<div id="title-endless-pill" class="stardust-pill">無盡最高 W${meta.highestEndlessWave}</div>` : ''}
           <div id="title-asc-pill" class="stardust-pill">${selectedLord.name} · A${selectedAsc}</div>
         </div>
-      </div>
-      ${noticeHtml}
-      <div class="title-actions">
-        ${continueHtml}
-        <button id="btn-title-spire" class="btn-primary title-btn-lg">
-          <span>踏入折光塔（${selectedLord.name} · A${selectedAsc}）</span>
-          <span class="title-btn-sub">六邊形星盤起步 · 兩次板塊拼接擴張 · 27 層登塔征途</span>
-        </button>
-      </div>
-      <div class="spire-setup-section">
-        <div class="title-section-lbl">
-          <span>登塔學派</span>
-          <span class="muted">${selectedLord.description}</span>
+        ${noticeHtml}
+        <div class="title-actions">
+          ${continueHtml}
+          <button id="btn-title-spire" class="btn-primary title-btn-lg">
+            <span>踏入折光塔（${selectedLord.name} · A${selectedAsc}）</span>
+          </button>
         </div>
-        <div id="lord-selector" class="lord-grid">${lordCardsHtml}</div>
-        <div class="title-section-lbl" style="margin-top:10px">
-          <span>進階難度 Ascension</span>
-          <span class="muted">A${selectedAsc}</span>
+        <div class="title-setup-panel">
+          <div class="title-section-lbl">
+            <span>登塔學派</span>
+            <span class="muted">${selectedLord.description}</span>
+          </div>
+          <div id="lord-selector" class="lord-grid">${lordCardsHtml}</div>
+          <div class="title-section-lbl" style="margin-top:8px">
+            <span>進階難度</span>
+            <span class="muted">A${selectedAsc}</span>
+          </div>
+          <div id="ascension-selector" class="asc-row">${ascPillsHtml}</div>
+          <div class="title-utility-row">
+            <input id="input-seed" type="text" placeholder="種子碼（選填，留空隨機）" value="${initialSeedInput ? initialSeedInput.replace(/"/g, '&quot;') : ''}" autocomplete="off" />
+            <button id="btn-title-hof" class="title-btn-sm">殿堂</button>
+            <button id="btn-title-settings" class="title-btn-sm">設定</button>
+          </div>
         </div>
-        <div id="ascension-selector" class="asc-row">${ascPillsHtml}</div>
+        ${statsHtml}
       </div>
-      <div class="title-actions">
-        <div class="seed-row">
-          <label for="input-seed" class="muted">種子碼 / 分享碼（選填）</label>
-          <input id="input-seed" type="text" placeholder="留空隨機，或貼上 SOP-A0-ARC-..." value="${initialSeedInput ? initialSeedInput.replace(/"/g, '&quot;') : ''}" autocomplete="off" />
-        </div>
-        <div class="title-sub-actions">
-          <button id="btn-title-hof" class="title-btn-sm">通關殿堂</button>
-          <button id="btn-title-settings" class="title-btn-sm">遊戲設定</button>
-        </div>
-      </div>
-      ${statsHtml}
     </div>
   `;
 
