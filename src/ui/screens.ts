@@ -1,20 +1,65 @@
-import { AWAKENINGS, GEM_SPECS, MAPS, MAPS_BY_ID, RELICS, TIER_NAMES } from '../core/data';
+import { AWAKENINGS, GEM_SPECS, LORDS_BY_ID, MAPS, MAPS_BY_ID, RELICS, TIER_NAMES } from '../core/data';
 import {
   computeStageStars,
   isStageUnlocked,
   type MetaProgression,
   type RunStardustReward,
 } from '../core/meta';
-import { getAwakeningUpgradeCost } from '../core/simulation';
+import {
+  formatSeedShareCode,
+  getAwakeningUpgradeCost,
+  parseSeedShareInput,
+  type SeedSharePayload,
+} from '../core/simulation';
 import type { GameState, Tower } from '../core/types';
-import type { BattleSpeed, RunStats, UserSettings } from '../platform/storage';
+import type { BattleSpeed, HallOfFameEntry, RunStats, UserSettings } from '../platform/storage';
+
+async function copyTextWithFallback(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fallback below
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function buildShareUrl(shareCode: string): string {
+  try {
+    const u = new URL(window.location.href);
+    u.searchParams.set('seed', shareCode);
+    return u.toString();
+  } catch {
+    return `?seed=${encodeURIComponent(shareCode)}`;
+  }
+}
 
 export interface TitleScreenCallbacks {
   onContinue(): void;
   onStartNew(seed: number | null): void;
   onSelectMap(mapId: string): void;
-  onStartSpire?(seed?: number | null): void;
+  onStartSpire?(payload?: SeedSharePayload | null): void;
+  onOpenHallOfFame?(): void;
   onOpenSettings(): void;
+}
+
+export interface HallOfFameModalCallbacks {
+  onReplayEntry(entry: HallOfFameEntry): void;
+  onClose(): void;
 }
 
 export interface SettingsModalCallbacks {
@@ -54,6 +99,7 @@ export function renderTitleScreen(
   unlockAllStages: boolean,
   noticeMessage: string | null,
   callbacks: TitleScreenCallbacks,
+  initialSeedInput: string | null = null,
 ): void {
   const noticeHtml = noticeMessage
     ? `<div id="title-notice" class="title-notice">⚠️ ${noticeMessage}</div>`
@@ -200,10 +246,11 @@ export function renderTitleScreen(
           <span class="title-btn-sub">${savedRun ? `覆寫目前進度，重新挑戰 ${selectedMap.waves.length} 波戰役` : `共 ${selectedMap.waves.length} 波 · 跨幕保留迷宮與防禦塔 · 滿血通關獲得 ★★★`}</span>
         </button>
         <div class="seed-row">
-          <label for="input-seed" class="muted">自訂種子（選填）</label>
-          <input id="input-seed" type="text" inputmode="numeric" placeholder="留空自動隨機" autocomplete="off" />
+          <label for="input-seed" class="muted">自訂種子 / 分享碼（選填）</label>
+          <input id="input-seed" type="text" placeholder="留空隨機，或貼上 SOP-A0-ARC-..." value="${initialSeedInput ? initialSeedInput.replace(/"/g, '&quot;') : ''}" autocomplete="off" />
         </div>
         <div class="title-sub-actions">
+          <button id="btn-title-hof" class="title-btn-sm">🏆 歷史通關殿堂</button>
           <button id="btn-title-settings" class="title-btn-sm">⚙ 遊戲設定（音量 / 視角 / 極簡視覺 / 存檔）</button>
         </div>
       </div>
@@ -224,17 +271,16 @@ export function renderTitleScreen(
   });
   document.getElementById('btn-title-spire')?.addEventListener('click', () => {
     const input = document.getElementById('input-seed') as HTMLInputElement | null;
-    const raw = input?.value.trim() ?? '';
-    const parsed = raw && /^\d+$/.test(raw) ? Number(raw) : null;
-    callbacks.onStartSpire?.(parsed);
+    const payload = parseSeedShareInput(input?.value ?? '');
+    callbacks.onStartSpire?.(payload);
   });
   document.getElementById('btn-title-new')?.addEventListener('click', () => {
     const input = document.getElementById('input-seed') as HTMLInputElement | null;
-    const raw = input?.value.trim() ?? '';
-    const parsed = raw.length > 0 ? Number(raw) : Number.NaN;
-    const seed =
-      Number.isSafeInteger(parsed) && parsed > 0 && parsed <= 0xffffffff ? parsed : null;
-    callbacks.onStartNew(seed);
+    const payload = parseSeedShareInput(input?.value ?? '');
+    callbacks.onStartNew(payload?.seed ?? null);
+  });
+  document.getElementById('btn-title-hof')?.addEventListener('click', () => {
+    callbacks.onOpenHallOfFame?.();
   });
   document.getElementById('btn-title-settings')?.addEventListener('click', () => {
     callbacks.onOpenSettings();
@@ -484,8 +530,14 @@ export function renderSummaryModal(
     `
     : '';
 
+  const shareCode = formatSeedShareCode(state.seed, state.runConfig.lordId, state.runConfig.ascension);
+  const progressLabel = state.spire
+    ? `稜鏡尖塔 Act ${state.spire.act} · ${state.spire.totalFloorsCleared}/27 層`
+    : `Stage ${state.map.stageNumber} · ${state.map.name} · ${state.endlessMode ? `♾️ 無盡 W${state.wave}` : `第 ${state.wave}/${state.map.waves.length} 波`}`;
   const heading = won
-    ? `🎉 Stage ${state.map.stageNumber}「${state.map.name}」通關勝利！`
+    ? state.spire
+      ? '🏆 稜鏡尖塔登頂勝利！'
+      : `🎉 Stage ${state.map.stageNumber}「${state.map.name}」通關勝利！`
     : isEndlessDefeat
       ? `♾️ 無盡挑戰止步（第 ${state.wave} 波）`
       : '💀 防線失守（Game Over）';
@@ -493,15 +545,21 @@ export function renderSummaryModal(
 
   const nextEndlessWave = state.map.waves.length + 1;
   const enterEndlessBtn =
-    won && callbacks.onEnterEndless
+    won && !state.spire && callbacks.onEnterEndless
       ? `<button id="btn-enter-endless" class="btn-gold">♾️ 繼續挑戰本關無盡模式（W${nextEndlessWave}+）</button>`
       : '';
 
   container.innerHTML = `
     <h2 style="color:${headingColor}">${heading}</h2>
     <p class="muted" style="margin-bottom:12px">
-      Stage ${state.map.stageNumber} · ${state.map.name} ｜ 種子 #${state.seed} ｜ 進度：${state.endlessMode ? `♾️ 無盡 W${state.wave}` : `第 ${state.wave}/${state.map.waves.length} 波`} ｜ 剩餘生命：${state.hp}/${state.maxHp}
+      ${progressLabel} ｜ 剩餘生命：${state.hp}/${state.maxHp}
     </p>
+    <div id="summary-share-box" class="share-code-box">
+      <span class="muted">種子分享碼：</span>
+      <code class="share-code-val">${shareCode}</code>
+      <button id="btn-copy-share-code" class="title-btn-sm">📋 複製分享碼</button>
+      <button id="btn-copy-share-url" class="title-btn-sm">🔗 複製連結</button>
+    </div>
     <div class="info-box">
       總擊殺：<strong>${state.totalKills}</strong> ｜ 總漏怪：<strong>${state.totalLeaks}</strong> ｜
       同回合跳階合成：<strong>${state.totalMerges} 次</strong> ｜ 寶石鑲嵌融合：<strong>${state.totalSockets} 次</strong><br/>
@@ -520,10 +578,117 @@ export function renderSummaryModal(
     </div>
   `;
 
+  document.getElementById('btn-copy-share-code')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget as HTMLButtonElement;
+    const ok = await copyTextWithFallback(shareCode);
+    btn.textContent = ok ? '✅ 已複製分享碼' : '⚠️ 請手動選取複製';
+  });
+  document.getElementById('btn-copy-share-url')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget as HTMLButtonElement;
+    const ok = await copyTextWithFallback(buildShareUrl(shareCode));
+    btn.textContent = ok ? '✅ 已複製連結' : '⚠️ 複製失敗';
+  });
   document.getElementById('btn-enter-endless')?.addEventListener('click', () => callbacks.onEnterEndless?.());
   document.getElementById('btn-retry-seed')?.addEventListener('click', () => callbacks.onRetrySameSeed());
   document.getElementById('btn-play-again')?.addEventListener('click', () => callbacks.onPlayNewSeed());
   document.getElementById('btn-back-title')?.addEventListener('click', () => callbacks.onReturnTitle());
+}
+
+export function renderHallOfFameModal(
+  container: HTMLElement,
+  entries: readonly HallOfFameEntry[],
+  callbacks: HallOfFameModalCallbacks,
+  victoriesOnly = false,
+): void {
+  const totalWins = entries.filter((e) => e.victory).length;
+  const bestAsc = entries.reduce((acc, e) => (e.victory && e.ascension > acc ? e.ascension : acc), -1);
+  const bestFloors = entries.reduce((acc, e) => Math.max(acc, e.floorsCleared), 0);
+  const visible = victoriesOnly ? entries.filter((e) => e.victory) : entries;
+
+  const cardsHtml =
+    visible.length === 0
+      ? `<div class="info-box muted" style="text-align:center;padding:20px">尚無符合條件的尖塔征途紀錄。完成一局稜鏡尖塔後將自動收錄於此！</div>`
+      : visible
+          .map((e, idx) => {
+            const lord = LORDS_BY_ID[e.lordId];
+            const gem = GEM_SPECS[e.primaryColor];
+            const badge = e.victory
+              ? '<span class="hof-badge hof-win">🏆 登頂</span>'
+              : '<span class="hof-badge hof-loss">💀 止步</span>';
+            const dateStr = e.recordedAt.slice(0, 10);
+            return `
+              <div class="hof-card ${e.victory ? 'is-win' : ''}">
+                <div class="hof-card-top">
+                  <div class="hof-card-title">
+                    ${badge}
+                    <strong>${lord ? lord.name : e.lordId}</strong>
+                    <span class="hof-asc">A${e.ascension}</span>
+                    <span class="muted">Act ${e.actReached} · ${e.floorsCleared}/27 層</span>
+                  </div>
+                  <span class="muted hof-date">${dateStr}</span>
+                </div>
+                <div class="hof-card-meta">
+                  <span>❤️ ${e.hpRemaining}/${e.maxHp}</span>
+                  <span style="color:${gem.hexFill}">◆ ${gem.name}</span>
+                  <span>🗼 ${e.towerCount} 塔</span>
+                  <span>🎁 ${e.relicCount} 遺物</span>
+                  <span>🪨 ${e.slatesPlaced} 石板</span>
+                  <span>★ ${e.checkpointsPlaced} 中繼點</span>
+                  <span>⚔ ${e.totalKills} 擊殺</span>
+                </div>
+                <div class="hof-card-actions">
+                  <code class="share-code-val">${e.shareCode}</code>
+                  <button class="title-btn-sm" data-hof-copy="${idx}">📋 複製碼</button>
+                  <button class="title-btn-sm btn-primary" data-hof-replay="${idx}">▶ 復盤此局</button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+  container.innerHTML = `
+    <div class="hof-header">
+      <h2>🏆 歷史通關殿堂（Hall of Fame）</h2>
+      <div class="hof-filter-row">
+        <button id="btn-hof-all" class="title-btn-sm ${!victoriesOnly ? 'btn-primary' : ''}">全部 (${entries.length})</button>
+        <button id="btn-hof-wins" class="title-btn-sm ${victoriesOnly ? 'btn-primary' : ''}">僅通關 (${totalWins})</button>
+      </div>
+    </div>
+    <div class="info-box hof-stats-bar">
+      <span>總收錄：<strong>${entries.length}</strong> / 30</span>
+      <span>登頂通關：<strong>${totalWins}</strong> 次</span>
+      <span>最高通關進階：<strong>${bestAsc >= 0 ? `A${bestAsc}` : '—'}</strong></span>
+      <span>最高層數：<strong>${bestFloors}/27</strong></span>
+    </div>
+    <div class="hof-list">${cardsHtml}</div>
+    <div class="action-row" style="margin-top:12px">
+      <button id="btn-hof-close" class="btn-primary">關閉</button>
+    </div>
+  `;
+
+  document.getElementById('btn-hof-all')?.addEventListener('click', () => {
+    renderHallOfFameModal(container, entries, callbacks, false);
+  });
+  document.getElementById('btn-hof-wins')?.addEventListener('click', () => {
+    renderHallOfFameModal(container, entries, callbacks, true);
+  });
+  container.querySelectorAll<HTMLButtonElement>('[data-hof-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const idx = Number(btn.dataset.hofCopy);
+      const item = visible[idx];
+      if (!item) return;
+      const ok = await copyTextWithFallback(item.shareCode);
+      btn.textContent = ok ? '✅ 已複製' : '⚠️ 失敗';
+    });
+  });
+  container.querySelectorAll<HTMLButtonElement>('[data-hof-replay]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.hofReplay);
+      const item = visible[idx];
+      if (item) callbacks.onReplayEntry(item);
+    });
+  });
+  document.getElementById('btn-hof-close')?.addEventListener('click', () => callbacks.onClose());
 }
 
 export interface AwakeningRecipesCallbacks {

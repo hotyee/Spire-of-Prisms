@@ -8,8 +8,8 @@
 | **Spire M1** | 專案啟動與引擎底盤移植 | 獨立 repo、移植精簡核心、移除舊關卡制、L1–L2 CI | ✅ 完成 | commit `548a76b`（無獨立 PR／Spec） |
 | **Spire M2** | 尖塔路線圖 DAG＋動態擴張星盤 | 決定性 3 Act × 9 層 DAG 生成、路線圖 UI、`11×9 → 13×11 → 15×13` 擴張 | ✅ 完成 | PR #5 `5f2c784`（CI 綠；⚠️ 無 Gate 2 Spec 紀錄） |
 | **Spire M3** | 自造地形、詞綴中繼點、8 種地表法則石板 | 地貌手牌、地形雕塑卡、★ 詞綴中繼點、8 種石板 | ✅ 完成 | PR #6 `6809b91`（CI 綠；⚠️ 無 Gate 2 Spec 紀錄） |
-| **Spire M4** | 非戰鬥節點與奇遇事件（部分） | 10 個星界奇遇事件、稜鏡黑市地貌卡（營火、Ascension 1–10 沿用繼承實作） | 🚧 未完成 | PR #7 `a35d4e9`（CI 綠；⚠️ 無 Gate 2 Spec 紀錄）；藍圖 M4 的 **Seed 分享碼、歷史通關殿堂** 視為未完成，併入 M5 前補齊 |
-| **Spire M5-A** | Spire L4 Bot 防軟鎖壓測與 L3 平衡模擬改造 | L4 Fuzz/Heuristic 與 L3 預設切換 Spire（`--mode=legacy` 保留）、Spire 核心不變量、修復黑市 `terraform` 商項驗證與 `chasm` 殘留石板 Bug、200 場 Spire 遙測報表（0 軟鎖／0 崩潰） | 🚧 PR 審查中 | Gate 2 核准（2026-12-19，Spec `spire-m5a-bot-and-sim.md`）；完整 QA 待執行 |
+| **Spire M4** | 非戰鬥節點、奇遇事件、Seed 分享碼與歷史通關殿堂 | 10 個星界奇遇事件、稜鏡黑市地貌卡（#7）、結構化 Seed 分享碼（`SOP-A<n>-<LORD>-<B36>` 與 `?seed=` 連結）、歷史通關殿堂（`hall_of_fame` 30 筆＋一鍵復盤） | 🚧 PR 審查中 | PR #7 `a35d4e9`；收尾 PR Gate 2 核准（2026-12-19，Spec `spire-m4-seed-and-hall-of-fame.md`）；完整 QA 待執行 |
+| **Spire M5-A** | Spire L4 Bot 防軟鎖壓測與 L3 平衡模擬改造 | L4 Fuzz/Heuristic 與 L3 預設切換 Spire（`--mode=legacy` 保留）、Spire 核心不變量、修復黑市 `terraform` 商項驗證與 `chasm` 殘留石板 Bug、200 場 Spire 遙測報表（0 軟鎖／0 崩潰） | ✅ 完成 | Gate 2 核准（Spec `spire-m5a-bot-and-sim.md`）；PR #9 `b6a4ff2`（CI 全綠） |
 | **Spire M5-B（待撰寫 Spec）** | 數值平衡調校與視覺打磨 | 依 M5-A 200 場報表（A0 勝率 88.5%、紫塔 100%、均餘血 14.49）調校 Act 1–3 曲線與嚴格門檻；路線圖與擴張演出打磨；補寫 M2–M4 事後 Spec | ⬜ 待啟動 | — |
 | **Spire M6+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
 

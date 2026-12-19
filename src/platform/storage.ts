@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LORD_IDS, MAPS, MAPS_BY_ID } from '../core/data';
+import { GEM_COLORS, LORD_IDS, MAPS, MAPS_BY_ID } from '../core/data';
 import {
   computeRunStardustReward,
   computeStageStars,
@@ -10,7 +10,8 @@ import {
   type StageRecord,
 } from '../core/meta';
 import { deserializeState, serializeState } from '../core/save';
-import type { GameState } from '../core/types';
+import { formatSeedShareCode } from '../core/seed-code';
+import type { GameState, GemColor, LordId } from '../core/types';
 import { UnlockNodeIdSchema } from '../data/schema';
 import type { PlatformAdapter } from './types';
 
@@ -18,6 +19,8 @@ export const SAVE_SLOT_ACTIVE_RUN = 'active_run';
 export const SAVE_SLOT_SETTINGS = 'settings';
 export const SAVE_SLOT_RUN_STATS = 'run_stats';
 export const SAVE_SLOT_META_PROGRESSION = 'meta_progression';
+export const SAVE_SLOT_HALL_OF_FAME = 'hall_of_fame';
+export const HALL_OF_FAME_MAX_ENTRIES = 30;
 
 export type { MetaProgression, RunStardustReward, StageRecord };
 
@@ -458,9 +461,159 @@ export function recordCompletedRun(platform: PlatformAdapter, state: GameState):
   return stats;
 }
 
+export interface HallOfFameEntry {
+  id: string;
+  recordedAt: string;
+  victory: boolean;
+  seed: number;
+  shareCode: string;
+  lordId: LordId;
+  ascension: number;
+  actReached: number;
+  floorsCleared: number;
+  hpRemaining: number;
+  maxHp: number;
+  totalKills: number;
+  primaryColor: GemColor;
+  towerCount: number;
+  relicCount: number;
+  slatesPlaced: number;
+  checkpointsPlaced: number;
+}
+
+const HallOfFameEntrySchema = z.object({
+  id: z.string().min(1),
+  recordedAt: z.string().min(1),
+  victory: z.boolean(),
+  seed: z.number().int().positive(),
+  shareCode: z.string().min(1),
+  lordId: z.enum(LORD_IDS as [LordId, ...LordId[]]),
+  ascension: z.number().int().min(0).max(10),
+  actReached: z.number().int().min(1).max(3),
+  floorsCleared: z.number().int().min(0).max(27),
+  hpRemaining: z.number().int().min(0),
+  maxHp: z.number().int().positive(),
+  totalKills: z.number().int().min(0),
+  primaryColor: z.enum(GEM_COLORS as [GemColor, ...GemColor[]]),
+  towerCount: z.number().int().min(0),
+  relicCount: z.number().int().min(0),
+  slatesPlaced: z.number().int().min(0),
+  checkpointsPlaced: z.number().int().min(0),
+});
+
+function resolvePrimaryGemColor(state: GameState): GemColor {
+  const dmg: Record<GemColor, number> = { red: 0, blue: 0, yellow: 0, green: 0, purple: 0 };
+  const cnt: Record<GemColor, number> = { red: 0, blue: 0, yellow: 0, green: 0, purple: 0 };
+  for (const t of state.towers) {
+    dmg[t.color] += t.totalDamage;
+    cnt[t.color] += 1;
+  }
+  let best: GemColor = 'red';
+  let bestDmg = -1;
+  let bestCnt = -1;
+  for (const c of GEM_COLORS) {
+    if (dmg[c] > bestDmg || (dmg[c] === bestDmg && cnt[c] > bestCnt)) {
+      bestDmg = dmg[c];
+      bestCnt = cnt[c];
+      best = c;
+    }
+  }
+  return best;
+}
+
+export function buildHallOfFameEntry(state: GameState, recordedAt: string): HallOfFameEntry {
+  const lordId = state.runConfig.lordId;
+  const ascension = Math.max(0, Math.min(10, Math.floor(state.runConfig.ascension)));
+  const shareCode = formatSeedShareCode(state.seed, lordId, ascension);
+  const actReached = state.spire ? state.spire.act : Math.max(1, Math.min(3, state.mapIndex + 1));
+  const floorsCleared = state.spire
+    ? Math.max(0, Math.min(27, state.spire.totalFloorsCleared))
+    : Math.max(0, Math.min(27, state.wave));
+
+  return {
+    id: `${recordedAt}_${state.seed}_${state.tick}`,
+    recordedAt,
+    victory: state.phase === 'VICTORY',
+    seed: state.seed,
+    shareCode,
+    lordId,
+    ascension,
+    actReached,
+    floorsCleared,
+    hpRemaining: Math.max(0, Math.floor(state.hp)),
+    maxHp: Math.max(1, Math.floor(state.maxHp)),
+    totalKills: Math.max(0, Math.floor(state.totalKills)),
+    primaryColor: resolvePrimaryGemColor(state),
+    towerCount: state.towers.length,
+    relicCount: state.relics.length,
+    slatesPlaced: Object.keys(state.slates ?? {}).length,
+    checkpointsPlaced: state.map.checkpoints.length,
+  };
+}
+
+export function loadHallOfFame(platform: PlatformAdapter): HallOfFameEntry[] {
+  const raw = platform.loadSave(SAVE_SLOT_HALL_OF_FAME);
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const valid: HallOfFameEntry[] = [];
+    for (const item of parsed) {
+      const res = HallOfFameEntrySchema.safeParse(item);
+      if (res.success) valid.push(res.data);
+    }
+    return valid.slice(0, HALL_OF_FAME_MAX_ENTRIES);
+  } catch {
+    return [];
+  }
+}
+
+function pruneHallOfFame(entries: HallOfFameEntry[]): HallOfFameEntry[] {
+  const list = [...entries];
+  while (list.length > HALL_OF_FAME_MAX_ENTRIES) {
+    // Prefer evicting the oldest defeat (highest index with victory === false)
+    let evictIdx = -1;
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (!list[i]!.victory) {
+        evictIdx = i;
+        break;
+      }
+    }
+    if (evictIdx === -1) {
+      // All entries are victories: evict the oldest entry with the lowest ascension
+      let minAsc = Infinity;
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i]!.ascension < minAsc) {
+          minAsc = list[i]!.ascension;
+          evictIdx = i;
+        }
+      }
+    }
+    list.splice(evictIdx >= 0 ? evictIdx : list.length - 1, 1);
+  }
+  return list;
+}
+
+export function recordHallOfFameRun(
+  platform: PlatformAdapter,
+  state: GameState,
+  recordedAt = new Date().toISOString(),
+): HallOfFameEntry[] {
+  const existing = loadHallOfFame(platform);
+  const entry = buildHallOfFameEntry(state, recordedAt);
+  const next = pruneHallOfFame([entry, ...existing]);
+  platform.writeSave(SAVE_SLOT_HALL_OF_FAME, JSON.stringify(next));
+  return next;
+}
+
+export function clearHallOfFame(platform: PlatformAdapter): void {
+  platform.clearSave(SAVE_SLOT_HALL_OF_FAME);
+}
+
 export function clearAllStoredData(platform: PlatformAdapter): void {
   platform.clearSave(SAVE_SLOT_ACTIVE_RUN);
   platform.clearSave(SAVE_SLOT_SETTINGS);
   platform.clearSave(SAVE_SLOT_RUN_STATS);
   platform.clearSave(SAVE_SLOT_META_PROGRESSION);
+  platform.clearSave(SAVE_SLOT_HALL_OF_FAME);
 }

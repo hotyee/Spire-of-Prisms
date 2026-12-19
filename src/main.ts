@@ -19,6 +19,7 @@ import {
   type GameCommand,
   type MetaProgression,
   type RunStardustReward,
+  type SeedSharePayload,
 } from './core/simulation';
 import type { GameState, HexCoord, RunConfig } from './core/types';
 import {
@@ -26,11 +27,13 @@ import {
   clearAllStoredData,
   isSaveablePhase,
   loadActiveRun,
+  loadHallOfFame,
   loadMetaProgression,
   loadRunStats,
   loadSettings,
   recordCompletedRun,
   recordEndlessResultToMeta,
+  recordHallOfFameRun,
   saveActiveRun,
   saveMetaProgression,
   saveSettings,
@@ -70,6 +73,7 @@ import {
 } from './ui/touch-preview';
 import {
   renderAwakeningRecipesModal,
+  renderHallOfFameModal,
   renderSettingsModal,
   renderTitleScreen,
   type CampaignSummaryInfo,
@@ -257,6 +261,9 @@ function handlePhaseTransitionPersistence(prevPhase: GameState['phase']): void {
     }
     if (!runRecorded) {
       runStats = recordCompletedRun(platform, state);
+      if (state.spire) {
+        recordHallOfFameRun(platform, state);
+      }
       const applied = applyCompletedRunToMeta(platform, state);
       metaProgression = applied.meta;
       lastRunStardustReward = applied.reward;
@@ -483,11 +490,22 @@ function setMode(mode: RenderInteraction['mode']): void {
   if (testMode) scheduleTestFlush();
 }
 
-function startSpireRun(seed?: number | null): void {
+function startSpireRun(seedOrPayload?: number | SeedSharePayload | null): void {
+  const payload =
+    seedOrPayload && typeof seedOrPayload === 'object' ? seedOrPayload : null;
+  const rawSeed: number | null | undefined = payload ? payload.seed : typeof seedOrPayload === 'number' ? seedOrPayload : null;
   const chosenSeed =
-    seed && Number.isSafeInteger(seed) && seed > 0 && seed <= 0xffffffff ? seed : nextAutoSeed();
+    typeof rawSeed === 'number' && Number.isSafeInteger(rawSeed) && rawSeed > 0 && rawSeed <= 0xffffffff
+      ? rawSeed
+      : nextAutoSeed();
   currentSeed = chosenSeed;
-  state = createSpireRunState(chosenSeed, buildRunConfigFromMeta());
+  const baseCfg = buildRunConfigFromMeta();
+  const spireCfg = {
+    ...baseCfg,
+    ...(payload?.lordId ? { lordId: payload.lordId } : {}),
+    ...(payload?.ascension !== undefined ? { ascension: payload.ascension } : {}),
+  };
+  state = createSpireRunState(chosenSeed, spireCfg);
   paused = false;
   peekingSpireBoard = false;
   speedMult = userSettings.defaultSpeed;
@@ -598,19 +616,23 @@ function showTitleScreen(saveCurrent = true): void {
     titleNotice = '偵測到損毀的局外進度存檔，已自動修復並重設。';
   }
 
+  const urlSeedParam = new URLSearchParams(window.location.search).get('seed')?.trim() || null;
+  const displayNotice =
+    titleNotice ?? (urlSeedParam ? `已從分享連結預填種子：${urlSeedParam}` : null);
+
   renderTitleScreen(
     titleScreenEl,
     savedRun,
     runStats,
     metaProgression,
     userSettings.unlockAllStages,
-    titleNotice,
+    displayNotice,
     {
       onContinue: () => {
         continueSavedRun();
       },
-      onStartSpire: (seed) => {
-        startSpireRun(seed);
+      onStartSpire: (payload) => {
+        startSpireRun(payload);
       },
       onStartNew: (seed) => {
         startNewRun(seed);
@@ -622,11 +644,36 @@ function showTitleScreen(saveCurrent = true): void {
         saveMetaProgression(platform, metaProgression);
         showTitleScreen(false);
       },
+      onOpenHallOfFame: () => {
+        openHallOfFameModal();
+      },
       onOpenSettings: () => {
         openSettingsModal();
       },
     },
+    urlSeedParam,
   );
+}
+
+function openHallOfFameModal(): void {
+  settingsOpen = true;
+  confirmingClearData = false;
+  clearTouchPreview();
+  settingsOverlay.classList.remove('hidden');
+  renderBossBanner();
+  const entries = loadHallOfFame(platform);
+  renderHallOfFameModal(settingsContent, entries, {
+    onReplayEntry: (entry) => {
+      closeSettingsModal();
+      startSpireRun({
+        seed: entry.seed,
+        lordId: entry.lordId,
+        ascension: entry.ascension,
+        rawCode: entry.shareCode,
+      });
+    },
+    onClose: () => closeSettingsModal(),
+  });
 }
 
 function openSettingsModal(): void {
