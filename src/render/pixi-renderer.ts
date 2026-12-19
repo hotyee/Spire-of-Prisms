@@ -564,30 +564,72 @@ export class PixiRenderer implements GameRenderer {
     const g = this.bgGraphics;
     g.clear();
 
-    // Deep-space void backdrop
-    g.rect(0, 0, width, height).fill({ color: hexToPixiColor(this.biome.voidTop), alpha: 1 });
-
-    // Layered observatory nebula bloom behind hex board
+    const isAstrolabe = this.biome.id.startsWith('spire_act_');
     const cx = width * 0.5;
     const cy = height * 0.48;
     const maxR = Math.max(width, height) * 0.65;
-    g.circle(cx, cy, maxR * 0.85).fill({ color: hexToPixiColor(this.biome.voidBottom), alpha: 0.72 });
-    g.circle(cx, cy, maxR * 0.56).fill({ color: hexToPixiColor(this.biome.nebulaTint), alpha: 0.22 });
-    g.circle(cx, cy, maxR * 0.34).fill({ color: hexToPixiColor(this.biome.accentPrimary), alpha: 0.07 });
 
-    // Subtle astrolabe geometry rings (champagne gold hairline, never competing with foreground)
-    const goldColor = hexToPixiColor(this.biome.hexBorderGold);
-    const astrolabeR1 = Math.min(width, height) * 0.42;
-    const astrolabeR2 = Math.min(width, height) * 0.52;
-    g.circle(cx, cy, astrolabeR1).stroke({ width: 1, color: goldColor, alpha: 0.06 });
-    drawDashedCircle(g, cx, cy, astrolabeR2, 36, goldColor, 1, 0.05, 0.15);
+    if (isAstrolabe) {
+      // M6-A: layered twilight cloud sea behind the floating carved slate board
+      g.rect(0, 0, width, height).fill({ color: hexToPixiColor(this.biome.voidTop), alpha: 1 });
+      g.ellipse(cx, height * 0.72, maxR * 0.95, maxR * 0.42).fill({
+        color: hexToPixiColor(this.biome.voidBottom),
+        alpha: 0.78,
+      });
+      g.ellipse(cx * 0.62, height * 0.6, maxR * 0.62, maxR * 0.24).fill({
+        color: hexToPixiColor(this.biome.nebulaTint),
+        alpha: 0.22,
+      });
+      g.ellipse(cx * 1.38, height * 0.64, maxR * 0.58, maxR * 0.2).fill({
+        color: hexToPixiColor(this.biome.accentPrimary),
+        alpha: 0.14,
+      });
+      g.ellipse(cx, cy, maxR * 0.48, maxR * 0.34).fill({
+        color: hexToPixiColor(this.biome.voidTop),
+        alpha: 0.28,
+      });
 
-    // Cardinal starlight crosshairs
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3;
-      g.moveTo(cx + Math.cos(a) * (astrolabeR1 * 0.92), cy + Math.sin(a) * (astrolabeR1 * 0.92))
-        .lineTo(cx + Math.cos(a) * (astrolabeR2 * 1.04), cy + Math.sin(a) * (astrolabeR2 * 1.04))
-        .stroke({ width: 1, color: goldColor, alpha: 0.05 });
+      // Delicate antique brass astrolabe rings framing the floating board
+      const goldColor = hexToPixiColor(this.biome.hexBorderGold);
+      const r1 = Math.min(width, height) * 0.42;
+      const r2 = Math.min(width, height) * 0.475;
+      const r3 = Math.min(width, height) * 0.53;
+      g.circle(cx, cy, r1).stroke({ width: 1.4, color: goldColor, alpha: 0.2 });
+      g.circle(cx, cy, r2).stroke({ width: 1.0, color: goldColor, alpha: 0.15 });
+      drawDashedCircle(g, cx, cy, r3, 48, goldColor, 1, 0.14, 0.12);
+
+      // Degree ticks between inner and middle brass rings
+      for (let i = 0; i < 36; i++) {
+        const a = (i * Math.PI) / 18;
+        const inner = i % 3 === 0 ? r1 * 0.965 : r1 * 0.985;
+        const outer = i % 3 === 0 ? r2 : r1 * 1.02;
+        g.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner)
+          .lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer)
+          .stroke({ width: i % 3 === 0 ? 1.2 : 0.75, color: goldColor, alpha: i % 3 === 0 ? 0.18 : 0.1 });
+      }
+    } else {
+      // Deep-space void backdrop (legacy maps)
+      g.rect(0, 0, width, height).fill({ color: hexToPixiColor(this.biome.voidTop), alpha: 1 });
+
+      // Layered observatory nebula bloom behind hex board
+      g.circle(cx, cy, maxR * 0.85).fill({ color: hexToPixiColor(this.biome.voidBottom), alpha: 0.72 });
+      g.circle(cx, cy, maxR * 0.56).fill({ color: hexToPixiColor(this.biome.nebulaTint), alpha: 0.22 });
+      g.circle(cx, cy, maxR * 0.34).fill({ color: hexToPixiColor(this.biome.accentPrimary), alpha: 0.07 });
+
+      // Subtle astrolabe geometry rings (champagne gold hairline, never competing with foreground)
+      const goldColor = hexToPixiColor(this.biome.hexBorderGold);
+      const astrolabeR1 = Math.min(width, height) * 0.42;
+      const astrolabeR2 = Math.min(width, height) * 0.52;
+      g.circle(cx, cy, astrolabeR1).stroke({ width: 1, color: goldColor, alpha: 0.06 });
+      drawDashedCircle(g, cx, cy, astrolabeR2, 36, goldColor, 1, 0.05, 0.15);
+
+      // Cardinal starlight crosshairs
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        g.moveTo(cx + Math.cos(a) * (astrolabeR1 * 0.92), cy + Math.sin(a) * (astrolabeR1 * 0.92))
+          .lineTo(cx + Math.cos(a) * (astrolabeR2 * 1.04), cy + Math.sin(a) * (astrolabeR2 * 1.04))
+          .stroke({ width: 1, color: goldColor, alpha: 0.05 });
+      }
     }
 
     // Deterministic biome starfield

@@ -23,6 +23,7 @@ import {
   type PlacementPreview,
 } from '../core/simulation';
 import type { Enemy, GameState, GemColor, GemTier, HexCoord, Tower } from '../core/types';
+import { getMapBiomeTheme } from './theme';
 import {
   applyCameraToTransform,
   clampCamera,
@@ -603,12 +604,68 @@ export function renderGame(
   const oblique = isObliqueTransform(tr);
   ctx.clearRect(0, 0, width, height);
 
+  const biome = getMapBiomeTheme(state.mapId);
+  const isAstrolabe = biome.id.startsWith('spire_act_');
+
   // Background gradient
-  const bg = ctx.createRadialGradient(width * 0.5, height * 0.45, 40, width * 0.5, height * 0.5, Math.max(width, height) * 0.7);
-  bg.addColorStop(0, '#131c31');
-  bg.addColorStop(1, '#090d18');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, width, height);
+  if (isAstrolabe) {
+    const sky = ctx.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, biome.voidTop);
+    sky.addColorStop(0.62, biome.voidBottom);
+    sky.addColorStop(1, biome.voidTop);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, width, height);
+
+    // Warm horizon cloud glow
+    const horizon = ctx.createRadialGradient(width * 0.25, height * 0.56, 20, width * 0.35, height * 0.62, Math.max(width, height) * 0.62);
+    horizon.addColorStop(0, `${biome.nebulaTint}44`);
+    horizon.addColorStop(0.6, `${biome.nebulaTint}18`);
+    horizon.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = horizon;
+    ctx.fillRect(0, 0, width, height);
+
+    // Delicate concentric antique brass astrolabe rings behind the floating board
+    const cx = width * 0.5;
+    const cy = height * 0.48;
+    const r1 = Math.min(width, height) * 0.42;
+    const r2 = Math.min(width, height) * 0.475;
+    const r3 = Math.min(width, height) * 0.53;
+    ctx.save();
+    ctx.strokeStyle = `${biome.hexBorderGold}33`;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r1, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = `${biome.hexBorderGold}26`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r2, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([6, 8]);
+    ctx.strokeStyle = `${biome.hexBorderGold}22`;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (let i = 0; i < 36; i++) {
+      const a = (i * Math.PI) / 18;
+      const inner = i % 3 === 0 ? r1 * 0.965 : r1 * 0.985;
+      const outer = i % 3 === 0 ? r2 : r1 * 1.02;
+      ctx.strokeStyle = i % 3 === 0 ? `${biome.hexBorderGold}2e` : `${biome.hexBorderGold}1a`;
+      ctx.lineWidth = i % 3 === 0 ? 1.2 : 0.75;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+      ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else {
+    const bg = ctx.createRadialGradient(width * 0.5, height * 0.45, 40, width * 0.5, height * 0.5, Math.max(width, height) * 0.7);
+    bg.addColorStop(0, '#131c31');
+    bg.addColorStop(1, '#090d18');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+  }
 
   const allHexes = listAllMapHexes(state);
   const orderedHexes = oblique
@@ -746,23 +803,23 @@ export function renderGame(
           ? '#d946ef'
           : '#6366f1';
     } else if (kind === 'rock') {
-      ctx.fillStyle = '#1e293b';
-      ctx.strokeStyle = '#334155';
+      ctx.fillStyle = isAstrolabe ? biome.rockTop : '#1e293b';
+      ctx.strokeStyle = isAstrolabe ? biome.wallEdge : '#334155';
     } else if (kind === 'wall') {
-      ctx.fillStyle = '#334155';
-      ctx.strokeStyle = '#64748b';
+      ctx.fillStyle = isAstrolabe ? biome.wallTop : '#334155';
+      ctx.strokeStyle = isAstrolabe ? biome.hexBorderGold : '#64748b';
     } else if (kind === 'start') {
-      ctx.fillStyle = '#064e3b';
-      ctx.strokeStyle = '#34d399';
+      ctx.fillStyle = isAstrolabe ? '#3f261f' : '#064e3b';
+      ctx.strokeStyle = isAstrolabe ? '#e07a5f' : '#34d399';
     } else if (kind === 'checkpoint') {
-      ctx.fillStyle = '#422006';
-      ctx.strokeStyle = '#f59e0b';
+      ctx.fillStyle = isAstrolabe ? '#3b2e16' : '#422006';
+      ctx.strokeStyle = isAstrolabe ? '#e6c87a' : '#f59e0b';
     } else if (kind === 'goal') {
-      ctx.fillStyle = '#4c0519';
-      ctx.strokeStyle = '#f43f5e';
+      ctx.fillStyle = isAstrolabe ? '#3e3015' : '#4c0519';
+      ctx.strokeStyle = isAstrolabe ? '#f4d58d' : '#f43f5e';
     } else if (kind === 'tower') {
-      ctx.fillStyle = '#172554';
-      ctx.strokeStyle = '#3b82f6';
+      ctx.fillStyle = isAstrolabe ? biome.hexBevelDark : '#172554';
+      ctx.strokeStyle = isAstrolabe ? biome.hexBorderGold : '#3b82f6';
     } else if (tKind === 'lava') {
       ctx.fillStyle = '#451a03';
       ctx.strokeStyle = '#f97316';
@@ -782,8 +839,8 @@ export function renderGame(
       ctx.fillStyle = '#06332c';
       ctx.strokeStyle = '#10b981';
     } else {
-      ctx.fillStyle = '#0f172a';
-      ctx.strokeStyle = '#1e293b';
+      ctx.fillStyle = isAstrolabe ? biome.hexFill : '#0f172a';
+      ctx.strokeStyle = isAstrolabe ? `${biome.hexBorderGold}4d` : '#1e293b';
     }
     ctx.lineWidth =
       kind === 'start' || kind === 'checkpoint' || kind === 'goal' || kind === 'mine' || kind === 'ancient_prism'
@@ -1026,7 +1083,9 @@ export function renderGame(
       ? 'rgba(251, 191, 36, 0.9)'
       : isPreviewingExtension
         ? 'rgba(52, 211, 153, 0.88)'
-        : 'rgba(250, 204, 21, 0.42)';
+        : isAstrolabe
+          ? `${biome.pathStart}b8`
+          : 'rgba(250, 204, 21, 0.42)';
     ctx.lineWidth = isPreviewingExtension || isPreviewingDemolish ? 3.2 : 2.2;
     ctx.setLineDash([7, 6]);
     ctx.lineDashOffset = -state.simTime * 22;
