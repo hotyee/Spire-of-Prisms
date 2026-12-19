@@ -2198,3 +2198,93 @@ button:disabled {
 .hof-date {
   font-size: 12px;
 }
+
+/* Spire M4.1: Lord & Ascension Title Screen Selectors */
+.spire-setup-section {
+  margin: 8px 0 4px;
+}
+
+.lord-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.lord-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.78);
+  color: #f8fafc;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.lord-card:hover {
+  border-color: rgba(250, 204, 21, 0.6);
+  background: rgba(30, 41, 59, 0.9);
+}
+
+.lord-card.selected {
+  border-color: #fde047;
+  background: rgba(51, 65, 85, 0.92);
+  box-shadow: 0 0 0 1px rgba(253, 224, 71, 0.35);
+}
+
+.lord-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+}
+
+.lord-icon {
+  font-size: 16px;
+}
+
+.lord-perk {
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.35;
+}
+
+.asc-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.asc-pill {
+  min-width: 38px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(15, 23, 42, 0.78);
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.asc-pill:hover {
+  border-color: rgba(192, 132, 252, 0.7);
+  color: #f8fafc;
+}
+
+.asc-pill.selected {
+  border-color: #c084fc;
+  background: rgba(126, 34, 206, 0.45);
+  color: #fef08a;
+}
+
+@media (max-width: 540px) {
+  .lord-grid {
+    grid-template-columns: 1fr;
+  }
+}
