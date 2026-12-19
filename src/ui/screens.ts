@@ -1,7 +1,6 @@
-import { AWAKENINGS, GEM_SPECS, LORDS_BY_ID, MAPS, MAPS_BY_ID, RELICS, TIER_NAMES } from '../core/data';
+import { AWAKENINGS, GEM_SPECS, LORDS, LORDS_BY_ID, MAPS, RELICS, TIER_NAMES } from '../core/data';
 import {
   computeStageStars,
-  isStageUnlocked,
   type MetaProgression,
   type RunStardustReward,
 } from '../core/meta';
@@ -11,7 +10,7 @@ import {
   parseSeedShareInput,
   type SeedSharePayload,
 } from '../core/simulation';
-import type { GameState, Tower } from '../core/types';
+import type { GameState, LordId, Tower } from '../core/types';
 import type { BattleSpeed, HallOfFameEntry, RunStats, UserSettings } from '../platform/storage';
 
 async function copyTextWithFallback(text: string): Promise<boolean> {
@@ -50,10 +49,10 @@ function buildShareUrl(shareCode: string): string {
 
 export interface TitleScreenCallbacks {
   onContinue(): void;
-  onStartNew(seed: number | null): void;
-  onSelectMap(mapId: string): void;
-  onStartSpire?(payload?: SeedSharePayload | null): void;
-  onOpenHallOfFame?(): void;
+  onStartSpire(payload?: SeedSharePayload | null): void;
+  onSelectLord(lordId: LordId): void;
+  onSelectAscension(ascension: number): void;
+  onOpenHallOfFame(): void;
   onOpenSettings(): void;
 }
 
@@ -96,7 +95,7 @@ export function renderTitleScreen(
   savedRun: GameState | null,
   stats: RunStats,
   meta: MetaProgression,
-  unlockAllStages: boolean,
+  _unlockAllStages: boolean,
   noticeMessage: string | null,
   callbacks: TitleScreenCallbacks,
   initialSeedInput: string | null = null,
@@ -105,95 +104,61 @@ export function renderTitleScreen(
     ? `<div id="title-notice" class="title-notice">⚠️ ${noticeMessage}</div>`
     : '';
 
-  const stageRecords = meta.stageRecords ?? {};
-  const totalStars = MAPS.reduce((sum, m) => sum + (stageRecords[m.id]?.stars ?? 0), 0);
-  const maxStars = MAPS.length * 3;
-  const clearedStages = MAPS.filter((m) => (stageRecords[m.id]?.stars ?? 0) > 0).length;
+  const selectedLord = LORDS_BY_ID[meta.selectedLordId] ?? LORDS[0]!;
+  const selectedAsc = Math.max(0, Math.min(10, Math.floor(meta.selectedAscension ?? 0)));
 
-  const requestedMap = meta.selectedMapId ? MAPS_BY_ID[meta.selectedMapId] : undefined;
-  const selectedMap =
-    requestedMap && isStageUnlocked(requestedMap.stageNumber, meta, unlockAllStages)
-      ? requestedMap
-      : MAPS[0]!;
-
-  const renderStageCards = (mapsSlice: readonly (typeof MAPS)[number][]): string =>
-    mapsSlice
-      .map((m) => {
-        const unlocked = isStageUnlocked(m.stageNumber, meta, unlockAllStages);
-        const selected = unlocked && selectedMap.id === m.id;
-        const rec = stageRecords[m.id];
-        const bestStars = rec?.stars ?? 0;
-        const endlessBest = rec?.highestEndlessWave ?? 0;
-        const tagText = m.modifier ? m.modifier.tag : m.subtitle;
-
-        const statusBadge = selected
-          ? '<span class="stage-selected-tag">✓ 出征中</span>'
-          : !unlocked
-            ? '<span class="stage-lock-tag">🔒 未解鎖</span>'
-            : `<span class="stage-stars ${bestStars > 0 ? 'earned' : ''}">${formatStars(bestStars)}</span>`;
-
-        const subMeta = unlocked
-          ? `<span class="stage-stars-inline ${bestStars > 0 ? 'earned' : ''}">${selected ? formatStars(bestStars) : ''}</span>${
-              endlessBest > m.waves.length ? `<span class="stage-endless-tag">♾️ W${endlessBest}</span>` : ''
-            }`
-          : `<span class="muted">通關 Stage ${m.stageNumber - 1} 解鎖</span>`;
-
-        return `
-          <button
-            type="button"
-            class="lord-card stage-card ${selected ? 'selected' : ''} ${unlocked ? '' : 'locked'}"
-            data-map-id="${m.id}"
-            ${unlocked ? '' : 'disabled'}
-          >
-            <div class="lord-card-head">
-              <span>Stage ${m.stageNumber} · ${m.name}</span>
-              <span class="stage-wave-pill">${m.waves.length}W</span>
-              ${statusBadge}
-            </div>
-            <div class="lord-card-perk stage-card-desc">${tagText}</div>
-            <div class="stage-card-meta">${subMeta}</div>
-          </button>
-        `;
-      })
-      .join('');
-
-  const ch1Maps = MAPS.filter((m) => m.stageNumber <= 7);
-  const ch2Maps = MAPS.filter((m) => m.stageNumber > 7);
-  const ch1Html = renderStageCards(ch1Maps);
-  const ch2Html = renderStageCards(ch2Maps);
+  const continueSub = savedRun
+    ? savedRun.spire
+      ? `稜鏡尖塔 Act ${savedRun.spire.act} · ${savedRun.spire.totalFloorsCleared}/27 層 · ❤️ ${savedRun.hp}/${savedRun.maxHp} · 💰 ${savedRun.gold}G`
+      : `Stage ${savedRun.map.stageNumber} · ${savedRun.map.name} · 第 ${savedRun.wave}/${savedRun.map.waves.length} 波 · ❤️ ${savedRun.hp}/${savedRun.maxHp} · 💰 ${savedRun.gold}G`
+    : '';
 
   const continueHtml = savedRun
     ? `
       <button id="btn-title-continue" class="btn-primary title-btn-lg">
         <span>▶ 繼續上次進度</span>
-        <span class="title-btn-sub">Stage ${savedRun.map.stageNumber} · ${savedRun.map.name} · ${savedRun.endlessMode ? `♾️ 無盡 W${savedRun.wave}` : `第 ${savedRun.wave}/${savedRun.map.waves.length} 波`} · ❤️ ${savedRun.hp}/${savedRun.maxHp} · 💰 ${savedRun.gold}G</span>
+        <span class="title-btn-sub">${continueSub}</span>
       </button>
     `
     : '';
+
+  const lordCardsHtml = LORDS.map((lord) => {
+    const active = lord.id === selectedLord.id;
+    return `
+      <button class="lord-card ${active ? 'selected' : ''}" data-lord-id="${lord.id}" title="${lord.description}">
+        <div class="lord-card-head">
+          <span class="lord-icon">${lord.icon}</span>
+          <strong>${lord.name}</strong>
+        </div>
+        <div class="lord-perk">${lord.shortPerk}</div>
+      </button>
+    `;
+  }).join('');
+
+  const ascPillsHtml = Array.from({ length: 11 }, (_, a) => {
+    const active = a === selectedAsc;
+    return `<button class="asc-pill ${active ? 'selected' : ''}" data-asc="${a}">A${a}</button>`;
+  }).join('');
 
   const statsHtml =
     stats.totalRuns > 0
       ? `
         <div id="title-stats" class="info-box title-stats">
-          <div class="card-title" style="margin-bottom:3px"><span>📊 戰役紀錄</span></div>
+          <div class="card-title" style="margin-bottom:3px"><span>📊 尖塔征途紀錄</span></div>
           <div>
-            已通關關卡 <strong>${clearedStages}/${MAPS.length}</strong> ｜ 總星數 <strong>⭐ ${totalStars}/${maxStars}</strong> ｜
-            總局數 <strong>${stats.totalRuns}</strong>（勝 <strong>${stats.victories}</strong>）
+            總局數 <strong>${stats.totalRuns}</strong>（登頂 <strong>${stats.victories}</strong>） ｜
+            累計擊殺 <strong>${stats.totalKills}</strong>
           </div>
           <div class="muted">
-            累計擊殺 ${stats.totalKills} ｜ 跳階合成 ${stats.totalMerges} 次 ｜ 寶石鑲嵌 ${stats.totalSockets} 次
+            跳階合成 ${stats.totalMerges} 次 ｜ 寶石鑲嵌 ${stats.totalSockets} 次
           </div>
         </div>
       `
       : `
         <div id="title-stats" class="info-box title-stats muted">
-          12 道精雕六角迷宮關卡（晶脈遠征 1–7 ＋ 星界禁域 8–12）· 16 組全雙色／多色煉晶覺醒 · 16 種遺物自由構築！
+          3 章節 × 9 層分叉路線圖 · 11×9 → 13×11 → 15×13 動態擴張星盤 · 8 類地貌卡與 8 種地表法則石板 · 開局 100% 開放！
         </div>
       `;
-
-  const unlockAllBadge = unlockAllStages
-    ? '<span class="codex-full-badge">🔓 全部關卡開放</span>'
-    : '';
 
   container.innerHTML = `
     <div class="title-card">
@@ -201,50 +166,36 @@ export function renderTitleScreen(
         <div class="title-header-main">
           <span class="title-gem">◆</span>
           <div>
-            <h1>稜鏡尖塔 <span class="badge-proto">Spire M2</span> ${unlockAllBadge}</h1>
-            <div class="muted">Spire of Prisms · 殺戮尖塔路線抉擇 × 動態擴張空白星盤 × 16 覺醒 × 24 遺物</div>
+            <h1>稜鏡尖塔 <span class="badge-proto">Spire</span></h1>
+            <div class="muted">Spire of Prisms · 路線抉擇 × 動態擴張星盤 × 自造地形與法則石板</div>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end">
           ${(meta.highestEndlessWave ?? 0) > 10 ? `<div id="title-endless-pill" class="stardust-pill" style="border-color:rgba(192,132,252,0.55);color:#e9d5ff">♾️ 無盡最高 W${meta.highestEndlessWave}</div>` : ''}
-          <div id="title-stars-pill" class="stardust-pill">⭐ ${totalStars} / ${maxStars}</div>
+          <div id="title-asc-pill" class="stardust-pill">${selectedLord.icon} ${selectedLord.name} · A${selectedAsc}</div>
         </div>
       </div>
       ${noticeHtml}
-      <div class="title-actions" style="margin-bottom:10px">
+      <div class="title-actions">
         ${continueHtml}
-        ${
-          callbacks.onStartSpire
-            ? `<button id="btn-title-spire" class="btn-primary title-btn-lg" style="border-color:#fde047">
-                <span>🌌 啟動稜鏡尖塔（Spire Run · 3 章動態擴張星盤）</span>
-                <span class="title-btn-sub">空白起終點起步 · 11×9 → 13×11 → 15×13 外環解封 · 自選難度詞綴與獎勵路線</span>
-              </button>`
-            : ''
-        }
+        <button id="btn-title-spire" class="btn-primary title-btn-lg" style="border-color:#fde047">
+          <span>🌌 啟動稜鏡尖塔（${selectedLord.icon} ${selectedLord.name} · A${selectedAsc}）</span>
+          <span class="title-btn-sub">空白起終點起步 · 11×9 → 13×11 → 15×13 外環解封 · 27 層尖塔征途</span>
+        </button>
       </div>
-      <div>
+      <div class="spire-setup-section">
         <div class="title-section-lbl">
-          <span>🗺️ 第一章：晶脈遠征（Stage 1–7 · 已開放 ${unlockAllStages ? MAPS.length : Math.min(MAPS.length, meta.unlockedStageIndex ?? 1)}/${MAPS.length}）</span>
-          <span class="muted">已選：Stage ${selectedMap.stageNumber} · ${selectedMap.name}（${selectedMap.waves.length} 波）</span>
+          <span>👑 開局領主（100% 開放）</span>
+          <span class="muted">${selectedLord.description}</span>
         </div>
-        <div id="stage-selector" class="stage-grid">${ch1Html}</div>
-        ${
-          ch2Maps.length > 0
-            ? `
-              <div class="title-section-lbl" style="margin-top:10px">
-                <span style="color:#c084fc">🌌 第二章：星界禁域（Stage 8–12 · 進階拓撲與主題波次）</span>
-                <span class="muted">可在設定開啟「全部關卡開放」搶先挑戰</span>
-              </div>
-              <div id="stage-selector-ch2" class="stage-grid">${ch2Html}</div>
-            `
-            : ''
-        }
+        <div id="lord-selector" class="lord-grid">${lordCardsHtml}</div>
+        <div class="title-section-lbl" style="margin-top:10px">
+          <span>🔥 進階難度 Ascension（A0 標準 ～ A10 極限）</span>
+          <span class="muted">目前：A${selectedAsc}</span>
+        </div>
+        <div id="ascension-selector" class="asc-row">${ascPillsHtml}</div>
       </div>
       <div class="title-actions">
-        <button id="btn-title-new" class="title-btn-lg">
-          <span>✨ 經典關卡模式：Stage ${selectedMap.stageNumber} · ${selectedMap.name}</span>
-          <span class="title-btn-sub">${savedRun ? `覆寫目前進度，重新挑戰 ${selectedMap.waves.length} 波戰役` : `共 ${selectedMap.waves.length} 波 · 跨幕保留迷宮與防禦塔 · 滿血通關獲得 ★★★`}</span>
-        </button>
         <div class="seed-row">
           <label for="input-seed" class="muted">自訂種子 / 分享碼（選填）</label>
           <input id="input-seed" type="text" placeholder="留空隨機，或貼上 SOP-A0-ARC-..." value="${initialSeedInput ? initialSeedInput.replace(/"/g, '&quot;') : ''}" autocomplete="off" />
@@ -258,11 +209,19 @@ export function renderTitleScreen(
     </div>
   `;
 
-  container.querySelectorAll<HTMLButtonElement>('[data-map-id]').forEach((btn) => {
+  container.querySelectorAll<HTMLButtonElement>('[data-lord-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (btn.disabled) return;
-      const id = btn.dataset.mapId;
-      if (id) callbacks.onSelectMap(id);
+      const id = btn.dataset.lordId as LordId | undefined;
+      if (id) callbacks.onSelectLord(id);
+    });
+  });
+
+  container.querySelectorAll<HTMLButtonElement>('[data-asc]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = Number(btn.dataset.asc);
+      if (Number.isInteger(val) && val >= 0 && val <= 10) {
+        callbacks.onSelectAscension(val);
+      }
     });
   });
 
@@ -272,15 +231,10 @@ export function renderTitleScreen(
   document.getElementById('btn-title-spire')?.addEventListener('click', () => {
     const input = document.getElementById('input-seed') as HTMLInputElement | null;
     const payload = parseSeedShareInput(input?.value ?? '');
-    callbacks.onStartSpire?.(payload);
-  });
-  document.getElementById('btn-title-new')?.addEventListener('click', () => {
-    const input = document.getElementById('input-seed') as HTMLInputElement | null;
-    const payload = parseSeedShareInput(input?.value ?? '');
-    callbacks.onStartNew(payload?.seed ?? null);
+    callbacks.onStartSpire(payload);
   });
   document.getElementById('btn-title-hof')?.addEventListener('click', () => {
-    callbacks.onOpenHallOfFame?.();
+    callbacks.onOpenHallOfFame();
   });
   document.getElementById('btn-title-settings')?.addEventListener('click', () => {
     callbacks.onOpenSettings();
@@ -384,20 +338,10 @@ export function renderSettingsModal(
         </button>
       </div>
 
-      <div class="settings-row">
-        <div>
-          <strong>🔓 全部關卡開放</strong>
-          <div class="muted">立即開放全部 12 道戰役關卡（Stage 1–12，含第二章星界禁域）自由選關練習與測試，不影響既有星等與通關紀錄</div>
-        </div>
-        <button id="set-unlock-all-stages" class="${liveSettings.unlockAllStages ? 'btn-active' : ''}">
-          ${liveSettings.unlockAllStages ? '🔓 已全部開放' : '🔒 循序解鎖'}
-        </button>
-      </div>
-
       <div class="settings-row settings-danger">
         <div>
           <strong>清除本地存檔與戰績</strong>
-          <div class="muted">將永久移除目前續玩存檔、關卡星等紀錄、設定與歷史統計</div>
+          <div class="muted">將永久移除目前續玩存檔、歷史通關殿堂、設定與戰績統計</div>
         </div>
         <button id="set-clear-data" class="${confirmingClear ? 'btn-danger' : ''}">
           ${confirmingClear ? '⚠️ 再次點擊確認清除' : '🗑️ 清除存檔'}
@@ -438,11 +382,6 @@ export function renderSettingsModal(
       ...liveSettings,
       touchConfirmMode: liveSettings.touchConfirmMode === 'preview' ? 'instant' : 'preview',
     };
-    callbacks.onChange(liveSettings, true);
-  });
-
-  document.getElementById('set-unlock-all-stages')?.addEventListener('click', () => {
-    liveSettings = { ...liveSettings, unlockAllStages: !liveSettings.unlockAllStages };
     callbacks.onChange(liveSettings, true);
   });
 

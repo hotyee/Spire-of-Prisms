@@ -167,8 +167,8 @@ function buildRunConfigFromMeta(): RunConfig {
       : 'map_1_vein';
   return {
     mapId,
-    lordId: 'architect',
-    ascension: 0,
+    lordId: metaProgression.selectedLordId ?? 'architect',
+    ascension: Math.max(0, Math.min(10, Math.floor(metaProgression.selectedAscension ?? 0))),
     unlockedFeatures: [...UNLOCK_NODE_IDS],
   };
 }
@@ -634,13 +634,15 @@ function showTitleScreen(saveCurrent = true): void {
       onStartSpire: (payload) => {
         startSpireRun(payload);
       },
-      onStartNew: (seed) => {
-        startNewRun(seed);
+      onSelectLord: (lordId) => {
+        metaProgression.selectedLordId = lordId;
+        saveMetaProgression(platform, metaProgression);
+        showTitleScreen(false);
       },
-      onSelectMap: (mapId) => {
-        const target = MAPS_BY_ID[mapId];
-        if (!target || !isStageUnlocked(target.stageNumber, metaProgression, userSettings.unlockAllStages)) return;
-        metaProgression.selectedMapId = mapId;
+      onSelectAscension: (ascension) => {
+        const clamped = Math.max(0, Math.min(10, Math.floor(ascension)));
+        metaProgression.maxUnlockedAscension = Math.max(metaProgression.maxUnlockedAscension, clamped);
+        metaProgression.selectedAscension = clamped;
         saveMetaProgression(platform, metaProgression);
         showTitleScreen(false);
       },

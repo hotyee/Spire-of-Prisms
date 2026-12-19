@@ -45,7 +45,7 @@ test.describe('L5 Visual Regression & Vertical Slice E2E', () => {
     const errors = await openTestMode(page);
     expect(await page.evaluate(() => window.__GAME_DRIVER__!.getRendererKind())).toBe('pixi');
     await expect(page.locator('#title-screen')).toBeVisible();
-    await expect(page.locator('#btn-title-new')).toBeVisible();
+    await expect(page.locator('#btn-title-spire')).toBeVisible();
     if (CHECK_SNAPSHOTS) await expect(page).toHaveScreenshot('01-title-screen.png');
     expect(errors).toEqual([]);
   });
@@ -172,7 +172,7 @@ test.describe('L5 Visual Regression & Vertical Slice E2E', () => {
     await expect(page.locator('#title-screen')).toBeVisible();
     await expect(page.locator('#title-notice')).toBeVisible();
     await expect(page.locator('#btn-title-continue')).toHaveCount(0);
-    await expect(page.locator('#btn-title-new')).toBeVisible();
+    await expect(page.locator('#btn-title-spire')).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -262,8 +262,8 @@ test.describe('L5 Visual Regression & Vertical Slice E2E', () => {
       const freshPage = await ctx.newPage();
       const freshErrors = await attachErrorGuard(freshPage);
       await freshPage.goto('/?renderer=canvas2d');
-      await expect(freshPage.locator('#btn-title-new')).toBeVisible();
-      await freshPage.locator('#btn-title-new').click();
+      await expect(freshPage.locator('#btn-title-spire')).toBeVisible();
+      await freshPage.locator('#btn-title-spire').click();
       await expect(freshPage.locator('#title-screen')).toBeHidden();
       const seed = await freshPage.evaluate(() => {
         const raw = window.localStorage.getItem('spire_of_prisms_v1_active_run');
@@ -281,72 +281,52 @@ test.describe('L5 Visual Regression & Vertical Slice E2E', () => {
     expect(new Set(sessionSeeds).size).toBeGreaterThan(1);
   });
 
-  test('M3.14/M3.21 E2E: 12-Stage Campaign selector (Ch.1 + Ch.2), 3-star Victory unlock, unlockAllStages setting toggle & corrupt meta auto-heal', async ({
+  test('Spire M4.1 E2E: Spire-only Title Screen (4 Lords + A0-A10, no legacy stages), Spire DAG launch & corrupt meta auto-heal', async ({
     page,
   }) => {
     const errors = await openTestMode(page, '&renderer=canvas2d');
 
-    // 1. Fresh Title Screen: 12 stages rendered (7 Ch.1 + 5 Ch.2); Stage 1 enabled, Stage 2..12 locked; 0/36 stars
-    await expect(page.locator('[data-map-id]')).toHaveCount(12);
-    await expect(page.locator('[data-map-id="map_1_vein"]')).toBeEnabled();
-    await expect(page.locator('[data-map-id="map_2_canyon"]')).toBeDisabled();
-    await expect(page.locator('[data-map-id="stage_8_mirror_hall"]')).toBeDisabled();
-    await expect(page.locator('#title-stars-pill')).toHaveText('⭐ 0 / 36');
+    // 1. Legacy 12-stage campaign selectors & classic button are completely removed
+    await expect(page.locator('#stage-selector')).toHaveCount(0);
+    await expect(page.locator('#stage-selector-ch2')).toHaveCount(0);
+    await expect(page.locator('#btn-title-new')).toHaveCount(0);
+    await expect(page.locator('#title-stars-pill')).toHaveCount(0);
 
-    // 2. Start Stage 1 -> all core player tools (Lock/Transmute) unlocked from Stage 1, 15 waves
-    await page.locator('#btn-title-new').click();
-    await expect(page.locator('#hud-wave')).toHaveText('1 / 15');
-    await expect(page.locator('#map-subtitle')).toContainText('Stage 1');
-    await page.evaluate(
-      ({ draw1 }) => {
-        const drv = window.__GAME_DRIVER__!;
-        for (const coord of draw1) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
-      },
-      { draw1: DRAW_1_COORDS },
-    );
-    await expect(page.locator('#btn-lock-candidate')).toBeVisible();
-    await expect(page.locator('#btn-transmute')).toBeVisible();
+    // 2. Spire 4 Lords & Ascension 0..10 are 100% unlocked and selectable
+    await expect(page.locator('[data-lord-id]')).toHaveCount(4);
+    await expect(page.locator('[data-asc]')).toHaveCount(11);
+    await page.locator('[data-lord-id="geometer"]').click();
+    await page.locator('[data-asc="5"]').click();
+    await expect(page.locator('#title-asc-pill')).toContainText('A5');
 
-    // 3. Trigger Stage 1 full-HP Victory -> ★★★ + Stage 2 unlocked
-    await page.evaluate(() => {
-      const drv = window.__GAME_DRIVER__!;
-      drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
-      drv.triggerVictoryForTest();
-    });
-    await expect(page.locator('#victory-stars-box')).toContainText('★★★');
-    await expect(page.locator('#victory-stars-box')).toContainText('Stage 2');
-    await page.locator('#btn-back-title').click();
-
-    // 4. Reload -> Stage 2 is now unlocked & 3/36 stars persisted; Stage 3 still locked
+    // 3. Reload -> selected Lord & Ascension persist
     await page.reload();
     await page.waitForFunction(() => typeof window.__GAME_DRIVER__ === 'object');
-    await expect(page.locator('#title-stars-pill')).toHaveText('⭐ 3 / 36');
-    await expect(page.locator('[data-map-id="map_2_canyon"]')).toBeEnabled();
-    await expect(page.locator('[data-map-id="map_2_narrow_gold"]')).toBeDisabled();
+    await expect(page.locator('#title-asc-pill')).toContainText('A5');
+    await expect(page.locator('[data-lord-id="geometer"]')).toHaveClass(/selected/);
 
-    // 5. Open Settings and toggle "全部關卡開放" ON -> all 12 stages enabled; select Stage 12 (Ch.2, 30W) and start
-    await page.locator('#btn-title-settings').click();
-    await expect(page.locator('#set-unlock-all-stages')).toHaveText('🔒 循序解鎖');
-    await page.locator('#set-unlock-all-stages').click();
-    await expect(page.locator('#set-unlock-all-stages')).toHaveText('🔓 已全部開放');
-    await page.locator('#set-close').click();
-
-    await expect(page.locator('[data-map-id="map_3_prism_sanctum"]')).toBeEnabled();
-    await expect(page.locator('[data-map-id="stage_12_astral_ring"]')).toBeEnabled();
-    await page.locator('[data-map-id="stage_12_astral_ring"]').click();
-    await page.locator('#btn-title-new').click();
+    // 4. Launch Spire run -> enters SPIRE_MAP with chosen lord/ascension, then select floor 0 node into PLACE_5
+    await page.locator('#btn-title-spire').click();
     await expect(page.locator('#title-screen')).toBeHidden();
-    await expect(page.locator('#map-subtitle')).toContainText('Stage 12');
-    await expect(page.locator('#hud-wave')).toHaveText('1 / 30');
+    await expect(page.locator('#spire-map-overlay')).toBeVisible();
+    const runCfg = await page.evaluate(() => {
+      const raw = window.localStorage.getItem('spire_of_prisms_v1_active_run');
+      if (!raw) return null;
+      return (JSON.parse(raw) as { state?: { runConfig?: { lordId: string; ascension: number } } }).state?.runConfig ?? null;
+    });
+    expect(runCfg?.lordId).toBe('geometer');
+    expect(runCfg?.ascension).toBe(5);
+    await page.locator('[data-spire-node]:not([disabled])').first().click();
+    await expect(page.locator('#spire-map-overlay')).toBeHidden();
 
-    // 6. Corrupt meta_progression -> reload -> auto-heals cleanly without crashing
+    // 5. Corrupt meta_progression -> reload -> auto-heals cleanly without crashing
     await page.evaluate(() => {
       window.localStorage.setItem('spire_of_prisms_v1_meta_progression', '{"version":2,"stardust":-5}');
     });
     await page.reload();
     await page.waitForFunction(() => typeof window.__GAME_DRIVER__ === 'object');
     await expect(page.locator('#title-notice')).toBeVisible();
-    await expect(page.locator('#title-stars-pill')).toHaveText('⭐ 0 / 36');
+    await expect(page.locator('#title-asc-pill')).toContainText('A0');
     expect(errors).toEqual([]);
   });
 
