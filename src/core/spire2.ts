@@ -148,7 +148,7 @@ export function upgradeTerrainCore(state: GameState): boolean {
 
 // --- M8-B: 15-floor pacing (3 Act x 5 floors), Orbital Destiny Gates, Flawless Bonus & Melt ---
 
-export const SPIRE2_FLOORS_PER_ACT = 5;
+export const SPIRE2_FLOORS_PER_ACT = 7;
 export const SPIRE2_MELT_GOLD_PER_GEM = 4;
 
 export interface OrbitalGateDef {

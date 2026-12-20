@@ -34,12 +34,12 @@ function makeTestEnemy(state: GameState, opts?: { isBoss?: boolean; hp?: number 
 }
 
 describe('Spire 2.0 M11 Live Integration', () => {
-  it('generates true 5-floor Acts in spire2Mode (15 total) while legacy stays 9 floors', () => {
+  it('generates true 7-floor Acts in spire2Mode (21 total) while legacy stays 9 floors', () => {
     const s2 = createSpireRunState(20261101, { spire2Mode: true, schoolId: 'tinker' });
     const floors1 = new Set(s2.spire!.graph.map((n) => n.floor));
     expect(floors1.size).toBe(SPIRE2_FLOORS_PER_ACT);
     expect(Math.max(...floors1)).toBe(SPIRE2_FLOORS_PER_ACT - 1);
-    expect(s2.spire!.graph.some((n) => n.floor === 4 && n.kind === 'boss')).toBe(true);
+    expect(s2.spire!.graph.some((n) => n.floor === SPIRE2_FLOORS_PER_ACT - 1 && n.kind === 'boss')).toBe(true);
 
     expandSpireBoardToAct(s2, 2, 'ring');
     const floors2 = new Set(s2.spire!.graph.map((n) => n.floor));
