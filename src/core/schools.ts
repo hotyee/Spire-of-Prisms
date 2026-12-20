@@ -100,11 +100,16 @@ export function getSchoolTowerDamageMult(state: GameState, tower: Tower): number
   let mult = 1;
   if (state.schoolId === 'mirror') {
     if (tower.isMirrorEcho) {
-      mult = state.relics.includes('S2R-M01') ? 0.65 : MIRROR_ECHO_DAMAGE_MULT;
+      if (state.spire2Mode) {
+        mult = state.relics.includes('S2R-M01') ? 0.8 : 0.62;
+      } else {
+        mult = state.relics.includes('S2R-M01') ? 0.65 : MIRROR_ECHO_DAMAGE_MULT;
+      }
     } else {
+      const baseOwner = state.spire2Mode ? 0.88 : MIRROR_OWNER_DAMAGE_MULT;
       const axisBonus =
         state.relics.includes('S2R-M02') && tower.coord.q === getSpireCenter().q ? 1.35 : 1;
-      mult = MIRROR_OWNER_DAMAGE_MULT * axisBonus;
+      mult = baseOwner * axisBonus;
     }
   }
   if (state.relics.includes('S2R-T01') && state.map.checkpoints.length > 0) {
@@ -317,7 +322,7 @@ export function isSculptorMode(state: GameState): boolean {
   return state.schoolId === 'sculptor';
 }
 
-/** Grants the Sculptor starting toolkit: 1 lava card, 1 checkpoint card, and 1 path slate card. */
+/** Grants the Sculptor starting toolkit (plus fusion-ready mire/lava in Spire 2.0). */
 export function applySculptorRunStartKit(state: GameState): void {
   if (!isSculptorMode(state) || !state.spire) return;
   state.spire.terraformHand.push(
@@ -325,6 +330,12 @@ export function applySculptorRunStartKit(state: GameState): void {
     createTerraformCard(state, 'checkpoint'),
     createTerraformCard(state, 'slate'),
   );
+  if (state.spire2Mode) {
+    state.spire.terraformHand.push(
+      createTerraformCard(state, 'lava'),
+      createTerraformCard(state, 'mire'),
+    );
+  }
 }
 
 /** True if a hex carries any player-sculpted terrain, slate, elevation, or checkpoint modifier. */
@@ -373,8 +384,8 @@ export function pickSculptorCard(state: GameState, choiceIndex: number): boolean
 /**
  * Deterministic terrain resonance step trigger for Sculptor:
  * each modified hex stepped on increments `enemy.terrainResonanceStacks` (up to 20, or 35 with S2R-S01)
- * and deals trap true damage scaled by resonance, Terrain Core level, pulsed hex bonus (+30%),
- * plus % max-HP true damage against Bosses (3%, or 5% with S2R-S04).
+ * and deals trap true damage scaled by resonance, Act scaling (Spire 2.0), Terrain Core level,
+ * pulsed hex bonus (+30%), plus % max-HP true damage against Bosses (3%, or 5% with S2R-S04).
  */
 export function applySculptorHexStepDamage(state: GameState, enemy: Enemy, coord: HexCoord): number {
   if (!isSculptorMode(state) || !isModifiedTerrainHex(state, coord)) return 0;
@@ -384,13 +395,16 @@ export function applySculptorHexStepDamage(state: GameState, enemy: Enemy, coord
   const nextStacks = Math.min(cap, (enemy.terrainResonanceStacks ?? 0) + 1);
   enemy.terrainResonanceStacks = nextStacks;
   const mult = 1 + nextStacks * perStack;
+  const act = state.spire?.act ?? 1;
+  const s2BaseMult = state.spire2Mode ? 3.6 * (1 + (act - 1) * 0.55) : 1;
   const coreMult = getTerrainCoreMult(state);
   const pulseMult = state.pulsedHexes?.includes(hexKey(coord)) ? 1.3 : 1;
   const sundialMult = state.spire2Mode && state.relics.includes('S2R-B02') ? 1.35 : 1;
-  const bossBonus = enemy.isBoss ? enemy.maxHp * bossPct : 0;
+  const hpBurnPct = enemy.isBoss ? bossPct : state.spire2Mode ? 0.045 : 0;
+  const bossBonus = enemy.maxHp * hpBurnPct;
   const dmg = Math.max(
     0,
-    Math.round((SCULPTOR_BASE_TRAP_DAMAGE * mult + bossBonus) * coreMult * pulseMult * sundialMult),
+    Math.round((SCULPTOR_BASE_TRAP_DAMAGE * s2BaseMult * mult + bossBonus) * coreMult * pulseMult * sundialMult),
   );
   enemy.hp = Math.max(0, enemy.hp - dmg);
   return dmg;

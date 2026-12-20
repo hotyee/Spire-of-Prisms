@@ -1,23 +1,23 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-20（目前分支 `fix/spire2-quant-validation-and-p0`）
-- **main 最新合併**：`15c2e96 feat(spire2): M14 audit polish — fix 21-floor & 4-tier pool labels, wire 7 remaining relics (#49)`
+- **快照時間**：2026-12-20（目前分支 `feat/spire2-m16-balance`）
+- **main 最新合併**：`2f7fd0c fix(spire2): M15 fix 3 P0 invariant bugs & enable native Spire 2.0 L3/L4 validation (#50)`
 - **CONFIG_HASH**：`3e4b4752`
 - **L2 單元測試檔**：56 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#49 spire2、#48 spire2、#47 spire2、#46 spire2、#45 spire2、#44 spire2-m10b
+- **最近合併 PR**：#50 spire2、#49 spire2、#48 spire2、#47 spire2、#46 spire2、#45 spire2
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
 - **專案**：Spire of Prisms（稜鏡尖塔），Track B。由 Hex Gem TD 引擎分叉，里程碑自 Spire M1 起重新計算（見 `milestone-tracker.md`）。
-- **已合併**：Spire M1～M7（#5～#35）、Spire 2.0 M8～M14＋試玩修復（#36～#49，`main` `15c2e96`）。
-- **本 PR（Spire 2.0 M15，完整 QA）**：分支 `fix/spire2-quant-validation-and-p0`。修復 3 個真實 P0 不變量 Bug（`S2R-C03` 擴張 3/4 選項、動態中繼點上限、`mirror` 虛影牆覆蓋／建塔孤兒清理），並讓 `run-balance.ts`（`--spire2 --school=<id>`、`-F7` Boss 判定）與 `heuristic-driver.ts`（熔解／營地 4 選 1／地貌爐心／中繼點升階）原生支援 Spire 2.0。
+- **已合併**：Spire M1～M7（#5～#35）、Spire 2.0 M8～M15（#36～#50，`main` `2f7fd0c`）。
+- **本 PR（Spire 2.0 M16，完整 QA）**：分支 `feat/spire2-m16-balance`。針對 `spire2Mode` 調校 `mirror`（本體 `0.75→0.88`、虛影 `0.45→0.62`、`S2R-M01` `0.65→0.80`）與 `sculptor`（開局補 `lava + mire` 融合組、`3.6×` 基礎陷阱傷、`+55%/Act`、`4.5%` 非 Boss 灼燒），保留舊模式 M7 常數零破壞。
 
 ## 下一步唯一行動（Next Single Action）
-- 合併 M15 後，依下方 **80 場 Spire 2.0 真實基準** 針對 `sculptor`（0%）與 `mirror`（25%）進行數值／AI 調校，並鎖定 Spire 2.0 新 `CONFIG_HASH`。
+- 合併 M16 後進行人類實機試玩（特別驗收 `mirror` 與 `sculptor` 手感）；若 `sculptor` 仍偏難，再決定是否強化地貌卡免費抽數或調整 AI 鋪毯策略。
 
 ## 已知風險
-- **Spire 2.0 四學派 A0 基準（各 N=20，3×7=21 層、每戰 2 輪五選一，0 崩潰／0 違規／0 軟鎖）**：`tinker` **`60%`**（avg 20.6F）、`resonance` **`50%`**（avg 20.5F）、`mirror` **`25%`**（avg 19.9F，Act 3 95%）、`sculptor` **`0%`**（avg 6.25F，Act 2 15%）。
+- **Spire 2.0 四學派 A0 基準（M16 調校後，各 N=20，3×7=21 層、每戰 2 輪五選一，0 崩潰／0 違規／0 軟鎖）**：`tinker` **`60%`**（avg 20.6F）、`resonance` **`50%`**（avg 20.5F）、`mirror` **`30%`**（avg 20.3F，Act 3 **`100%`**）、`sculptor` **`5%`**（avg **9.1F**，Act 2 **`40%`** / Act 3 **`10%`**）。
 - **Spire M5-B2 鎖定平衡（N=200，A0 建築師，`CONFIG_HASH 3e4b4752`）**：`test:balance:strict` **PASSED ✅**（勝率 **`50.0%`**、`monkey: 0%`、五色極差 **`9.76%`**［紅 `51.1%`／藍 `47.1%`／黃 `46.3%`／綠 `48.7%`／紫 `56.1%`］、最高遺物 `RL-15 69.12%`）。
 - **4 領主 × `A0 / A5 / A10` 矩陣（各 N=20）**：`architect 75/50/20%`、`alchemist 55/55/30%`、`geometer 45/40/25%`、`gambler 70/45/50%`。
 - Spire M2–M4（PR #5–#7）沒有經 Gate 2 Spec 即合併；後續可補寫事後 Spec。
