@@ -536,6 +536,13 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
       errors.push(`Invalid terrainCoreLevel=${String(state.terrainCoreLevel)}`);
     }
   }
+  if (state.checkpointLevels) {
+    for (const [k, lvl] of Object.entries(state.checkpointLevels)) {
+      if (!Number.isInteger(lvl) || lvl < 1 || lvl > 3) {
+        errors.push(`Invalid checkpointLevel=${String(lvl)} at ${k}`);
+      }
+    }
+  }
 
   return errors;
 }
