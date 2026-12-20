@@ -2,6 +2,7 @@ import { sound } from '../audio';
 import { ECONOMY, GEM_SPECS } from '../core/data';
 import { HEX_DIR_LABELS, hexDistance, hexEquals, hexKey, isInBounds } from '../core/hex';
 import {
+  canPlaceTerraformCard,
   countWalls,
   getTowerEffectiveRange,
   previewCandidatePlacement,
@@ -82,6 +83,33 @@ export function resolveTouchActionForHex(
         if (dispatch({ type: 'PIN_TOWER_HEX', towerId: tower.id, coord: h })) {
           sound.play('click');
           setMode('normal');
+        }
+      },
+    };
+  }
+
+  if (interaction.mode === 'terraform' && interaction.activeTerraformCardUid) {
+    const cardUid = interaction.activeTerraformCardUid;
+    const card = state.spire?.terraformHand.find((c) => c.uid === cardUid);
+    if (!card) return null;
+    const prev = canPlaceTerraformCard(state, cardUid, h);
+    if (!prev.valid) {
+      return { text: `⛔ ${prev.reason ?? '此格無法鋪設這張卡'}` };
+    }
+    const lenNote =
+      prev.newPathLength !== undefined ? ` · 新路徑 ${prev.newPathLength} 格` : '';
+    return {
+      text: `${card.badge} 鋪設「${card.name}」${lenNote}`,
+      confirmLabel: '✓ 確認鋪設',
+      confirmClass: 'btn-gold',
+      onConfirm: () => {
+        if (dispatch({ type: 'APPLY_TERRAFORM_CARD', cardUid, coord: h })) {
+          const curState = deps.getState();
+          const stillInHand = curState.spire?.terraformHand.some((c) => c.uid === cardUid);
+          if (!stillInHand) {
+            interaction.activeTerraformCardUid = null;
+            setMode('normal');
+          }
         }
       },
     };

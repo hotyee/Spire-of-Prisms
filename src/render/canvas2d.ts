@@ -344,6 +344,34 @@ function drawTowerExtras(
   simTime: number,
   yScale = 1,
 ): void {
+  // Blended refraction halo when different primary colors are socketed
+  if (tower.elementSockets.length > 0) {
+    const sockColors = new Set<string>([tower.color, ...tower.elementSockets.map((s) => s.color)]);
+    const hasR = sockColors.has('red');
+    const hasY = sockColors.has('yellow');
+    const hasB = sockColors.has('blue');
+    const blend =
+      hasR && hasY && hasB
+        ? '#f8fafc'
+        : hasR && hasY
+          ? '#fb923c'
+          : hasB && hasY
+            ? '#4ade80'
+            : hasR && hasB
+              ? '#c084fc'
+              : null;
+    if (blend) {
+      ctx.save();
+      ctx.strokeStyle = blend;
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = Math.max(2.2, r * 0.14);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r * 0.78, r * 0.78 * yScale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   // Element socket dots around bottom rim
   if (tower.elementSockets.length > 0) {
     const spacing = tower.elementSockets.length >= 4 ? r * 0.36 : r * 0.44;

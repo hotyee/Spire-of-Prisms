@@ -19,7 +19,6 @@ import {
 import {
   pickSpire2EventForNode,
   resolveSpire2Campfire,
-  spawnExpansionLandmarks,
   type Spire2CampfireChoice,
 } from './spire2-events';
 import {
@@ -695,7 +694,9 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shape
   );
   applyTinkerActBonus(state, false);
   if (isSpire2Mode(state)) {
-    spawnExpansionLandmarks(state, added, 3);
+    const bonusCards = generateTerraformChoices(state, 2);
+    state.spire.terraformHand.push(...bonusCards);
+    state.gold += 30;
     state.spire.orbitalChoices = generateOrbitalChoices(state);
   }
   recomputePath(state);

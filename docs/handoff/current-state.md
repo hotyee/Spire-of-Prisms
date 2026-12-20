@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-20（目前分支 `feat/spire2-m16-balance`）
-- **main 最新合併**：`2f7fd0c fix(spire2): M15 fix 3 P0 invariant bugs & enable native Spire 2.0 L3/L4 validation (#50)`
+- **快照時間**：2026-12-20（目前分支 `fix/spire2-mobile-slate-sockets-expansion`）
+- **main 最新合併**：`93d2aac balance(spire2): M16 tune Mirror & Sculptor multipliers for 21-floor Spire 2.0 (#51)`
 - **CONFIG_HASH**：`3e4b4752`
-- **L2 單元測試檔**：56 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#50 spire2、#49 spire2、#48 spire2、#47 spire2、#46 spire2、#45 spire2
+- **L2 單元測試檔**：57 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#51 spire2、#50 spire2、#49 spire2、#48 spire2、#47 spire2、#46 spire2
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
