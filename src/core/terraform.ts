@@ -1,5 +1,11 @@
 import { SPIRE_DATA } from './data';
 import { axialToUnitPixel, findFullPath, hexDistance, hexKey } from './hex';
+import { isSpire2Mode } from './spire2';
+import {
+  getCheckpointOverflowRewardKind,
+  getSpire2MaxCheckpoints,
+  tryFuseAdjacentTerrain,
+} from './spire2-world';
 import { getActiveWarpPair, pushSound, pushVisual, recomputePath, withRng } from './state';
 import type {
   CheckpointAffixId,
@@ -91,7 +97,8 @@ export const MAX_SPIRE_CHECKPOINTS = 3;
 export const CHECKPOINT_OVERFLOW_GOLD = 45;
 
 export function isSpireCheckpointCapReached(state: GameState): boolean {
-  return state.map.checkpoints.length >= MAX_SPIRE_CHECKPOINTS;
+  const cap = isSpire2Mode(state) ? getSpire2MaxCheckpoints(state) : MAX_SPIRE_CHECKPOINTS;
+  return state.map.checkpoints.length >= cap;
 }
 
 function createRandomAltarSlateCard(state: GameState): TerraformCard {
@@ -102,12 +109,16 @@ function createRandomAltarSlateCard(state: GameState): TerraformCard {
 
 /**
  * Grants a checkpoint terraform card, or if the board is already at MAX_SPIRE_CHECKPOINTS,
- * converts it into a random altar slate + CHECKPOINT_OVERFLOW_GOLD so it is never a dead reward.
+ * converts it into a random altar slate (or terrain card for Sculptor in Spire 2.0)
+ * + CHECKPOINT_OVERFLOW_GOLD so it is never a dead reward.
  */
 export function grantCheckpointOrOverflow(state: GameState): { converted: boolean; card: TerraformCard } {
   const sp = state.spire;
   if (isSpireCheckpointCapReached(state)) {
-    const card = createRandomAltarSlateCard(state);
+    const useTerrain = isSpire2Mode(state) && getCheckpointOverflowRewardKind(state) === 'terrain';
+    const card = useTerrain
+      ? generateTerraformChoices(state, 1, 'terrain')[0] ?? createRandomAltarSlateCard(state)
+      : createRandomAltarSlateCard(state);
     if (sp) sp.terraformHand.push(card);
     state.gold += CHECKPOINT_OVERFLOW_GOLD;
     return { converted: true, card };
@@ -340,6 +351,9 @@ export function applyTerraformCard(
   } else if (card.kind === 'vein' || card.kind === 'lava' || card.kind === 'mire') {
     if (state.tiles[k] === 'wall') state.tiles[k] = 'empty';
     state.terrain[k] = card.kind;
+    if (isSpire2Mode(state) && (card.kind === 'lava' || card.kind === 'mire')) {
+      tryFuseAdjacentTerrain(state, coord, card.kind);
+    }
   } else if (card.kind === 'slate' && card.slateId) {
     if (!state.slates) state.slates = {};
     if (isPathSlate(card.slateId) && state.tiles[k] === 'wall') {

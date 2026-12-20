@@ -1,5 +1,10 @@
 import { ECONOMY, MAPS_BY_ID, RELICS, RULE_CORES } from '../core/data';
-import { getBetweenMapRestHealAmount, type GameCommand, type RunStardustReward } from '../core/simulation';
+import {
+  getBetweenMapRestHealAmount,
+  SPIRE2_RELICS_BY_ID,
+  type GameCommand,
+  type RunStardustReward,
+} from '../core/simulation';
 import type { GameState, RunConfig } from '../core/types';
 import type { RunStats } from '../platform/storage';
 import { renderSummaryModal, type CampaignSummaryInfo, type EndlessSummaryInfo } from './screens';
@@ -75,7 +80,8 @@ export function renderRunModal(deps: RunModalDeps): void {
             <div class="draft-grid">
               ${d.relicOptions
                 .map((id) => {
-                  const def = RELICS[id]!;
+                  const def = RELICS[id] ?? SPIRE2_RELICS_BY_ID[id];
+                  if (!def) return '';
                   const picked = d.pickedRelic && state.relics.includes(id);
                   const ownedLocked = !d.pickedRelic && state.relics.includes(id) && hasUnownedRelicOpt;
                   return `
@@ -136,7 +142,8 @@ export function renderRunModal(deps: RunModalDeps): void {
                   `;
                 }
                 if (item.kind === 'relic') {
-                  const def = RELICS[item.id]!;
+                  const def = RELICS[item.id] ?? SPIRE2_RELICS_BY_ID[item.id];
+                  if (!def) return '';
                   const alreadyOwned = state.relics.includes(item.id);
                   const disabled = item.purchased || alreadyOwned || state.gold < item.price;
                   const statusTxt = item.purchased || alreadyOwned ? '✓ 已購得' : `購買 · ${item.price} G`;

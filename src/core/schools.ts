@@ -1,5 +1,6 @@
 import { axialToOffset, findFullPath, hexKey } from './hex';
 import { getSpireCenter } from './spire';
+import { getTerrainCoreMult } from './spire2';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
 import { pushSound, pushVisual, recomputePath } from './state';
 import type { Enemy, GameState, HexCoord, SchoolId, Tower } from './types';
@@ -97,7 +98,12 @@ export function getActiveSchoolId(state: GameState): SchoolId {
 /** Damage multiplier for a tower based on active SchoolId & Mirror Echo status. */
 export function getSchoolTowerDamageMult(state: GameState, tower: Tower): number {
   if (state.schoolId !== 'mirror') return 1;
-  return tower.isMirrorEcho ? MIRROR_ECHO_DAMAGE_MULT : MIRROR_OWNER_DAMAGE_MULT;
+  if (tower.isMirrorEcho) {
+    return state.relics.includes('S2R-M01') ? 0.65 : MIRROR_ECHO_DAMAGE_MULT;
+  }
+  const axisBonus =
+    state.relics.includes('S2R-M02') && tower.coord.q === getSpireCenter().q ? 1.35 : 1;
+  return MIRROR_OWNER_DAMAGE_MULT * axisBonus;
 }
 
 /**
@@ -244,7 +250,8 @@ export const RESONANCE_REROLL_COST_MULT = 1.5;
  * Scoped to explicit `state.schoolId === 'resonance'` until M7-D switches legacy LordId defaults.
  */
 export function getSchoolRerollCostMult(state: GameState): number {
-  return state.schoolId === 'resonance' ? RESONANCE_REROLL_COST_MULT : 1;
+  if (state.schoolId !== 'resonance') return 1;
+  return state.relics.includes('S2R-R05') ? 1.25 : RESONANCE_REROLL_COST_MULT;
 }
 
 /** Resets per-wave Resonance bonus-draw chain counter. */
@@ -256,7 +263,7 @@ export function resetResonanceChainsForWave(state: GameState): void {
 
 /**
  * M7-B: grants +1 free extra five-pick draw when Resonance Alchemist triggers a merge,
- * up to RESONANCE_MAX_CHAINS_PER_WAVE times per wave.
+ * up to RESONANCE_MAX_CHAINS_PER_WAVE (5 with S2R-R01) times per wave.
  */
 export function tryGrantResonanceBonusDraw(
   state: GameState,
@@ -265,16 +272,20 @@ export function tryGrantResonanceBonusDraw(
   fxY = 0,
 ): boolean {
   if (state.schoolId !== 'resonance' || !didUpgrade) return false;
+  const maxChains = state.relics.includes('S2R-R01') ? 5 : RESONANCE_MAX_CHAINS_PER_WAVE;
   const used = state.resonanceChainsThisWave ?? 0;
-  if (used >= RESONANCE_MAX_CHAINS_PER_WAVE) return false;
+  if (used >= maxChains) return false;
   state.resonanceChainsThisWave = used + 1;
   state.drawsRemainingThisWave += 1;
+  if (state.relics.includes('S2R-R02')) {
+    state.gold += 8;
+  }
   pushVisual(state, {
     kind: 'float_text',
     color: '#c79cf2',
     x1: fxX,
     y1: fxY - 0.75,
-    text: `✨ 共鳴連抽 +1（${used + 1}/${RESONANCE_MAX_CHAINS_PER_WAVE}）`,
+    text: `✨ 共鳴連抽 +1（${used + 1}/${maxChains}）`,
     duration: 1.4,
   });
   return true;
@@ -319,11 +330,12 @@ export function computeSculptorResonanceMult(stacks: number): number {
   return 1 + clamped * SCULPTOR_RESONANCE_PER_STACK;
 }
 
-/** Draws 3 free terrain/slate/checkpoint card choices for Sculptor at the start of a floor. */
+/** Draws 3 (4 with S2R-S05) free terrain/slate/checkpoint card choices for Sculptor at the start of a floor. */
 export function drawSculptorCardChoices(state: GameState, count = 3): boolean {
   const sp = state.spire;
   if (!isSculptorMode(state) || !sp) return false;
-  sp.pendingSculptorChoices = generateTerraformChoices(state, count);
+  const effectiveCount = state.relics.includes('S2R-S05') ? Math.max(count, 4) : count;
+  sp.pendingSculptorChoices = generateTerraformChoices(state, effectiveCount);
   state.candidates = [];
   state.selectedCandidateIndex = null;
   state.drawsRemainingThisWave = 0;
@@ -347,16 +359,22 @@ export function pickSculptorCard(state: GameState, choiceIndex: number): boolean
 
 /**
  * Deterministic terrain resonance step trigger for Sculptor:
- * each modified hex stepped on increments `enemy.terrainResonanceStacks` (up to 20) and deals
- * trap true damage scaled by resonance, plus % max-HP true damage against Bosses.
+ * each modified hex stepped on increments `enemy.terrainResonanceStacks` (up to 20, or 35 with S2R-S01)
+ * and deals trap true damage scaled by resonance, Terrain Core level, pulsed hex bonus (+30%),
+ * plus % max-HP true damage against Bosses (3%, or 5% with S2R-S04).
  */
 export function applySculptorHexStepDamage(state: GameState, enemy: Enemy, coord: HexCoord): number {
   if (!isSculptorMode(state) || !isModifiedTerrainHex(state, coord)) return 0;
-  const nextStacks = Math.min(SCULPTOR_RESONANCE_MAX_STACKS, (enemy.terrainResonanceStacks ?? 0) + 1);
+  const cap = state.relics.includes('S2R-S01') ? 35 : SCULPTOR_RESONANCE_MAX_STACKS;
+  const perStack = state.relics.includes('S2R-S01') ? 0.3 : SCULPTOR_RESONANCE_PER_STACK;
+  const bossPct = state.relics.includes('S2R-S04') ? 0.05 : SCULPTOR_BOSS_BURN_PCT;
+  const nextStacks = Math.min(cap, (enemy.terrainResonanceStacks ?? 0) + 1);
   enemy.terrainResonanceStacks = nextStacks;
-  const mult = computeSculptorResonanceMult(nextStacks);
-  const bossBonus = enemy.isBoss ? enemy.maxHp * SCULPTOR_BOSS_BURN_PCT : 0;
-  const dmg = Math.max(0, Math.round(SCULPTOR_BASE_TRAP_DAMAGE * mult + bossBonus));
+  const mult = 1 + nextStacks * perStack;
+  const coreMult = getTerrainCoreMult(state);
+  const pulseMult = state.pulsedHexes?.includes(hexKey(coord)) ? 1.3 : 1;
+  const bossBonus = enemy.isBoss ? enemy.maxHp * bossPct : 0;
+  const dmg = Math.max(0, Math.round((SCULPTOR_BASE_TRAP_DAMAGE * mult + bossBonus) * coreMult * pulseMult));
   enemy.hp = Math.max(0, enemy.hp - dmg);
   return dmg;
 }

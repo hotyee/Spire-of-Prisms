@@ -2,9 +2,12 @@ import {
   SPIRE_AFFIX_META,
   SPIRE_EVENTS_BY_ID,
   SPIRE_FLOORS_PER_ACT,
+  SPIRE2_EVENTS_BY_ID,
+  SPIRE2_FLOORS_PER_ACT,
   computeSpireShapeAddition,
   getSelectableSpireNodeIds,
   getSpireShapeMeta,
+  isCampfireHealBlocked,
   isSpire2Mode,
   type GameCommand,
 } from '../core/simulation';
@@ -116,28 +119,57 @@ export function renderSpireMapOverlay(
     return;
   }
 
-  // If currently resolving a Campfire node, render the 3-choice Campfire card
+  // If currently resolving a Campfire node, render 4-pick-1 (Spire 2.0) or legacy 3-pick-1
   if (sp.pendingCampfire) {
-    container.innerHTML = `
-      <div class="spire-card spire-campfire-card">
-        <h2>🔥 星火營地 · Act ${sp.act}</h2>
-        <p class="muted">在迎戰下一層強敵前，選擇一項星火整備：</p>
-        <div class="spire-campfire-grid">
-          <button class="spire-choice-btn" data-campfire="heal">
-            <strong>❤️ 恢復生命 +6 HP</strong>
-            <span class="muted">目前 ${state.hp} / ${state.maxHp} HP</span>
-          </button>
-          <button class="spire-choice-btn" data-campfire="upgrade_pool">
-            <strong>💎 免費升級抽池</strong>
-            <span class="muted">${state.poolLevel < 8 ? `抽池 Lv.${state.poolLevel} → Lv.${state.poolLevel + 1}` : '已滿級，改領 +50G'}</span>
-          </button>
-          <button class="spire-choice-btn" data-campfire="haste_tower">
-            <strong>⚒️ 鍛造主力塔 +10% 攻速</strong>
-            <span class="muted">${state.towers.length > 0 ? '永久強化場上最強寶石塔' : '尚無寶石塔，改領 +40G'}</span>
-          </button>
+    if (isSpire2Mode(state)) {
+      const healBlocked = isCampfireHealBlocked(state);
+      const hasCard = sp.terraformHand.length > 0;
+      container.innerHTML = `
+        <div class="spire-card spire-campfire-card">
+          <h2>🔥 星火營地 · Act ${sp.act}</h2>
+          <p class="muted">在迎戰下一層強敵前，從四項星火整備擇一：</p>
+          <div class="spire-campfire-grid">
+            <button class="spire-choice-btn" data-campfire="rest" ${healBlocked ? 'disabled' : ''}>
+              <strong>❤️ 休整回復 +5 HP</strong>
+              <span class="muted">${healBlocked ? '裂光王冠禁用營地回血' : `目前 ${state.hp} / ${state.maxHp} HP`}</span>
+            </button>
+            <button class="spire-choice-btn" data-campfire="upgrade">
+              <strong>⚒️ 強化首張地貌／石板卡</strong>
+              <span class="muted">${hasCard ? `「${sp.terraformHand[0]!.name}」次數 +1` : '手牌空白，改獲隨機石板'}</span>
+            </button>
+            <button class="spire-choice-btn" data-campfire="copy" ${hasCard ? '' : 'disabled'}>
+              <strong>🪞 複製首張手牌</strong>
+              <span class="muted">${hasCard ? `複製「${sp.terraformHand[0]!.name}」` : '尚無手牌可複製'}</span>
+            </button>
+            <button class="spire-choice-btn" data-campfire="salvage">
+              <strong>💰 拆解舊件 +45G</strong>
+              <span class="muted">直接領取黑市／升池軍費</span>
+            </button>
+          </div>
         </div>
-      </div>
-    `;
+      `;
+    } else {
+      container.innerHTML = `
+        <div class="spire-card spire-campfire-card">
+          <h2>🔥 星火營地 · Act ${sp.act}</h2>
+          <p class="muted">在迎戰下一層強敵前，選擇一項星火整備：</p>
+          <div class="spire-campfire-grid">
+            <button class="spire-choice-btn" data-campfire="heal">
+              <strong>❤️ 恢復生命 +6 HP</strong>
+              <span class="muted">目前 ${state.hp} / ${state.maxHp} HP</span>
+            </button>
+            <button class="spire-choice-btn" data-campfire="upgrade_pool">
+              <strong>💎 免費升級抽池</strong>
+              <span class="muted">${state.poolLevel < 8 ? `抽池 Lv.${state.poolLevel} → Lv.${state.poolLevel + 1}` : '已滿級，改領 +50G'}</span>
+            </button>
+            <button class="spire-choice-btn" data-campfire="haste_tower">
+              <strong>⚒️ 鍛造主力塔 +10% 攻速</strong>
+              <span class="muted">${state.towers.length > 0 ? '永久強化場上最強寶石塔' : '尚無寶石塔，改領 +40G'}</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
     container.querySelectorAll<HTMLButtonElement>('[data-campfire]').forEach((btn) => {
       btn.addEventListener('click', () => {
         callbacks.dispatch({
@@ -179,6 +211,41 @@ export function renderSpireMapOverlay(
       });
     });
     return;
+  }
+
+  // Spire 2.0 dynamic event modal
+  if (sp.pendingSpire2EventId) {
+    const ev = SPIRE2_EVENTS_BY_ID[sp.pendingSpire2EventId];
+    if (ev) {
+      const choicesHtml = ev.choices
+        .map(
+          (c, idx) => `
+            <button class="spire-choice-btn" data-event-idx="${idx}">
+              <strong>${c.label}</strong>
+              <span class="muted">${c.detail}</span>
+            </button>
+          `,
+        )
+        .join('');
+      container.innerHTML = `
+        <div class="spire-card spire-campfire-card">
+          <h2>${ev.icon} 星界奇遇 · ${ev.title}</h2>
+          <p class="muted">${ev.description}</p>
+          <div class="spire-campfire-grid">
+            ${choicesHtml}
+          </div>
+        </div>
+      `;
+      container.querySelectorAll<HTMLButtonElement>('[data-event-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          callbacks.dispatch({
+            type: 'RESOLVE_SPIRE_EVENT',
+            choiceIndex: Number(btn.dataset.eventIdx),
+          });
+        });
+      });
+      return;
+    }
   }
 
   // If currently resolving an Astral Narrative Event, render the interactive Event modal
@@ -224,15 +291,16 @@ export function renderSpireMapOverlay(
   // Deterministic node positions (0..1000 x 0..900 SVG coordinate space, Boss at top, Floor 0 at bottom)
   const W = 920;
   const H = 840;
+  const floorsCount = isSpire2Mode(state) ? SPIRE2_FLOORS_PER_ACT : SPIRE_FLOORS_PER_ACT;
   const posById = new Map<string, { x: number; y: number }>();
-  for (let f = 0; f < SPIRE_FLOORS_PER_ACT; f++) {
+  for (let f = 0; f < floorsCount; f++) {
     const rowNodes = sp.graph.filter((n) => n.floor === f).sort((a, b) => a.col - b.col);
-    const y = H - 72 - (f / Math.max(1, SPIRE_FLOORS_PER_ACT - 1)) * (H - 144);
+    const y = H - 72 - (f / Math.max(1, floorsCount - 1)) * (H - 144);
     const span = rowNodes.length === 1 ? 0 : Math.min(600, rowNodes.length * 168);
     rowNodes.forEach((n, i) => {
       const base = rowNodes.length === 1 ? W / 2 : W / 2 - span / 2 + (i / (rowNodes.length - 1)) * span;
       // Subtle organic stagger so the path feels like a hand-drawn star chart
-      const jitter = f === 0 || f === SPIRE_FLOORS_PER_ACT - 1 ? 0 : (((n.floor * 31 + n.col * 17) % 5) - 2) * 14;
+      const jitter = f === 0 || f === floorsCount - 1 ? 0 : (((n.floor * 31 + n.col * 17) % 5) - 2) * 14;
       posById.set(n.id, { x: base + jitter, y });
     });
   }

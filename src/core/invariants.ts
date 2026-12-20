@@ -765,7 +765,8 @@ function checkSpireInvariants(state: GameState, errors: string[]): void {
   const pendingModals =
     (sp.pendingCampfire ? 1 : 0) +
     (sp.pendingShrineChoices && sp.pendingShrineChoices.length > 0 ? 1 : 0) +
-    (sp.pendingEventId ? 1 : 0);
+    (sp.pendingEventId ? 1 : 0) +
+    (sp.pendingSpire2EventId ? 1 : 0);
 
   if (sp.pendingExpansion && pendingModals > 0) {
     errors.push('Spire pendingExpansion coexists with another pending modal');
