@@ -877,26 +877,37 @@ export function stepCombatTick(state: GameState, dt: number): void {
     const cpAffix = state.checkpointAffixes?.[curHexKey];
     if (cpAffix && !(e.triggeredCheckpoints?.includes(curHexKey))) {
       if (!e.triggeredCheckpoints) e.triggeredCheckpoints = [];
+      const cpIdx = e.triggeredCheckpoints.length;
       e.triggeredCheckpoints.push(curHexKey);
+      const cpLvl = isSpire2Mode(state) ? (state.checkpointLevels?.[curHexKey] ?? 1) : 1;
+      const potency =
+        (1 + Math.max(0, cpLvl - 1) * 0.6) *
+        (isSpire2Mode(state) && state.relics.includes('S2R-B02') ? 1.35 : 1);
+      if (isSpire2Mode(state) && state.relics.includes('S2R-S03') && cpIdx >= 2) {
+        const extraDmg = Math.round(e.maxHp * 0.04);
+        if (extraDmg > 0) e.hp = Math.max(0, e.hp - extraDmg);
+      }
       if (cpAffix === 'shred') {
-        e.baseArmor = Math.max(0, e.baseArmor - 12);
-        pushVisual(state, { kind: 'float_text', color: '#c084fc', x1: e.x, y1: e.y - 0.45, text: '★ 碎甲 -12', duration: 0.7 });
+        const amt = Math.round(12 * potency);
+        e.baseArmor = Math.max(0, e.baseArmor - amt);
+        pushVisual(state, { kind: 'float_text', color: '#c084fc', x1: e.x, y1: e.y - 0.45, text: `★ 碎甲 -${amt}`, duration: 0.7 });
       } else if (cpAffix === 'gold') {
-        state.gold += 2;
-        pushVisual(state, { kind: 'float_text', color: '#fde047', x1: e.x, y1: e.y - 0.45, text: '★ +2G', duration: 0.7 });
+        const g = Math.max(2, Math.round(2 * potency));
+        state.gold += g;
+        pushVisual(state, { kind: 'float_text', color: '#fde047', x1: e.x, y1: e.y - 0.45, text: `★ +${g}G`, duration: 0.7 });
       } else if (cpAffix === 'frost') {
         const cap = e.archetype === 'UNSTOPPABLE' ? 0.25 : 0.4;
         e.chillRatio = Math.max(e.chillRatio, cap);
-        e.chillRemaining = Math.max(e.chillRemaining, 3.0);
+        e.chillRemaining = Math.max(e.chillRemaining, 3.0 * potency);
       } else if (cpAffix === 'poison') {
         const maxStacks = getMaxPoisonStacks(state);
         const dur = getPoisonDuration(state);
-        const dps = Math.max(4, Math.round(e.maxHp * 0.012));
+        const dps = Math.max(4, Math.round(e.maxHp * 0.012 * potency));
         for (let ps = 0; ps < 3 && e.poisonStacks.length < maxStacks; ps++) {
           e.poisonStacks.push({ dps, remaining: dur });
         }
       } else if (cpAffix === 'burn') {
-        const burnDps = Math.max(5, Math.round(e.maxHp * 0.015));
+        const burnDps = Math.max(5, Math.round(e.maxHp * 0.015 * potency));
         e.burnDps = Math.max(e.burnDps, burnDps);
         e.burnRemaining = Math.max(e.burnRemaining, 4.0);
       }
@@ -1179,7 +1190,8 @@ export function stepCombatTick(state: GameState, dt: number): void {
           });
           if (reaction) {
             const pulseMult = state.pulsedHexes?.includes(hk) ? 1.3 : 1;
-            const bonus = Math.round(reaction.bonusTrueDamage * pulseMult);
+            const sundialMult = state.relics.includes('S2R-B02') ? 1.35 : 1;
+            const bonus = Math.round(reaction.bonusTrueDamage * pulseMult * sundialMult);
             if (bonus > 0) e.hp = Math.max(0, e.hp - bonus);
             if (reaction.armorShred > 0) {
               e.shatterAmount = Math.max(e.shatterAmount, reaction.armorShred);

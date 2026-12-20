@@ -303,7 +303,12 @@ export function previewSpireShape(cells: readonly HexCoord[], shapeId: SpireShap
  * Deterministically draws 3 distinct expansion options from `(seed, act, currentShape)`:
  * >= 1 path-type, >= 1 space-type, third any. Does not consume `state.rngState`.
  */
-export function drawSpireExpansionOptions(seed: number, act: SpireAct, cells: readonly HexCoord[]): SpireShapeId[] {
+export function drawSpireExpansionOptions(
+  seed: number,
+  act: SpireAct,
+  cells: readonly HexCoord[],
+  count = 3,
+): SpireShapeId[] {
   const rng = new SeededRNG(((seed ^ Math.imul(act, 0x85ebca6b)) ^ 0x5eed1234) >>> 0 || 1);
   const viable = SPIRE_DATA.expansionShapes.filter((m) => computeSpireShapeAddition(cells, m.id).length >= 12);
   const pick = <T,>(arr: T[]): T => arr[Math.floor(rng.next() * arr.length)]!;
@@ -313,7 +318,7 @@ export function drawSpireExpansionOptions(seed: number, act: SpireAct, cells: re
   if (paths.length > 0) chosen.push(pick(paths));
   if (spaces.length > 0) chosen.push(pick(spaces));
   const rest = viable.map((m) => m.id).filter((id) => !chosen.includes(id));
-  while (chosen.length < 3 && rest.length > 0) {
+  while (chosen.length < count && rest.length > 0) {
     const id = pick(rest);
     rest.splice(rest.indexOf(id), 1);
     chosen.push(id);
@@ -863,11 +868,20 @@ export function handleSpireWaveClear(
   if (!sp) return;
   const activeNode = sp.graph.find((n) => n.id === sp.activeNodeId);
   sp.totalFloorsCleared++;
-  grantFlawlessWaveBonus(state);
+  const gotFlawless = grantFlawlessWaveBonus(state);
   if (isSpire2Mode(state)) {
+    if (gotFlawless && state.relics.includes('S2R-C09')) {
+      state.gold += 15;
+    }
     const interest = getGoldenWeightInterest(state);
     if (interest > 0) state.gold += interest;
     applyShattererOathOnWaveClear(state);
+    if (state.relics.includes('S2R-T05')) {
+      const eligible = state.towers
+        .filter((t) => !t.isMirrorEcho && t.tier < 5)
+        .sort((a, b) => a.tier - b.tier || a.id - b.id);
+      if (eligible[0]) eligible[0].tier = (eligible[0].tier + 1) as GemTier;
+    }
     if (activeNode?.kind !== 'boss') {
       sp.orbitalChoices = generateOrbitalChoices(state);
     }
@@ -875,7 +889,10 @@ export function handleSpireWaveClear(
 
   if (activeNode?.kind === 'boss') {
     if (sp.act < 3) {
-      sp.pendingExpansion = { options: drawSpireExpansionOptions(state.seed, sp.act, sp.shapeCells) };
+      const optCount = isSpire2Mode(state) && state.relics.includes('S2R-C03') ? 4 : 3;
+      sp.pendingExpansion = {
+        options: drawSpireExpansionOptions(state.seed, sp.act, sp.shapeCells, optCount),
+      };
       if (onOpenReward) {
         onOpenReward(state, 'elite');
         return;
