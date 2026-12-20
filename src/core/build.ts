@@ -1,6 +1,5 @@
 import {
   ECONOMY,
-  GEM_COLORS,
   GEM_SPECS,
   LORDS_BY_ID,
   MAX_GEM_TIER,
@@ -24,6 +23,7 @@ import {
   syncMirrorWallForPlacement,
   tryGrantResonanceBonusDraw,
 } from './schools';
+import { getAvailablePoolColors, getPoolTableForState, isSpire2Mode } from './spire2';
 import {
   canExpandTowerSlot,
   getActiveWarpPair,
@@ -82,7 +82,8 @@ function rollSingleGem(
 ): { color: GemColor; tier: GemTier } {
   return withRng(state, (rng) => {
     const lord = LORDS_BY_ID[state.runConfig.lordId];
-    const poolDef = POOL_LEVELS[state.poolLevel - 1]!;
+    const poolTable = getPoolTableForState(state);
+    const poolDef = poolTable[Math.min(poolTable.length - 1, state.poolLevel - 1)]!;
     const tiers: GemTier[] = [1, 2, 3, 4, 5];
     const odds = [...poolDef.odds];
 
@@ -114,21 +115,23 @@ function rollSingleGem(
     }
 
     const tier = rng.pickWeighted(tiers, odds);
-    const colorWeights = GEM_COLORS.map((c) => {
+    const activeColors = getAvailablePoolColors(state);
+    const colorWeights = activeColors.map((c) => {
       let w = state.colorDryStreak[c] >= 2 ? 1.35 : 1.0;
       if (lord?.colorWeightBonus && lord.colorWeightBonus.color === c) {
         w *= lord.colorWeightBonus.mult;
       }
       return w;
     });
-    const color = rng.pickWeighted(GEM_COLORS, colorWeights);
+    const color = rng.pickWeighted(activeColors, colorWeights);
 
     return { color, tier };
   });
 }
 
 function updatePrdCountersAfterFiveDraw(state: GameState): void {
-  const poolDef = POOL_LEVELS[state.poolLevel - 1]!;
+  const poolTable = getPoolTableForState(state);
+  const poolDef = poolTable[Math.min(poolTable.length - 1, state.poolLevel - 1)]!;
   let minTier: GemTier = 1;
   for (let i = 0; i < poolDef.odds.length; i++) {
     if (poolDef.odds[i]! > 0) {
@@ -139,7 +142,7 @@ function updatePrdCountersAfterFiveDraw(state: GameState): void {
   const anyAboveMin = state.candidates.some((c) => c.tier > minTier);
   state.lowTierDryStreak = anyAboveMin ? 0 : state.lowTierDryStreak + 1;
 
-  for (const col of GEM_COLORS) {
+  for (const col of getAvailablePoolColors(state)) {
     const appeared = state.candidates.some((c) => c.color === col);
     state.colorDryStreak[col] = appeared ? 0 : state.colorDryStreak[col] + 1;
   }
@@ -968,7 +971,7 @@ export function transmuteCandidate(state: GameState, candidateIndex: number): bo
   const c = state.candidates[candidateIndex];
   const cost = getTransmuteCost(state);
   if (!c || state.gold < cost) return false;
-  const others = GEM_COLORS.filter((col) => col !== c.color);
+  const others = getAvailablePoolColors(state).filter((col) => col !== c.color);
   c.color = withRng(state, (rng) => others[rng.int(others.length)]!);
   if (state.freeTransmutesLeftThisMap > 0) {
     state.freeTransmutesLeftThisMap--;
@@ -980,12 +983,16 @@ export function transmuteCandidate(state: GameState, candidateIndex: number): bo
 }
 
 export function getMaxPoolLevel(state: GameState): number {
-  return hasFeature(state, 'prism_guild') ? POOL_LEVELS.length : Math.min(5, POOL_LEVELS.length);
+  const poolTable = getPoolTableForState(state);
+  if (isSpire2Mode(state)) return poolTable.length;
+  return hasFeature(state, 'prism_guild') ? poolTable.length : Math.min(5, poolTable.length);
 }
 
 export function getNextPoolUpgradeCost(state: GameState): number | null {
+  if (isSculptorMode(state)) return null;
   if (state.poolLevel >= getMaxPoolLevel(state)) return null;
-  const base = POOL_LEVELS[state.poolLevel]!.upgradeCost;
+  const poolTable = getPoolTableForState(state);
+  const base = poolTable[state.poolLevel]!.upgradeCost;
   const lord = LORDS_BY_ID[state.runConfig.lordId];
   let mult = lord ? lord.poolUpgradeCostMult : 1;
   if (state.runConfig.ascension >= 4) mult *= 1.15;
@@ -993,7 +1000,7 @@ export function getNextPoolUpgradeCost(state: GameState): number | null {
 }
 
 export function upgradePool(state: GameState): boolean {
-  if (isTerminalPhase(state)) return false;
+  if (isTerminalPhase(state) || isSculptorMode(state)) return false;
   const cost = getNextPoolUpgradeCost(state);
   if (cost === null || state.gold < cost) return false;
   state.gold -= cost;

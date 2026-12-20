@@ -294,3 +294,22 @@ export {
   tryGrantResonanceBonusDraw,
   type SchoolDef,
 } from './schools';
+export {
+  PRIMARY_GEM_COLORS,
+  REFRACTION_RECIPES,
+  SPIRE2_FLAWLESS_GOLD,
+  SPIRE2_MAX_POOL_LEVEL,
+  SPIRE2_MAX_TERRAIN_CORE_LEVEL,
+  SPIRE2_POOL_LEVELS,
+  SPIRE2_STARTING_HP,
+  SPIRE2_TERRAIN_CORE_COSTS,
+  getAvailablePoolColors,
+  getPoolTableForState,
+  getTerrainCoreMult,
+  getTerrainCoreUpgradeCost,
+  isSpire2Mode,
+  resolveRefractionForm,
+  upgradeTerrainCore,
+  type RefractionFormId,
+  type RefractionRecipe,
+} from './spire2';

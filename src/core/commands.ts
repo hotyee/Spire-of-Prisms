@@ -27,6 +27,7 @@ import {
 import { chooseSpireExpansion, leaveSpireShop, resolveSpireCampfire, selectSpireNode } from './spire';
 import { resolveSpireEvent } from './spire-events';
 import { pickSculptorCard } from './schools';
+import { upgradeTerrainCore } from './spire2';
 import { applyTerraformCard, pickSpireShrineCard } from './terraform';
 import type { GameState, HexCoord, RunConfigInput, SpireCampfireChoice, SpireShapeId, TargetingMode } from './types';
 import {
@@ -48,6 +49,7 @@ export type GameCommand =
   | { type: 'RESOLVE_SPIRE_CAMPFIRE'; choice: SpireCampfireChoice }
   | { type: 'PICK_SPIRE_SHRINE_CARD'; choiceIndex: number }
   | { type: 'PICK_SCULPTOR_CARD'; choiceIndex: number }
+  | { type: 'UPGRADE_TERRAIN_CORE' }
   | { type: 'RESOLVE_SPIRE_EVENT'; choiceIndex: number }
   | { type: 'LEAVE_SPIRE_SHOP' }
   | { type: 'APPLY_TERRAFORM_CARD'; cardUid: string; coord: HexCoord; insertIndex?: number }
@@ -111,6 +113,8 @@ export function dispatchCommand(state: GameState, cmd: GameCommand): boolean {
       return pickSpireShrineCard(state, cmd.choiceIndex);
     case 'PICK_SCULPTOR_CARD':
       return pickSculptorCard(state, cmd.choiceIndex);
+    case 'UPGRADE_TERRAIN_CORE':
+      return upgradeTerrainCore(state);
     case 'RESOLVE_SPIRE_EVENT':
       return resolveSpireEvent(state, cmd.choiceIndex);
     case 'LEAVE_SPIRE_SHOP':

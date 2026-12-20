@@ -9,6 +9,7 @@ import {
   drawSculptorCardChoices,
   isSculptorMode,
 } from './schools';
+import { SPIRE2_STARTING_HP } from './spire2';
 import { createTerraformCard, generateTerraformChoices, grantCheckpointOrOverflow } from './terraform';
 import type {
   EnemyArchetype,
@@ -586,6 +587,13 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
     bonusDraws: 0,
   };
   base.phase = 'SPIRE_MAP';
+  if (configInput?.spire2Mode) {
+    base.spire2Mode = true;
+    base.poolLevel = 1;
+    base.terrainCoreLevel = 1;
+    base.maxHp = SPIRE2_STARTING_HP;
+    base.hp = SPIRE2_STARTING_HP;
+  }
   if (configInput?.schoolId) {
     base.schoolId = configInput.schoolId;
     if (configInput.schoolId === 'tinker') {
