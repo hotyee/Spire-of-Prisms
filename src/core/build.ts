@@ -29,6 +29,7 @@ import {
   isSpire2Mode,
   SPIRE2_MELT_GOLD_PER_GEM,
 } from './spire2';
+import { applyMergeRefractionPulse } from './spire2-world';
 import {
   canExpandTowerSlot,
   getActiveWarpPair,
@@ -621,6 +622,9 @@ export function confirmBuildTower(
 
   if (merge.didUpgrade) {
     tryGrantResonanceBonusDraw(state, true, p.x, p.y);
+    if (isSpire2Mode(state)) {
+      applyMergeRefractionPulse(state, chosen.coord);
+    }
   }
   finishFivePickResolution(state);
   return true;
