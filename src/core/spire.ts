@@ -456,11 +456,15 @@ export function generateSpireActGraph(
   const eliteLegions = availableLegions.filter((l) => l.isElitePool);
   const affixPool: SpireAffixId[] = ['armored', 'swift', 'bulky', 'rich'];
 
-  const pickNodeKind = (floor: number): SpireNodeKind => {
+  const pickNodeKind = (floor: number, col: number): SpireNodeKind => {
     if (floor === 0) return 'combat';
     if (floor === floorsPerAct - 1) return 'boss';
+    if (floorsPerAct <= 5) {
+      if (floor === 1) return col === 1 ? 'elite' : 'combat';
+      if (floor === 2) return col === 0 ? 'combat' : col === 1 ? (rng.next() < 0.5 ? 'shrine' : 'event') : 'elite';
+      if (floor === 3) return col === 0 ? 'campfire' : col === 1 ? 'combat' : 'shop';
+    }
     if (floor === floorsPerAct - 2) return 'campfire'; // Pre-boss rest/prep floor
-    if (floorsPerAct <= 5 && floor === 2) return rng.next() < 0.5 ? 'shrine' : 'event';
     if (floor === 3) return rng.next() < 0.6 ? 'shrine' : 'elite';
     const roll = rng.next();
     if (roll < 0.36) return 'combat';
@@ -475,7 +479,7 @@ export function generateSpireActGraph(
     const colCount = f === floorsPerAct - 1 ? 1 : f === 0 || f === floorsPerAct - 2 ? 3 : 3 + (rng.next() < 0.45 ? 1 : 0);
     const rowNodes: SpireNode[] = [];
     for (let c = 0; c < colCount; c++) {
-      const kind = pickNodeKind(f);
+      const kind = pickNodeKind(f, c);
       const id = `a${act}_f${f}_c${c}`;
       const node: SpireNode = {
         id,
@@ -754,7 +758,8 @@ export function selectSpireNode(
       drawSculptorCardChoices(state, 3);
       state.phase = 'PREP';
     } else {
-      state.drawsRemainingThisWave = (sp.totalFloorsCleared === 0 ? 2 : 1) + sp.bonusDraws;
+      const baseDraws = isSpire2Mode(state) ? 2 : sp.totalFloorsCleared === 0 ? 2 : 1;
+      state.drawsRemainingThisWave = baseDraws + sp.bonusDraws;
       sp.bonusDraws = 0;
       state.phase = 'PLACE_5';
     }

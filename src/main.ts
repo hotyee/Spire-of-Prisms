@@ -23,6 +23,7 @@ import {
   type SeedSharePayload,
   getSpireShapeMeta,
   handleSpireWaveClear,
+  SPIRE2_RELICS_BY_ID,
 } from './core/simulation';
 import type { GameState, HexCoord, RunConfig } from './core/types';
 import {
@@ -1151,7 +1152,8 @@ function renderInventory(): void {
       ? `<div class="muted">尚未獲得遺物（擊敗第 5 波菁英／幕間首領或於稜鏡商行選購，全域永久生效！）</div>`
       : state.relics
           .map((id) => {
-            const def = RELICS[id]!;
+            const def = RELICS[id] ?? SPIRE2_RELICS_BY_ID[id];
+            if (!def) return '';
             return `
               <div class="bag-item" title="${def.description}">
                 <div>
