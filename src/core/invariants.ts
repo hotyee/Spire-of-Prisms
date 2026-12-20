@@ -18,6 +18,7 @@ import {
   SPIRE_ROWS,
 } from './spire';
 import { SPIRE2_RELICS_BY_ID } from './spire2-relics';
+import { getSpire2MaxCheckpoints } from './spire2-world';
 import { MAX_SPIRE_CHECKPOINTS } from './terraform';
 import {
   getActiveWarpPair,
@@ -645,8 +646,13 @@ function checkSpireInvariants(state: GameState, errors: string[]): void {
     if (state.phase !== 'SPIRE_MAP' && state.phase !== 'REWARD') {
       errors.push(`Spire pendingExpansion outside SPIRE_MAP/REWARD (phase=${state.phase})`);
     }
-    if (!Array.isArray(opts) || opts.length !== 3 || new Set(opts).size !== 3) {
-      errors.push('Spire pendingExpansion must hold exactly 3 distinct options');
+    const hasCompass = Boolean(state.spire2Mode && state.relics.includes('S2R-C03'));
+    const validCount =
+      Array.isArray(opts) &&
+      new Set(opts).size === opts.length &&
+      (hasCompass ? opts.length === 3 || opts.length === 4 : opts.length === 3);
+    if (!validCount) {
+      errors.push(`Spire pendingExpansion must hold exactly ${hasCompass ? '3 or 4' : '3'} distinct options`);
     } else {
       for (const id of opts) {
         if (computeSpireShapeAddition(shape, id).length === 0) errors.push(`Spire pending option ${id} adds no cells`);
@@ -671,8 +677,9 @@ function checkSpireInvariants(state: GameState, errors: string[]): void {
   }
 
   // Checkpoints & checkpoint affixes
-  if (state.map.checkpoints.length > MAX_SPIRE_CHECKPOINTS) {
-    errors.push(`Spire checkpoints (${state.map.checkpoints.length}) exceed cap (${MAX_SPIRE_CHECKPOINTS})`);
+  const maxCheckpoints = state.spire2Mode ? getSpire2MaxCheckpoints(state) : MAX_SPIRE_CHECKPOINTS;
+  if (state.map.checkpoints.length > maxCheckpoints) {
+    errors.push(`Spire checkpoints (${state.map.checkpoints.length}) exceed cap (${maxCheckpoints})`);
   }
   const seenCpKeys = new Set<string>();
   const startKey = hexKey(state.map.start);

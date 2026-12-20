@@ -334,6 +334,7 @@ export function applyTerraformCard(
   if (idx < 0) return false;
   const card = state.spire.terraformHand[idx]!;
   const k = hexKey(coord);
+  const prevTile = state.tiles[k];
 
   if (card.kind === 'demolish_kit') {
     state.tiles[k] = 'empty';
@@ -382,6 +383,19 @@ export function applyTerraformCard(
       state.tiles[k] = 'empty';
     }
     state.slates[k] = card.slateId;
+  }
+
+  // Prevent orphan Mirror echo walls if terraform overwrote/cleared an owner OR echo wall
+  if (prevTile === 'wall' && state.tiles[k] !== 'wall' && state.mirrorWalls) {
+    if (state.mirrorWalls[k]) {
+      delete state.mirrorWalls[k];
+    }
+    for (const [echoKey, ownerKey] of Object.entries(state.mirrorWalls)) {
+      if (ownerKey === k) {
+        delete state.mirrorWalls[echoKey];
+        if (state.tiles[echoKey] === 'wall') state.tiles[echoKey] = 'empty';
+      }
+    }
   }
 
   recomputePath(state);

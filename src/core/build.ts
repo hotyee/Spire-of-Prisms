@@ -597,6 +597,15 @@ export function confirmBuildTower(
     state.gold += 15;
   }
   if (state.schoolId === 'mirror') {
+    if (state.mirrorWalls) {
+      const chosenKey = hexKey(chosen.coord);
+      for (const [echoKey, ownerKey] of Object.entries(state.mirrorWalls)) {
+        if (ownerKey === chosenKey || echoKey === chosenKey) {
+          delete state.mirrorWalls[echoKey];
+          if (state.tiles[echoKey] === 'wall') state.tiles[echoKey] = 'empty';
+        }
+      }
+    }
     for (const c of state.candidates) {
       if (c.index !== candidateIndex && state.tiles[hexKey(c.coord)] === 'wall') {
         syncMirrorWallForPlacement(state, c.coord);
