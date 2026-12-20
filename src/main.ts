@@ -607,6 +607,7 @@ function startSpireRun(seedOrPayload?: number | SeedSharePayload | null): void {
     ...(payload?.lordId ? { lordId: payload.lordId } : {}),
     ...(payload?.ascension !== undefined ? { ascension: payload.ascension } : {}),
     schoolId: normalizeSchoolId(payload?.lordId ?? baseCfg.lordId),
+    spire2Mode: true,
   };
   state = createSpireRunState(chosenSeed, spireCfg);
   paused = false;
