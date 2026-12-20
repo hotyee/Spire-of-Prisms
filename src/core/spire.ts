@@ -13,9 +13,20 @@ import {
   generateOrbitalChoices,
   grantFlawlessWaveBonus,
   isSpire2Mode,
+  SPIRE2_FLOORS_PER_ACT,
   SPIRE2_STARTING_HP,
 } from './spire2';
-import { spawnExpansionLandmarks } from './spire2-events';
+import {
+  pickSpire2EventForNode,
+  resolveSpire2Campfire,
+  spawnExpansionLandmarks,
+  type Spire2CampfireChoice,
+} from './spire2-events';
+import {
+  applyShattererOathOnWaveClear,
+  getCrownFloorStartGold,
+  getGoldenWeightInterest,
+} from './spire2-relics';
 import { createTerraformCard, generateTerraformChoices, grantCheckpointOrOverflow } from './terraform';
 import type {
   EnemyArchetype,
@@ -428,7 +439,12 @@ function buildSpireWaveDef(
  * Guarantees every node on floor f has >= 1 outgoing edge to floor f+1, and every node on floor f+1
  * has >= 1 incoming edge from floor f.
  */
-export function generateSpireActGraph(seed: number, act: SpireAct, ascension = 0): SpireNode[] {
+export function generateSpireActGraph(
+  seed: number,
+  act: SpireAct,
+  ascension = 0,
+  floorsPerAct = SPIRE_FLOORS_PER_ACT,
+): SpireNode[] {
   const rng = new SeededRNG((seed ^ (act * 0x9e3779b1)) >>> 0);
   const floors: SpireNode[][] = [];
   const availableLegions = LEGION_TEMPLATES.filter((l) => l.minAct <= act);
@@ -437,8 +453,9 @@ export function generateSpireActGraph(seed: number, act: SpireAct, ascension = 0
 
   const pickNodeKind = (floor: number): SpireNodeKind => {
     if (floor === 0) return 'combat';
-    if (floor === SPIRE_FLOORS_PER_ACT - 1) return 'boss';
-    if (floor === SPIRE_FLOORS_PER_ACT - 2) return 'campfire'; // Pre-boss rest/prep floor
+    if (floor === floorsPerAct - 1) return 'boss';
+    if (floor === floorsPerAct - 2) return 'campfire'; // Pre-boss rest/prep floor
+    if (floorsPerAct <= 5 && floor === 2) return rng.next() < 0.5 ? 'shrine' : 'event';
     if (floor === 3) return rng.next() < 0.6 ? 'shrine' : 'elite';
     const roll = rng.next();
     if (roll < 0.36) return 'combat';
@@ -449,8 +466,8 @@ export function generateSpireActGraph(seed: number, act: SpireAct, ascension = 0
     return 'campfire';
   };
 
-  for (let f = 0; f < SPIRE_FLOORS_PER_ACT; f++) {
-    const colCount = f === SPIRE_FLOORS_PER_ACT - 1 ? 1 : f === 0 || f === SPIRE_FLOORS_PER_ACT - 2 ? 3 : 3 + (rng.next() < 0.45 ? 1 : 0);
+  for (let f = 0; f < floorsPerAct; f++) {
+    const colCount = f === floorsPerAct - 1 ? 1 : f === 0 || f === floorsPerAct - 2 ? 3 : 3 + (rng.next() < 0.45 ? 1 : 0);
     const rowNodes: SpireNode[] = [];
     for (let c = 0; c < colCount; c++) {
       const kind = pickNodeKind(f);
@@ -509,7 +526,7 @@ export function generateSpireActGraph(seed: number, act: SpireAct, ascension = 0
   }
 
   // Wire DAG edges cleanly between adjacent floors (no dead ends, no unreachable nodes)
-  for (let f = 0; f < SPIRE_FLOORS_PER_ACT - 1; f++) {
+  for (let f = 0; f < floorsPerAct - 1; f++) {
     const cur = floors[f]!;
     const nxt = floors[f + 1]!;
     const incoming = new Array<number>(nxt.length).fill(0);
@@ -599,6 +616,7 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
     base.terrainCoreLevel = 1;
     base.maxHp = SPIRE2_STARTING_HP;
     base.hp = SPIRE2_STARTING_HP;
+    base.spire.graph = generateSpireActGraph(seed, 1, base.runConfig.ascension, SPIRE2_FLOORS_PER_ACT);
     base.spire.orbitalChoices = generateOrbitalChoices(base);
   }
   if (configInput?.schoolId) {
@@ -658,7 +676,12 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shape
   state.spire.floor = -1;
   state.spire.currentNodeId = null;
   state.spire.activeNodeId = null;
-  state.spire.graph = generateSpireActGraph(state.seed, nextAct, state.runConfig.ascension);
+  state.spire.graph = generateSpireActGraph(
+    state.seed,
+    nextAct,
+    state.runConfig.ascension,
+    isSpire2Mode(state) ? SPIRE2_FLOORS_PER_ACT : SPIRE_FLOORS_PER_ACT,
+  );
   applyTinkerActBonus(state, false);
   if (isSpire2Mode(state)) {
     spawnExpansionLandmarks(state, added, 3);
@@ -716,6 +739,10 @@ export function selectSpireNode(
     state.resonanceChainsThisWave = 0;
     state.candidates = [];
     state.selectedCandidateIndex = null;
+    if (isSpire2Mode(state)) {
+      const crownGold = getCrownFloorStartGold(state);
+      if (crownGold > 0) state.gold += crownGold;
+    }
     if (isSculptorMode(state)) {
       state.drawsRemainingThisWave = 0;
       sp.bonusDraws = 0;
@@ -753,7 +780,11 @@ export function selectSpireNode(
   }
 
   if (node.kind === 'event') {
-    sp.pendingEventId = pickSpireEventForNode(state);
+    if (isSpire2Mode(state)) {
+      sp.pendingSpire2EventId = pickSpire2EventForNode(state).id;
+    } else {
+      sp.pendingEventId = pickSpireEventForNode(state);
+    }
     pushSound(state, 'click');
     return true;
   }
@@ -773,6 +804,14 @@ export function leaveSpireShop(state: GameState): boolean {
 export function resolveSpireCampfire(state: GameState, choice: SpireCampfireChoice): boolean {
   const sp = state.spire;
   if (!sp || !sp.pendingCampfire) return false;
+
+  if (choice === 'rest' || choice === 'upgrade' || choice === 'copy' || choice === 'salvage') {
+    if (!resolveSpire2Campfire(state, choice as Spire2CampfireChoice)) return false;
+    sp.pendingCampfire = false;
+    sp.totalFloorsCleared++;
+    state.phase = 'SPIRE_MAP';
+    return true;
+  }
 
   if (choice === 'heal') {
     state.hp = Math.min(state.maxHp, state.hp + 6);
@@ -824,8 +863,13 @@ export function handleSpireWaveClear(
   const activeNode = sp.graph.find((n) => n.id === sp.activeNodeId);
   sp.totalFloorsCleared++;
   grantFlawlessWaveBonus(state);
-  if (isSpire2Mode(state) && activeNode?.kind !== 'boss') {
-    sp.orbitalChoices = generateOrbitalChoices(state);
+  if (isSpire2Mode(state)) {
+    const interest = getGoldenWeightInterest(state);
+    if (interest > 0) state.gold += interest;
+    applyShattererOathOnWaveClear(state);
+    if (activeNode?.kind !== 'boss') {
+      sp.orbitalChoices = generateOrbitalChoices(state);
+    }
   }
 
   if (activeNode?.kind === 'boss') {

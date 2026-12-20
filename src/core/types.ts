@@ -427,7 +427,14 @@ export type SpireShapeId =
   | 'long_axis'
   | 'waist';
 export type SpireShapeTag = 'path' | 'space' | 'uniform';
-export type SpireCampfireChoice = 'heal' | 'upgrade_pool' | 'haste_tower';
+export type SpireCampfireChoice =
+  | 'heal'
+  | 'upgrade_pool'
+  | 'haste_tower'
+  | 'rest'
+  | 'upgrade'
+  | 'copy'
+  | 'salvage';
 
 export type CheckpointAffixId = 'shred' | 'gold' | 'frost' | 'poison' | 'burn';
 
@@ -506,6 +513,8 @@ export interface SpireRunState {
   /** Spire 2.0 M8-B: 3 destiny gates orbiting the hex board edge (15-floor pacing). */
   orbitalChoices?: Array<{ id: string; kind: SpireNodeKind; label: string; rewardTag: string }>;
   pendingEventId?: SpireEventId;
+  /** Spire 2.0 M11-A: active dynamic event id from spire-v2-events.json. */
+  pendingSpire2EventId?: string;
   terraformHand: TerraformCard[];
   /** M5-E2: current playable hexagon-based shape (axial cells, row-major offset order). */
   shapeCells: HexCoord[];

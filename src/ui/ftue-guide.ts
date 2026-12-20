@@ -64,7 +64,8 @@ export function resolveFtueStep(
     sp.pendingCampfire ||
     Boolean(sp.pendingExpansion) ||
     Boolean(sp.pendingShrineChoices && sp.pendingShrineChoices.length > 0) ||
-    Boolean(sp.pendingEventId);
+    Boolean(sp.pendingEventId) ||
+    Boolean(sp.pendingSpire2EventId);
   if (hasModal) return null;
 
   if (state.phase === 'SPIRE_MAP' && sp.totalFloorsCleared === 0) {

@@ -10,6 +10,7 @@ import {
   normalizeSchoolId,
   parseSeedShareInput,
   SCHOOL_DEFS,
+  SPIRE2_RELICS_BY_ID,
   type SeedSharePayload,
 } from '../core/simulation';
 import type { GameState, LordId, Tower } from '../core/types';
@@ -544,7 +545,7 @@ export function renderSummaryModal(
     <div class="info-box">
       總擊殺：<strong>${state.totalKills}</strong> ｜ 總漏怪：<strong>${state.totalLeaks}</strong> ｜
       同回合跳階合成：<strong>${state.totalMerges} 次</strong> ｜ 寶石鑲嵌融合：<strong>${state.totalSockets} 次</strong><br/>
-      持有遺物：${state.relics.map((id) => RELICS[id]!.name).join('、') || '無'}
+      持有遺物：${state.relics.map((id) => (RELICS[id] ?? SPIRE2_RELICS_BY_ID[id])?.name ?? id).join('、') || '無'}
     </div>
     ${victoryStarsHtml}
     ${endlessHtml}

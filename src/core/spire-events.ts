@@ -1,4 +1,5 @@
 import { GEM_COLORS, RELIC_IDS, SPIRE_DATA } from './data';
+import { resolveSpire2EventChoice } from './spire2-events';
 import { pushSound, withRng } from './state';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
 import type { GameState, GemColor, GemTier, RunicSlateId, SpireEventId } from './types';
@@ -336,7 +337,15 @@ export function pickSpireEventForNode(state: GameState): SpireEventId {
 
 export function resolveSpireEvent(state: GameState, choiceIndex: number): boolean {
   const sp = state.spire;
-  if (!sp || !sp.pendingEventId) return false;
+  if (!sp) return false;
+  if (sp.pendingSpire2EventId) {
+    if (!resolveSpire2EventChoice(state, sp.pendingSpire2EventId, choiceIndex)) return false;
+    delete sp.pendingSpire2EventId;
+    sp.totalFloorsCleared++;
+    state.phase = 'SPIRE_MAP';
+    return true;
+  }
+  if (!sp.pendingEventId) return false;
   const def = SPIRE_EVENTS_BY_ID[sp.pendingEventId];
   if (!def) return false;
   const choice = def.choices[choiceIndex];

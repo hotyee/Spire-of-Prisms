@@ -1,5 +1,15 @@
 import { applySculptorHexStepDamage } from './schools';
 import { handleSpireWaveClear } from './spire';
+import { isSpire2Mode } from './spire2';
+import {
+  applyShattererOathImmediate,
+  drawSpire2RelicChoices,
+  getAvailableSpire2RelicIds,
+  getBlackMarketExtraSlateCount,
+  getBlackMarketPriceMult,
+  SPIRE2_RELICS_BY_ID,
+} from './spire2-relics';
+import { resolveTerrainReaction } from './spire2-world';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
 import {
   applyElementalPayloads,
@@ -271,6 +281,9 @@ function applyRelicImmediateEffects(state: GameState, relicId: string): void {
     state.maxHp = Math.max(4, state.maxHp - 4);
     state.hp = Math.min(state.hp, state.maxHp);
   }
+  if (relicId === 'S2R-B03') {
+    applyShattererOathImmediate(state);
+  }
 }
 
 function generateBetweenMapShop(
@@ -283,10 +296,12 @@ function generateBetweenMapShop(
     ((state.rngState ^ 0x51a7e9b3) + Math.imul(prevRerollsUsed + 1, 2654435761) + state.wave * 9973) >>> 0;
   const rng = new SeededRNG(derivedSeed || 1);
   const items: import('./types').ShopItem[] = [];
+  const priceMult = isSpire2Mode(state) ? getBlackMarketPriceMult(state) : 1;
 
   // 1-2. Up to 2 Relic slots (M3.14: Rule Cores removed, shop focuses on Relics + Repair)
-  const unlockedRelics = getUnlockedRelicIds(state);
-  const unownedRelics = unlockedRelics.filter((id) => !state.relics.includes(id));
+  const unownedRelics = isSpire2Mode(state)
+    ? getAvailableSpire2RelicIds(state, ['shared', 'school'])
+    : getUnlockedRelicIds(state).filter((id) => !state.relics.includes(id));
   const freshRelics = unownedRelics.filter((id) => !excludeRelicIds.includes(id));
   const relicPool = freshRelics.length >= 2 ? freshRelics : unownedRelics;
   const pickedRelics = rng.sample(relicPool, Math.min(2, relicPool.length));
@@ -294,27 +309,30 @@ function generateBetweenMapShop(
     items.push({
       kind: 'relic',
       id: pickedRelicId,
-      price: ECONOMY.shopRelicPrice,
+      price: Math.round(ECONOMY.shopRelicPrice * priceMult),
       purchased: false,
     });
   }
 
-  // 3. Spire Black Market exclusive: 1 Runic Floor Slate + 1 Terrain/Checkpoint card!
+  // 3. Spire Black Market exclusive: Runic Floor Slate(s) + 1 Terrain/Checkpoint card!
   if (state.spire) {
-    const slateCard = createTerraformCard(state, 'slate');
-    items.push({
-      kind: 'terraform',
-      id: slateCard.uid,
-      price: 65,
-      purchased: false,
-      terraformCard: slateCard,
-    });
+    const slateCount = 1 + (isSpire2Mode(state) ? getBlackMarketExtraSlateCount(state) : 0);
+    for (let si = 0; si < slateCount; si++) {
+      const slateCard = createTerraformCard(state, 'slate');
+      items.push({
+        kind: 'terraform',
+        id: slateCard.uid,
+        price: Math.round(65 * priceMult),
+        purchased: false,
+        terraformCard: slateCard,
+      });
+    }
     const landCard = generateTerraformChoices(state, 1, rng.next() < 0.45 ? 'checkpoint' : 'terrain')[0];
     if (landCard) {
       items.push({
         kind: 'terraform',
         id: landCard.uid,
-        price: 55,
+        price: Math.round(55 * priceMult),
         purchased: false,
         terraformCard: landCard,
       });
@@ -325,23 +343,29 @@ function generateBetweenMapShop(
   items.push({
     kind: 'heal',
     id: 'heal',
-    price: ECONOMY.shopHealPrice,
+    price: Math.round(ECONOMY.shopHealPrice * priceMult),
     purchased: false,
   });
 
   return {
     items,
-    rerollCost: ECONOMY.shopRerollCost,
+    rerollCost: Math.round(ECONOMY.shopRerollCost * priceMult),
     rerollsUsed: prevRerollsUsed,
   };
 }
 
 function openRewardDraft(state: GameState, source: 'elite' | 'map_clear'): void {
   const isEndlessBoss = Boolean(state.endlessMode && source === 'elite');
-  const relicOptions = withRng(state, (rng) => {
-    const unownedRelics = getUnlockedRelicIds(state).filter((id) => !state.relics.includes(id));
-    return rng.sample(unownedRelics, Math.min(3, unownedRelics.length));
-  });
+  const relicOptions = isSpire2Mode(state)
+    ? drawSpire2RelicChoices(
+        state,
+        3,
+        state.spire?.pendingExpansion ? ['boss', 'school', 'shared'] : ['shared', 'school'],
+      )
+    : withRng(state, (rng) => {
+        const unownedRelics = getUnlockedRelicIds(state).filter((id) => !state.relics.includes(id));
+        return rng.sample(unownedRelics, Math.min(3, unownedRelics.length));
+      });
 
   // If all Relics are already owned, convert exhausted relic reward into bonus gold and advance cleanly
   if (relicOptions.length === 0) {
@@ -423,7 +447,9 @@ export function rerollRewardDraft(state: GameState): boolean {
       }
     }
     if (!draft.pickedRelic && draft.relicOptions.length > 0) {
-      const unownedRelics = getUnlockedRelicIds(state).filter((id) => !state.relics.includes(id));
+      const unownedRelics = isSpire2Mode(state)
+        ? getAvailableSpire2RelicIds(state, state.spire?.pendingExpansion ? ['boss', 'school', 'shared'] : ['shared', 'school'])
+        : getUnlockedRelicIds(state).filter((id) => !state.relics.includes(id));
       const freshRelics = unownedRelics.filter(
         (id) => !draft.relicOptions.includes(id) && !shopRelicIds.includes(id),
       );
@@ -463,7 +489,8 @@ export function buyShopItem(state: GameState, slotIndex: number): boolean {
   }
 
   if (item.kind === 'relic') {
-    if (!RELIC_IDS.includes(item.id) || state.relics.includes(item.id)) return false;
+    const validRelic = RELIC_IDS.includes(item.id) || Boolean(SPIRE2_RELICS_BY_ID[item.id]);
+    if (!validRelic || state.relics.includes(item.id)) return false;
     state.gold -= item.price;
     state.relics.push(item.id);
     applyRelicImmediateEffects(state, item.id);
@@ -1131,6 +1158,35 @@ export function stepCombatTick(state: GameState, dt: number): void {
         e.progress += 1;
         moveDist -= dist;
         applySculptorHexStepDamage(state, e, targetHex);
+        if (isSpire2Mode(state) && e.hp > 0) {
+          const hk = hexKey(targetHex);
+          const fused = state.fusedTerrain?.[hk];
+          const terr = state.terrain?.[hk];
+          const tile = state.tiles[hk];
+          const reaction = resolveTerrainReaction({
+            hasLavaOrMagma: terr === 'lava' || fused === 'magma_core',
+            hasMireOrStasis: terr === 'mire' || fused === 'stasis_bog',
+            hasSteamVent: fused === 'steam_vent',
+            hasPlateau: tile === 'plateau',
+            hasPrismOrAxis: tile === 'ancient_prism',
+            isChilled: e.chillRemaining > 0,
+            isFrozen: e.freezeRemaining > 0,
+            isPoisoned: e.poisonStacks.length > 0,
+            isBurning: e.burnRemaining > 0,
+            isShocked: e.shockRemaining > 0,
+            maxHp: e.maxHp,
+            isBoss: e.isBoss,
+          });
+          if (reaction) {
+            const pulseMult = state.pulsedHexes?.includes(hk) ? 1.3 : 1;
+            const bonus = Math.round(reaction.bonusTrueDamage * pulseMult);
+            if (bonus > 0) e.hp = Math.max(0, e.hp - bonus);
+            if (reaction.armorShred > 0) {
+              e.shatterAmount = Math.max(e.shatterAmount, reaction.armorShred);
+              e.shatterRemaining = Math.max(e.shatterRemaining, 3);
+            }
+          }
+        }
 
         const newDir = hexDirectionIndex(prevHex, targetHex);
         if (newDir !== -1) {

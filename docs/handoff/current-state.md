@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-20（目前分支 `feat/spire-2-0-m10b-ui`）
-- **main 最新合併**：`570daf6 feat(spire2-m10a): enable spire2Mode on new Spire runs and wire expansion landmarks (#43)`
+- **快照時間**：2026-12-20（目前分支 `feat/spire-2-0-m11-live-integration`）
+- **main 最新合併**：`6d4d24e feat(spire2-m10b): orbital destiny gates bar, elastic Melt button & Sculptor Terrain Core UI (#44)`
 - **CONFIG_HASH**：`3e4b4752`
-- **L2 單元測試檔**：50 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#43 spire2-m10a、#42 spire2-m9c、#41 spire2-m9b、#40 spire2-m9a、#39 spire2-m8c、#38 spire2-m8b
+- **L2 單元測試檔**：51 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#44 spire2-m10b、#43 spire2-m10a、#42 spire2-m9c、#41 spire2-m9b、#40 spire2-m9a、#39 spire2-m8c
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
