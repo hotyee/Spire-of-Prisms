@@ -407,6 +407,7 @@ export interface RunConfigInput {
   mapId?: string;
   lordId?: LordId;
   schoolId?: SchoolId;
+  spire2Mode?: boolean;
   ascension?: number;
   unlockedFeatures?: readonly UnlockNodeId[];
 }
@@ -538,6 +539,10 @@ export interface GameState {
   mirrorWalls?: Record<string, string>;
   /** M7-B: Resonance Alchemist free bonus draws triggered by merges this wave (0..3). */
   resonanceChainsThisWave?: number;
+  /** Spire 2.0 M8-A: enables 3 primary colors, 4-tier streamlined pool, and 15 HP pacing. */
+  spire2Mode?: boolean;
+  /** Spire 2.0 M8-A: Sculptor Terrain Core level (1..4), replacing gem pool upgrades. */
+  terrainCoreLevel?: number;
   hp: number;
   maxHp: number;
   tempShield: number; // from RL-14

@@ -531,6 +531,11 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
       }
     }
   }
+  if (state.terrainCoreLevel !== undefined) {
+    if (!Number.isInteger(state.terrainCoreLevel) || state.terrainCoreLevel < 1 || state.terrainCoreLevel > 4) {
+      errors.push(`Invalid terrainCoreLevel=${String(state.terrainCoreLevel)}`);
+    }
+  }
 
   return errors;
 }
