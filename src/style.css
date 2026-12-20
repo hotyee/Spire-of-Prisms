@@ -3168,3 +3168,26 @@ body[data-colorblind="1"] .gem-dot {
     max-width: none;
   }
 }
+
+.orbital-gates-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 14px 2px;
+  z-index: 4;
+}
+
+.orbital-gate-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(230, 200, 122, 0.48);
+  background: rgba(16, 20, 30, 0.84);
+  font-size: 12px;
+  padding: 6px 12px;
+}
+
+.orbital-gate-btn:hover {
+  border-color: rgba(230, 200, 122, 0.92);
+}

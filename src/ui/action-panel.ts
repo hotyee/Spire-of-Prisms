@@ -6,10 +6,13 @@ import {
   countWalls,
   getMergeOutcome,
   getRerollCost,
+  getTerrainCoreUpgradeCost,
   getTransmuteCost,
   getWaveDefForState,
   hasFeature,
+  isSpire2Mode,
   MAX_LOCKED_CANDIDATES,
+  SPIRE2_MELT_GOLD_PER_GEM,
   WALL_DEMOLISH_COST,
   type GameCommand,
 } from '../core/simulation';
@@ -261,6 +264,11 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
         <button id="btn-confirm-build" class="${canUpgradeSel ? 'btn-gold' : 'btn-primary'}">
           ${canUpgradeSel ? `★ 跳階落地 ${tierShort}` : '🏰 落地成塔 (4變牆)'}
         </button>
+        ${
+          isSpire2Mode(state)
+            ? `<button id="btn-confirm-melt" class="btn-ctrl" title="保留此塔，其餘 4 顆熔解為金幣而非築牆">🔥 熔解餘珠 (+${4 * SPIRE2_MELT_GOLD_PER_GEM}G)</button>`
+            : ''
+        }
         <button id="btn-confirm-socket" class="btn-socket" ${canSocket ? '' : 'disabled'} title="${canSocket ? '將這顆寶石鑲進場上現有塔，5格全變石牆' : '場上尚無現有塔可鑲嵌'}">
           ${canUpgradeSel ? `💎 跳階鑲嵌 ${tierShort}` : '💎 鑲嵌他塔 (5全牆)'}
         </button>
@@ -281,6 +289,11 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
     });
     document.getElementById('btn-confirm-build')?.addEventListener('click', () => {
       if (dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: selIdx })) {
+        setMode('normal');
+      }
+    });
+    document.getElementById('btn-confirm-melt')?.addEventListener('click', () => {
+      if (dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: selIdx, meltUnused: true })) {
         setMode('normal');
       }
     });
@@ -313,6 +326,17 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
       <div class="action-row">
         <button id="btn-start-wave" class="btn-primary">⚔️ 開始第 ${state.wave} 波 (Space)</button>
         ${
+          isSpire2Mode(state) && state.schoolId === 'sculptor'
+            ? (() => {
+                const lvl = state.terrainCoreLevel ?? 1;
+                const cost = getTerrainCoreUpgradeCost(state);
+                return cost === null
+                  ? `<button id="btn-upgrade-terrain-core" class="btn-ctrl" disabled>🪨 地貌爐心 Lv.${lvl} MAX</button>`
+                  : `<button id="btn-upgrade-terrain-core" class="btn-gold" ${state.gold < cost ? 'disabled' : ''}>🪨 地貌爐心 Lv.${lvl}→${lvl + 1} (${cost}G)</button>`;
+              })()
+            : ''
+        }
+        ${
           wallsCount > 0
             ? `<button id="btn-demolish-wall" class="${interaction.mode === 'demolish_wall' ? 'btn-gold' : ''}" ${canDemolish ? '' : 'disabled'}>
                 ${interaction.mode === 'demolish_wall' ? '⛏️ 結束拆牆' : `⛏️ 拆牆 (${WALL_DEMOLISH_COST}G)`}
@@ -324,6 +348,9 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
     document.getElementById('btn-start-wave')?.addEventListener('click', () => {
       setMode('normal');
       dispatch({ type: 'START_WAVE' });
+    });
+    document.getElementById('btn-upgrade-terrain-core')?.addEventListener('click', () => {
+      dispatch({ type: 'UPGRADE_TERRAIN_CORE' });
     });
     document.getElementById('btn-demolish-wall')?.addEventListener('click', () => {
       setMode(interaction.mode === 'demolish_wall' ? 'normal' : 'demolish_wall');
