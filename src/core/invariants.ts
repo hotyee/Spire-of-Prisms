@@ -17,6 +17,7 @@ import {
   SPIRE_COLS,
   SPIRE_ROWS,
 } from './spire';
+import { SPIRE2_RELICS_BY_ID } from './spire2-relics';
 import { MAX_SPIRE_CHECKPOINTS } from './terraform';
 import {
   getActiveWarpPair,
@@ -199,7 +200,7 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
               errors.push(`Invalid shop rule_core id=${String(item.id)}`);
             }
           } else if (item.kind === 'relic') {
-            if (!RELICS[item.id]) {
+            if (!RELICS[item.id] && !SPIRE2_RELICS_BY_ID[item.id]) {
               errors.push(`Invalid shop relic id=${String(item.id)}`);
             }
           } else if (item.kind === 'heal') {

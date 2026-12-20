@@ -27,7 +27,13 @@ import {
 import { chooseSpireExpansion, leaveSpireShop, resolveSpireCampfire, selectSpireNode } from './spire';
 import { resolveSpireEvent } from './spire-events';
 import { pickSculptorCard } from './schools';
-import { upgradeTerrainCore } from './spire2';
+import { isSpire2Mode, upgradeTerrainCore } from './spire2';
+import {
+  copyTerraformCardInMarket,
+  removeTerraformCardInMarket,
+  upgradeTerraformCardInMarket,
+} from './spire2-events';
+import { upgradeCheckpointAffix } from './spire2-world';
 import { applyTerraformCard, pickSpireShrineCard } from './terraform';
 import type { GameState, HexCoord, RunConfigInput, SpireCampfireChoice, SpireShapeId, TargetingMode } from './types';
 import {
@@ -52,6 +58,10 @@ export type GameCommand =
   | { type: 'UPGRADE_TERRAIN_CORE' }
   | { type: 'RESOLVE_SPIRE_EVENT'; choiceIndex: number }
   | { type: 'LEAVE_SPIRE_SHOP' }
+  | { type: 'MARKET_COPY_CARD'; cardUid: string }
+  | { type: 'MARKET_UPGRADE_CARD'; cardUid: string }
+  | { type: 'MARKET_REMOVE_CARD'; cardUid: string }
+  | { type: 'UPGRADE_CHECKPOINT'; coord: HexCoord }
   | { type: 'APPLY_TERRAFORM_CARD'; cardUid: string; coord: HexCoord; insertIndex?: number }
   | { type: 'PLACE_CANDIDATE'; coord: HexCoord }
   | { type: 'UNDO_LAST_CANDIDATE' }
@@ -119,6 +129,22 @@ export function dispatchCommand(state: GameState, cmd: GameCommand): boolean {
       return resolveSpireEvent(state, cmd.choiceIndex);
     case 'LEAVE_SPIRE_SHOP':
       return leaveSpireShop(state);
+    case 'MARKET_COPY_CARD':
+      if (state.phase !== 'REWARD' || !state.rewardDraft?.shop) return false;
+      return copyTerraformCardInMarket(state, cmd.cardUid);
+    case 'MARKET_UPGRADE_CARD':
+      if (state.phase !== 'REWARD' || !state.rewardDraft?.shop) return false;
+      return upgradeTerraformCardInMarket(state, cmd.cardUid);
+    case 'MARKET_REMOVE_CARD':
+      if (state.phase !== 'REWARD' || !state.rewardDraft?.shop) return false;
+      return removeTerraformCardInMarket(state, cmd.cardUid);
+    case 'UPGRADE_CHECKPOINT': {
+      if (!isSpire2Mode(state) || state.phase === 'COMBAT' || state.gold < 35) return false;
+      const lvl = upgradeCheckpointAffix(state, cmd.coord);
+      if (lvl === null) return false;
+      state.gold -= 35;
+      return true;
+    }
     case 'APPLY_TERRAFORM_CARD':
       return applyTerraformCard(state, cmd.cardUid, cmd.coord, cmd.insertIndex);
     case 'PLACE_CANDIDATE':

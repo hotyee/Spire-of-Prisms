@@ -816,7 +816,8 @@ export function resolveSpireCampfire(state: GameState, choice: SpireCampfireChoi
   if (choice === 'heal') {
     state.hp = Math.min(state.maxHp, state.hp + 6);
   } else if (choice === 'upgrade_pool') {
-    if (state.poolLevel < 8) {
+    const maxPool = isSpire2Mode(state) ? 4 : 8;
+    if (state.poolLevel < maxPool) {
       state.poolLevel += 1;
     } else {
       state.gold += 50;

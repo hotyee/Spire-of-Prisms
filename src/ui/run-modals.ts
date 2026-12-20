@@ -1,6 +1,10 @@
 import { ECONOMY, MAPS_BY_ID, RELICS, RULE_CORES } from '../core/data';
 import {
   getBetweenMapRestHealAmount,
+  getMarketCopyCost,
+  getMarketUpgradeCost,
+  isSpire2Mode,
+  SPIRE2_MARKET_REMOVE_REFUND,
   SPIRE2_RELICS_BY_ID,
   type GameCommand,
   type RunStardustReward,
@@ -181,6 +185,29 @@ export function renderRunModal(deps: RunModalDeps): void {
               .join('')}
           </div>
           ${
+            isSpire2Mode(state) && state.spire && state.spire.terraformHand.length > 0
+              ? (() => {
+                  const copyCost = getMarketCopyCost(state);
+                  const upgCost = getMarketUpgradeCost(state);
+                  const rows = state.spire.terraformHand
+                    .map(
+                      (c) => `
+                        <div class="shop-service-row" style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;padding:6px 8px;border:1px solid rgba(196,154,75,0.28);border-radius:6px;background:rgba(15,23,42,0.45)">
+                          <span style="font-size:12px"><strong>${c.name}</strong>${(c.charges ?? 1) > 1 ? ` ×${c.charges}` : ''}</span>
+                          <span style="display:flex;gap:4px">
+                            <button class="btn-ctrl" data-market-copy="${c.uid}" ${state.gold < copyCost ? 'disabled' : ''}>複製 ${copyCost}G</button>
+                            <button class="btn-ctrl" data-market-upg="${c.uid}" ${state.gold < upgCost ? 'disabled' : ''}>強化 ${upgCost}G</button>
+                            <button class="btn-ctrl" data-market-rm="${c.uid}">移除 +${SPIRE2_MARKET_REMOVE_REFUND}G</button>
+                          </span>
+                        </div>
+                      `,
+                    )
+                    .join('');
+                  return `<div style="margin-top:10px"><div style="font-size:12px;font-weight:700;color:#fde047">⚒️ 黑市牌庫服務（複製／強化次數／移除退款）</div>${rows}</div>`;
+                })()
+              : ''
+          }
+          ${
             state.spire && d.pickedRelic
               ? `<div class="action-row" style="margin-top:12px"><button id="btn-leave-spire-shop" class="btn-primary">🌌 離開黑市，返回尖塔星圖</button></div>`
               : ''
@@ -247,6 +274,21 @@ export function renderRunModal(deps: RunModalDeps): void {
     modalContent.querySelectorAll<HTMLButtonElement>('[data-buy-shop]').forEach((b) => {
       b.addEventListener('click', () => {
         dispatch({ type: 'BUY_SHOP_ITEM', slotIndex: Number(b.dataset.buyShop) });
+      });
+    });
+    modalContent.querySelectorAll<HTMLButtonElement>('[data-market-copy]').forEach((b) => {
+      b.addEventListener('click', () => {
+        dispatch({ type: 'MARKET_COPY_CARD', cardUid: b.dataset.marketCopy! });
+      });
+    });
+    modalContent.querySelectorAll<HTMLButtonElement>('[data-market-upg]').forEach((b) => {
+      b.addEventListener('click', () => {
+        dispatch({ type: 'MARKET_UPGRADE_CARD', cardUid: b.dataset.marketUpg! });
+      });
+    });
+    modalContent.querySelectorAll<HTMLButtonElement>('[data-market-rm]').forEach((b) => {
+      b.addEventListener('click', () => {
+        dispatch({ type: 'MARKET_REMOVE_CARD', cardUid: b.dataset.marketRm! });
       });
     });
     modalContent.querySelectorAll<HTMLButtonElement>('[data-pick-core]').forEach((b) => {

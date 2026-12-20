@@ -1,6 +1,6 @@
 import { sound } from '../audio';
 import { ECONOMY, GEM_SPECS, TIER_NAMES } from '../core/data';
-import { HEX_DIR_LABELS } from '../core/hex';
+import { HEX_DIR_LABELS, hexKey } from '../core/hex';
 import {
   countLockedCandidates,
   countWalls,
@@ -76,12 +76,46 @@ export function renderModeBannerPanel(deps: ModeBannerDeps): void {
   });
 }
 
+function appendCheckpointUpgradeSection(
+  panelAction: HTMLElement,
+  state: GameState,
+  dispatch: (cmd: GameCommand) => boolean,
+): void {
+  if (!isSpire2Mode(state) || state.phase === 'COMBAT' || state.map.checkpoints.length === 0) return;
+  const box = document.createElement('div');
+  box.className = 'info-box';
+  box.style.marginTop = '8px';
+  const rows = state.map.checkpoints
+    .map((cp, idx) => {
+      const k = hexKey(cp);
+      const lvl = state.checkpointLevels?.[k] ?? 1;
+      const badge = lvl >= 3 ? '★★' : lvl === 2 ? '★+' : '★';
+      const maxed = lvl >= 3;
+      return `
+        <button class="btn-ctrl" data-upg-cp="${cp.q},${cp.r}" ${maxed || state.gold < 35 ? 'disabled' : ''} style="width:100%;text-align:left;margin-top:4px;padding:5px 8px">
+          ${badge} 中繼點 #${idx + 1} (${cp.q},${cp.r}) ${maxed ? '· 已滿階' : '· 升級 35G'}
+        </button>
+      `;
+    })
+    .join('');
+  box.innerHTML = `<div style="font-weight:700;color:#fde047;margin-bottom:2px">★ 中繼點升階</div>${rows}`;
+  panelAction.appendChild(box);
+  box.querySelectorAll<HTMLButtonElement>('[data-upg-cp]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [q, r] = btn.dataset.upgCp!.split(',').map(Number);
+      dispatch({ type: 'UPGRADE_CHECKPOINT', coord: { q: q!, r: r! } });
+    });
+  });
+}
+
 function appendTerraformHandSection(
   panelAction: HTMLElement,
   state: GameState,
   interaction: RenderInteraction,
   setMode: (mode: RenderInteraction['mode']) => void,
+  dispatch?: (cmd: GameCommand) => boolean,
 ): void {
+  if (dispatch) appendCheckpointUpgradeSection(panelAction, state, dispatch);
   const hand = state.spire?.terraformHand;
   if (!hand || hand.length === 0) return;
 
@@ -134,7 +168,7 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
       </div>
       <div class="muted">點擊下方手牌直接在棋盤上鋪設地貌、中繼點或法則石板，完成後可切回星圖選擇下一層。</div>
     `;
-    appendTerraformHandSection(panelAction, state, interaction, setMode);
+    appendTerraformHandSection(panelAction, state, interaction, setMode, dispatch);
     return;
   }
 
@@ -180,7 +214,7 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
       document.getElementById('btn-demolish-wall')?.addEventListener('click', () => {
         setMode(interaction.mode === 'demolish_wall' ? 'normal' : 'demolish_wall');
       });
-      appendTerraformHandSection(panelAction, state, interaction, setMode);
+      appendTerraformHandSection(panelAction, state, interaction, setMode, dispatch);
       return;
     }
 
@@ -355,7 +389,7 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
     document.getElementById('btn-demolish-wall')?.addEventListener('click', () => {
       setMode(interaction.mode === 'demolish_wall' ? 'normal' : 'demolish_wall');
     });
-    appendTerraformHandSection(panelAction, state, interaction, setMode);
+    appendTerraformHandSection(panelAction, state, interaction, setMode, dispatch);
     return;
   }
 

@@ -1,20 +1,20 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-20（目前分支 `feat/spire-2-0-m11-live-integration`）
-- **main 最新合併**：`6d4d24e feat(spire2-m10b): orbital destiny gates bar, elastic Melt button & Sculptor Terrain Core UI (#44)`
+- **快照時間**：2026-12-20（目前分支 `feat/spire-2-0-m12-polish`）
+- **main 最新合併**：`5e7c7c2 feat(spire2): wire M11 relics, events, campfire, reactions, fusion & 15-floor graph (#45)`
 - **CONFIG_HASH**：`3e4b4752`
-- **L2 單元測試檔**：51 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#44 spire2-m10b、#43 spire2-m10a、#42 spire2-m9c、#41 spire2-m9b、#40 spire2-m9a、#39 spire2-m8c
+- **L2 單元測試檔**：52 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#45 spire2、#44 spire2-m10b、#43 spire2-m10a、#42 spire2-m9c、#41 spire2-m9b、#40 spire2-m9a
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
 - **專案**：Spire of Prisms（稜鏡尖塔），Track B。由 Hex Gem TD 引擎分叉，里程碑自 Spire M1 起重新計算（見 `milestone-tracker.md`）。
-- **已合併**：Spire M1～M4.1（#5～#7、#10～#11）、文件同步（#8）、Spire M5-A（#9）、Spire M5-B1（#12）、Spire M5-B2（#13，`CONFIG_HASH 3e4b4752`）、Spire M5-C（#14，`spire.json` 資料驅動化）、Spire M5-D1（#15，FTUE＋色盲符號輔助）、Dependabot #1/#2/#3（vite 8）。
-- **本 PR（Spire 2.0 M10-B，輕量 QA：UI 與互動收尾）**：分支 `feat/spire-2-0-m10b-ui`，Spec [`docs/specs/spire-2-0-master-spec.md`](../specs/spire-2-0-master-spec.md)。[`spire-map.ts`](../../src/ui/spire-map.ts) 與 [`style.css`](../../src/style.css) 新增 **外環命運星門 3 選 1 快速列** 並更新為 15 層顯示；[`action-panel.ts`](../../src/ui/action-panel.ts) 新增五選一 **「🔥 熔解餘珠 (+16G)」** 按鈕與刻紋師 **「🪨 地貌爐心 Lv.1–4」** 升級鈕。未更動 `src/core/**` 或 `src/data/**`，`CONFIG_HASH 3e4b4752` 不變。
+- **已合併**：Spire M1～M7（#5～#35）、Spire 2.0 M8～M11（#36～#45，`main` `5e7c7c2`）。
+- **本 PR（Spire 2.0 M12，完整 QA）**：分支 `feat/spire-2-0-m12-polish`。完成黑市 3 項新服務 UI（複製／強化／移除退款）、中繼點升階（`★→★+→★★` 35G）、雙態石板（刻紋師排除純塔石板）、4 學派 Bot 壓測（0 軟鎖／0 崩潰）並修復 `poolLevel` 上限與商店 Spire 2.0 遺物不變量。
 
 ## 下一步唯一行動（Next Single Action）
-- M10-B 合併後即完成 **Spire 2.0（M8–M10）** 全面重鑄；建議人類實機試玩並回饋數值與手感。
+- 合併 M12 後可進行人類實機試玩；已知 **Spire 2.0（15 HP / 5 層）舊啟發式 Bot 4 學派勝率偏低（0/12）**，建議後續依試玩手感決定是否調整 Spire 2.0 數值曲線。
 
 ## 已知風險
 - **Spire M5-B2 鎖定平衡（N=200，A0 建築師，`CONFIG_HASH 3e4b4752`）**：`test:balance:strict` **PASSED ✅**（勝率 **`50.0%`**、`monkey: 0%`、五色極差 **`9.76%`**［紅 `51.1%`／藍 `47.1%`／黃 `46.3%`／綠 `48.7%`／紫 `56.1%`］、最高遺物 `RL-15 69.12%`）。

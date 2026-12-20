@@ -2,6 +2,8 @@ import { SPIRE_DATA } from './data';
 import { axialToUnitPixel, findFullPath, hexDistance, hexKey } from './hex';
 import { isSpire2Mode } from './spire2';
 import {
+  DUAL_SLATE_DEFS,
+  type DualSlateId,
   getCheckpointOverflowRewardKind,
   getSpire2MaxCheckpoints,
   tryFuseAdjacentTerrain,
@@ -68,16 +70,36 @@ export function createTerraformCard(
     };
   }
   if (kind === 'slate') {
+    const dualMap: Record<RunicSlateId, DualSlateId> = {
+      slate_vuln: 'slate2_vuln',
+      slate_catalyze: 'slate2_catalyze',
+      slate_alchemy: 'slate2_alchemy',
+      slate_shatter: 'slate2_shatter',
+      slate_sniper: 'slate2_sniper',
+      slate_path_haste: 'slate2_haste',
+      slate_purity: 'slate2_purity',
+      slate_echo: 'slate2_echo',
+    };
+    const legalSlateIds =
+      isSpire2Mode(state) && state.schoolId === 'sculptor'
+        ? RUNIC_SLATE_IDS.filter((id) => DUAL_SLATE_DEFS[dualMap[id]].sculptorAllowed)
+        : RUNIC_SLATE_IDS;
     const slateId =
       opts?.slateId ??
-      withRng(state, (r) => RUNIC_SLATE_IDS[Math.floor(r.next() * RUNIC_SLATE_IDS.length)]!);
+      withRng(state, (r) => legalSlateIds[Math.floor(r.next() * legalSlateIds.length)]!);
     const meta = RUNIC_SLATE_META[slateId];
+    const dual = isSpire2Mode(state) ? DUAL_SLATE_DEFS[dualMap[slateId]] : null;
+    const description = dual
+      ? dual.towerEffect
+        ? `塔：${dual.towerEffect} ｜ 地形：${dual.terrainEffect}`
+        : `地形：${dual.terrainEffect}`
+      : meta.description;
     return {
       uid,
       kind: 'slate',
-      name: meta.name,
+      name: dual ? dual.name : meta.name,
       badge: meta.badge,
-      description: meta.description,
+      description,
       slateId,
       charges: 1,
     };
