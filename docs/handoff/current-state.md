@@ -1,20 +1,20 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-20（目前分支 `feat/spire-2-0-m9a-relic-pool-v2`）
-- **main 最新合併**：`13401ad feat(spire2-m8c): dual-mode slates, 4 terrain reactions, dynamic checkpoints 3->6, pulse & fusion (#39)`
+- **快照時間**：2026-12-20（目前分支 `feat/spire-2-0-m9b-school-relics`）
+- **main 最新合併**：`a04037a feat(spire2-m9a): 36 zero-dead-slot relic pool, Zod schema, 12 shared relics & 4 Boss sigils (#40)`
 - **CONFIG_HASH**：`3e4b4752`
-- **L2 單元測試檔**：47 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#39 spire2-m8c、#38 spire2-m8b、#37 spire2-m8a、#36 spec、#35 m7d2、#34 m7d1
+- **L2 單元測試檔**：48 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#40 spire2-m9a、#39 spire2-m8c、#38 spire2-m8b、#37 spire2-m8a、#36 spec、#35 m7d2
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
 - **專案**：Spire of Prisms（稜鏡尖塔），Track B。由 Hex Gem TD 引擎分叉，里程碑自 Spire M1 起重新計算（見 `milestone-tracker.md`）。
 - **已合併**：Spire M1～M4.1（#5～#7、#10～#11）、文件同步（#8）、Spire M5-A（#9）、Spire M5-B1（#12）、Spire M5-B2（#13，`CONFIG_HASH 3e4b4752`）、Spire M5-C（#14，`spire.json` 資料驅動化）、Spire M5-D1（#15，FTUE＋色盲符號輔助）、Dependabot #1/#2/#3（vite 8）。
-- **本 PR（Spire 2.0 M9-A，完整 QA：36 零廢件遺物池、12 通用遺物與 4 Boss 星印）**：分支 `feat/spire-2-0-m9a-relic-pool-v2`，Spec [`docs/specs/spire-2-0-master-spec.md`](../specs/spire-2-0-master-spec.md)。新增 [`src/data/spire-v2-relics.json`](../../src/data/spire-v2-relics.json)（12 通用＋4×5 學派專屬＋4 Boss 星印 = 36 件）、Zod Schema [`src/data/spire-v2-schema.ts`](../../src/data/spire-v2-schema.ts) 與 [`src/core/spire2-relics.ts`](../../src/core/spire2-relics.ts)（嚴格過濾學派與已擁有、`drawSpire2RelicChoices` 決定性抽牌，以及 12 通用／4 Boss 星印效果輔助函式）。新增 `tests/unit/spire-2-0-m9a.test.ts`。未更動舊 `relics.json`，`CONFIG_HASH 3e4b4752` 不變。
+- **本 PR（Spire 2.0 M9-B，完整 QA：20 件四學派專屬遺物核心）**：分支 `feat/spire-2-0-m9b-school-relics`，Spec [`docs/specs/spire-2-0-master-spec.md`](../specs/spire-2-0-master-spec.md)。新增 [`src/core/spire2-school-relics.ts`](../../src/core/spire2-school-relics.ts)，實作四學派各 5 件專屬遺物效果輔助函式（`S2R-T01..T05`、`S2R-M01..M05`、`S2R-R01..R05`、`S2R-S01..S05`），並由 `simulation.ts` 統一匯出。新增 `tests/unit/spire-2-0-m9b.test.ts`。未更動 `src/data/**`，`CONFIG_HASH 3e4b4752` 不變。
 
 ## 下一步唯一行動（Next Single Action）
-- M9-A 合併後推進 **M9-B（20 件四學派專屬遺物核心與不變量）**。
+- M9-B 合併後推進 **M9-C（12 個全新雙重張力奇遇事件＋黑市複製／升級／清除服務＋星火營地 4 選 1＋擴張古地標）**。
 
 ## 已知風險
 - **Spire M5-B2 鎖定平衡（N=200，A0 建築師，`CONFIG_HASH 3e4b4752`）**：`test:balance:strict` **PASSED ✅**（勝率 **`50.0%`**、`monkey: 0%`、五色極差 **`9.76%`**［紅 `51.1%`／藍 `47.1%`／黃 `46.3%`／綠 `48.7%`／紫 `56.1%`］、最高遺物 `RL-15 69.12%`）。
