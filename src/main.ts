@@ -23,6 +23,7 @@ import {
   type SeedSharePayload,
   getSpireShapeMeta,
   handleSpireWaveClear,
+  SPIRE2_POOL_LEVELS,
   SPIRE2_RELICS_BY_ID,
 } from './core/simulation';
 import type { GameState, HexCoord, RunConfig } from './core/types';
@@ -1269,7 +1270,8 @@ function updateHud(): void {
   const steps = Math.max(0, state.path.length - 1);
   hudPath.textContent = `${steps} 格 · ${state.baselinePathSeconds.toFixed(1)}s`;
 
-  const poolDef = POOL_LEVELS[state.poolLevel - 1]!;
+  const poolTable = state.spire2Mode ? SPIRE2_POOL_LEVELS : POOL_LEVELS;
+  const poolDef = poolTable[state.poolLevel - 1] ?? poolTable[poolTable.length - 1]!;
   hudPool.textContent = `Lv.${state.poolLevel}`;
   hudPool.title = `T1:${poolDef.odds[0]}% / T2:${poolDef.odds[1]}% / T3:${poolDef.odds[2]}% / T4:${poolDef.odds[3]}% / T5:${poolDef.odds[4]}%（2=+1, 3=+2, 4=+3, 5=+4；超T7轉★超載+1/+2）`;
   const nextCost = getNextPoolUpgradeCost(state);

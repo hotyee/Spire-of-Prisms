@@ -1205,10 +1205,22 @@ export function stepCombatTick(state: GameState, dt: number): void {
           if (e.lastMoveDir !== -1 && newDir !== e.lastMoveDir) {
             e.straightSteps = 0;
             e.recentTurnTimer = 1.0;
+            if (isSpire2Mode(state) && state.relics.includes('S2R-C01')) {
+              e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 2.0);
+            }
           } else {
             e.straightSteps++;
           }
           e.lastMoveDir = newDir;
+        }
+        if (isSpire2Mode(state) && state.relics.includes('S2R-M04') && state.mirrorWalls) {
+          const adjMirror = Object.keys(state.mirrorWalls).some((mk) => {
+            const [mq, mr] = mk.split(',').map(Number);
+            return hexDistance(targetHex, { q: mq!, r: mr! }) === 1;
+          });
+          if (adjMirror) {
+            e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 2.0);
+          }
         }
 
         if (e.archetype === 'BOSS_PHASEWEAVER' && e.hp > 0) {

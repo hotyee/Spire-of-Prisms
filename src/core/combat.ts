@@ -552,6 +552,16 @@ function onEnemyKilled(
   if (state.spire2Mode && state.relics.includes('S2R-C11') && (enemy.isElite || enemy.isBoss)) {
     state.gold += 15;
   }
+  if (state.spire2Mode && state.relics.includes('S2R-S02')) {
+    const curTerr = state.terrain[hexKey(enemy.currentHex)];
+    if (curTerr === 'lava' || curTerr === 'mire') {
+      const target = hexNeighbors(enemy.currentHex).find((n) => {
+        const nk = hexKey(n);
+        return state.tiles[nk] === 'empty' && !state.terrain[nk];
+      });
+      if (target) state.terrain[hexKey(target)] = curTerr;
+    }
+  }
   if (state.slates) {
     const nearAlchemy =
       state.slates[hexKey(enemy.currentHex)] === 'slate_alchemy' ||
