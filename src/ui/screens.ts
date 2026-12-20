@@ -10,6 +10,7 @@ import {
   normalizeSchoolId,
   parseSeedShareInput,
   SCHOOL_DEFS,
+  SPIRE2_FLOORS_PER_ACT,
   SPIRE2_RELICS_BY_ID,
   type SeedSharePayload,
 } from '../core/simulation';
@@ -113,7 +114,7 @@ export function renderTitleScreen(
 
   const continueSub = savedRun
     ? savedRun.spire
-      ? `稜鏡尖塔 Act ${savedRun.spire.act} · ${savedRun.spire.totalFloorsCleared}/27 層 · ❤️ ${savedRun.hp}/${savedRun.maxHp} · 💰 ${savedRun.gold}G`
+      ? `稜鏡尖塔 Act ${savedRun.spire.act} · ${savedRun.spire.totalFloorsCleared}/${savedRun.spire2Mode ? SPIRE2_FLOORS_PER_ACT * 3 : 27} 層 · ❤️ ${savedRun.hp}/${savedRun.maxHp} · 💰 ${savedRun.gold}G`
       : `Stage ${savedRun.map.stageNumber} · ${savedRun.map.name} · 第 ${savedRun.wave}/${savedRun.map.waves.length} 波 · ❤️ ${savedRun.hp}/${savedRun.maxHp} · 💰 ${savedRun.gold}G`
     : '';
 
@@ -514,7 +515,7 @@ export function renderSummaryModal(
 
   const shareCode = formatSeedShareCode(state.seed, state.runConfig.lordId, state.runConfig.ascension);
   const progressLabel = state.spire
-    ? `稜鏡尖塔 Act ${state.spire.act} · ${state.spire.totalFloorsCleared}/27 層`
+    ? `稜鏡尖塔 Act ${state.spire.act} · ${state.spire.totalFloorsCleared}/${state.spire2Mode ? SPIRE2_FLOORS_PER_ACT * 3 : 27} 層`
     : `Stage ${state.map.stageNumber} · ${state.map.name} · ${state.endlessMode ? `♾️ 無盡 W${state.wave}` : `第 ${state.wave}/${state.map.waves.length} 波`}`;
   const heading = won
     ? state.spire

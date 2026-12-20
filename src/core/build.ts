@@ -297,7 +297,9 @@ export function demolishWall(state: GameState, coord: HexCoord): boolean {
   const preview = previewDemolishWall(state, coord);
   if (!preview.valid) return false;
   const key = hexKey(coord);
-  state.gold -= WALL_DEMOLISH_COST;
+  const demolishCost =
+    isSpire2Mode(state) && state.relics.includes('S2R-C07') ? 0 : WALL_DEMOLISH_COST;
+  state.gold -= demolishCost;
   state.tiles[key] = 'empty';
   removeMirrorWallForDemolish(state, coord);
   recomputePath(state);
@@ -314,7 +316,7 @@ export function demolishWall(state: GameState, coord: HexCoord): boolean {
     color: '#fbbf24',
     x1: p.x,
     y1: p.y - 0.35,
-    text: `⛏️ 拆牆 -${WALL_DEMOLISH_COST}G`,
+    text: demolishCost === 0 ? '⛏️ 碎鏡免拆 0G' : `⛏️ 拆牆 -${demolishCost}G`,
     duration: 0.9,
   });
   pushSound(state, 'demolish');
@@ -575,7 +577,11 @@ export function confirmBuildTower(
     pinnedDir: null,
     pinnedHex: null,
     cooldown: 0,
-    mergeHasteBonus: merge.didUpgrade && hasRelic(state, 'RL-08') ? 0.15 : 0,
+    mergeHasteBonus:
+      (merge.didUpgrade && hasRelic(state, 'RL-08') ? 0.15 : 0) +
+      (isSpire2Mode(state) && state.relics.includes('S2R-R04') && (state.resonanceChainsThisWave ?? 0) >= 2
+        ? 0.2
+        : 0),
     totalDamage: 0,
     kills: 0,
     lastFireAngle: 0,
@@ -583,6 +589,13 @@ export function confirmBuildTower(
   };
   state.towers.push(tower);
   state.selectedTowerId = tower.id;
+  if (
+    isSpire2Mode(state) &&
+    state.relics.includes('S2R-C02') &&
+    (hexDistance(chosen.coord, state.map.start) <= 2 || hexDistance(chosen.coord, state.map.goal) <= 2)
+  ) {
+    state.gold += 15;
+  }
   if (state.schoolId === 'mirror') {
     for (const c of state.candidates) {
       if (c.index !== candidateIndex && state.tiles[hexKey(c.coord)] === 'wall') {

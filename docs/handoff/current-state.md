@@ -1,20 +1,20 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-20（目前分支 `feat/spire-2-0-m13-wire-relics`）
-- **main 最新合併**：`5e7c7c2 feat(spire2): wire M11 relics, events, campfire, reactions, fusion & 15-floor graph (#45)`
+- **快照時間**：2026-12-20（目前分支 `feat/spire2-m14-complete-audit`）
+- **main 最新合併**：`45356f9 fix(spire2): fix post-Boss relic UI freeze & improve 5-floor build pacing (#48)`
 - **CONFIG_HASH**：`3e4b4752`
-- **L2 單元測試檔**：53 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#45 spire2、#44 spire2-m10b、#43 spire2-m10a、#42 spire2-m9c、#41 spire2-m9b、#40 spire2-m9a
+- **L2 單元測試檔**：55 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#48 spire2、#47 spire2、#46 spire2、#45 spire2、#44 spire2-m10b、#43 spire2-m10a
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
 - **專案**：Spire of Prisms（稜鏡尖塔），Track B。由 Hex Gem TD 引擎分叉，里程碑自 Spire M1 起重新計算（見 `milestone-tracker.md`）。
-- **已合併**：Spire M1～M7（#5～#35）、Spire 2.0 M8～M11（#36～#45，`main` `5e7c7c2`）。
-- **本 PR（Spire 2.0 M12，完整 QA）**：分支 `feat/spire-2-0-m12-polish`。完成黑市 3 項新服務 UI（複製／強化／移除退款）、中繼點升階（`★→★+→★★` 35G）、雙態石板（刻紋師排除純塔石板）、4 學派 Bot 壓測（0 軟鎖／0 崩潰）並修復 `poolLevel` 上限與商店 Spire 2.0 遺物不變量。
+- **已合併**：Spire M1～M7（#5～#35）、Spire 2.0 M8～M13＋試玩修復（#36～#48，`main` `45356f9`：每章 7 關 × 3 章 = 21 層、每場戰鬥 2 輪五選一、修復打完 Boss 三選一遺物卡死）。
+- **本 PR（Spire 2.0 M14，完整 QA）**：分支 `feat/spire2-m14-complete-audit`。全面修正舊 `/27 層` 與 8 階抽池顯示（對齊 4 階精簡池與 21 層），並補齊剩餘 7 項遺物被動（`S2R-C01` / `C02` / `C07` / `M04` / `R04` / `S02` / `T03`）。
 
 ## 下一步唯一行動（Next Single Action）
-- 合併 M12 後可進行人類實機試玩；已知 **Spire 2.0（15 HP / 5 層）舊啟發式 Bot 4 學派勝率偏低（0/12）**，建議後續依試玩手感決定是否調整 Spire 2.0 數值曲線。
+- 合併 M14 後進行人類 21 層實機試玩；後續依手感啟動 **Spire 2.0 四學派 L3 平衡調校與新 `CONFIG_HASH` 鎖定**。
 
 ## 已知風險
 - **Spire M5-B2 鎖定平衡（N=200，A0 建築師，`CONFIG_HASH 3e4b4752`）**：`test:balance:strict` **PASSED ✅**（勝率 **`50.0%`**、`monkey: 0%`、五色極差 **`9.76%`**［紅 `51.1%`／藍 `47.1%`／黃 `46.3%`／綠 `48.7%`／紫 `56.1%`］、最高遺物 `RL-15 69.12%`）。

@@ -880,6 +880,9 @@ export function handleSpireWaveClear(
     if (gotFlawless && state.relics.includes('S2R-C09')) {
       state.gold += 15;
     }
+    if (gotFlawless && state.relics.includes('S2R-T03') && sp.totalFloorsCleared % 2 === 0) {
+      state.freeRerollsLeftThisMap += 1;
+    }
     const interest = getGoldenWeightInterest(state);
     if (interest > 0) state.gold += interest;
     applyShattererOathOnWaveClear(state);
