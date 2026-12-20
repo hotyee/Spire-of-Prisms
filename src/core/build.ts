@@ -23,7 +23,12 @@ import {
   syncMirrorWallForPlacement,
   tryGrantResonanceBonusDraw,
 } from './schools';
-import { getAvailablePoolColors, getPoolTableForState, isSpire2Mode } from './spire2';
+import {
+  getAvailablePoolColors,
+  getPoolTableForState,
+  isSpire2Mode,
+  SPIRE2_MELT_GOLD_PER_GEM,
+} from './spire2';
 import {
   canExpandTowerSlot,
   getActiveWarpPair,
@@ -520,7 +525,11 @@ function finishFivePickResolution(state: GameState): void {
   }
 }
 
-export function confirmBuildTower(state: GameState, candidateIndex: number): boolean {
+export function confirmBuildTower(
+  state: GameState,
+  candidateIndex: number,
+  meltUnused = false,
+): boolean {
   if (isSculptorMode(state)) return false;
   if (state.phase !== 'PLACE_5' || state.candidates.length !== 5) return false;
   if (!Number.isInteger(candidateIndex)) return false;
@@ -530,14 +539,21 @@ export function confirmBuildTower(state: GameState, candidateIndex: number): boo
   const merge = getMergeOutcome(state, candidateIndex);
   const finalTier = merge.mergedTier;
   const overcharge = merge.overcharge;
+  const doMelt = isSpire2Mode(state) && meltUnused;
+  let meltedCount = 0;
 
   for (const c of state.candidates) {
     const key = hexKey(c.coord);
     if (c.index === candidateIndex) {
       state.tiles[key] = 'tower';
+    } else if (doMelt) {
+      meltedCount++;
     } else {
       state.tiles[key] = (state.elevation?.[key] ?? 0) >= 1 ? 'plateau' : 'wall';
     }
+  }
+  if (meltedCount > 0) {
+    state.gold += meltedCount * SPIRE2_MELT_GOLD_PER_GEM;
   }
 
   const tower: Tower = {

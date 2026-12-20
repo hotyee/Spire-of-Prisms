@@ -9,7 +9,12 @@ import {
   drawSculptorCardChoices,
   isSculptorMode,
 } from './schools';
-import { SPIRE2_STARTING_HP } from './spire2';
+import {
+  generateOrbitalChoices,
+  grantFlawlessWaveBonus,
+  isSpire2Mode,
+  SPIRE2_STARTING_HP,
+} from './spire2';
 import { createTerraformCard, generateTerraformChoices, grantCheckpointOrOverflow } from './terraform';
 import type {
   EnemyArchetype,
@@ -593,6 +598,7 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
     base.terrainCoreLevel = 1;
     base.maxHp = SPIRE2_STARTING_HP;
     base.hp = SPIRE2_STARTING_HP;
+    base.spire.orbitalChoices = generateOrbitalChoices(base);
   }
   if (configInput?.schoolId) {
     base.schoolId = configInput.schoolId;
@@ -812,6 +818,10 @@ export function handleSpireWaveClear(
   if (!sp) return;
   const activeNode = sp.graph.find((n) => n.id === sp.activeNodeId);
   sp.totalFloorsCleared++;
+  grantFlawlessWaveBonus(state);
+  if (isSpire2Mode(state) && activeNode?.kind !== 'boss') {
+    sp.orbitalChoices = generateOrbitalChoices(state);
+  }
 
   if (activeNode?.kind === 'boss') {
     if (sp.act < 3) {
