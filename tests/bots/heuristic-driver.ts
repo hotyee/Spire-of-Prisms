@@ -438,7 +438,16 @@ function stepSpireMapPhase(
     return;
   }
 
-  // 3. Resolve pending Event
+  // 3. Resolve pending Event (Spire 2.0 or legacy)
+  if (sp.pendingSpire2EventId) {
+    counters.eventsResolved++;
+    if (!dispatchCommand(state, { type: 'RESOLVE_SPIRE_EVENT', choiceIndex: 0 })) {
+      if (!dispatchCommand(state, { type: 'RESOLVE_SPIRE_EVENT', choiceIndex: 1 })) {
+        throw new Error(`Failed to resolve Spire 2.0 event ${sp.pendingSpire2EventId} (seed=${seed})`);
+      }
+    }
+    return;
+  }
   if (sp.pendingEventId) {
     counters.eventsResolved++;
     const ev = SPIRE_EVENTS_BY_ID[sp.pendingEventId];
@@ -944,6 +953,10 @@ export function runMonkeyGame(
           type: 'PICK_SPIRE_SHRINE_CARD',
           choiceIndex: rng.int(sp.pendingShrineChoices.length),
         });
+      } else if (sp.pendingSpire2EventId) {
+        if (!dispatchCommand(state, { type: 'RESOLVE_SPIRE_EVENT', choiceIndex: rng.int(2) })) {
+          dispatchCommand(state, { type: 'RESOLVE_SPIRE_EVENT', choiceIndex: 1 });
+        }
       } else if (sp.pendingEventId) {
         const ev = SPIRE_EVENTS_BY_ID[sp.pendingEventId];
         const legal = ev.choices
