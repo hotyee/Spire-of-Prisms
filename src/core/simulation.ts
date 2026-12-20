@@ -393,3 +393,21 @@ export {
   shouldGrantMemoReward,
   upgradeLowestTierTower,
 } from './spire2-school-relics';
+export {
+  SPIRE2_EVENTS,
+  SPIRE2_EVENTS_BY_ID,
+  SPIRE2_MARKET_COPY_COST,
+  SPIRE2_MARKET_REMOVE_REFUND,
+  SPIRE2_MARKET_UPGRADE_COST,
+  copyTerraformCardInMarket,
+  getMarketCopyCost,
+  getMarketUpgradeCost,
+  pickSpire2EventForNode,
+  removeTerraformCardInMarket,
+  resolveSpire2Campfire,
+  resolveSpire2EventChoice,
+  spawnExpansionLandmarks,
+  upgradeTerraformCardInMarket,
+  type ExpansionLandmarkKind,
+  type Spire2CampfireChoice,
+} from './spire2-events';
