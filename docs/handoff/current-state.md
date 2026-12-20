@@ -1,10 +1,10 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-20（目前分支 `feat/spire-2-0-m12-polish`）
+- **快照時間**：2026-12-20（目前分支 `feat/spire-2-0-m13-wire-relics`）
 - **main 最新合併**：`5e7c7c2 feat(spire2): wire M11 relics, events, campfire, reactions, fusion & 15-floor graph (#45)`
 - **CONFIG_HASH**：`3e4b4752`
-- **L2 單元測試檔**：52 個（`tests/unit/*.test.ts`）
+- **L2 單元測試檔**：53 個（`tests/unit/*.test.ts`）
 - **最近合併 PR**：#45 spire2、#44 spire2-m10b、#43 spire2-m10a、#42 spire2-m9c、#41 spire2-m9b、#40 spire2-m9a
 <!-- AUTO:END -->
 

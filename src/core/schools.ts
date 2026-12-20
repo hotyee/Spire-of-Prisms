@@ -95,15 +95,28 @@ export function getActiveSchoolId(state: GameState): SchoolId {
   return state.schoolId ? normalizeSchoolId(state.schoolId) : normalizeSchoolId(state.runConfig.lordId);
 }
 
-/** Damage multiplier for a tower based on active SchoolId & Mirror Echo status. */
+/** Damage multiplier for a tower based on active SchoolId, Mirror Echo status, and Spire 2.0 relics. */
 export function getSchoolTowerDamageMult(state: GameState, tower: Tower): number {
-  if (state.schoolId !== 'mirror') return 1;
-  if (tower.isMirrorEcho) {
-    return state.relics.includes('S2R-M01') ? 0.65 : MIRROR_ECHO_DAMAGE_MULT;
+  let mult = 1;
+  if (state.schoolId === 'mirror') {
+    if (tower.isMirrorEcho) {
+      mult = state.relics.includes('S2R-M01') ? 0.65 : MIRROR_ECHO_DAMAGE_MULT;
+    } else {
+      const axisBonus =
+        state.relics.includes('S2R-M02') && tower.coord.q === getSpireCenter().q ? 1.35 : 1;
+      mult = MIRROR_OWNER_DAMAGE_MULT * axisBonus;
+    }
   }
-  const axisBonus =
-    state.relics.includes('S2R-M02') && tower.coord.q === getSpireCenter().q ? 1.35 : 1;
-  return MIRROR_OWNER_DAMAGE_MULT * axisBonus;
+  if (state.relics.includes('S2R-T01') && state.map.checkpoints.length > 0) {
+    mult *= 1 + state.map.checkpoints.length * 0.08;
+  }
+  if (state.relics.includes('S2R-T04')) {
+    const colors = new Set(state.towers.map((t) => t.color));
+    if (colors.has('red') && colors.has('yellow') && colors.has('blue')) {
+      mult *= 1.12;
+    }
+  }
+  return mult;
 }
 
 /**
@@ -373,8 +386,12 @@ export function applySculptorHexStepDamage(state: GameState, enemy: Enemy, coord
   const mult = 1 + nextStacks * perStack;
   const coreMult = getTerrainCoreMult(state);
   const pulseMult = state.pulsedHexes?.includes(hexKey(coord)) ? 1.3 : 1;
+  const sundialMult = state.spire2Mode && state.relics.includes('S2R-B02') ? 1.35 : 1;
   const bossBonus = enemy.isBoss ? enemy.maxHp * bossPct : 0;
-  const dmg = Math.max(0, Math.round((SCULPTOR_BASE_TRAP_DAMAGE * mult + bossBonus) * coreMult * pulseMult));
+  const dmg = Math.max(
+    0,
+    Math.round((SCULPTOR_BASE_TRAP_DAMAGE * mult + bossBonus) * coreMult * pulseMult * sundialMult),
+  );
   enemy.hp = Math.max(0, enemy.hp - dmg);
   return dmg;
 }

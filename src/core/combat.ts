@@ -89,13 +89,18 @@ export function spawnEnemy(
     isBoss: meta.isBoss,
     hp,
     maxHp: hp,
-    baseSpeed: meta.baseSpeed * (asc >= 6 ? 1.08 : 1.0) * spireAffix.speedMult,
+    baseSpeed:
+      meta.baseSpeed *
+      (asc >= 6 ? 1.08 : 1.0) *
+      spireAffix.speedMult *
+      (state.spire2Mode && state.relics.includes('S2R-B02') ? 1.15 : 1),
     baseArmor: Math.max(
       0,
       meta.baseArmor +
         (state.map.modifier?.armorBonus ?? 0) +
         spireAffix.armorBonus +
-        (meta.isBoss && asc >= 8 ? 15 : 0),
+        (meta.isBoss && asc >= 8 ? 15 : 0) +
+        (state.spire2Mode && state.relics.includes('S2R-B04') ? 12 : 0),
     ),
     leakCost: meta.leakCost,
     rewardGold: meta.rewardGold,
@@ -544,18 +549,22 @@ function onEnemyKilled(
   state.totalKills++;
   const goldMult = state.map.modifier?.goldMult ?? 1;
   state.gold += Math.round(enemy.rewardGold * goldMult);
+  if (state.spire2Mode && state.relics.includes('S2R-C11') && (enemy.isElite || enemy.isBoss)) {
+    state.gold += 15;
+  }
   if (state.slates) {
     const nearAlchemy =
       state.slates[hexKey(enemy.currentHex)] === 'slate_alchemy' ||
       hexNeighbors(enemy.currentHex).some((n) => state.slates?.[hexKey(n)] === 'slate_alchemy');
     if (nearAlchemy) {
-      state.gold += 3;
+      const bonus = state.spire2Mode ? 4 : 3;
+      state.gold += bonus;
       pushVisual(state, {
         kind: 'float_text',
         color: '#fbbf24',
         x1: enemy.x,
         y1: enemy.y - 0.55,
-        text: '💰+3G',
+        text: `💰+${bonus}G`,
         duration: 0.7,
       });
     }

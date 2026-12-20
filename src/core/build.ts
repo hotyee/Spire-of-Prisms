@@ -554,7 +554,8 @@ export function confirmBuildTower(
     }
   }
   if (meltedCount > 0) {
-    state.gold += meltedCount * SPIRE2_MELT_GOLD_PER_GEM;
+    const sketchBonus = state.relics.includes('S2R-T02') ? 6 : 0;
+    state.gold += meltedCount * SPIRE2_MELT_GOLD_PER_GEM + sketchBonus;
   }
 
   const tower: Tower = {
@@ -972,9 +973,19 @@ export function rerollCandidates(state: GameState): boolean {
     const c = state.candidates[i]!;
     if (c.locked) continue;
     const rolled = rollSingleGem(state, false, poolSoFar);
-    poolSoFar.push(rolled);
+    let tier = rolled.tier;
+    if (state.relics.includes('S2R-R05') && tier < 5 && withRng(state, (r) => r.next() < 0.2)) {
+      tier = (tier + 1) as GemTier;
+    }
+    poolSoFar.push({ color: rolled.color, tier });
     c.color = rolled.color;
-    c.tier = rolled.tier;
+    c.tier = tier;
+  }
+  if (cost > 0 && state.relics.includes('S2R-R03')) {
+    const hasMerge = state.candidates.some((cand) => getMergeOutcome(state, cand.index).mergedTier > cand.tier);
+    if (!hasMerge) {
+      state.gold += Math.floor(cost * 0.5);
+    }
   }
   pushSound(state, 'reroll');
   return true;
