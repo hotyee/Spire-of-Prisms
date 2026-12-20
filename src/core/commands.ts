@@ -59,7 +59,7 @@ export type GameCommand =
   | { type: 'SELECT_CANDIDATE'; index: number | null }
   | { type: 'TOGGLE_CANDIDATE_LOCK'; candidateIndex: number }
   | { type: 'SELECT_TOWER'; towerId: number | null }
-  | { type: 'CONFIRM_BUILD_TOWER'; candidateIndex: number }
+  | { type: 'CONFIRM_BUILD_TOWER'; candidateIndex: number; meltUnused?: boolean }
   | { type: 'CONFIRM_SOCKET_TOWER'; candidateIndex: number; targetTowerId: number; slotIndex?: number }
   | { type: 'UNEQUIP_ELEMENT_SOCKET'; towerId: number; slotIndex: number }
   | { type: 'EQUIP_ELEMENT_SOCKET'; towerId: number; bagIndex: number; slotIndex?: number }
@@ -152,7 +152,7 @@ export function dispatchCommand(state: GameState, cmd: GameCommand): boolean {
       return true;
     }
     case 'CONFIRM_BUILD_TOWER':
-      return confirmBuildTower(state, cmd.candidateIndex);
+      return confirmBuildTower(state, cmd.candidateIndex, cmd.meltUnused);
     case 'CONFIRM_SOCKET_TOWER':
       return confirmSocketIntoTower(state, cmd.candidateIndex, cmd.targetTowerId, cmd.slotIndex);
     case 'UNEQUIP_ELEMENT_SOCKET':

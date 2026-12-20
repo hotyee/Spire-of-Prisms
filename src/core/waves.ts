@@ -223,6 +223,7 @@ export function startWave(state: GameState): boolean {
     state.hp = Math.max(1, state.hp - 1);
   }
   state.waveElapsed = 0;
+  state.waveStartHp = state.hp;
   state.phase = 'COMBAT';
   pushSound(state, waveDef.isBoss ? 'boss_horn' : 'wave_start');
   return true;

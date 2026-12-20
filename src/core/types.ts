@@ -503,6 +503,8 @@ export interface SpireRunState {
   pendingShrineChoices?: TerraformCard[];
   /** M7-C: Sculptor free 3-pick-1 terrain/slate/wall card choices offered at floor start. */
   pendingSculptorChoices?: TerraformCard[];
+  /** Spire 2.0 M8-B: 3 destiny gates orbiting the hex board edge (15-floor pacing). */
+  orbitalChoices?: Array<{ id: string; kind: SpireNodeKind; label: string; rewardTag: string }>;
   pendingEventId?: SpireEventId;
   terraformHand: TerraformCard[];
   /** M5-E2: current playable hexagon-based shape (axial cells, row-major offset order). */
@@ -543,6 +545,8 @@ export interface GameState {
   spire2Mode?: boolean;
   /** Spire 2.0 M8-A: Sculptor Terrain Core level (1..4), replacing gem pool upgrades. */
   terrainCoreLevel?: number;
+  /** Spire 2.0 M8-B: HP snapshot at wave start for flawless wave-clear bonus (+15G). */
+  waveStartHp?: number;
   hp: number;
   maxHp: number;
   tempShield: number; // from RL-14
