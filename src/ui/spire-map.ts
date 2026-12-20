@@ -5,6 +5,7 @@ import {
   computeSpireShapeAddition,
   getSelectableSpireNodeIds,
   getSpireShapeMeta,
+  isSpire2Mode,
   type GameCommand,
 } from '../core/simulation';
 import { renderSpireShapePreviewSvg } from './spire-shape-preview';
@@ -300,15 +301,26 @@ export function renderSpireMapOverlay(
     })
     .join('');
 
+  const orbitalHtml =
+    isSpire2Mode(state) && sp.orbitalChoices && sp.orbitalChoices.length > 0 && selectable.size > 0
+      ? `<div class="orbital-gates-strip" role="group" aria-label="外環命運星門">${sp.orbitalChoices
+          .map(
+            (g) =>
+              `<button class="btn-ctrl orbital-gate-btn" data-orbital-kind="${g.kind}">${NODE_KIND_ICON[g.kind]} <strong>${g.label}</strong> <span class="muted">${g.rewardTag}</span></button>`,
+          )
+          .join('')}</div>`
+      : '';
+
   container.innerHTML = `
     <div class="constellation-screen">
       <div class="constellation-header">
         <div>
           <h2 class="title-heading-serif">Act ${sp.act} · ${actName}</h2>
-          <div class="constellation-sub">第 ${sp.totalFloorsCleared + 1} / 27 層 · 選擇星軌前進</div>
+          <div class="constellation-sub">第 ${sp.totalFloorsCleared + 1} / ${isSpire2Mode(state) ? 15 : 27} 層 · 選擇星軌前進</div>
         </div>
         <button id="btn-spire-peek-board" class="btn-ctrl">檢視星盤</button>
       </div>
+      ${orbitalHtml}
       <div class="constellation-stage">
         <div class="constellation-canvas">
           <svg class="constellation-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
@@ -322,6 +334,18 @@ export function renderSpireMapOverlay(
 
   document.getElementById('btn-spire-peek-board')?.addEventListener('click', () => {
     callbacks.onPeekBoard();
+  });
+
+  container.querySelectorAll<HTMLButtonElement>('[data-orbital-kind]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetKind = btn.dataset.orbitalKind;
+      const selectableIds = getSelectableSpireNodeIds(state);
+      const matched = sp.graph.find((n) => selectableIds.includes(n.id) && n.kind === targetKind);
+      const nodeId = matched?.id ?? selectableIds[0];
+      if (nodeId) {
+        callbacks.dispatch({ type: 'SELECT_SPIRE_NODE', nodeId });
+      }
+    });
   });
 
   container.querySelectorAll<HTMLButtonElement>('[data-spire-node]').forEach((btn) => {
