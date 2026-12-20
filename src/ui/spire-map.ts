@@ -384,7 +384,7 @@ export function renderSpireMapOverlay(
       <div class="constellation-header">
         <div>
           <h2 class="title-heading-serif">Act ${sp.act} · ${actName}</h2>
-          <div class="constellation-sub">第 ${sp.totalFloorsCleared + 1} / ${isSpire2Mode(state) ? 15 : 27} 層 · 選擇星軌前進</div>
+          <div class="constellation-sub">第 ${sp.totalFloorsCleared + 1} / ${isSpire2Mode(state) ? SPIRE2_FLOORS_PER_ACT * 3 : 27} 層 · 選擇星軌前進</div>
         </div>
         <button id="btn-spire-peek-board" class="btn-ctrl">檢視星盤</button>
       </div>

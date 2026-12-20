@@ -33,9 +33,9 @@ describe('Spire 2.0 Playtest Fixes — Post-Boss Relic & 5-Floor Build Pacing', 
     assertInvariants(state);
   });
 
-  it('offers combat/elite options on Floors 0..3 and grants 2 five-pick draws per combat floor in Spire 2.0', () => {
+  it('offers combat/elite options on Floors 0..5 and grants 2 five-pick draws per combat floor in Spire 2.0', () => {
     const state = createSpireRunState(20261402, { spire2Mode: true, schoolId: 'tinker' });
-    for (let f = 0; f <= 3; f++) {
+    for (let f = 0; f <= 5; f++) {
       const row = state.spire!.graph.filter((n) => n.floor === f);
       expect(row.some((n) => n.kind === 'combat' || n.kind === 'elite')).toBe(true);
     }

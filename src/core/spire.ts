@@ -459,10 +459,12 @@ export function generateSpireActGraph(
   const pickNodeKind = (floor: number, col: number): SpireNodeKind => {
     if (floor === 0) return 'combat';
     if (floor === floorsPerAct - 1) return 'boss';
-    if (floorsPerAct <= 5) {
+    if (floorsPerAct <= 7) {
       if (floor === 1) return col === 1 ? 'elite' : 'combat';
       if (floor === 2) return col === 0 ? 'combat' : col === 1 ? (rng.next() < 0.5 ? 'shrine' : 'event') : 'elite';
-      if (floor === 3) return col === 0 ? 'campfire' : col === 1 ? 'combat' : 'shop';
+      if (floor === 3) return col === 1 ? 'shop' : 'combat';
+      if (floor === 4) return col === 0 ? 'elite' : col === 1 ? (rng.next() < 0.5 ? 'shrine' : 'event') : 'combat';
+      if (floor === 5) return col === 0 ? 'campfire' : col === 1 ? 'combat' : 'shop';
     }
     if (floor === floorsPerAct - 2) return 'campfire'; // Pre-boss rest/prep floor
     if (floor === 3) return rng.next() < 0.6 ? 'shrine' : 'elite';
