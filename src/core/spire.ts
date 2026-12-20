@@ -15,6 +15,7 @@ import {
   isSpire2Mode,
   SPIRE2_STARTING_HP,
 } from './spire2';
+import { spawnExpansionLandmarks } from './spire2-events';
 import { createTerraformCard, generateTerraformChoices, grantCheckpointOrOverflow } from './terraform';
 import type {
   EnemyArchetype,
@@ -659,6 +660,10 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shape
   state.spire.activeNodeId = null;
   state.spire.graph = generateSpireActGraph(state.seed, nextAct, state.runConfig.ascension);
   applyTinkerActBonus(state, false);
+  if (isSpire2Mode(state)) {
+    spawnExpansionLandmarks(state, added, 3);
+    state.spire.orbitalChoices = generateOrbitalChoices(state);
+  }
   recomputePath(state);
   pushSound(state, 'awakening');
   return true;
