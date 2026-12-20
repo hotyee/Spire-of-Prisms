@@ -402,8 +402,15 @@ function stepSpireMapPhase(
   // 1. Resolve pending Campfire
   if (sp.pendingCampfire) {
     counters.campfiresVisited++;
-    const choice: SpireCampfireChoice =
-      state.hp <= Math.floor(state.maxHp * 0.55)
+    const choice: SpireCampfireChoice = state.spire2Mode
+      ? state.hp <= Math.floor(state.maxHp * 0.6) && !state.relics.includes('S2R-B01')
+        ? 'rest'
+        : sp.terraformHand.length > 0 && state.schoolId === 'sculptor'
+          ? 'upgrade'
+          : state.poolLevel < 4
+            ? 'upgrade_pool'
+            : 'salvage'
+      : state.hp <= Math.floor(state.maxHp * 0.55)
         ? 'heal'
         : state.poolLevel < 8
           ? 'upgrade_pool'
@@ -686,9 +693,13 @@ export function runHeuristicGame(
           targetTowerId: socketTarget.id,
         });
       } else {
+        const shouldMelt =
+          Boolean(state.spire2Mode) &&
+          Object.values(state.tiles).filter((t) => t === 'wall').length >= 22;
         dispatchCommand(state, {
           type: 'CONFIRM_BUILD_TOWER',
           candidateIndex: bestIdx,
+          meltUnused: shouldMelt,
         });
       }
       if (invStride > 0) assertInvariants(state);
@@ -708,6 +719,14 @@ export function runHeuristicGame(
         const slateIdx = cpIdx >= 0 ? cpIdx : choices.findIndex((c) => c.kind === 'slate');
         const choiceIndex = slateIdx >= 0 ? slateIdx : 0;
         dispatchCommand(state, { type: 'PICK_SCULPTOR_CARD', choiceIndex });
+      }
+
+      if (state.spire2Mode && state.schoolId === 'sculptor') {
+        dispatchCommand(state, { type: 'UPGRADE_TERRAIN_CORE' });
+      }
+      if (state.spire2Mode && state.gold >= 100 && state.map.checkpoints.length > 0) {
+        const targetCp = state.map.checkpoints.find((c) => (state.checkpointLevels?.[`${c.q},${c.r}`] ?? 1) < 3);
+        if (targetCp) dispatchCommand(state, { type: 'UPGRADE_CHECKPOINT', coord: targetCp });
       }
 
       // If holding RL-16 and no overload tower is designated yet, designate strongest T3+ tower

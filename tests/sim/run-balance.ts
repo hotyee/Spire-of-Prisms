@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { CONFIG_HASH, GEM_COLORS } from '../../src/core/data';
-import type { GemColor, LordId } from '../../src/core/types';
+import type { GemColor, LordId, SchoolId } from '../../src/core/types';
 import { runHeuristicGame, runMonkeyGame, type BotGameMode, type RunSummary } from '../bots/heuristic-driver';
 
 function parseArgInt(flag: string, fallback: number): number {
@@ -41,7 +41,15 @@ function runShard(
   ascension: number,
   invStride: number,
   mode: BotGameMode,
+  spire2Mode: boolean,
+  schoolId?: SchoolId,
 ): WorkerPayload {
+  const runConfig = {
+    lordId,
+    ascension,
+    ...(spire2Mode ? { spire2Mode: true } : {}),
+    ...(schoolId ? { schoolId } : {}),
+  };
   const summaries: RunSummary[] = [];
   for (let i = startIdx; i < endIdx; i++) {
     const seed = baseSeed + i * 7919;
@@ -49,7 +57,7 @@ function runShard(
       runHeuristicGame(seed, {
         mode,
         checkInvariantsEveryNTicks: invStride,
-        runConfig: { lordId, ascension },
+        runConfig,
       }),
     );
   }
@@ -59,7 +67,7 @@ function runShard(
     monkeySummaries.push(
       runMonkeyGame(seed, {
         mode,
-        runConfig: { lordId, ascension },
+        runConfig,
       }),
     );
   }
@@ -105,6 +113,12 @@ function spawnWorkerShard(
 
 async function main(): Promise<void> {
   const mode = parseArgMode('spire');
+  const spire2Mode = hasFlag('--spire2');
+  const schoolArg = parseArgStr('--school', '');
+  const schoolId: SchoolId | undefined =
+    schoolArg === 'tinker' || schoolArg === 'mirror' || schoolArg === 'resonance' || schoolArg === 'sculptor'
+      ? schoolArg
+      : undefined;
   const runs = parseArgInt('--runs', 200);
   const baseSeed = parseArgInt('--seed', 42);
   const ascension = parseArgInt('--ascension', 0);
@@ -119,7 +133,19 @@ async function main(): Promise<void> {
     const endIdx = parseArgInt('--end', runs);
     const mStart = parseArgInt('--mstart', 0);
     const mEnd = parseArgInt('--mend', monkeyRuns);
-    const payload = runShard(startIdx, endIdx, mStart, mEnd, baseSeed, lordId, ascension, invStride, mode);
+    const payload = runShard(
+      startIdx,
+      endIdx,
+      mStart,
+      mEnd,
+      baseSeed,
+      lordId,
+      ascension,
+      invStride,
+      mode,
+      spire2Mode,
+      schoolId,
+    );
     process.stdout.write(`__WORKER_JSON__${JSON.stringify(payload)}`);
     return;
   }
@@ -132,7 +158,19 @@ async function main(): Promise<void> {
   let monkeySummaries: RunSummary[] = [];
 
   if (workerCount <= 1) {
-    const res = runShard(0, runs, 0, monkeyRuns, baseSeed, lordId, ascension, invStride, mode);
+    const res = runShard(
+      0,
+      runs,
+      0,
+      monkeyRuns,
+      baseSeed,
+      lordId,
+      ascension,
+      invStride,
+      mode,
+      spire2Mode,
+      schoolId,
+    );
     summaries = res.summaries;
     monkeySummaries = res.monkeySummaries;
   } else {
@@ -146,6 +184,8 @@ async function main(): Promise<void> {
       promises.push(
         spawnWorkerShard(scriptPath, [
           `--mode=${mode}`,
+          ...(spire2Mode ? ['--spire2'] : []),
+          ...(schoolId ? [`--school=${schoolId}`] : []),
           `--runs=${runs}`,
           `--seed=${baseSeed}`,
           `--ascension=${ascension}`,
@@ -341,7 +381,7 @@ async function main(): Promise<void> {
   let maxNonBossDeathWave = '';
   if (totalDefeats > 0) {
     for (const [wk, count] of Object.entries(deathDistribution)) {
-      if (wk.endsWith('-W10') || wk.endsWith('-F9')) continue;
+      if (wk.endsWith('-W10') || wk.endsWith('-F9') || wk.endsWith('-F7')) continue;
       const share = Number(((count / totalDefeats) * 100).toFixed(2));
       if (share > maxNonBossDeathSharePct) {
         maxNonBossDeathSharePct = share;
@@ -354,6 +394,8 @@ async function main(): Promise<void> {
 
   const report = {
     mode,
+    spire2Mode,
+    ...(schoolId ? { schoolId } : {}),
     configHash: CONFIG_HASH,
     lordId,
     ascension,
