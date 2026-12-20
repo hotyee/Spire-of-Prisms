@@ -46,14 +46,14 @@ describe('Spire 2.0 M10-A: End-to-end live cutover integration across all 4 scho
       // Campfire 4-pick-1
       expect(resolveSpire2Campfire(s, 'salvage')).toBe(true);
 
-      // Act 1 -> Act 2 expansion spawns natural landmarks & refreshes orbital gates
+      // Act 1 -> Act 2 expansion keeps board clean (no blocking landmarks), grants 2 terraform cards + 30G, refreshes orbital gates
+      const handBeforeExp = s.spire!.terraformHand.length;
+      const goldBeforeExp = s.gold;
       expect(expandSpireBoardToAct(s, 2, 'ring')).toBe(true);
       expect(s.spire!.act).toBe(2);
       expect(s.spire!.orbitalChoices?.length).toBe(3);
-      const hasLandmarks =
-        Object.values(s.tiles).some((t) => t === 'plateau' || t === 'ancient_prism') ||
-        Object.values(s.terrain ?? {}).some((t) => t === 'vein');
-      expect(hasLandmarks).toBe(true);
+      expect(s.spire!.terraformHand.length).toBe(handBeforeExp + 2);
+      expect(s.gold).toBe(goldBeforeExp + 30);
 
       assertInvariants(s);
       const rt = JSON.parse(JSON.stringify(s));

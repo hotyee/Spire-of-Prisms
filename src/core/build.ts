@@ -661,8 +661,9 @@ function tryInsertSupportGem(
   target: Tower,
   gemToSocket: SocketedGem,
   slotIndex?: number,
+  state?: GameState,
 ): { ok: true; displaced: SocketedGem | null } | { ok: false } {
-  const maxSlots = getTowerMaxElementSockets(target);
+  const maxSlots = getTowerMaxElementSockets(target, state);
   const isBaseColor = gemToSocket.color === target.color;
 
   // M3.24: Base-color support gems can stack across multiple open slots for Same-Color Purity scaling!
@@ -751,7 +752,7 @@ export function confirmSocketIntoTower(
     overcharge: merge.overcharge > 0 ? merge.overcharge : undefined,
   };
 
-  const inserted = tryInsertSupportGem(target, gemToSocket, slotIndex);
+  const inserted = tryInsertSupportGem(target, gemToSocket, slotIndex, state);
   if (!inserted.ok) return false;
   if (inserted.displaced) {
     state.gemBag.push(inserted.displaced);
@@ -901,7 +902,7 @@ export function equipElementSocketFromBag(
   if (!tower || bagIndex < 0 || bagIndex >= state.gemBag.length) return false;
 
   const gem = state.gemBag[bagIndex]!;
-  const inserted = tryInsertSupportGem(tower, gem, slotIndex);
+  const inserted = tryInsertSupportGem(tower, gem, slotIndex, state);
   if (!inserted.ok) return false;
 
   state.gemBag.splice(bagIndex, 1);

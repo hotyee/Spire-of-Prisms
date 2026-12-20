@@ -326,7 +326,7 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
         errors.push(`Tower id=${t.id} invalid awakeningAttackCounter=${String(t.awakeningAttackCounter)}`);
       }
     }
-    const maxEl = getTowerMaxElementSockets(t);
+    const maxEl = getTowerMaxElementSockets(t, state);
     if (!Array.isArray(t.elementSockets)) {
       errors.push(`Tower id=${t.id} elementSockets must be an array`);
     } else {

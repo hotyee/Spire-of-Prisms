@@ -2017,6 +2017,20 @@ export class PixiRenderer implements GameRenderer {
       const spriteSz = hexSize * 1.82 * recoil;
       gemSp.width = spriteSz;
       gemSp.height = spriteSz;
+      const sockColors = new Set<string>([tower.color, ...tower.elementSockets.map((s) => s.color)]);
+      const hasR = sockColors.has('red');
+      const hasY = sockColors.has('yellow');
+      const hasB = sockColors.has('blue');
+      gemSp.tint =
+        hasR && hasY && hasB
+          ? 0xf8fafc
+          : hasR && hasY
+            ? 0xfb923c
+            : hasB && hasY
+              ? 0x4ade80
+              : hasR && hasB
+                ? 0xc084fc
+                : 0xffffff;
     }
 
     // 3. Restrained additive bloom aura (hidden in minimalVisual to prevent bright washout)
@@ -2029,9 +2043,23 @@ export class PixiRenderer implements GameRenderer {
     if (this.minimalVisual) {
       glowSp.visible = false;
     } else {
+      const sockColors = new Set<string>([tower.color, ...tower.elementSockets.map((s) => s.color)]);
+      const hasR = sockColors.has('red');
+      const hasY = sockColors.has('yellow');
+      const hasB = sockColors.has('blue');
+      const blendedTint =
+        hasR && hasY && hasB
+          ? 0xf8fafc
+          : hasR && hasY
+            ? 0xfb923c
+            : hasB && hasY
+              ? 0x4ade80
+              : hasR && hasB
+                ? 0xc084fc
+                : glowTint;
       glowSp.position.set(x, gemCenterY);
       glowSp.blendMode = 'add';
-      glowSp.tint = glowTint;
+      glowSp.tint = blendedTint;
       const glowSz = hexSize * (1.55 + tierProg.glowAlpha * 0.45 + (awDef ? 0.2 : 0)) * recoil;
       glowSp.width = glowSz;
       glowSp.height = glowSz;
