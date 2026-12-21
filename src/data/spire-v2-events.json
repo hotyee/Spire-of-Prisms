@@ -113,18 +113,6 @@
       ]
     },
     {
-      "id": "s2e_runaway_resonance_furnace",
-      "icon": "✨",
-      "title": "失控的共鳴爐",
-      "pool": "school",
-      "schoolId": "resonance",
-      "description": "高頻震盪的爐心正溢出連抽魔力，考驗你是否敢再加速連鎖。",
-      "choices": [
-        { "label": "承受過載（-2 HP）", "detail": "獲得「S2R-R01 超頻音叉」或 +65G" },
-        { "label": "排空魔力", "detail": "獲得 +50G" }
-      ]
-    },
-    {
       "id": "s2e_earth_awakening_stele",
       "icon": "🪨",
       "title": "大地覺醒之碑",

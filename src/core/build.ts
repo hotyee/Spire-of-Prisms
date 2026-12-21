@@ -577,11 +577,7 @@ export function confirmBuildTower(
     pinnedDir: null,
     pinnedHex: null,
     cooldown: 0,
-    mergeHasteBonus:
-      (merge.didUpgrade && hasRelic(state, 'RL-08') ? 0.15 : 0) +
-      (state.relics.includes('S2R-R04') && (state.resonanceChainsThisWave ?? 0) >= 2
-        ? 0.2
-        : 0),
+    mergeHasteBonus: merge.didUpgrade && hasRelic(state, 'RL-08') ? 0.15 : 0,
     totalDamage: 0,
     kills: 0,
     lastFireAngle: 0,

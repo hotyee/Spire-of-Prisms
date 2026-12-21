@@ -160,17 +160,6 @@ export function resolveSpire2EventChoice(
       }
       break;
     }
-    case 's2e_runaway_resonance_furnace': {
-      if (choiceIndex === 0) {
-        if (state.hp <= 2) return false;
-        state.hp = Math.max(1, state.hp - 2);
-        if (!state.relics.includes('S2R-R01')) state.relics.push('S2R-R01');
-        else state.gold += 65;
-      } else {
-        state.gold += 50;
-      }
-      break;
-    }
     case 's2e_earth_awakening_stele': {
       if (choiceIndex === 0) {
         const empties = state.path.filter((h) => state.tiles[hexKey(h)] === 'empty').slice(0, 3);

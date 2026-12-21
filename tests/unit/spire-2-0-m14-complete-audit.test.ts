@@ -21,11 +21,10 @@ describe('Spire 2.0 M14 Audit Polish — Remaining Relic Passives & Consistency'
     expect(state.tiles[hexKey(target)]).toBe('empty');
   });
 
-  it('refunds 15G with S2R-C02 near gates and grants +0.2 mergeHasteBonus with S2R-R04 after >=2 chains', () => {
-    const state = createSpireRunState(20261502, { spire2Mode: true, schoolId: 'resonance' });
-    state.relics.push('S2R-C02', 'S2R-R04');
+  it('refunds 15G with S2R-C02 near gates', () => {
+    const state = createSpireRunState(20261502, { spire2Mode: true, schoolId: 'tinker' });
+    state.relics.push('S2R-C02');
     state.phase = 'PLACE_5';
-    state.resonanceChainsThisWave = 2;
     state.gold = 20;
     const nearStart = state.path[1]!;
     state.candidates = [0, 1, 2, 3, 4].map((i) => ({
@@ -38,7 +37,6 @@ describe('Spire 2.0 M14 Audit Polish — Remaining Relic Passives & Consistency'
 
     expect(confirmBuildTower(state, 0, false)).toBe(true);
     expect(state.gold).toBe(35); // +15G refund from S2R-C02
-    expect(state.towers[0]!.mergeHasteBonus).toBeCloseTo(0.2, 5);
   });
 
   it('grants +1 free reroll on even flawless clear with S2R-T03', () => {

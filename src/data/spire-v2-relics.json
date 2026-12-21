@@ -25,12 +25,6 @@
     { "id": "S2R-M04", "name": "倒影迴廊", "pool": "school", "schoolId": "mirror", "description": "每面虛影牆使通過相鄰格的敵人獲得 10% 易傷（上限 3 層）" },
     { "id": "S2R-M05", "name": "玻璃換位", "pool": "school", "schoolId": "mirror", "description": "虛影塔繼承本體 50% 的石板效果與異常狀態施加" },
 
-    { "id": "S2R-R01", "name": "超頻音叉", "pool": "school", "schoolId": "resonance", "description": "每層免費連抽上限 3 → 5 次" },
-    { "id": "S2R-R02", "name": "鍊金回饋", "pool": "school", "schoolId": "resonance", "description": "每觸發 1 次合成免費補抽，立刻獲得 +8G" },
-    { "id": "S2R-R03", "name": "連鎖保險絲", "pool": "school", "schoolId": "resonance", "description": "付費重骰後若無任何可合成組合，立刻退回 50% 費用" },
-    { "id": "S2R-R04", "name": "三晶共振核", "pool": "school", "schoolId": "resonance", "description": "同層觸發 ≥ 2 次連抽時，最後落地的塔永久 +20% 攻速與 +15% 暴擊" },
-    { "id": "S2R-R05", "name": "賭徒稜鏡骰", "pool": "school", "schoolId": "resonance", "description": "付費重骰稅 +50% → +25%，且每次重骰有 20% 機率使該輪候選階數 +1" },
-
     { "id": "S2R-S01", "name": "地脈裂紋", "pool": "school", "schoolId": "sculptor", "description": "「地紋共振」疊層上限 20 → 35，每層增傷 25% → 30%" },
     { "id": "S2R-S02", "name": "熔岩蔓延", "pool": "school", "schoolId": "sculptor", "description": "敵人死於熔岩／泥沼／蒸汽裂口時，鄰近 1 個空格化為同類地形 1 波" },
     { "id": "S2R-S03", "name": "無限刻痕", "pool": "school", "schoolId": "sculptor", "description": "中繼點上限 3 → 5，第 3 顆以上中繼點額外造成 4% maxHp 真傷" },
