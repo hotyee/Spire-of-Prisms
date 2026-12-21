@@ -61,9 +61,9 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     const hash = await page.evaluate((seed) => {
       const drv = window.__GAME_DRIVER__!;
       drv.startSpireCombat(seed, { lordId: 'architect', ascension: 0 });
-      for (const coord of drv.getOpenBuildHexes(5)) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
+      for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
-      for (const coord of drv.getOpenBuildHexes(5)) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
+      for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
       const started = drv.dispatch({ type: 'START_WAVE' });
       if (!started) throw new Error('Failed to start wave 1');
@@ -83,7 +83,7 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     await page.evaluate((seed) => {
       const drv = window.__GAME_DRIVER__!;
       drv.startSpireCombat(seed, { lordId: 'architect', ascension: 0 });
-      for (const coord of drv.getOpenBuildHexes(5)) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
+      for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
       const ids = drv.getTowerIds();
       if (ids.length === 0) throw new Error('Expected tower to be built');
@@ -104,7 +104,7 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     const hashBeforeReload = await page.evaluate(() => {
       const drv = window.__GAME_DRIVER__!;
       drv.startSpireCombat(99);
-      for (const coord of drv.getOpenBuildHexes(5)) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
+      for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
       return drv.getStateHash();
     });
@@ -157,7 +157,7 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     await page.evaluate(() => {
       const drv = window.__GAME_DRIVER__!;
       drv.startSpireCombat(123);
-      for (const coord of drv.getOpenBuildHexes(5)) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
+      for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
     });
     await expect(page.locator('#btn-speed')).toHaveText('1x');
@@ -204,7 +204,7 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     await page.evaluate(() => {
       const drv = window.__GAME_DRIVER__!;
       drv.startSpireCombat(1, { lordId: 'architect', ascension: 0 });
-      for (const coord of drv.getOpenBuildHexes(5)) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
+      for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
     });
     await page.locator('#btn-pause').click();
@@ -311,9 +311,9 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     const run1 = await page.evaluate((seed) => {
       const drv = window.__GAME_DRIVER__!;
       drv.startSpireCombat(seed, { lordId: 'architect', ascension: 0 });
-      for (const coord of drv.getOpenBuildHexes(5)) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
+      for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
-      for (const coord of drv.getOpenBuildHexes(5)) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
+      for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
       drv.dispatch({ type: 'START_WAVE' });
       const hash = drv.stepFrames(120);
@@ -333,9 +333,9 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     const run2 = await page.evaluate((seed) => {
       const drv = window.__GAME_DRIVER__!;
       drv.resetRun(seed, { lordId: 'architect', ascension: 0 });
-      for (const coord of drv.getOpenBuildHexes(5)) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
+      for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
-      for (const coord of drv.getOpenBuildHexes(5)) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
+      for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
       drv.dispatch({ type: 'START_WAVE' });
       const hash = drv.stepFrames(120);
@@ -390,7 +390,7 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     await page.evaluate((seed) => {
       const drv = window.__GAME_DRIVER__!;
       drv.startSpireCombat(seed, { lordId: 'architect', ascension: 0 });
-      for (const coord of drv.getOpenBuildHexes(5)) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
+      for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
     }, SEED);
 
     const lockBtn = page.locator('#btn-lock-candidate');
@@ -472,9 +472,9 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     const frame25d = await page.evaluate((seed) => {
       const drv = window.__GAME_DRIVER__!;
       drv.startSpireCombat(seed, { lordId: 'architect', ascension: 0 });
-      for (const coord of drv.getOpenBuildHexes(5)) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
+      for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
-      for (const coord of drv.getOpenBuildHexes(5)) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
+      for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
       drv.dispatch({ type: 'START_WAVE' });
       drv.stepFrames(60);
@@ -532,11 +532,17 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
       const raw = window.localStorage.getItem('spire_of_prisms_v1_active_run');
       if (!raw) throw new Error('Expected active run save');
       const parsed = JSON.parse(raw) as {
-        state: { tiles: Record<string, string>; towers: Array<{ id: number; coord: { q: number; r: number } }> };
+        state: {
+          tiles: Record<string, string>;
+          elevation?: Record<string, number>;
+          towers: Array<{ id: number; coord: { q: number; r: number } }>;
+        };
       };
       const tower = parsed.state.towers.find((t) => t.id === tid);
       if (!tower) throw new Error('Expected built tower in save');
-      parsed.state.tiles[`${tower.coord.q},${tower.coord.r}`] = 'plateau';
+      const tKey = `${tower.coord.q},${tower.coord.r}`;
+      parsed.state.tiles[tKey] = 'plateau';
+      parsed.state.elevation = { ...(parsed.state.elevation ?? {}), [tKey]: 1 };
       window.localStorage.setItem('spire_of_prisms_v1_active_run', JSON.stringify(parsed));
       drv.continueSavedRun();
       drv.dispatch({ type: 'SELECT_TOWER', towerId: tid });
@@ -557,7 +563,7 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     await page.evaluate((seed) => {
       const drv = window.__GAME_DRIVER__!;
       drv.startSpireCombat(seed, { lordId: 'architect', ascension: 0 });
-      for (const coord of drv.getOpenBuildHexes(5)) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
+      for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
       drv.triggerVictoryForTest();
     }, SEED);
@@ -589,10 +595,10 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     await page.evaluate((seed) => {
       const drv = window.__GAME_DRIVER__!;
       drv.startSpireCombat(seed, { lordId: 'architect', ascension: 0 });
-      for (const coord of drv.getOpenBuildHexes(5)) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
+      for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
       const tid = drv.getTowerIds()[0]!;
-      for (const coord of drv.getOpenBuildHexes(5)) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
+      for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_SOCKET_TOWER', candidateIndex: 0, targetTowerId: tid });
       drv.dispatch({ type: 'SELECT_TOWER', towerId: tid });
     }, SEED);
@@ -638,9 +644,9 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     await page.evaluate((seed) => {
       const drv = window.__GAME_DRIVER__!;
       drv.startSpireCombat(seed, { lordId: 'architect', ascension: 0 });
-      for (const coord of drv.getOpenBuildHexes(5)) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
+      for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
-      for (const coord of drv.getOpenBuildHexes(5)) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
+      for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
     }, SEED);
 

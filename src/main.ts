@@ -1514,15 +1514,23 @@ async function boot(): Promise<void> {
       getCandidateCount: () => state.candidates.length,
       getCandidateColors: () => state.candidates.map((c) => c.color),
       getOpenBuildHexes: (count: number) => {
-        const out: HexCoord[] = [];
+        const midQ = (state.map.start.q + state.map.goal.q) / 2;
+        const midR = (state.map.start.r + state.map.goal.r) / 2;
+        const candidates: Array<{ coord: HexCoord; dist: number }> = [];
         for (const [key, tile] of Object.entries(state.tiles)) {
           if (tile !== 'empty') continue;
           const [qStr, rStr] = key.split(',');
           const coord = { q: Number(qStr), r: Number(rStr) };
           if (state.candidates.some((c) => c.coord.q === coord.q && c.coord.r === coord.r)) continue;
           if (state.towers.some((t) => t.coord.q === coord.q && t.coord.r === coord.r)) continue;
-          if (!previewCandidatePlacement(state, coord).valid) continue;
-          out.push(coord);
+          const dist = Math.abs(coord.q - midQ) + Math.abs(coord.r - midR);
+          candidates.push({ coord, dist });
+        }
+        candidates.sort((a, b) => a.dist - b.dist || a.coord.r - b.coord.r || a.coord.q - b.coord.q);
+        const out: HexCoord[] = [];
+        for (const item of candidates) {
+          if (!previewCandidatePlacement(state, item.coord).valid) continue;
+          out.push(item.coord);
           if (out.length >= count) break;
         }
         return out;

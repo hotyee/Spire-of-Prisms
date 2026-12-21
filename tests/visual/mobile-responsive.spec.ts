@@ -334,12 +334,12 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E (Spire 2.0)', () => {
     // 3. P2 #6: Entering socket_target mode with 5 candidates and tapping #btn-board-undo exits socket_target cleanly
     await page.evaluate(() => {
       const drv = window.__GAME_DRIVER__!;
-      for (const c of drv.getOpenBuildHexes(5)) {
-        drv.dispatch({ type: 'PLACE_CANDIDATE', coord: c });
+      for (let i = 0; i < 5; i++) {
+        drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       }
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
-      for (const c of drv.getOpenBuildHexes(5)) {
-        drv.dispatch({ type: 'PLACE_CANDIDATE', coord: c });
+      for (let i = 0; i < 5; i++) {
+        drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       }
     });
     await page.locator('#btn-confirm-socket').click();
