@@ -2402,15 +2402,24 @@ button:disabled {
 
 @media (max-width: 720px) {
   .ftue-guide {
-    bottom: 66px;
+    top: calc(env(safe-area-inset-top, 0px) + 124px);
+    bottom: auto;
+    width: calc(100vw - 16px);
+    pointer-events: none;
   }
   .ftue-inner {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
+    padding: 6px 10px;
+    gap: 8px;
+    font-size: 11.5px;
+  }
+  .ftue-copy {
+    gap: 4px 6px;
+    line-height: 1.3;
   }
   .ftue-dismiss {
-    align-self: flex-end;
+    padding: 4px 8px;
+    font-size: 11px;
+    pointer-events: auto;
   }
 }
 
