@@ -1,4 +1,5 @@
-import { GEM_COLORS, RELIC_IDS, SPIRE_DATA } from './data';
+import { RELIC_IDS, SPIRE_DATA } from './data';
+import { PRIMARY_GEM_COLORS } from './spire2';
 import { resolveSpire2EventChoice } from './spire2-events';
 import { pushSound, withRng } from './state';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
@@ -20,7 +21,7 @@ export interface SpireEventDef {
 }
 
 function randomGemColor(state: GameState): GemColor {
-  return withRng(state, (r) => GEM_COLORS[Math.floor(r.next() * GEM_COLORS.length)]!);
+  return withRng(state, (r) => PRIMARY_GEM_COLORS[Math.floor(r.next() * PRIMARY_GEM_COLORS.length)]!);
 }
 
 const ALTAR_SLATES: readonly RunicSlateId[] = [
