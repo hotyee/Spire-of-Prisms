@@ -2402,9 +2402,10 @@ button:disabled {
 
 @media (max-width: 720px) {
   .ftue-guide {
-    top: calc(env(safe-area-inset-top, 0px) + 76px);
+    top: calc(env(safe-area-inset-top, 0px) + 124px);
     bottom: auto;
     width: calc(100vw - 16px);
+    pointer-events: none;
   }
   .ftue-inner {
     padding: 6px 10px;
@@ -2418,6 +2419,7 @@ button:disabled {
   .ftue-dismiss {
     padding: 4px 8px;
     font-size: 11px;
+    pointer-events: auto;
   }
 }
 
