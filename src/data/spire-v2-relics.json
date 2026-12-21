@@ -37,6 +37,12 @@
     { "id": "S2R-S04", "name": "泰坦熔爐", "pool": "school", "schoolId": "sculptor", "description": "Boss 與菁英踏上改造格的真傷 3% → 5% maxHp 並禁療 2s" },
     { "id": "S2R-S05", "name": "匠心重鑄", "pool": "school", "schoolId": "sculptor", "description": "每層免費 3 選 1 地貌卡升級為 4 選 1，熔合 Tier II 機率額外提升" },
 
+    { "id": "S2R-P01", "name": "調色盤稜鏡", "pool": "school", "schoolId": "prism_weaver", "description": "混色塔周圍 1 環折射光環提升至 +28% 傷害與 +16% 攻速" },
+    { "id": "S2R-P02", "name": "白光聚焦鏡", "pool": "school", "schoolId": "prism_weaver", "description": "白光稜鏡塔（三色齊聚）使周圍 1 環所有塔額外 +1 射程" },
+    { "id": "S2R-P03", "name": "三色共鳴陣", "pool": "school", "schoolId": "prism_weaver", "description": "場上同時存在 ≥ 2 種不同折光次色／白光時，全場塔傷害 +22%" },
+    { "id": "S2R-P04", "name": "流動鑲嵌鉗", "pool": "school", "schoolId": "prism_weaver", "description": "折光型態（橙／綠／紫／白）觸發傷害再 +25%" },
+    { "id": "S2R-P05", "name": "萬華鏡碎晶", "pool": "school", "schoolId": "prism_weaver", "description": "每次跨色鑲嵌變色獲得 +10G（每層上限 3 次）" },
+
     { "id": "S2R-B01", "name": "裂光王冠", "pool": "boss", "description": "每層開局 +35G；禁用星火營地回血" },
     { "id": "S2R-B02", "name": "無盡日晷", "pool": "boss", "description": "中繼點上限 +2、地貌與石板效果 +35%；敵速 +15%" },
     { "id": "S2R-B03", "name": "碎塔者誓約", "pool": "boss", "description": "每層戰鬥結束自動修復 +2 HP；maxHp 永久 -3" },

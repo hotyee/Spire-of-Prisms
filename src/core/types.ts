@@ -348,7 +348,7 @@ export interface RewardDraft {
 }
 
 export type LordId = 'architect' | 'alchemist' | 'geometer' | 'gambler';
-export type SchoolId = 'tinker' | 'mirror' | 'resonance' | 'sculptor';
+export type SchoolId = 'tinker' | 'mirror' | 'resonance' | 'prism_weaver' | 'sculptor';
 
 export type UnlockNodeId =
   | 'alchemy_workshop'
@@ -550,6 +550,7 @@ export interface GameState {
   mirrorWalls?: Record<string, string>;
   /** M7-B: Resonance Alchemist free bonus draws triggered by merges this wave (0..3). */
   resonanceChainsThisWave?: number;
+  prismWeaverShiftsThisWave?: number;
   /** Spire 2.0 M8-A: enables 3 primary colors, 4-tier streamlined pool, and 15 HP pacing. */
   spire2Mode?: boolean;
   /** Spire 2.0 M8-A: Sculptor Terrain Core level (1..4), replacing gem pool upgrades. */

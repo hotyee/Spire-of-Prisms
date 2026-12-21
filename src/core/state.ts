@@ -371,6 +371,20 @@ export function getTowerEffectiveRange(tower: Tower, state?: GameState): number 
       range += lord.bluePierceRangeBonus;
     }
   }
+  if (state?.relics.includes('S2R-P02')) {
+    for (const other of state.towers) {
+      if (other.id === tower.id || other.tier < 4) continue;
+      const dq = other.coord.q - tower.coord.q;
+      const dr = other.coord.r - tower.coord.r;
+      const dist = (Math.abs(dq) + Math.abs(dq + dr) + Math.abs(dr)) / 2;
+      if (dist !== 1) continue;
+      const colors = new Set([other.color, ...other.elementSockets.map((s) => s.color)]);
+      if (colors.has('red') && colors.has('yellow') && colors.has('blue')) {
+        range += 1;
+        break;
+      }
+    }
+  }
   return range;
 }
 
@@ -391,6 +405,23 @@ export function getTowerAttackSpeed(tower: Tower, state?: GameState): number {
   else if (tower.awakeningId === 'AW-RY') spd *= 1.2;
 
   let hasteBonus = tower.mergeHasteBonus ?? 0;
+  if (state?.schoolId === 'prism_weaver') {
+    let adjRefracted = 0;
+    for (const other of state.towers) {
+      if (other.id === tower.id) continue;
+      if (!other.elementSockets.some((s) => s.color !== other.color)) continue;
+      const dq = other.coord.q - tower.coord.q;
+      const dr = other.coord.r - tower.coord.r;
+      const dist = (Math.abs(dq) + Math.abs(dq + dr) + Math.abs(dr)) / 2;
+      if (dist === 1) {
+        adjRefracted++;
+        if (adjRefracted >= 3) break;
+      }
+    }
+    if (adjRefracted > 0) {
+      hasteBonus += adjRefracted * (state.relics.includes('S2R-P01') ? 0.16 : 0.1);
+    }
+  }
   if ((tower.masteryLevel ?? 0) > 0) {
     hasteBonus += tower.masteryLevel! * 0.14;
   }

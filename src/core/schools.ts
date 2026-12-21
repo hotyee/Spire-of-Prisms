@@ -15,16 +15,17 @@ export interface SchoolDef {
   description: string;
 }
 
-export const SCHOOL_IDS: readonly SchoolId[] = ['tinker', 'mirror', 'resonance', 'sculptor'];
+export const SCHOOL_IDS: readonly SchoolId[] = ['tinker', 'mirror', 'prism_weaver', 'sculptor'];
 
 export const LEGACY_LORD_TO_SCHOOL: Record<string, SchoolId> = {
   architect: 'tinker',
   geometer: 'mirror',
-  gambler: 'resonance',
+  gambler: 'prism_weaver',
   alchemist: 'sculptor',
   tinker: 'tinker',
   mirror: 'mirror',
-  resonance: 'resonance',
+  resonance: 'prism_weaver',
+  prism_weaver: 'prism_weaver',
   sculptor: 'sculptor',
 };
 
@@ -49,9 +50,18 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     name: '鏡像對稱師',
     icon: '🪞',
     accent: '#6bb8f5',
-    shortRule: '沿入口→出口鏡軸，放牆／塔免費投影虛影（45% 傷害）',
-    tradeoff: '本體塔傷害降為 75%（對稱成功 = 120%）',
+    shortRule: '沿入口→出口鏡軸，放牆／塔免費投影虛影（62% 傷害）',
+    tradeoff: '本體塔傷害降為 88%（對稱成功 = 150%）',
     description: '以對稱美學構築星盤：每次築牆或立塔時，對側可用且不堵路的格位將自動浮現虛影倒影，隨本體同步升級或消散。',
+  },
+  prism_weaver: {
+    id: 'prism_weaver',
+    name: '折光調色師',
+    icon: '🎨',
+    accent: '#f472b6',
+    shortRule: '跨色混色塔向周圍 1 環釋放折射光環（+18% 傷／+10% 速）＋折光技 +25%',
+    tradeoff: '純單色塔（無跨色鑲嵌）傷害降為 80%',
+    description: '精研三原色折射的調色師：開局自帶 2 顆異色原晶，透過自由調色與混色變身，讓相鄰塔彼此增幅成萬華光陣。',
   },
   resonance: {
     id: 'resonance',
@@ -60,7 +70,7 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     accent: '#c79cf2',
     shortRule: '五選一觸發合成時，立刻免費補抽 1 顆（每層上限 3 次）',
     tradeoff: '付費重骰費用 +50%',
-    description: '追逐連鎖反應的鍊成師：每一次成功的聚光合成都能喚來下一顆碎晶，把每層變成緊湊的連消節奏。',
+    description: '（舊版相容學派）追逐連鎖反應的鍊成師。',
   },
   sculptor: {
     id: 'sculptor',
@@ -121,7 +131,63 @@ export function getSchoolTowerDamageMult(state: GameState, tower: Tower): number
       mult *= 1.12;
     }
   }
+  if (state.schoolId === 'prism_weaver') {
+    if (!isTowerCrossColorRefracted(tower)) {
+      mult *= 0.8;
+    }
+    const adjRefracted = getPrismWeaverNeighborRefractCount(state, tower);
+    if (adjRefracted > 0) {
+      const perStack = state.relics.includes('S2R-P01') ? 0.28 : 0.18;
+      mult *= 1 + adjRefracted * perStack;
+    }
+    if (state.relics.includes('S2R-P03')) {
+      const distinctForms = new Set<string>();
+      for (const t of state.towers) {
+        const distinct = new Set([t.color, ...t.elementSockets.map((s) => s.color)]);
+        if (distinct.size >= 2) {
+          distinctForms.add(Array.from(distinct).sort().join('+'));
+        }
+      }
+      if (distinctForms.size >= 2) {
+        mult *= 1.22;
+      }
+    }
+  }
   return mult;
+}
+
+/** True when a tower has at least one socketed primary gem of a color different from its own. */
+export function isTowerCrossColorRefracted(tower: Tower): boolean {
+  return tower.elementSockets.some((s) => s.color !== tower.color);
+}
+
+/** Counts adjacent (distance 1) cross-color refracted towers, capped at 3. */
+export function getPrismWeaverNeighborRefractCount(state: GameState, tower: Tower): number {
+  let count = 0;
+  for (const other of state.towers) {
+    if (other.id === tower.id || !isTowerCrossColorRefracted(other)) continue;
+    const dq = other.coord.q - tower.coord.q;
+    const dr = other.coord.r - tower.coord.r;
+    const dist = (Math.abs(dq) + Math.abs(dq + dr) + Math.abs(dr)) / 2;
+    if (dist === 1) {
+      count++;
+      if (count >= 3) break;
+    }
+  }
+  return count;
+}
+
+/** Refraction proc damage multiplier for prism_weaver and S2R-P04. */
+export function getPrismWeaverRefractionProcMult(state: GameState): number {
+  let mult = state.schoolId === 'prism_weaver' ? 1.25 : 1;
+  if (state.relics.includes('S2R-P04')) mult += 0.25;
+  return mult;
+}
+
+/** Grants 2 distinct T1 primary support gems into gemBag at run start for prism_weaver. */
+export function applyPrismWeaverRunStartKit(state: GameState): void {
+  if (state.schoolId !== 'prism_weaver') return;
+  state.gemBag.push({ color: 'yellow', tier: 1 }, { color: 'blue', tier: 1 });
 }
 
 /**
