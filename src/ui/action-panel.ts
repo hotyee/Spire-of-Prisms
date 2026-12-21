@@ -298,11 +298,7 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
         <button id="btn-confirm-build" class="${canUpgradeSel ? 'btn-gold' : 'btn-primary'}">
           ${canUpgradeSel ? `★ 跳階落地 ${tierShort}` : '🏰 落地成塔 (4變牆)'}
         </button>
-        ${
-          isSpire2Mode(state)
-            ? `<button id="btn-confirm-melt" class="btn-ctrl" title="保留此塔，其餘 4 顆熔解為金幣而非築牆">🔥 熔解餘珠 (+${4 * SPIRE2_MELT_GOLD_PER_GEM}G)</button>`
-            : ''
-        }
+        <button id="btn-confirm-melt" class="btn-ctrl" title="保留此塔，其餘 4 顆熔解為金幣而非築牆">🔥 熔解餘珠 (+${4 * SPIRE2_MELT_GOLD_PER_GEM}G)</button>
         <button id="btn-confirm-socket" class="btn-socket" ${canSocket ? '' : 'disabled'} title="${canSocket ? '將這顆寶石鑲進場上現有塔，5格全變石牆' : '場上尚無現有塔可鑲嵌'}">
           ${canUpgradeSel ? `💎 跳階鑲嵌 ${tierShort}` : '💎 鑲嵌他塔 (5全牆)'}
         </button>

@@ -228,11 +228,15 @@ test.describe('L5 Visual Regression & Vertical Slice E2E', () => {
     await page.locator('#btn-restart').click();
     await expect(page.locator('#btn-pause')).toHaveText('⏸ 暫停');
     await expect(page.locator('#btn-pause')).not.toHaveClass(/btn-active/);
+    await expect(page.locator('#spire-map-overlay')).toBeVisible();
+    await page.locator('#btn-spire-peek-board').click();
+    await expect(page.locator('#spire-map-overlay')).toBeHidden();
 
     // Build one tower so auto-save exists for Continue flow
     await page.evaluate(
       ({ draw1 }) => {
         const drv = window.__GAME_DRIVER__!;
+        drv.startNewRun(1, { lordId: 'architect', ascension: 0 });
         for (const coord of draw1) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
         drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
       },
