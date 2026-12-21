@@ -3,17 +3,18 @@ import { sound } from './audio';
 import { GEM_SPECS, MAPS_BY_ID, RELICS, UNLOCK_NODE_IDS } from './core/data';
 import {
   countWalls,
-  createRunState,
   createSpireRunState,
   dispatchCommand,
   FIXED_DT,
   getNextPoolUpgradeCost,
+  getSelectableSpireNodeIds,
   getTowerMaxElementSockets,
   getWaveDefForState,
   hashState,
   isSocketColorLockedByAwakening,
   isStageUnlocked,
   normalizeSchoolId,
+  previewCandidatePlacement,
   stepSimulation,
   WALL_DEMOLISH_COST,
   type GameCommand,
@@ -616,36 +617,6 @@ function startSpireRun(seedOrPayload?: number | SeedSharePayload | null): void {
     spire2Mode: true,
   };
   state = createSpireRunState(chosenSeed, spireCfg);
-  paused = false;
-  peekingSpireBoard = false;
-  lastSpireActSeen = state.spire?.act ?? null;
-  hideExpansionBanner();
-  speedMult = userSettings.defaultSpeed;
-  runRecorded = false;
-  endlessRecorded = false;
-  lastRunStardustReward = null;
-  lastCampaignSummary = null;
-  lastEndlessSummary = null;
-  titleNotice = null;
-  screen = 'playing';
-  titleScreenEl.classList.add('hidden');
-  clearTouchPreview();
-  setMode('normal');
-  setMobileTab('action', true);
-  resetCamera();
-  applySettingsToRuntime();
-  saveActiveRun(platform, state);
-  resizeCanvas();
-  uiDirty = true;
-  if (testMode) flushPresentation();
-}
-
-function startNewRun(seed?: number | null, runConfigOverride?: Partial<RunConfig>): void {
-  const chosenSeed =
-    seed && Number.isSafeInteger(seed) && seed > 0 && seed <= 0xffffffff ? seed : nextAutoSeed();
-  currentSeed = chosenSeed;
-  const effectiveConfig = runConfigOverride ?? buildRunConfigFromMeta();
-  state = createRunState(chosenSeed, effectiveConfig);
   paused = false;
   peekingSpireBoard = false;
   lastSpireActSeen = state.spire?.act ?? null;
@@ -1488,13 +1459,16 @@ interface GameTestDriver {
   getPath(): HexCoord[];
   getTowerIds(): number[];
   getCandidateCount(): number;
+  getCandidateColors(): string[];
+  getOpenBuildHexes(count: number): HexCoord[];
   getMeta(): MetaProgression;
   showTitle(): void;
-  startNewRun(seed: number, runConfig?: Partial<RunConfig>): string;
+  startSpireRun(seed: number, payload?: Partial<SeedSharePayload>): string;
+  startSpireCombat(seed: number, payload?: Partial<SeedSharePayload>): string;
   continueSavedRun(): boolean;
   dispatch(cmd: GameCommand): boolean;
   stepFrames(count: number): string;
-  resetRun(seed: number, runConfig?: Partial<RunConfig>): string;
+  resetRun(seed: number, payload?: Partial<SeedSharePayload>): string;
   triggerVictoryForTest(): void;
   triggerDefeatForTest(): void;
   triggerSpireBossClearForTest(): void;
@@ -1538,6 +1512,21 @@ async function boot(): Promise<void> {
       getPath: () => state.path.map((h) => ({ q: h.q, r: h.r })),
       getTowerIds: () => state.towers.map((t) => t.id),
       getCandidateCount: () => state.candidates.length,
+      getCandidateColors: () => state.candidates.map((c) => c.color),
+      getOpenBuildHexes: (count: number) => {
+        const out: HexCoord[] = [];
+        for (const [key, tile] of Object.entries(state.tiles)) {
+          if (tile !== 'empty') continue;
+          const [qStr, rStr] = key.split(',');
+          const coord = { q: Number(qStr), r: Number(rStr) };
+          if (state.candidates.some((c) => c.coord.q === coord.q && c.coord.r === coord.r)) continue;
+          if (state.towers.some((t) => t.coord.q === coord.q && t.coord.r === coord.r)) continue;
+          if (!previewCandidatePlacement(state, coord).valid) continue;
+          out.push(coord);
+          if (out.length >= count) break;
+        }
+        return out;
+      },
       getMeta: () => ({
         ...metaProgression,
         unlockedFeatures: [...metaProgression.unlockedFeatures],
@@ -1546,8 +1535,35 @@ async function boot(): Promise<void> {
         showTitleScreen(true);
         flushPresentation();
       },
-      startNewRun: (seed: number, runConfig?: Partial<RunConfig>) => {
-        startNewRun(seed, runConfig);
+      startSpireRun: (seed: number, payload?: Partial<SeedSharePayload>) => {
+        startSpireRun(
+          payload
+            ? {
+                seed,
+                lordId: payload.lordId ?? metaProgression.selectedLordId ?? 'architect',
+                ascension: payload.ascension ?? 0,
+                rawCode: payload.rawCode ?? '',
+              }
+            : seed,
+        );
+        flushPresentation();
+        return hashState(state);
+      },
+      startSpireCombat: (seed: number, payload?: Partial<SeedSharePayload>) => {
+        startSpireRun(
+          payload
+            ? {
+                seed,
+                lordId: payload.lordId ?? metaProgression.selectedLordId ?? 'architect',
+                ascension: payload.ascension ?? 0,
+                rawCode: payload.rawCode ?? '',
+              }
+            : seed,
+        );
+        const firstNodeId = getSelectableSpireNodeIds(state)[0];
+        if (firstNodeId) {
+          dispatch({ type: 'SELECT_SPIRE_NODE', nodeId: firstNodeId });
+        }
         flushPresentation();
         return hashState(state);
       },
@@ -1575,8 +1591,21 @@ async function boot(): Promise<void> {
         flushPresentation();
         return hashState(state);
       },
-      resetRun: (seed: number, runConfig?: Partial<RunConfig>) => {
-        startNewRun(seed, runConfig);
+      resetRun: (seed: number, payload?: Partial<SeedSharePayload>) => {
+        startSpireRun(
+          payload
+            ? {
+                seed,
+                lordId: payload.lordId ?? metaProgression.selectedLordId ?? 'architect',
+                ascension: payload.ascension ?? 0,
+                rawCode: payload.rawCode ?? '',
+              }
+            : seed,
+        );
+        const firstNodeId = getSelectableSpireNodeIds(state)[0];
+        if (firstNodeId) {
+          dispatch({ type: 'SELECT_SPIRE_NODE', nodeId: firstNodeId });
+        }
         flushPresentation();
         return hashState(state);
       },

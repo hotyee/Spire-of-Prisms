@@ -44,7 +44,7 @@ async function dispatchTouchTap(page: Page, clientX: number, clientY: number, po
   );
 }
 
-test.describe('M3.6 Mobile Responsive & Touch UX E2E', () => {
+test.describe('M3.6 Mobile Responsive & Touch UX E2E (Spire 2.0)', () => {
   test('Portrait 390x844: single-hand tabbed dock, two-step touch preview/confirm, pinch-zoom & pan, dock collapse, and instant mode setting', async ({
     browser,
   }) => {
@@ -67,9 +67,9 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E', () => {
     );
     expect(titleOverflow).toBeLessThanOrEqual(1);
 
-    // Verify Spire title screen primary CTA is visible, then enter deterministic test board
+    // Verify Spire title screen primary CTA is visible, then enter deterministic Spire F0 combat
     await expect(page.locator('#btn-title-spire')).toBeVisible();
-    await page.evaluate((s) => window.__GAME_DRIVER__!.startNewRun(s), SEED);
+    await page.evaluate((s) => window.__GAME_DRIVER__!.startSpireCombat(s), SEED);
     await expect(page.locator('#title-screen')).toBeHidden();
 
     // 2. Portrait layout checks: full-width board, mobile tabs visible, desktop brand & legend hidden
@@ -94,8 +94,12 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E', () => {
     expect(layoutMetrics.legendDisplay).toBe('none');
     expect(layoutMetrics.tabsDisplay).toBe('flex');
 
+    // Fetch deterministic open build hexes on the current Spire r=5 board
+    const spots = await page.evaluate(() => window.__GAME_DRIVER__!.getOpenBuildHexes(6));
+    expect(spots.length).toBeGreaterThanOrEqual(6);
+
     // 3. Two-step Touch Preview-to-Confirm: tap #1 previews path delta without placing!
-    const spot1 = await page.evaluate(() => window.__GAME_DRIVER__!.hexToClientPoint({ q: -2, r: 5 }));
+    const spot1 = await page.evaluate((c) => window.__GAME_DRIVER__!.hexToClientPoint(c), spots[0]!);
     await dispatchTouchTap(page, spot1.clientX, spot1.clientY, 101);
     expect(await page.evaluate(() => window.__GAME_DRIVER__!.getCandidateCount())).toBe(0);
     await expect(page.locator('#touch-action-bar')).toBeVisible();
@@ -109,7 +113,7 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E', () => {
     await expect(page.locator('#btn-board-undo')).toBeVisible();
 
     // Second placement via double-tap on the same hex!
-    const spot2 = await page.evaluate(() => window.__GAME_DRIVER__!.hexToClientPoint({ q: -1, r: 5 }));
+    const spot2 = await page.evaluate((c) => window.__GAME_DRIVER__!.hexToClientPoint(c), spots[1]!);
     await dispatchTouchTap(page, spot2.clientX, spot2.clientY, 102);
     expect(await page.evaluate(() => window.__GAME_DRIVER__!.getCandidateCount())).toBe(1);
     await dispatchTouchTap(page, spot2.clientX, spot2.clientY, 103);
@@ -119,13 +123,13 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E', () => {
     await page.locator('#btn-board-undo').click();
     expect(await page.evaluate(() => window.__GAME_DRIVER__!.getCandidateCount())).toBe(1);
 
-    // Tap Ancient Prism ([6,6] -> {q:3,r:6}) -> shows landmark tooltip in touch action bar
-    const prismPt = await page.evaluate(() => window.__GAME_DRIVER__!.hexToClientPoint({ q: 3, r: 6 }));
-    await dispatchTouchTap(page, prismPt.clientX, prismPt.clientY, 104);
+    // Preview cancel button closes touch action bar without placing
+    const spotCancel = await page.evaluate((c) => window.__GAME_DRIVER__!.hexToClientPoint(c), spots[2]!);
+    await dispatchTouchTap(page, spotCancel.clientX, spotCancel.clientY, 104);
     await expect(page.locator('#touch-action-bar')).toBeVisible();
-    await expect(page.locator('#touch-action-bar')).toContainText('古代稜鏡');
     await page.locator('#btn-touch-cancel').click();
     await expect(page.locator('#touch-action-bar')).toBeHidden();
+    expect(await page.evaluate(() => window.__GAME_DRIVER__!.getCandidateCount())).toBe(1);
 
     // 4. Zoom buttons + 2-finger pinch-zoom + 1-finger pan + Reset
     await page.locator('#btn-zoom-in').click();
@@ -190,21 +194,17 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E', () => {
     await expect(page.locator('#set-touch-mode')).toContainText('單點直放');
     await page.locator('#set-close').click();
 
-    const spot3 = await page.evaluate(() => window.__GAME_DRIVER__!.hexToClientPoint({ q: 0, r: 5 }));
+    const spot3 = await page.evaluate((c) => window.__GAME_DRIVER__!.hexToClientPoint(c), spots[2]!);
     await dispatchTouchTap(page, spot3.clientX, spot3.clientY, 105);
     expect(await page.evaluate(() => window.__GAME_DRIVER__!.getCandidateCount())).toBe(2);
 
     // 7. Regression check: placing 5 candidates grows bottom dock -> canvas backing buffer must resize to prevent aspect squish
-    await page.evaluate(() => {
+    await page.evaluate((rest) => {
       const drv = window.__GAME_DRIVER__!;
-      for (const c of [
-        { q: 1, r: 5 },
-        { q: 2, r: 5 },
-        { q: -2, r: 7 },
-      ]) {
+      for (const c of rest) {
         drv.dispatch({ type: 'PLACE_CANDIDATE', coord: c });
       }
-    });
+    }, spots.slice(3, 6));
     const ratioCheck = await page.evaluate(() => {
       const c = document.getElementById('game-canvas') as HTMLCanvasElement;
       const rect = c.getBoundingClientRect();
@@ -238,7 +238,7 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E', () => {
     await page.waitForFunction(() => typeof window.__GAME_DRIVER__ === 'object');
     await page.evaluate(() => document.fonts.ready);
 
-    await page.evaluate((s) => window.__GAME_DRIVER__!.startNewRun(s), SEED);
+    await page.evaluate((s) => window.__GAME_DRIVER__!.startSpireCombat(s), SEED);
     await expect(page.locator('#title-screen')).toBeHidden();
 
     const metrics = await page.evaluate(() => {
@@ -283,15 +283,16 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E', () => {
     await page.goto(`/?testMode=1&seed=1`);
     await page.waitForFunction(() => typeof window.__GAME_DRIVER__ === 'object');
     await page.evaluate(() => document.fonts.ready);
-    await page.evaluate(() => window.__GAME_DRIVER__!.startNewRun(1));
+    await page.evaluate(() => window.__GAME_DRIVER__!.startSpireCombat(1));
 
     // 1. P2 #3: Portrait boss-banner top offset clears top-right zoom controls (48px)
     const bossTop = await page.evaluate(() => getComputedStyle(document.getElementById('boss-banner')!).top);
     expect(bossTop).toBe('48px');
 
     // 2. P1 #1: Zoomed 1-finger touch pan (10px) + subsequent browser compat click must NOT place a candidate
+    const firstOpen = await page.evaluate(() => window.__GAME_DRIVER__!.getOpenBuildHexes(1)[0]!);
     await page.locator('#btn-zoom-in').click();
-    const panPt = await page.evaluate(() => window.__GAME_DRIVER__!.hexToClientPoint({ q: -2, r: 5 }));
+    const panPt = await page.evaluate((c) => window.__GAME_DRIVER__!.hexToClientPoint(c), firstOpen);
     await page.evaluate(({ x, y }) => {
       const c = document.getElementById('game-canvas')!;
       c.dispatchEvent(
@@ -333,23 +334,11 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E', () => {
     // 3. P2 #6: Entering socket_target mode with 5 candidates and tapping #btn-board-undo exits socket_target cleanly
     await page.evaluate(() => {
       const drv = window.__GAME_DRIVER__!;
-      for (const c of [
-        { q: -2, r: 5 },
-        { q: -1, r: 5 },
-        { q: 0, r: 5 },
-        { q: 1, r: 5 },
-        { q: 2, r: 5 },
-      ]) {
+      for (const c of drv.getOpenBuildHexes(5)) {
         drv.dispatch({ type: 'PLACE_CANDIDATE', coord: c });
       }
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
-      for (const c of [
-        { q: -2, r: 7 },
-        { q: -1, r: 7 },
-        { q: 0, r: 7 },
-        { q: 1, r: 7 },
-        { q: 2, r: 7 },
-      ]) {
+      for (const c of drv.getOpenBuildHexes(5)) {
         drv.dispatch({ type: 'PLACE_CANDIDATE', coord: c });
       }
     });
@@ -360,41 +349,25 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E', () => {
     expect(await page.evaluate(() => window.__GAME_DRIVER__!.getCandidateCount())).toBe(4);
 
     // 4. P1 #2: Blue Tower in pin_dir mode with 2px touch jitter shows preview bar instead of locking on first tap
-    const blueBuilt = await page.evaluate(() => {
-      const drv = window.__GAME_DRIVER__!;
-      // Complete second draw to find/build a blue tower if present, or check existing tower
-      drv.dispatch({ type: 'PLACE_CANDIDATE', coord: { q: 2, r: 7 } });
-      drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
-      // Ensure we test with a Blue tower by trying seed 42 draw if needed
-      return drv.getTowerIds();
-    });
-    // Use seed 3 (or check existing tower inspector) — let's build on a known Blue seed (seed 42 cand 1/etc.)
-    expect(blueBuilt.length).toBeGreaterThanOrEqual(2);
-    // Find a seed with a Blue candidate #0 quickly via driver
     const foundBlue = await page.evaluate(() => {
       const drv = window.__GAME_DRIVER__!;
-      for (let sd = 1; sd <= 20; sd++) {
-        drv.startNewRun(sd);
-        for (const c of [
-          { q: -2, r: 5 },
-          { q: -1, r: 5 },
-          { q: 0, r: 5 },
-          { q: 1, r: 5 },
-          { q: 2, r: 5 },
-        ]) {
+      for (let sd = 1; sd <= 30; sd++) {
+        drv.startSpireCombat(sd);
+        const coords = drv.getOpenBuildHexes(5);
+        for (const c of coords) {
           drv.dispatch({ type: 'PLACE_CANDIDATE', coord: c });
         }
-        for (let i = 0; i < 5; i++) {
-          const prevIds = drv.getTowerIds();
-          drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: i });
-          const newId = drv.getTowerIds().find((id) => !prevIds.includes(id));
-          if (newId !== undefined) {
-            drv.dispatch({ type: 'SELECT_TOWER', towerId: newId });
+        const colors = drv.getCandidateColors();
+        const blueIdx = colors.indexOf('blue');
+        if (blueIdx >= 0) {
+          drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: blueIdx });
+          const tid = drv.getTowerIds()[0];
+          if (tid !== undefined) {
+            drv.dispatch({ type: 'SELECT_TOWER', towerId: tid });
             if (document.getElementById('btn-pin-dir')) {
               return true;
             }
           }
-          break;
         }
       }
       return false;
@@ -404,7 +377,8 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E', () => {
     await page.locator('#btn-pin-dir').click();
     await expect(page.locator('#mode-banner')).toBeVisible();
 
-    const aimPt = await page.evaluate(() => window.__GAME_DRIVER__!.hexToClientPoint({ q: 2, r: 5 }));
+    const aimCoord = await page.evaluate(() => window.__GAME_DRIVER__!.getOpenBuildHexes(1)[0]!);
+    const aimPt = await page.evaluate((c) => window.__GAME_DRIVER__!.hexToClientPoint(c), aimCoord);
     await page.evaluate(({ x, y }) => {
       const c = document.getElementById('game-canvas')!;
       c.dispatchEvent(
