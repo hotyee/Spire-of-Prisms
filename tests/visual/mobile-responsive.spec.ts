@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const SEED = 42;
+const CHECK_SNAPSHOTS = process.env.CHECK_VISUAL_SNAPSHOTS === '1';
 
 async function attachErrorGuard(page: Page): Promise<string[]> {
   const errors: string[] = [];
@@ -93,6 +94,7 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E (Spire 2.0)', () => {
     expect(layoutMetrics.brandDisplay).toBe('none');
     expect(layoutMetrics.legendDisplay).toBe('none');
     expect(layoutMetrics.tabsDisplay).toBe('flex');
+    if (CHECK_SNAPSHOTS) await expect(page).toHaveScreenshot('01-mobile-portrait-board.png');
 
     // Fetch deterministic open build hexes on the current Spire r=5 board
     const spots = await page.evaluate(() => window.__GAME_DRIVER__!.getOpenBuildHexes(6));

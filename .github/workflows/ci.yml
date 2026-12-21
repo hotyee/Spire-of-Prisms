@@ -150,7 +150,7 @@ jobs:
         run: npx vite build && node tests/verify-dist.mjs
 
       - name: L5 — Playwright Visual Regression & Vertical Slice E2E
-        run: npm run test:visual
+        run: npm run test:visual:snapshots
 
       - name: Upload visual diff artifacts on failure
         if: failure()
