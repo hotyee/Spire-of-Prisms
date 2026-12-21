@@ -349,28 +349,20 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E (Spire 2.0)', () => {
     expect(await page.evaluate(() => window.__GAME_DRIVER__!.getCandidateCount())).toBe(4);
 
     // 4. P1 #2: Blue Tower in pin_dir mode with 2px touch jitter shows preview bar instead of locking on first tap
+    // Seed 1 on Spire 2.0 Tinker F0 deterministically rolls a blue gem in its opening draw.
     const foundBlue = await page.evaluate(() => {
       const drv = window.__GAME_DRIVER__!;
-      for (let sd = 1; sd <= 30; sd++) {
-        drv.startSpireCombat(sd);
-        const coords = drv.getOpenBuildHexes(5);
-        for (const c of coords) {
-          drv.dispatch({ type: 'PLACE_CANDIDATE', coord: c });
-        }
-        const colors = drv.getCandidateColors();
-        const blueIdx = colors.indexOf('blue');
-        if (blueIdx >= 0) {
-          drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: blueIdx });
-          const tid = drv.getTowerIds()[0];
-          if (tid !== undefined) {
-            drv.dispatch({ type: 'SELECT_TOWER', towerId: tid });
-            if (document.getElementById('btn-pin-dir')) {
-              return true;
-            }
-          }
-        }
+      drv.startSpireCombat(1, { lordId: 'architect', ascension: 0 });
+      for (let i = 0; i < 5; i++) {
+        drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       }
-      return false;
+      const blueIdx = drv.getCandidateColors().indexOf('blue');
+      if (blueIdx < 0) return false;
+      drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: blueIdx });
+      const tid = drv.getTowerIds()[0];
+      if (tid === undefined) return false;
+      drv.dispatch({ type: 'SELECT_TOWER', towerId: tid });
+      return Boolean(document.getElementById('btn-pin-dir'));
     });
     expect(foundBlue).toBe(true);
     await page.locator('[data-mobile-tab="inspector"]').click();

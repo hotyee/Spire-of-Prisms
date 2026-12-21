@@ -541,7 +541,6 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
       const tower = parsed.state.towers.find((t) => t.id === tid);
       if (!tower) throw new Error('Expected built tower in save');
       const tKey = `${tower.coord.q},${tower.coord.r}`;
-      parsed.state.tiles[tKey] = 'plateau';
       parsed.state.elevation = { ...(parsed.state.elevation ?? {}), [tKey]: 1 };
       window.localStorage.setItem('spire_of_prisms_v1_active_run', JSON.stringify(parsed));
       drv.continueSavedRun();
