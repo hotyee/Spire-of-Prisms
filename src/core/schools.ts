@@ -205,6 +205,7 @@ export function getValidMirrorTarget(state: GameState, ownerCoord: HexCoord): He
   if (mKey === ownerKey) return null; // lies on mirror axis
   if (!isInGrid(state, m)) return null;
   if (state.tiles[mKey] !== 'empty') return null;
+  if (state.terrain[mKey] && state.terrain[mKey] !== 'vein') return null;
   if (mKey === hexKey(state.map.start) || mKey === hexKey(state.map.goal)) return null;
   if (state.map.checkpoints.some((c) => hexKey(c) === mKey)) return null;
 

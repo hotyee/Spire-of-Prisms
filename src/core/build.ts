@@ -167,7 +167,7 @@ export function previewCandidatePlacement(state: GameState, coord: HexCoord): Pl
   if (kind !== 'empty' && kind !== 'wall' && kind !== 'plateau') {
     return { valid: false, reason: '此格不可建造', newPath: null, deltaSteps: 0, deltaSeconds: 0 };
   }
-  if (kind === 'empty') {
+  if (kind === 'empty' || kind === 'plateau') {
     const tKind = state.terrain[key];
     if (tKind && tKind !== 'vein') {
       return { valid: false, reason: '特殊地形上不可建塔', newPath: null, deltaSteps: 0, deltaSeconds: 0 };

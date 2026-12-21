@@ -1,5 +1,5 @@
 import { SPIRE_DATA } from './data';
-import { axialToUnitPixel, findFullPath, hexDistance, hexKey } from './hex';
+import { axialToUnitPixel, findFullPath, hexDistance, hexEquals, hexKey } from './hex';
 import {
   DUAL_SLATE_DEFS,
   type DualSlateId,
@@ -259,6 +259,9 @@ export function canPlaceTerraformCard(
   if (tile !== 'empty' && tile !== 'wall') {
     return { valid: false, reason: '只能鋪設於空地或石牆上' };
   }
+  if (state.candidates.some((c) => hexEquals(c.coord, coord))) {
+    return { valid: false, reason: '此格有候選寶石，請先撤銷' };
+  }
 
   const warp = getActiveWarpPair(state);
 
@@ -356,6 +359,7 @@ export function applyTerraformCard(
   } else if (card.kind === 'plateau') {
     state.tiles[k] = 'plateau';
     state.elevation[k] = 1;
+    delete state.terrain[k];
   } else if (card.kind === 'chasm') {
     state.tiles[k] = 'chasm';
     delete state.terrain[k];
