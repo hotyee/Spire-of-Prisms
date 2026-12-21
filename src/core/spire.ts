@@ -14,6 +14,7 @@ import {
   generateOrbitalChoices,
   grantFlawlessWaveBonus,
   isSpire2Mode,
+  PRIMARY_GEM_COLORS,
   SPIRE2_FLOORS_PER_ACT,
   SPIRE2_STARTING_HP,
 } from './spire2';
@@ -31,7 +32,6 @@ import { createTerraformCard, generateTerraformChoices, grantCheckpointOrOverflo
 import type {
   EnemyArchetype,
   GameState,
-  GemColor,
   GemTier,
   HexCoord,
   MapDef,
@@ -763,7 +763,7 @@ export function selectSpireNode(
       drawSculptorCardChoices(state, 3);
       state.phase = 'PREP';
     } else {
-      const baseDraws = isSpire2Mode(state) ? 2 : sp.totalFloorsCleared === 0 ? 2 : 1;
+      const baseDraws = sp.totalFloorsCleared === 0 ? 2 : 1;
       state.drawsRemainingThisWave = baseDraws + sp.bonusDraws;
       sp.bonusDraws = 0;
       state.phase = 'PLACE_5';
@@ -940,8 +940,7 @@ export function handleSpireWaveClear(
   if (activeNode?.rewardKind === 'gold') {
     state.gold += 25 + sp.act * 10;
   } else if (activeNode?.rewardKind === 'gem') {
-    const colors: GemColor[] = ['red', 'blue', 'yellow', 'green', 'purple'];
-    const color = withRng(state, (r) => colors[Math.floor(r.next() * colors.length)]!);
+    const color = withRng(state, (r) => PRIMARY_GEM_COLORS[Math.floor(r.next() * PRIMARY_GEM_COLORS.length)]!);
     const tier: GemTier = sp.act === 1 ? 2 : sp.act === 2 ? 3 : 4;
     state.gemBag.push({ color, tier });
   }

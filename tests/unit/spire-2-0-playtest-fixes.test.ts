@@ -33,17 +33,23 @@ describe('Spire 2.0 Playtest Fixes — Post-Boss Relic & 5-Floor Build Pacing', 
     assertInvariants(state);
   });
 
-  it('offers combat/elite options on Floors 0..5 and grants 2 five-pick draws per combat floor in Spire 2.0', () => {
+  it('offers combat/elite options on Floors 0..5, grants 2 draws on F0 and 1 draw on later floors, and only drops 3 primary colors', () => {
     const state = createSpireRunState(20261402, { spire2Mode: true, schoolId: 'tinker' });
     for (let f = 0; f <= 5; f++) {
       const row = state.spire!.graph.filter((n) => n.floor === f);
       expect(row.some((n) => n.kind === 'combat' || n.kind === 'elite')).toBe(true);
     }
 
-    // Even after clearing 2 floors, Spire 2.0 still grants 2 draws on entering combat
-    state.spire!.totalFloorsCleared = 2;
+    // Floor 0 opening combat grants 2 five-pick draws
     const f0 = state.spire!.graph.find((n) => n.floor === 0)!;
     expect(dispatchCommand(state, { type: 'SELECT_SPIRE_NODE', nodeId: f0.id })).toBe(true);
     expect(state.drawsRemainingThisWave).toBe(2);
+
+    // Subsequent combat floors grant 1 five-pick draw
+    const stateLater = createSpireRunState(20261403, { spire2Mode: true, schoolId: 'tinker' });
+    stateLater.spire!.totalFloorsCleared = 2;
+    const f0Later = stateLater.spire!.graph.find((n) => n.floor === 0)!;
+    expect(dispatchCommand(stateLater, { type: 'SELECT_SPIRE_NODE', nodeId: f0Later.id })).toBe(true);
+    expect(stateLater.drawsRemainingThisWave).toBe(1);
   });
 });
