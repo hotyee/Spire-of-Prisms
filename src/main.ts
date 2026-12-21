@@ -1015,7 +1015,10 @@ btnMenu.addEventListener('click', () => {
 
 btnRestart.addEventListener('click', () => {
   if (!renderer) return;
-  startNewRun(null);
+  if (state.phase !== 'VICTORY' && state.phase !== 'DEFEAT' && !testMode) {
+    if (!window.confirm('確定要重新開始本局登塔嗎？目前進度將會重置。')) return;
+  }
+  startSpireRun(null);
 });
 
 window.addEventListener('keydown', (ev) => {
