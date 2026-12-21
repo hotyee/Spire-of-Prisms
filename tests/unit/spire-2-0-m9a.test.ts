@@ -30,8 +30,8 @@ import { SCHOOL_IDS } from '../../src/core/schools';
 
 describe('Spire 2.0 M9-A: 36 zero-dead-slot relic pool, 12 shared relics & 4 Boss sigils', () => {
   it('validates 36 unique relics (12 shared + 4x5 school + 4 boss)', () => {
-    expect(SPIRE2_RELICS.length).toBe(41);
-    expect(new Set(SPIRE2_RELICS.map((r) => r.id)).size).toBe(41);
+    expect(SPIRE2_RELICS.length).toBe(36);
+    expect(new Set(SPIRE2_RELICS.map((r) => r.id)).size).toBe(36);
     expect(SPIRE2_RELICS.filter((r) => r.pool === 'shared').length).toBe(12);
     expect(SPIRE2_RELICS.filter((r) => r.pool === 'boss').length).toBe(4);
     for (const sc of SCHOOL_IDS) {

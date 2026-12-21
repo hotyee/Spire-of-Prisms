@@ -21,8 +21,8 @@ import { hexKey, hexNeighbors } from '../../src/core/hex';
 
 describe('Spire 2.0 M9-C: 12 dynamic events, market services, campfire 4-pick-1 & landmarks', () => {
   it('validates 12 unique events (8 shared + 4 school-highlighted) and isolates school events', () => {
-    expect(SPIRE2_EVENTS.length).toBe(13);
-    expect(new Set(SPIRE2_EVENTS.map((e) => e.id)).size).toBe(13);
+    expect(SPIRE2_EVENTS.length).toBe(12);
+    expect(new Set(SPIRE2_EVENTS.map((e) => e.id)).size).toBe(12);
     expect(SPIRE2_EVENTS.filter((e) => e.pool === 'shared').length).toBe(8);
     for (const sc of SCHOOL_IDS) {
       expect(SPIRE2_EVENTS.filter((e) => e.pool === 'school' && e.schoolId === sc).length).toBe(1);
