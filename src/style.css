@@ -2402,11 +2402,11 @@ button:disabled {
 
 @media (max-width: 720px) {
   .ftue-guide {
-    top: calc(env(safe-area-inset-top, 0px) + 78px);
+    top: calc(env(safe-area-inset-top, 0px) + 120px);
     left: 8px;
     bottom: auto;
     transform: none;
-    width: calc(100vw - 102px);
+    width: calc(100vw - 16px);
     pointer-events: none;
   }
   .ftue-inner {
