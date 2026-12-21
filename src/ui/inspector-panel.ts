@@ -209,9 +209,7 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
       ? `<div style="color:#f0abfc;font-size:11px;font-weight:700;margin-top:4px">🌈 五晶稜鏡化：每次命中自動附帶全 5 種基礎元素狀態！</div>`
       : '';
   const purity = getTowerSameColorPurityBonus(tower, state);
-  const refractionForm = state.spire2Mode
-    ? resolveRefractionForm(getTowerDistinctColors(tower), tower.tier)
-    : null;
+  const refractionForm = resolveRefractionForm(getTowerDistinctColors(tower), tower.tier);
   const purityIdentity =
     tower.color === 'red'
       ? ' · 餘震強化'

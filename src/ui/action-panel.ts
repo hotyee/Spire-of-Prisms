@@ -10,7 +10,6 @@ import {
   getTransmuteCost,
   getWaveDefForState,
   hasFeature,
-  isSpire2Mode,
   MAX_LOCKED_CANDIDATES,
   SPIRE2_MELT_GOLD_PER_GEM,
   WALL_DEMOLISH_COST,
@@ -81,7 +80,7 @@ function appendCheckpointUpgradeSection(
   state: GameState,
   dispatch: (cmd: GameCommand) => boolean,
 ): void {
-  if (!isSpire2Mode(state) || state.phase === 'COMBAT' || state.map.checkpoints.length === 0) return;
+  if (state.phase === 'COMBAT' || state.map.checkpoints.length === 0) return;
   const box = document.createElement('div');
   box.className = 'info-box';
   box.style.marginTop = '8px';
@@ -356,7 +355,7 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
       <div class="action-row">
         <button id="btn-start-wave" class="btn-primary">⚔️ 開始第 ${state.wave} 波 (Space)</button>
         ${
-          isSpire2Mode(state) && state.schoolId === 'sculptor'
+          state.schoolId === 'sculptor'
             ? (() => {
                 const lvl = state.terrainCoreLevel ?? 1;
                 const cost = getTerrainCoreUpgradeCost(state);
