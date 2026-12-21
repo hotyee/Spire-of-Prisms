@@ -510,6 +510,8 @@ export interface SpireRunState {
   pendingShrineChoices?: TerraformCard[];
   /** M7-C: Sculptor free 3-pick-1 terrain/slate/wall card choices offered at floor start. */
   pendingSculptorChoices?: TerraformCard[];
+  /** Sculptor free maze wall placements remaining for the current PREP floor. */
+  sculptorWallsRemaining?: number;
   /** Spire 2.0 M8-B: 3 destiny gates orbiting the hex board edge (15-floor pacing). */
   orbitalChoices?: Array<{ id: string; kind: SpireNodeKind; label: string; rewardTag: string }>;
   pendingEventId?: SpireEventId;

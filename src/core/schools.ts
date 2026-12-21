@@ -354,16 +354,84 @@ export function computeSculptorResonanceMult(stacks: number): number {
   return 1 + clamped * SCULPTOR_RESONANCE_PER_STACK;
 }
 
-/** Draws 3 (4 with S2R-S05) free terrain/slate/checkpoint card choices for Sculptor at the start of a floor. */
+export const SCULPTOR_FREE_WALLS_PER_FLOOR = 4;
+
+/** Draws 3 (4 with S2R-S05) free terrain/slate/checkpoint card choices and grants free maze walls for Sculptor. */
 export function drawSculptorCardChoices(state: GameState, count = 3): boolean {
   const sp = state.spire;
   if (!isSculptorMode(state) || !sp) return false;
   const effectiveCount = state.relics.includes('S2R-S05') ? Math.max(count, 4) : count;
   sp.pendingSculptorChoices = generateTerraformChoices(state, effectiveCount);
+  sp.sculptorWallsRemaining = SCULPTOR_FREE_WALLS_PER_FLOOR;
   state.candidates = [];
   state.selectedCandidateIndex = null;
   state.drawsRemainingThisWave = 0;
   state.phase = 'PREP';
+  return true;
+}
+
+/** Previews placing a free maze wall for Sculptor during PREP (with anti-block check). */
+export function previewSculptorWall(
+  state: GameState,
+  coord: HexCoord,
+): { valid: boolean; reason?: string; deltaSteps: number; newPathLength?: number } {
+  const sp = state.spire;
+  if (!isSculptorMode(state) || !sp) {
+    return { valid: false, reason: '僅限萬象刻紋師使用', deltaSteps: 0 };
+  }
+  if (state.phase !== 'PREP') {
+    return { valid: false, reason: '僅限開波前（PREP）建牆造迷宮', deltaSteps: 0 };
+  }
+  if ((sp.sculptorWallsRemaining ?? 0) <= 0) {
+    return { valid: false, reason: '本波免費石牆已用完', deltaSteps: 0 };
+  }
+  if (!isInGrid(state, coord)) {
+    return { valid: false, reason: '超出地圖範圍', deltaSteps: 0 };
+  }
+  const k = hexKey(coord);
+  if (state.tiles[k] !== 'empty') {
+    return { valid: false, reason: '只能於空地建立石牆', deltaSteps: 0 };
+  }
+  if (state.terrain[k] && state.terrain[k] !== 'vein') {
+    return { valid: false, reason: '特殊地形上不可建牆', deltaSteps: 0 };
+  }
+  if (
+    k === hexKey(state.map.start) ||
+    k === hexKey(state.map.goal) ||
+    state.map.checkpoints.some((cp) => hexKey(cp) === k)
+  ) {
+    return { valid: false, reason: '不可封鎖起點、終點或中繼點', deltaSteps: 0 };
+  }
+  const prev = state.tiles[k];
+  state.tiles[k] = 'wall';
+  const path = findFullPath(
+    state.map.start,
+    state.map.checkpoints,
+    state.map.goal,
+    state.tiles,
+    state.map.cols,
+    state.map.rows,
+  );
+  state.tiles[k] = prev!;
+  if (!path || path.length === 0) {
+    return { valid: false, reason: '不可完全堵死路徑', deltaSteps: 0 };
+  }
+  return {
+    valid: true,
+    deltaSteps: path.length - state.path.length,
+    newPathLength: path.length,
+  };
+}
+
+/** Places a free maze wall for Sculptor during PREP and decrements sculptorWallsRemaining. */
+export function placeSculptorWall(state: GameState, coord: HexCoord): boolean {
+  const check = previewSculptorWall(state, coord);
+  if (!check.valid || !state.spire) return false;
+  const k = hexKey(coord);
+  state.tiles[k] = 'wall';
+  state.spire.sculptorWallsRemaining = Math.max(0, (state.spire.sculptorWallsRemaining ?? 0) - 1);
+  recomputePath(state);
+  pushSound(state, 'click');
   return true;
 }
 

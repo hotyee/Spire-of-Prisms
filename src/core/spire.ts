@@ -598,6 +598,9 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
   base.tiles[hexKey(act1Map.goal)] = 'goal';
   recomputePath(base);
 
+  if (configInput?.schoolId) {
+    base.schoolId = configInput.schoolId;
+  }
   const graph = generateSpireActGraph(seed, 1, base.runConfig.ascension);
   const starterHand = [
     createTerraformCard(base, 'checkpoint'),

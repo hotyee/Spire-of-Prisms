@@ -17,7 +17,7 @@ export interface BoardTransform {
 
 export interface RenderInteraction {
   hoverHex: HexCoord | null;
-  mode: 'normal' | 'socket_target' | 'pin_dir' | 'pin_hex' | 'demolish_wall' | 'terraform';
+  mode: 'normal' | 'socket_target' | 'pin_dir' | 'pin_hex' | 'demolish_wall' | 'place_wall' | 'terraform';
   hoverDirPreview: number | null;
   activeTerraformCardUid?: string | null;
 }
