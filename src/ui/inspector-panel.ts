@@ -10,6 +10,7 @@ import {
   getOffsetLabel,
   getTowerAttackSpeed,
   getTowerBaseDamage,
+  getTowerDistinctColors,
   getTowerEffectiveRange,
   getTowerMaxElementSockets,
   getTowerSameColorPurityBonus,
@@ -17,6 +18,7 @@ import {
   isTowerNearRestoredPrism,
   isTowerOnPlateau,
   isTowerOnVein,
+  resolveRefractionForm,
   type GameCommand,
 } from '../core/simulation';
 import type { GameState, GemColor, TargetingMode } from '../core/types';
@@ -73,7 +75,7 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
     if (s) {
       const sp = GEM_SPECS[s.color];
       const isSame = s.color === tower.color;
-      const locked = isSocketColorLockedByAwakening(tower, s.color);
+      const locked = isSocketColorLockedByAwakening(tower, s.color, state);
       const roleTag = isSame ? '★本色強化' : SUPPORT_SHORT_TAGS[s.color];
       const ocTag = s.overcharge ? `+${s.overcharge}` : '';
       const tip = isSame ? sp.sameColorSummary : sp.socketSummary;
@@ -101,7 +103,7 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
               const allLocked =
                 !hasSameColor &&
                 tower.elementSockets.length >= maxSlots &&
-                tower.elementSockets.every((s) => isSocketColorLockedByAwakening(tower, s.color));
+                tower.elementSockets.every((s) => isSocketColorLockedByAwakening(tower, s.color, state));
               const tag = hasSameColor ? '換同色' : isSame ? '★本色' : SUPPORT_SHORT_TAGS[g.color];
               const ocTag = g.overcharge ? `+${g.overcharge}` : '';
               return `<button class="btn-mini" data-equip-bag="${bi}" style="border-color:${sp.hexFill}" ${allLocked ? 'disabled' : ''} title="${isSame ? sp.sameColorSummary : sp.socketSummary}">+${sp.elementName}T${g.tier}${ocTag} (${tag})</button>`;
@@ -206,7 +208,18 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
     tower.overcharge >= 2
       ? `<div style="color:#f0abfc;font-size:11px;font-weight:700;margin-top:4px">🌈 五晶稜鏡化：每次命中自動附帶全 5 種基礎元素狀態！</div>`
       : '';
-  const purity = getTowerSameColorPurityBonus(tower);
+  const purity = getTowerSameColorPurityBonus(tower, state);
+  const refractionForm = state.spire2Mode
+    ? resolveRefractionForm(getTowerDistinctColors(tower), tower.tier)
+    : null;
+  const purityIdentity =
+    tower.color === 'red'
+      ? ' · 餘震強化'
+      : tower.color === 'yellow'
+        ? ' · 連鎖+3跳'
+        : tower.color === 'blue' || tower.color === 'purple'
+          ? ' · +1射程'
+          : '';
   const masteryLvl = tower.masteryLevel ?? 0;
   const masteryCost = getAwakeningMasteryCost(tower, state);
   const masteryRow =
@@ -225,6 +238,11 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
       : '';
 
   const terrainAuraChips: string[] = [];
+  if (refractionForm) {
+    terrainAuraChips.push(
+      `<span class="slot-chip" style="border-color:${refractionForm.colorHex};color:${refractionForm.colorHex}">✦ ${refractionForm.name}</span>`,
+    );
+  }
   if (masteryLvl > 0) {
     terrainAuraChips.push(
       `<span class="slot-chip" style="border-color:#fde047;color:#fde047">🔥 專精深化 ${'★'.repeat(masteryLvl)} (+${masteryLvl * 22}%傷/+${masteryLvl * 14}%速/+${masteryLvl * 35}%技威)</span>`,
@@ -232,7 +250,7 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
   }
   if (purity.count > 0) {
     terrainAuraChips.push(
-      `<span class="slot-chip" style="border-color:${spec.hexGlow};color:${spec.hexGlow}">💎 本色純度×${purity.count} (+${Math.round(purity.damageBonus * 100)}%傷/+${Math.round(purity.hasteBonus * 100)}%速)</span>`,
+      `<span class="slot-chip" style="border-color:${spec.hexGlow};color:${spec.hexGlow}">💎 本色純度×${purity.count} (+${Math.round(purity.damageBonus * 100)}%傷/+${Math.round(purity.hasteBonus * 100)}%速${purityIdentity})</span>`,
     );
   }
   if (onPlateau) {
