@@ -1,9 +1,6 @@
 import { getSpireCenter } from './spire';
-import { withRng } from './state';
 import {
   MIRROR_ECHO_DAMAGE_MULT,
-  RESONANCE_MAX_CHAINS_PER_WAVE,
-  RESONANCE_REROLL_COST_MULT,
   SCULPTOR_BOSS_BURN_PCT,
   SCULPTOR_RESONANCE_MAX_STACKS,
   SCULPTOR_RESONANCE_PER_STACK,
@@ -101,45 +98,6 @@ export function getMirrorWallVulnBonus(state: GameState, adjacentMirrorWalls: nu
 /** S2R-M05 玻璃換位: Echo towers inherit 50% of owner slate/status effects. */
 export function getMirrorEchoInheritRatio(state: GameState): number {
   return hasS2Relic(state, 'S2R-M05') ? 0.5 : 0;
-}
-
-// =========================================================================
-// ✨ Resonance (共鳴鍊成師) — S2R-R01 .. S2R-R05
-// =========================================================================
-
-/** S2R-R01 超頻音叉: raises free bonus-draw chain cap 3 -> 5 per wave. */
-export function getResonanceChainCapWithRelic(state: GameState): number {
-  return hasS2Relic(state, 'S2R-R01') ? 5 : RESONANCE_MAX_CHAINS_PER_WAVE;
-}
-
-/** S2R-R02 鍊金回饋: +8G every time a merge bonus-draw triggers. */
-export function getResonanceChainGold(state: GameState): number {
-  return hasS2Relic(state, 'S2R-R02') ? 8 : 0;
-}
-
-/** S2R-R03 連鎖保險絲: refunds 50% of paid reroll cost when 0 merges exist. */
-export function getResonanceEmptyRerollRefund(state: GameState, costPaid: number): number {
-  if (!hasS2Relic(state, 'S2R-R03') || costPaid <= 0) return 0;
-  return Math.floor(costPaid * 0.5);
-}
-
-/** S2R-R04 三晶共振核: buffs tower with +20% haste when >= 2 chains triggered this wave. */
-export function applyResonanceCoreBuff(state: GameState, tower: Tower): boolean {
-  if (!hasS2Relic(state, 'S2R-R04')) return false;
-  if ((state.resonanceChainsThisWave ?? 0) < 2) return false;
-  tower.mergeHasteBonus = (tower.mergeHasteBonus ?? 0) + 0.2;
-  return true;
-}
-
-/** S2R-R05 賭徒稜鏡骰: cuts paid reroll tax from +50% to +25%. */
-export function getResonanceRerollTaxMultWithRelic(state: GameState): number {
-  return hasS2Relic(state, 'S2R-R05') ? 1.25 : RESONANCE_REROLL_COST_MULT;
-}
-
-/** S2R-R05 賭徒稜鏡骰: 20% deterministic chance to boost rolled tier by +1 on reroll. */
-export function rollResonanceDieTierBoost(state: GameState): boolean {
-  if (!hasS2Relic(state, 'S2R-R05')) return false;
-  return withRng(state, (rng) => rng.next() < 0.2);
 }
 
 // =========================================================================

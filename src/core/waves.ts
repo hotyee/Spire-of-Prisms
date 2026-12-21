@@ -1,6 +1,5 @@
 import { applySculptorHexStepDamage } from './schools';
 import { handleSpireWaveClear } from './spire';
-import { isSpire2Mode } from './spire2';
 import {
   applyShattererOathImmediate,
   drawSpire2RelicChoices,
@@ -29,7 +28,6 @@ import {
   GEM_COLORS,
   LORDS_BY_ID,
   RELIC_IDS,
-  RELICS,
   RULE_CORE_IDS,
   RULE_CORES,
 } from './data';
@@ -170,7 +168,6 @@ export function enterEndlessMode(state: GameState): boolean {
   state.gold += ECONOMY.endless.entryGoldBonus;
   state.hp = Math.min(state.maxHp, state.hp + ECONOMY.endless.entryHealAmount);
   state.rerollsThisWave = 0;
-  state.resonanceChainsThisWave = 0;
   state.freeRuleCoreSwapsLeft = ECONOMY.freeRuleCoreSwapsPerWave;
   state.drawsRemainingThisWave = 1;
   state.candidates = [];
@@ -244,11 +241,6 @@ function getUnlockedRuleCoreIds(state: GameState): readonly string[] {
   return RULE_CORE_IDS.filter((id) => RULE_CORES[id]?.unlockTier === 'starter');
 }
 
-function getUnlockedRelicIds(state: GameState): readonly string[] {
-  if (hasFeature(state, 'advanced_relics')) return RELIC_IDS;
-  return RELIC_IDS.filter((id) => RELICS[id]?.unlockTier === 'starter');
-}
-
 function resolveRuleCorePool(
   state: GameState,
   highRarityOnly: boolean,
@@ -299,9 +291,7 @@ function generateBetweenMapShop(
   const priceMult = getBlackMarketPriceMult(state);
 
   // 1-2. Up to 2 Relic slots (M3.14: Rule Cores removed, shop focuses on Relics + Repair)
-  const unownedRelics = isSpire2Mode(state)
-    ? getAvailableSpire2RelicIds(state, ['shared', 'school'])
-    : getUnlockedRelicIds(state).filter((id) => !state.relics.includes(id));
+  const unownedRelics = getAvailableSpire2RelicIds(state, ['shared', 'school']);
   const freshRelics = unownedRelics.filter((id) => !excludeRelicIds.includes(id));
   const relicPool = freshRelics.length >= 2 ? freshRelics : unownedRelics;
   const pickedRelics = rng.sample(relicPool, Math.min(2, relicPool.length));
@@ -356,16 +346,11 @@ function generateBetweenMapShop(
 
 function openRewardDraft(state: GameState, source: 'elite' | 'map_clear'): void {
   const isEndlessBoss = Boolean(state.endlessMode && source === 'elite');
-  const relicOptions = isSpire2Mode(state)
-    ? drawSpire2RelicChoices(
-        state,
-        3,
-        state.spire?.pendingExpansion ? ['boss', 'school', 'shared'] : ['shared', 'school'],
-      )
-    : withRng(state, (rng) => {
-        const unownedRelics = getUnlockedRelicIds(state).filter((id) => !state.relics.includes(id));
-        return rng.sample(unownedRelics, Math.min(3, unownedRelics.length));
-      });
+  const relicOptions = drawSpire2RelicChoices(
+    state,
+    3,
+    state.spire?.pendingExpansion ? ['boss', 'school', 'shared'] : ['shared', 'school'],
+  );
 
   // If all Relics are already owned, convert exhausted relic reward into bonus gold and advance cleanly
   if (relicOptions.length === 0) {
@@ -447,9 +432,10 @@ export function rerollRewardDraft(state: GameState): boolean {
       }
     }
     if (!draft.pickedRelic && draft.relicOptions.length > 0) {
-      const unownedRelics = isSpire2Mode(state)
-        ? getAvailableSpire2RelicIds(state, state.spire?.pendingExpansion ? ['boss', 'school', 'shared'] : ['shared', 'school'])
-        : getUnlockedRelicIds(state).filter((id) => !state.relics.includes(id));
+      const unownedRelics = getAvailableSpire2RelicIds(
+        state,
+        state.spire?.pendingExpansion ? ['boss', 'school', 'shared'] : ['shared', 'school'],
+      );
       const freshRelics = unownedRelics.filter(
         (id) => !draft.relicOptions.includes(id) && !shopRelicIds.includes(id),
       );
@@ -639,7 +625,6 @@ function beginNextWaveBuildPhase(state: GameState): void {
   }
   state.wave++;
   state.rerollsThisWave = 0;
-  state.resonanceChainsThisWave = 0;
   state.freeRuleCoreSwapsLeft = ECONOMY.freeRuleCoreSwapsPerWave;
   state.drawsRemainingThisWave = 1;
   state.candidates = [];
@@ -661,7 +646,6 @@ function continueNextActOnSameMap(state: GameState): void {
   const lord = LORDS_BY_ID[state.runConfig.lordId];
   state.wave++;
   state.rerollsThisWave = 0;
-  state.resonanceChainsThisWave = 0;
   state.freeRerollsLeftThisMap = lord.freeRerollsPerMap;
   state.freeRuleCoreSwapsLeft = ECONOMY.freeRuleCoreSwapsPerWave;
   state.drawsRemainingThisWave = hasRelic(state, 'RL-04') ? 2 : 1;
@@ -879,11 +863,11 @@ export function stepCombatTick(state: GameState, dt: number): void {
       if (!e.triggeredCheckpoints) e.triggeredCheckpoints = [];
       const cpIdx = e.triggeredCheckpoints.length;
       e.triggeredCheckpoints.push(curHexKey);
-      const cpLvl = isSpire2Mode(state) ? (state.checkpointLevels?.[curHexKey] ?? 1) : 1;
+      const cpLvl = state.checkpointLevels?.[curHexKey] ?? 1;
       const potency =
         (1 + Math.max(0, cpLvl - 1) * 0.6) *
-        (isSpire2Mode(state) && state.relics.includes('S2R-B02') ? 1.35 : 1);
-      if (isSpire2Mode(state) && state.relics.includes('S2R-S03') && cpIdx >= 2) {
+        (state.relics.includes('S2R-B02') ? 1.35 : 1);
+      if (state.relics.includes('S2R-S03') && cpIdx >= 2) {
         const extraDmg = Math.round(e.maxHp * 0.04);
         if (extraDmg > 0) e.hp = Math.max(0, e.hp - extraDmg);
       }
@@ -1169,7 +1153,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
         e.progress += 1;
         moveDist -= dist;
         applySculptorHexStepDamage(state, e, targetHex);
-        if (isSpire2Mode(state) && e.hp > 0) {
+        if (e.hp > 0) {
           const hk = hexKey(targetHex);
           const fused = state.fusedTerrain?.[hk];
           const terr = state.terrain?.[hk];
