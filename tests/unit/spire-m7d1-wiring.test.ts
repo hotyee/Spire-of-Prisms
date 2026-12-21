@@ -7,7 +7,6 @@ import {
   dispatchCommand,
   expandSpireBoardToAct,
   extractTowerToGemBag,
-  getRerollCost,
   getSelectableSpireNodeIds,
   mirrorSpireCoord,
   placeCandidate,
@@ -93,15 +92,6 @@ describe('Spire M7-D1: End-to-end 4-school wiring', () => {
       }
     }
     assertInvariants(s);
-  });
-
-  it('wires resonance reroll tax via createSpireRunState', () => {
-    const base = createSpireRunState(303, { schoolId: 'tinker' });
-    const res = createSpireRunState(303, { schoolId: 'resonance' });
-    base.freeRerollsLeftThisMap = 0;
-    res.freeRerollsLeftThisMap = 0;
-    expect(getRerollCost(res)).toBe(Math.ceil(getRerollCost(base) * 1.5));
-    assertInvariants(res);
   });
 
   it('wires sculptor start kit, PREP 3-pick-1 card flow on combat floor, and hex-step trap damage', () => {

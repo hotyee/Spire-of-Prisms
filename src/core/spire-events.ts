@@ -121,7 +121,7 @@ const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
         canSelect: (s) => s.hp > 3,
         apply: (s) => {
           s.hp = Math.max(1, s.hp - 3);
-          const maxPool = s.spire2Mode ? 4 : 8;
+          const maxPool = 4;
           if (s.poolLevel < maxPool) {
             s.poolLevel += 1;
           } else {

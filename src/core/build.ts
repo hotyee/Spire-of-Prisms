@@ -15,18 +15,15 @@ import {
   isInBounds,
 } from './hex';
 import {
-  getSchoolRerollCostMult,
   isSculptorMode,
   removeMirrorTowerForOwner,
   removeMirrorWallForDemolish,
   syncMirrorTowerForOwner,
   syncMirrorWallForPlacement,
-  tryGrantResonanceBonusDraw,
 } from './schools';
 import {
   getAvailablePoolColors,
   getPoolTableForState,
-  isSpire2Mode,
   SPIRE2_MELT_GOLD_PER_GEM,
 } from './spire2';
 import { applyMergeRefractionPulse } from './spire2-world';
@@ -586,7 +583,6 @@ export function confirmBuildTower(
   state.towers.push(tower);
   state.selectedTowerId = tower.id;
   if (
-    isSpire2Mode(state) &&
     state.relics.includes('S2R-C02') &&
     (hexDistance(chosen.coord, state.map.start) <= 2 || hexDistance(chosen.coord, state.map.goal) <= 2)
   ) {
@@ -640,10 +636,7 @@ export function confirmBuildTower(
   }
 
   if (merge.didUpgrade) {
-    tryGrantResonanceBonusDraw(state, true, p.x, p.y);
-    if (isSpire2Mode(state)) {
-      applyMergeRefractionPulse(state, chosen.coord);
-    }
+    applyMergeRefractionPulse(state, chosen.coord);
   }
   finishFivePickResolution(state);
   return true;
@@ -959,13 +952,12 @@ export function getRerollBaseCost(state: GameState): number {
   if (state.freeRerollsLeftThisMap > 0) return 0;
   const lord = LORDS_BY_ID[state.runConfig.lordId];
   const asc = state.runConfig.ascension;
-  const mult = getSchoolRerollCostMult(state);
   if (lord && lord.fixedRerollCost !== null) {
     const fixed = asc >= 9 ? 15 : lord.fixedRerollCost;
-    return Math.ceil(fixed * mult);
+    return fixed;
   }
   const baseCost = asc >= 9 ? 20 : ECONOMY.rerollBaseCost;
-  return Math.ceil((baseCost + state.rerollsThisWave * ECONOMY.rerollIncrementCost) * mult);
+  return baseCost + state.rerollsThisWave * ECONOMY.rerollIncrementCost;
 }
 
 export function getRerollCost(state: GameState): number {
@@ -999,19 +991,9 @@ export function rerollCandidates(state: GameState): boolean {
     const c = state.candidates[i]!;
     if (c.locked) continue;
     const rolled = rollSingleGem(state, false, poolSoFar);
-    let tier = rolled.tier;
-    if (state.relics.includes('S2R-R05') && tier < 5 && withRng(state, (r) => r.next() < 0.2)) {
-      tier = (tier + 1) as GemTier;
-    }
-    poolSoFar.push({ color: rolled.color, tier });
+    poolSoFar.push({ color: rolled.color, tier: rolled.tier });
     c.color = rolled.color;
-    c.tier = tier;
-  }
-  if (cost > 0 && state.relics.includes('S2R-R03')) {
-    const hasMerge = state.candidates.some((cand) => getMergeOutcome(state, cand.index).mergedTier > cand.tier);
-    if (!hasMerge) {
-      state.gold += Math.floor(cost * 0.5);
-    }
+    c.tier = rolled.tier;
   }
   pushSound(state, 'reroll');
   return true;

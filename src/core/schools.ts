@@ -2,7 +2,7 @@ import { axialToOffset, findFullPath, hexKey } from './hex';
 import { getSpireCenter } from './spire';
 import { getTerrainCoreMult } from './spire2';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
-import { pushSound, pushVisual, recomputePath } from './state';
+import { pushSound, recomputePath } from './state';
 import type { Enemy, GameState, HexCoord, SchoolId, Tower } from './types';
 
 export interface SchoolDef {
@@ -319,55 +319,6 @@ export function removeMirrorTowerForOwner(state: GameState, ownerTowerId: number
     if (state.tiles[k] === 'tower') state.tiles[k] = 'empty';
     recomputePath(state);
   }
-  return true;
-}
-
-export const RESONANCE_MAX_CHAINS_PER_WAVE = 3;
-export const RESONANCE_REROLL_COST_MULT = 1.5;
-
-/**
- * M7-B: paid reroll cost multiplier for Resonance Alchemist (+50%).
- * Scoped to explicit `state.schoolId === 'resonance'` until M7-D switches legacy LordId defaults.
- */
-export function getSchoolRerollCostMult(state: GameState): number {
-  if (state.schoolId !== 'resonance') return 1;
-  return state.relics.includes('S2R-R05') ? 1.25 : RESONANCE_REROLL_COST_MULT;
-}
-
-/** Resets per-wave Resonance bonus-draw chain counter. */
-export function resetResonanceChainsForWave(state: GameState): void {
-  if (state.resonanceChainsThisWave !== undefined) {
-    state.resonanceChainsThisWave = 0;
-  }
-}
-
-/**
- * M7-B: grants +1 free extra five-pick draw when Resonance Alchemist triggers a merge,
- * up to RESONANCE_MAX_CHAINS_PER_WAVE (5 with S2R-R01) times per wave.
- */
-export function tryGrantResonanceBonusDraw(
-  state: GameState,
-  didUpgrade: boolean,
-  fxX = 0,
-  fxY = 0,
-): boolean {
-  if (state.schoolId !== 'resonance' || !didUpgrade) return false;
-  const maxChains = state.relics.includes('S2R-R01') ? 5 : RESONANCE_MAX_CHAINS_PER_WAVE;
-  const used = state.resonanceChainsThisWave ?? 0;
-  if (used >= maxChains) return false;
-  state.resonanceChainsThisWave = used + 1;
-  state.drawsRemainingThisWave += 1;
-  if (state.relics.includes('S2R-R02')) {
-    state.gold += 8;
-  }
-  pushVisual(state, {
-    kind: 'float_text',
-    color: '#c79cf2',
-    x1: fxX,
-    y1: fxY - 0.75,
-    text: `✨ 共鳴連抽 +1（${used + 1}/${maxChains}）`,
-    duration: 1.4,
-  });
   return true;
 }
 

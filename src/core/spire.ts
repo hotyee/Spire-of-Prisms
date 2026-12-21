@@ -2,7 +2,6 @@ import { ECONOMY, SPIRE_DATA, UNLOCK_NODE_IDS } from './data';
 import { axialToOffset, hexDistance, hexKey, hexNeighbors, offsetToAxial } from './hex';
 import { SeededRNG } from './rng';
 import { createRunState, pushSound, pushVisual, recomputePath, withRng } from './state';
-import { pickSpireEventForNode } from './spire-events';
 import {
   applyPrismWeaverRunStartKit,
   applySculptorRunStartKit,
@@ -13,7 +12,6 @@ import {
 import {
   generateOrbitalChoices,
   grantFlawlessWaveBonus,
-  isSpire2Mode,
   PRIMARY_GEM_COLORS,
   SPIRE2_FLOORS_PER_ACT,
   SPIRE2_STARTING_HP,
@@ -694,12 +692,10 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shape
     SPIRE2_FLOORS_PER_ACT,
   );
   applyTinkerActBonus(state, false);
-  if (isSpire2Mode(state)) {
-    const bonusCards = generateTerraformChoices(state, 2);
-    state.spire.terraformHand.push(...bonusCards);
-    state.gold += 30;
-    state.spire.orbitalChoices = generateOrbitalChoices(state);
-  }
+  const bonusCards = generateTerraformChoices(state, 2);
+  state.spire.terraformHand.push(...bonusCards);
+  state.gold += 30;
+  state.spire.orbitalChoices = generateOrbitalChoices(state);
   recomputePath(state);
   pushSound(state, 'awakening');
   return true;
@@ -749,13 +745,10 @@ export function selectSpireNode(
       ),
     };
     state.rerollsThisWave = 0;
-    state.resonanceChainsThisWave = 0;
     state.candidates = [];
     state.selectedCandidateIndex = null;
-    if (isSpire2Mode(state)) {
-      const crownGold = getCrownFloorStartGold(state);
-      if (crownGold > 0) state.gold += crownGold;
-    }
+    const crownGold = getCrownFloorStartGold(state);
+    if (crownGold > 0) state.gold += crownGold;
     state.prismWeaverShiftsThisWave = 0;
     if (isSculptorMode(state)) {
       state.drawsRemainingThisWave = 0;
@@ -795,11 +788,7 @@ export function selectSpireNode(
   }
 
   if (node.kind === 'event') {
-    if (isSpire2Mode(state)) {
-      sp.pendingSpire2EventId = pickSpire2EventForNode(state).id;
-    } else {
-      sp.pendingEventId = pickSpireEventForNode(state);
-    }
+    sp.pendingSpire2EventId = pickSpire2EventForNode(state).id;
     pushSound(state, 'click');
     return true;
   }
@@ -879,25 +868,23 @@ export function handleSpireWaveClear(
   const activeNode = sp.graph.find((n) => n.id === sp.activeNodeId);
   sp.totalFloorsCleared++;
   const gotFlawless = grantFlawlessWaveBonus(state);
-  if (isSpire2Mode(state)) {
-    if (gotFlawless && state.relics.includes('S2R-C09')) {
-      state.gold += 15;
-    }
-    if (gotFlawless && state.relics.includes('S2R-T03') && sp.totalFloorsCleared % 2 === 0) {
-      state.freeRerollsLeftThisMap += 1;
-    }
-    const interest = getGoldenWeightInterest(state);
-    if (interest > 0) state.gold += interest;
-    applyShattererOathOnWaveClear(state);
-    if (state.relics.includes('S2R-T05')) {
-      const eligible = state.towers
-        .filter((t) => !t.isMirrorEcho && t.tier < 5)
-        .sort((a, b) => a.tier - b.tier || a.id - b.id);
-      if (eligible[0]) eligible[0].tier = (eligible[0].tier + 1) as GemTier;
-    }
-    if (activeNode?.kind !== 'boss') {
-      sp.orbitalChoices = generateOrbitalChoices(state);
-    }
+  if (gotFlawless && state.relics.includes('S2R-C09')) {
+    state.gold += 15;
+  }
+  if (gotFlawless && state.relics.includes('S2R-T03') && sp.totalFloorsCleared % 2 === 0) {
+    state.freeRerollsLeftThisMap += 1;
+  }
+  const interest = getGoldenWeightInterest(state);
+  if (interest > 0) state.gold += interest;
+  applyShattererOathOnWaveClear(state);
+  if (state.relics.includes('S2R-T05')) {
+    const eligible = state.towers
+      .filter((t) => !t.isMirrorEcho && t.tier < 5)
+      .sort((a, b) => a.tier - b.tier || a.id - b.id);
+    if (eligible[0]) eligible[0].tier = (eligible[0].tier + 1) as GemTier;
+  }
+  if (activeNode?.kind !== 'boss') {
+    sp.orbitalChoices = generateOrbitalChoices(state);
   }
 
   if (activeNode?.kind === 'boss') {

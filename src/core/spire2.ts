@@ -1,4 +1,3 @@
-import { GEM_COLORS, POOL_LEVELS } from './data';
 import { pushSound, withRng } from './state';
 import type { GameState, GemColor, GemTier } from './types';
 
@@ -91,13 +90,13 @@ export function isSpire2Mode(_state: GameState): boolean {
 }
 
 /** Returns the active gem color pool: 3 primaries in Spire 2.0, 5 colors in legacy mode. */
-export function getAvailablePoolColors(state: GameState): readonly GemColor[] {
-  return isSpire2Mode(state) ? PRIMARY_GEM_COLORS : GEM_COLORS;
+export function getAvailablePoolColors(_state: GameState): readonly GemColor[] {
+  return PRIMARY_GEM_COLORS;
 }
 
 /** Returns the active pool-level table: 4 tiers in Spire 2.0, 8 tiers in legacy mode. */
-export function getPoolTableForState(state: GameState): readonly PoolLevelDef[] {
-  return isSpire2Mode(state) ? SPIRE2_POOL_LEVELS : POOL_LEVELS;
+export function getPoolTableForState(_state: GameState): readonly PoolLevelDef[] {
+  return SPIRE2_POOL_LEVELS;
 }
 
 /** Resolves the optical Refraction Form from a tower's primary color + socketed colors + tier. */
@@ -123,7 +122,7 @@ export function resolveRefractionForm(
 
 /** Returns the gold cost to upgrade Sculptor's Terrain Core (Lv.1 -> 4), or null if maxed/not applicable. */
 export function getTerrainCoreUpgradeCost(state: GameState): number | null {
-  if (!isSpire2Mode(state) || state.schoolId !== 'sculptor') return null;
+  if (state.schoolId !== 'sculptor') return null;
   const lvl = state.terrainCoreLevel ?? 1;
   if (lvl >= SPIRE2_MAX_TERRAIN_CORE_LEVEL) return null;
   return SPIRE2_TERRAIN_CORE_COSTS[lvl] ?? null;
@@ -213,7 +212,6 @@ export function rerollOrbitalChoices(state: GameState): OrbitalGateDef[] {
 
 /** Grants +15G flawless bonus when a Spire 2.0 combat wave ends without losing HP. */
 export function grantFlawlessWaveBonus(state: GameState): boolean {
-  if (!isSpire2Mode(state)) return false;
   if (state.waveStartHp === undefined || state.hp < state.waveStartHp) return false;
   state.gold += SPIRE2_FLAWLESS_GOLD;
   pushSound(state, 'merge');

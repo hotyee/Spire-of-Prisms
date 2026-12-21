@@ -264,8 +264,6 @@ export {
   LEGACY_LORD_TO_SCHOOL,
   MIRROR_ECHO_DAMAGE_MULT,
   MIRROR_OWNER_DAMAGE_MULT,
-  RESONANCE_MAX_CHAINS_PER_WAVE,
-  RESONANCE_REROLL_COST_MULT,
   SCHOOL_DEFS,
   SCHOOL_IDS,
   SCULPTOR_BASE_TRAP_DAMAGE,
@@ -278,7 +276,6 @@ export {
   computeSculptorResonanceMult,
   drawSculptorCardChoices,
   getActiveSchoolId,
-  getSchoolRerollCostMult,
   getSchoolTowerDamageMult,
   getValidMirrorTarget,
   isModifiedTerrainHex,
@@ -288,10 +285,8 @@ export {
   pickSculptorCard,
   removeMirrorTowerForOwner,
   removeMirrorWallForDemolish,
-  resetResonanceChainsForWave,
   syncMirrorTowerForOwner,
   syncMirrorWallForPlacement,
-  tryGrantResonanceBonusDraw,
   type SchoolDef,
 } from './schools';
 export {
@@ -366,17 +361,12 @@ export {
   isNearGateBonusRange,
 } from './spire2-relics';
 export {
-  applyResonanceCoreBuff,
   getExtraCheckpointTrueDmgPct,
   getMirrorDualHitTrueDmg,
   getMirrorEchoDmgMultWithRelic,
   getMirrorEchoInheritRatio,
   getMirrorWallVulnBonus,
   getPrimaryIndexBonuses,
-  getResonanceChainCapWithRelic,
-  getResonanceChainGold,
-  getResonanceEmptyRerollRefund,
-  getResonanceRerollTaxMultWithRelic,
   getRulerDamageMult,
   getSculptorBossBurnPctWithRelic,
   getSculptorDraftChoiceCountWithRelic,
@@ -389,7 +379,6 @@ export {
   hasAllThreePrimaries,
   hasTerrainSpreadRelic,
   isSelfMirrorAxisTower,
-  rollResonanceDieTierBoost,
   shouldGrantMemoReward,
   upgradeLowestTierTower,
 } from './spire2-school-relics';

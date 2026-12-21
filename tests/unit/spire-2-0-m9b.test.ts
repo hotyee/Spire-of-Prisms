@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyResonanceCoreBuff,
   assertInvariants,
   createSpireRunState,
   getExtraCheckpointTrueDmgPct,
@@ -9,10 +8,6 @@ import {
   getMirrorEchoInheritRatio,
   getMirrorWallVulnBonus,
   getPrimaryIndexBonuses,
-  getResonanceChainCapWithRelic,
-  getResonanceChainGold,
-  getResonanceEmptyRerollRefund,
-  getResonanceRerollTaxMultWithRelic,
   getRulerDamageMult,
   getSculptorBossBurnPctWithRelic,
   getSculptorDraftChoiceCountWithRelic,
@@ -25,7 +20,6 @@ import {
   hasAllThreePrimaries,
   hasTerrainSpreadRelic,
   isSelfMirrorAxisTower,
-  rollResonanceDieTierBoost,
   shouldGrantMemoReward,
   upgradeLowestTierTower,
 } from '../../src/core/simulation';
@@ -92,32 +86,6 @@ describe('Spire 2.0 M9-B: 20 school-specific relics (4 schools x 5)', () => {
     expect(getMirrorWallVulnBonus(s, 5)).toBeCloseTo(0.3); // capped at 3
     expect(getMirrorEchoInheritRatio(s)).toBe(0.5);
     assertInvariants(s);
-  });
-
-  it('evaluates all 5 Resonance relics (S2R-R01..R05)', () => {
-    const s = createSpireRunState(3, { spire2Mode: true, schoolId: 'resonance' });
-    expect(getResonanceChainCapWithRelic(s)).toBe(3);
-    expect(getResonanceRerollTaxMultWithRelic(s)).toBe(1.5);
-
-    s.relics.push('S2R-R01', 'S2R-R02', 'S2R-R03', 'S2R-R04', 'S2R-R05');
-    expect(getResonanceChainCapWithRelic(s)).toBe(5);
-    expect(getResonanceChainGold(s)).toBe(8);
-    expect(getResonanceEmptyRerollRefund(s, 25)).toBe(12);
-    expect(getResonanceRerollTaxMultWithRelic(s)).toBe(1.25);
-
-    const t = makeTower(1, 5, 5, 'yellow', 2);
-    s.resonanceChainsThisWave = 1;
-    expect(applyResonanceCoreBuff(s, t)).toBe(false);
-    s.resonanceChainsThisWave = 2;
-    expect(applyResonanceCoreBuff(s, t)).toBe(true);
-    expect(t.mergeHasteBonus).toBeCloseTo(0.2);
-
-    // Deterministic roll check
-    const sA = createSpireRunState(999, { spire2Mode: true, schoolId: 'resonance' });
-    const sB = createSpireRunState(999, { spire2Mode: true, schoolId: 'resonance' });
-    sA.relics.push('S2R-R05');
-    sB.relics.push('S2R-R05');
-    expect(rollResonanceDieTierBoost(sA)).toBe(rollResonanceDieTierBoost(sB));
   });
 
   it('evaluates all 5 Sculptor relics (S2R-S01..S05)', () => {
