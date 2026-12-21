@@ -298,7 +298,7 @@ export function demolishWall(state: GameState, coord: HexCoord): boolean {
   if (!preview.valid) return false;
   const key = hexKey(coord);
   const demolishCost =
-    isSpire2Mode(state) && state.relics.includes('S2R-C07') ? 0 : WALL_DEMOLISH_COST;
+    state.relics.includes('S2R-C07') ? 0 : WALL_DEMOLISH_COST;
   state.gold -= demolishCost;
   state.tiles[key] = 'empty';
   removeMirrorWallForDemolish(state, coord);
@@ -542,7 +542,7 @@ export function confirmBuildTower(
   const merge = getMergeOutcome(state, candidateIndex);
   const finalTier = merge.mergedTier;
   const overcharge = merge.overcharge;
-  const doMelt = isSpire2Mode(state) && meltUnused;
+  const doMelt = meltUnused;
   let meltedCount = 0;
 
   for (const c of state.candidates) {
@@ -579,7 +579,7 @@ export function confirmBuildTower(
     cooldown: 0,
     mergeHasteBonus:
       (merge.didUpgrade && hasRelic(state, 'RL-08') ? 0.15 : 0) +
-      (isSpire2Mode(state) && state.relics.includes('S2R-R04') && (state.resonanceChainsThisWave ?? 0) >= 2
+      (state.relics.includes('S2R-R04') && (state.resonanceChainsThisWave ?? 0) >= 2
         ? 0.2
         : 0),
     totalDamage: 0,
@@ -1045,8 +1045,7 @@ export function transmuteCandidate(state: GameState, candidateIndex: number): bo
 
 export function getMaxPoolLevel(state: GameState): number {
   const poolTable = getPoolTableForState(state);
-  if (isSpire2Mode(state)) return poolTable.length;
-  return hasFeature(state, 'prism_guild') ? poolTable.length : Math.min(5, poolTable.length);
+  return poolTable.length;
 }
 
 export function getNextPoolUpgradeCost(state: GameState): number | null {
