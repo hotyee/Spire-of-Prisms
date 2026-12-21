@@ -11,6 +11,7 @@ import {
   getWaveDefForState,
   hasFeature,
   MAX_LOCKED_CANDIDATES,
+  SCULPTOR_FREE_WALLS_PER_FLOOR,
   SPIRE2_MELT_GOLD_PER_GEM,
   WALL_DEMOLISH_COST,
   type GameCommand,
@@ -39,6 +40,12 @@ export function renderModeBannerPanel(deps: ModeBannerDeps): void {
     modeBanner.innerHTML = `
       <span>💎 請點擊地圖上「藍色脈衝光圈」的現有塔，將候選寶石鑲嵌進去（5 格全變石牆）</span>
       <button id="btn-cancel-mode">取消 (Esc)</button>
+    `;
+  } else if (interaction.mode === 'place_wall') {
+    modeBanner.classList.remove('hidden');
+    modeBanner.innerHTML = `
+      <span>🧱 刻紋師建牆模式：點擊空地免費建立石牆延長迷宮（自動防堵死）</span>
+      <button id="btn-cancel-mode">結束建牆 (Esc)</button>
     `;
   } else if (interaction.mode === 'demolish_wall') {
     modeBanner.classList.remove('hidden');
@@ -359,9 +366,15 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
             ? (() => {
                 const lvl = state.terrainCoreLevel ?? 1;
                 const cost = getTerrainCoreUpgradeCost(state);
-                return cost === null
-                  ? `<button id="btn-upgrade-terrain-core" class="btn-ctrl" disabled>🪨 地貌爐心 Lv.${lvl} MAX</button>`
-                  : `<button id="btn-upgrade-terrain-core" class="btn-gold" ${state.gold < cost ? 'disabled' : ''}>🪨 地貌爐心 Lv.${lvl}→${lvl + 1} (${cost}G)</button>`;
+                const wallsRem = state.spire?.sculptorWallsRemaining ?? 0;
+                const wallBtn = `<button id="btn-place-wall" class="${interaction.mode === 'place_wall' ? 'btn-gold' : 'btn-ctrl'}" ${wallsRem <= 0 ? 'disabled' : ''}>
+                  ${interaction.mode === 'place_wall' ? `🧱 結束建牆 (${wallsRem}/${SCULPTOR_FREE_WALLS_PER_FLOOR})` : `🧱 建牆造迷宮 (${wallsRem}/${SCULPTOR_FREE_WALLS_PER_FLOOR})`}
+                </button>`;
+                const coreBtn =
+                  cost === null
+                    ? `<button id="btn-upgrade-terrain-core" class="btn-ctrl" disabled>🪨 地貌爐心 Lv.${lvl} MAX</button>`
+                    : `<button id="btn-upgrade-terrain-core" class="btn-gold" ${state.gold < cost ? 'disabled' : ''}>🪨 地貌爐心 Lv.${lvl}→${lvl + 1} (${cost}G)</button>`;
+                return `${wallBtn}${coreBtn}`;
               })()
             : ''
         }
@@ -377,6 +390,9 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
     document.getElementById('btn-start-wave')?.addEventListener('click', () => {
       setMode('normal');
       dispatch({ type: 'START_WAVE' });
+    });
+    document.getElementById('btn-place-wall')?.addEventListener('click', () => {
+      setMode(interaction.mode === 'place_wall' ? 'normal' : 'place_wall');
     });
     document.getElementById('btn-upgrade-terrain-core')?.addEventListener('click', () => {
       dispatch({ type: 'UPGRADE_TERRAIN_CORE' });

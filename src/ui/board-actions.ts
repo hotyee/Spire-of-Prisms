@@ -82,6 +82,17 @@ export function executeBoardClickAction(
     return;
   }
 
+  // Mode: Sculptor free maze wall placement during PREP
+  if (interaction.mode === 'place_wall') {
+    if (dispatch({ type: 'PLACE_SCULPTOR_WALL', coord: h })) {
+      const curState = deps.getState();
+      if ((curState.spire?.sculptorWallsRemaining ?? 0) <= 0) {
+        setMode('normal');
+      }
+    }
+    return;
+  }
+
   // Mode: Demolish player-built stone wall (10G)
   if (interaction.mode === 'demolish_wall') {
     if (dispatch({ type: 'DEMOLISH_WALL', coord: h })) {

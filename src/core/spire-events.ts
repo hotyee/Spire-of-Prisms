@@ -2,7 +2,7 @@ import { RELIC_IDS, SPIRE_DATA } from './data';
 import { PRIMARY_GEM_COLORS } from './spire2';
 import { resolveSpire2EventChoice } from './spire2-events';
 import { pushSound, withRng } from './state';
-import { createTerraformCard, generateTerraformChoices } from './terraform';
+import { createTerraformCard, generateTerraformChoices, isSlateAllowedForState } from './terraform';
 import type { GameState, GemColor, GemTier, RunicSlateId, SpireEventId } from './types';
 
 export interface SpireEventChoice {
@@ -46,7 +46,8 @@ const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
           s.hp = Math.max(1, s.hp - 4);
           const tier: GemTier = s.spire?.act === 1 ? 3 : 4;
           s.gemBag.push({ color: randomGemColor(s), tier });
-          const slateId = withRng(s, (r) => ALTAR_SLATES[Math.floor(r.next() * ALTAR_SLATES.length)]!);
+          const legalAltarSlates = ALTAR_SLATES.filter((id) => isSlateAllowedForState(s, id));
+          const slateId = withRng(s, (r) => legalAltarSlates[Math.floor(r.next() * legalAltarSlates.length)]!);
           s.spire?.terraformHand.push(createTerraformCard(s, 'slate', { slateId }));
         },
       },
@@ -96,7 +97,9 @@ const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
         canSelect: (s) => s.gold >= 40,
         apply: (s) => {
           s.gold -= 40;
-          s.spire?.terraformHand.push(createTerraformCard(s, 'ancient_prism'));
+          s.spire?.terraformHand.push(
+            createTerraformCard(s, s.schoolId === 'sculptor' ? 'plateau' : 'ancient_prism'),
+          );
           s.spire?.terraformHand.push(createTerraformCard(s, 'checkpoint'));
         },
       },
@@ -262,7 +265,11 @@ const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
               t.mergeHasteBonus = (t.mergeHasteBonus ?? 0) + 0.06;
             }
           } else {
-            s.spire?.terraformHand.push(createTerraformCard(s, 'slate', { slateId: 'slate_purity' }));
+            s.spire?.terraformHand.push(
+              createTerraformCard(s, 'slate', {
+                slateId: s.schoolId === 'sculptor' ? 'slate_echo' : 'slate_purity',
+              }),
+            );
           }
         },
       },

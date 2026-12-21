@@ -1,5 +1,5 @@
 import { hexKey, hexNeighbors } from '../../../src/core/hex';
-import { dispatchCommand } from '../../../src/core/simulation';
+import { dispatchCommand, previewSculptorWall } from '../../../src/core/simulation';
 import { applyTerraformCardsFromHand, type SchoolBotStrategy } from './base';
 
 /**
@@ -72,7 +72,22 @@ export const sculptorStrategy: SchoolBotStrategy = {
       dispatchCommand(state, { type: 'PICK_SCULPTOR_CARD', choiceIndex: bestIdx });
     }
 
-    // 2. Immediately apply all terraform cards in hand (preferring adjacent fusion!)
+    // 2. Place free maze walls to lengthen the path (maximizing deltaSteps)
+    while ((state.spire?.sculptorWallsRemaining ?? 0) > 0) {
+      let bestCoord: { q: number; r: number } | null = null;
+      let bestDelta = -1;
+      for (const h of state.path.slice(1, -1)) {
+        const prev = previewSculptorWall(state, h);
+        if (prev.valid && prev.deltaSteps > bestDelta) {
+          bestDelta = prev.deltaSteps;
+          bestCoord = h;
+        }
+      }
+      if (!bestCoord || bestDelta <= 0) break;
+      if (!dispatchCommand(state, { type: 'PLACE_SCULPTOR_WALL', coord: bestCoord })) break;
+    }
+
+    // 3. Immediately apply all terraform cards in hand (preferring adjacent fusion!)
     const applied = applyTerraformCardsFromHand(ctx, true);
 
     // 3. Upgrade Terrain Core whenever affordable

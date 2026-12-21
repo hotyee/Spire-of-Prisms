@@ -7,6 +7,7 @@ import {
   getTowerEffectiveRange,
   previewCandidatePlacement,
   previewDemolishWall,
+  previewSculptorWall,
   WALL_DEMOLISH_COST,
   type GameCommand,
 } from '../core/simulation';
@@ -108,6 +109,27 @@ export function resolveTouchActionForHex(
           const stillInHand = curState.spire?.terraformHand.some((c) => c.uid === cardUid);
           if (!stillInHand) {
             interaction.activeTerraformCardUid = null;
+            setMode('normal');
+          }
+        }
+      },
+    };
+  }
+
+  if (interaction.mode === 'place_wall') {
+    const prev = previewSculptorWall(state, h);
+    if (!prev.valid) {
+      return { text: `⛔ ${prev.reason ?? '無法於此格建立石牆'}` };
+    }
+    const rem = state.spire?.sculptorWallsRemaining ?? 0;
+    return {
+      text: `🧱 建立免費石牆（剩 ${rem}）· 路徑 ${prev.deltaSteps >= 0 ? `+${prev.deltaSteps}` : prev.deltaSteps} 格`,
+      confirmLabel: '✓ 確認建牆',
+      confirmClass: 'btn-gold',
+      onConfirm: () => {
+        if (dispatch({ type: 'PLACE_SCULPTOR_WALL', coord: h })) {
+          const curState = deps.getState();
+          if ((curState.spire?.sculptorWallsRemaining ?? 0) <= 0) {
             setMode('normal');
           }
         }

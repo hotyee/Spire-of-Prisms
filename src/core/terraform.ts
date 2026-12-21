@@ -47,6 +47,23 @@ export function isPathSlate(slateId: RunicSlateId | undefined): boolean {
   return Boolean(slateId && RUNIC_SLATE_META[slateId]?.category === 'path');
 }
 
+const RUNIC_SLATE_DUAL_MAP: Record<RunicSlateId, DualSlateId> = {
+  slate_vuln: 'slate2_vuln',
+  slate_catalyze: 'slate2_catalyze',
+  slate_alchemy: 'slate2_alchemy',
+  slate_shatter: 'slate2_shatter',
+  slate_sniper: 'slate2_sniper',
+  slate_path_haste: 'slate2_haste',
+  slate_purity: 'slate2_purity',
+  slate_echo: 'slate2_echo',
+};
+
+/** Returns false for tower-only slates when playing Sculptor. */
+export function isSlateAllowedForState(state: GameState, slateId: RunicSlateId): boolean {
+  if (state.schoolId !== 'sculptor') return true;
+  return DUAL_SLATE_DEFS[RUNIC_SLATE_DUAL_MAP[slateId]].sculptorAllowed;
+}
+
 export function createTerraformCard(
   state: GameState,
   kind: TerraformCardKind,
@@ -69,25 +86,13 @@ export function createTerraformCard(
     };
   }
   if (kind === 'slate') {
-    const dualMap: Record<RunicSlateId, DualSlateId> = {
-      slate_vuln: 'slate2_vuln',
-      slate_catalyze: 'slate2_catalyze',
-      slate_alchemy: 'slate2_alchemy',
-      slate_shatter: 'slate2_shatter',
-      slate_sniper: 'slate2_sniper',
-      slate_path_haste: 'slate2_haste',
-      slate_purity: 'slate2_purity',
-      slate_echo: 'slate2_echo',
-    };
-    const legalSlateIds =
-      state.schoolId === 'sculptor'
-        ? RUNIC_SLATE_IDS.filter((id) => DUAL_SLATE_DEFS[dualMap[id]].sculptorAllowed)
-        : RUNIC_SLATE_IDS;
+    const legalSlateIds = RUNIC_SLATE_IDS.filter((id) => isSlateAllowedForState(state, id));
     const slateId =
-      opts?.slateId ??
-      withRng(state, (r) => legalSlateIds[Math.floor(r.next() * legalSlateIds.length)]!);
+      opts?.slateId && isSlateAllowedForState(state, opts.slateId)
+        ? opts.slateId
+        : withRng(state, (r) => legalSlateIds[Math.floor(r.next() * legalSlateIds.length)]!);
     const meta = RUNIC_SLATE_META[slateId];
-    const dual = DUAL_SLATE_DEFS[dualMap[slateId]];
+    const dual = DUAL_SLATE_DEFS[RUNIC_SLATE_DUAL_MAP[slateId]];
     const description = dual
       ? dual.towerEffect
         ? `塔：${dual.towerEffect} ｜ 地形：${dual.terrainEffect}`
@@ -123,7 +128,7 @@ export function isSpireCheckpointCapReached(state: GameState): boolean {
 }
 
 function createRandomAltarSlateCard(state: GameState): TerraformCard {
-  const altarIds = RUNIC_SLATE_IDS.filter((id) => isAltarSlate(id));
+  const altarIds = RUNIC_SLATE_IDS.filter((id) => isAltarSlate(id) && isSlateAllowedForState(state, id));
   const slateId = withRng(state, (r) => altarIds[Math.floor(r.next() * altarIds.length)]!);
   return createTerraformCard(state, 'slate', { slateId });
 }
@@ -156,15 +161,10 @@ export function generateTerraformChoices(
 ): TerraformCard[] {
   const out: TerraformCard[] = [];
   const cpFull = isSpireCheckpointCapReached(state);
-  const terrainPool: Array<Exclude<TerraformCardKind, 'checkpoint' | 'slate'>> = [
-    'plateau',
-    'vein',
-    'lava',
-    'mire',
-    'chasm',
-    'ancient_prism',
-    'demolish_kit',
-  ];
+  const terrainPool: Array<Exclude<TerraformCardKind, 'checkpoint' | 'slate'>> =
+    state.schoolId === 'sculptor'
+      ? ['plateau', 'lava', 'mire', 'chasm', 'demolish_kit']
+      : ['plateau', 'vein', 'lava', 'mire', 'chasm', 'ancient_prism', 'demolish_kit'];
 
   // Guarantee variety in 3-card shrine draft: 1 checkpoint/terrain + 1 slate + 1 wild
   for (let i = 0; i < count; i++) {
