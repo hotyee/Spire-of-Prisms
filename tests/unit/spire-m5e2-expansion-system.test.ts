@@ -135,7 +135,7 @@ describe('M5-E2 expansion flow', () => {
     // first combat of the new Act gets the extra PLACE_5 round
     const combat = sp.graph.find((n) => n.floor === 0 && n.kind === 'combat')!;
     expect(dispatchCommand(s, { type: 'SELECT_SPIRE_NODE', nodeId: combat.id })).toBe(true);
-    expect(s.drawsRemainingThisWave).toBe(2);
+    expect(s.drawsRemainingThisWave).toBe(3);
     expect(sp.bonusDraws).toBe(0);
   });
 

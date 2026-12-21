@@ -86,8 +86,8 @@ export const REFRACTION_RECIPES: readonly RefractionRecipe[] = [
   },
 ];
 
-export function isSpire2Mode(state: GameState): boolean {
-  return Boolean(state.spire2Mode);
+export function isSpire2Mode(_state: GameState): boolean {
+  return true;
 }
 
 /** Returns the active gem color pool: 3 primaries in Spire 2.0, 5 colors in legacy mode. */

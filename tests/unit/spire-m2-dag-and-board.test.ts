@@ -120,7 +120,7 @@ describe('Spire of Prisms M2: Spire DAG Generator & Expanding Blank Board', () =
     s.spire!.pendingCampfire = true;
     s.hp = 10;
     expect(dispatchCommand(s, { type: 'RESOLVE_SPIRE_CAMPFIRE', choice: 'heal' })).toBe(true);
-    expect(s.hp).toBe(16);
+    expect(s.hp).toBe(15);
     expect(s.spire!.pendingCampfire).toBe(false);
     expect(s.phase).toBe('SPIRE_MAP');
     expect(checkInvariants(s)).toEqual([]);

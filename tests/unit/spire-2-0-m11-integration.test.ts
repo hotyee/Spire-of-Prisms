@@ -18,7 +18,6 @@ import {
   SPIRE2_EVENTS_BY_ID,
   SPIRE2_FLOORS_PER_ACT,
   SPIRE2_RELICS_BY_ID,
-  SPIRE_FLOORS_PER_ACT,
 } from '../../src/core/simulation';
 import { openSpireRewardDraft } from '../../src/core/waves';
 import type { Enemy, GameState } from '../../src/core/types';
@@ -44,10 +43,6 @@ describe('Spire 2.0 M11 Live Integration', () => {
     expandSpireBoardToAct(s2, 2, 'ring');
     const floors2 = new Set(s2.spire!.graph.map((n) => n.floor));
     expect(floors2.size).toBe(SPIRE2_FLOORS_PER_ACT);
-
-    const legacy = createSpireRunState(20261101, { spire2Mode: false, schoolId: 'tinker' });
-    const legacyFloors = new Set(legacy.spire!.graph.map((n) => n.floor));
-    expect(legacyFloors.size).toBe(SPIRE_FLOORS_PER_ACT);
   });
 
   it('draws only eligible Spire 2.0 relics in elite draft and black market shop', () => {

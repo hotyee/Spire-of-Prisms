@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hexDistance, hexKey } from '../../src/core/hex';
 import {
-  MIRROR_ECHO_DAMAGE_MULT,
-  MIRROR_OWNER_DAMAGE_MULT,
   SCHOOL_DEFS,
   SCHOOL_IDS,
   applyTinkerActBonus,
@@ -134,9 +132,8 @@ describe('Spire M7-A: Mirror Architect geometry & echo sync', () => {
     expect(echo).not.toBeNull();
     expect(echo!.isMirrorEcho).toBe(true);
     expect(echo!.mirrorOwnerId).toBe(owner.id);
-    expect(getSchoolTowerDamageMult(s, owner)).toBe(MIRROR_OWNER_DAMAGE_MULT);
-    expect(getSchoolTowerDamageMult(s, echo!)).toBe(MIRROR_ECHO_DAMAGE_MULT);
-    expect(MIRROR_OWNER_DAMAGE_MULT + MIRROR_ECHO_DAMAGE_MULT).toBeCloseTo(1.2, 6);
+    expect(getSchoolTowerDamageMult(s, owner)).toBe(0.88);
+    expect(getSchoolTowerDamageMult(s, echo!)).toBe(0.62);
     assertInvariants(s);
 
     // Upgrade owner -> echo updates in sync

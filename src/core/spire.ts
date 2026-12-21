@@ -620,15 +620,13 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
     bonusDraws: 0,
   };
   base.phase = 'SPIRE_MAP';
-  if (configInput?.spire2Mode) {
-    base.spire2Mode = true;
-    base.poolLevel = 1;
-    base.terrainCoreLevel = 1;
-    base.maxHp = SPIRE2_STARTING_HP;
-    base.hp = SPIRE2_STARTING_HP;
-    base.spire.graph = generateSpireActGraph(seed, 1, base.runConfig.ascension, SPIRE2_FLOORS_PER_ACT);
-    base.spire.orbitalChoices = generateOrbitalChoices(base);
-  }
+  base.spire2Mode = true;
+  base.poolLevel = 1;
+  base.terrainCoreLevel = 1;
+  base.maxHp = SPIRE2_STARTING_HP;
+  base.hp = SPIRE2_STARTING_HP;
+  base.spire.graph = generateSpireActGraph(seed, 1, base.runConfig.ascension, SPIRE2_FLOORS_PER_ACT);
+  base.spire.orbitalChoices = generateOrbitalChoices(base);
   if (configInput?.schoolId) {
     base.schoolId = configInput.schoolId;
     if (configInput.schoolId === 'tinker') {

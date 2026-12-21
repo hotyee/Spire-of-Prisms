@@ -79,11 +79,8 @@ export function getMaxElementSockets(tier: GemTier): number {
   return 1;
 }
 
-export function getTowerMaxElementSockets(tower: Tower, state?: GameState): number {
-  if (state?.spire2Mode) {
-    return tower.slotLimitBroken ? 3 : Math.min(2, getMaxElementSockets(tower.tier));
-  }
-  return tower.slotLimitBroken ? 4 : getMaxElementSockets(tower.tier);
+export function getTowerMaxElementSockets(tower: Tower, _state?: GameState): number {
+  return tower.slotLimitBroken ? 3 : Math.min(2, getMaxElementSockets(tower.tier));
 }
 
 export function canExpandTowerSlot(tower: Tower, state?: GameState): boolean {
@@ -161,15 +158,13 @@ export function getTowerSameColorPurityBonus(
   for (const s of tower.elementSockets) {
     if (s.color === tower.color) {
       count++;
-      const scaled = 0.12 * (s.tier / 2);
-      damageBonus += state?.spire2Mode ? Math.max(0.08, scaled) : scaled;
+      damageBonus += Math.max(0.08, 0.12 * (s.tier / 2));
     }
   }
   const slate = getTowerSlate(tower, state);
   if (slate === 'slate_purity' || (slate as string | undefined) === 'slate2_purity') {
     count++;
-    const scaled = 0.12 * (tower.tier / 2);
-    damageBonus += state?.spire2Mode ? Math.max(0.08, scaled) : scaled;
+    damageBonus += Math.max(0.08, 0.12 * (tower.tier / 2));
   }
   return { count, damageBonus, hasteBonus: count * 0.06 };
 }
@@ -347,15 +342,11 @@ export function getTowerSameColorMaxTier(tower: Tower): GemTier | 0 {
  * or displaced by a different color.
  */
 export function isSocketColorLockedByAwakening(
-  tower: Tower,
-  color: GemColor,
-  state?: GameState,
+  _tower: Tower,
+  _color: GemColor,
+  _state?: GameState,
 ): boolean {
-  if (state?.spire2Mode) return false;
-  if (!tower.awakeningId || color === tower.color) return false;
-  const def = getAwakeningDef(tower.awakeningId);
-  if (!def) return false;
-  return def.colors.includes(color);
+  return false;
 }
 
 export function getTowerEffectiveRange(tower: Tower, state?: GameState): number {
