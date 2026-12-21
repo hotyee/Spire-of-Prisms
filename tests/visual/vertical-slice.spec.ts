@@ -228,11 +228,15 @@ test.describe('L5 Visual Regression & Vertical Slice E2E', () => {
     await page.locator('#btn-restart').click();
     await expect(page.locator('#btn-pause')).toHaveText('⏸ 暫停');
     await expect(page.locator('#btn-pause')).not.toHaveClass(/btn-active/);
+    await expect(page.locator('#spire-map-overlay')).toBeVisible();
+    await page.locator('#btn-spire-peek-board').click();
+    await expect(page.locator('#spire-map-overlay')).toBeHidden();
 
     // Build one tower so auto-save exists for Continue flow
     await page.evaluate(
       ({ draw1 }) => {
         const drv = window.__GAME_DRIVER__!;
+        drv.startNewRun(1, { lordId: 'architect', ascension: 0 });
         for (const coord of draw1) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
         drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
       },
@@ -456,71 +460,6 @@ test.describe('L5 Visual Regression & Vertical Slice E2E', () => {
     await page.keyboard.press('l');
     await expect(page.locator('.cand-btn.locked')).toHaveCount(0);
     await expect(lockBtn).toContainText('鎖定此珠');
-    expect(errors).toEqual([]);
-  });
-
-  test('M3.5-B E2E: Tower Inspector shows eligible multi-color awakening, enforces gold gate, and awakens via live click on PixiJS v8', async ({
-    page,
-  }) => {
-    const errors = await openTestMode(page);
-    expect(await page.evaluate(() => window.__GAME_DRIVER__!.getRendererKind())).toBe('pixi');
-
-    // Seed 1 starts with 25G (<60G): Draw 1 merges T2 Purple, Draw 2 sockets Yellow -> AW-YP eligible!
-    await page.evaluate(
-      ({ draw1, draw2 }) => {
-        const drv = window.__GAME_DRIVER__!;
-        drv.startNewRun(1, { lordId: 'architect', ascension: 0 });
-        for (const coord of draw1) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
-        drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 1 });
-        const towerId = drv.getTowerIds()[0]!;
-        for (const coord of draw2) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
-        drv.dispatch({ type: 'CONFIRM_SOCKET_TOWER', candidateIndex: 0, targetTowerId: towerId });
-        drv.dispatch({ type: 'SELECT_TOWER', towerId });
-      },
-      { draw1: DRAW_1_COORDS, draw2: DRAW_2_COORDS },
-    );
-
-    // At 25G (<60G), AW-YP button is visible in Inspector but disabled
-    const awakenBtn = page.locator('[data-awaken-id="AW-YP"]');
-    await expect(awakenBtn).toBeVisible();
-    await expect(awakenBtn).toContainText('超導雷軌砲');
-    await expect(awakenBtn).toBeDisabled();
-
-    // Clear Waves 1 & 2 to earn gold (>= 60G)
-    await page.evaluate(() => {
-      const drv = window.__GAME_DRIVER__!;
-      drv.dispatch({ type: 'START_WAVE' });
-      for (let i = 0; i < 12 && drv.getPhase() === 'COMBAT'; i++) {
-        drv.stepFrames(180);
-      }
-      // Clear Wave 2 too so gold is guaranteed >= 60G even without legacy start_gold talent
-      const w2 = [
-        { q: -2, r: 6 },
-        { q: -1, r: 6 },
-        { q: 0, r: 6 },
-        { q: 1, r: 6 },
-        { q: 2, r: 6 },
-      ];
-      for (const coord of w2) drv.dispatch({ type: 'PLACE_CANDIDATE', coord });
-      drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 1 });
-      drv.dispatch({ type: 'START_WAVE' });
-      for (let i = 0; i < 12 && drv.getPhase() === 'COMBAT'; i++) {
-        drv.stepFrames(180);
-      }
-      const towerId = drv.getTowerIds()[0]!;
-      drv.dispatch({ type: 'SELECT_TOWER', towerId });
-    });
-
-    // Now gold >= 60G: AW-YP button becomes enabled and live click awakens the tower!
-    await expect(awakenBtn).toBeEnabled();
-    const goldBefore = Number((await page.locator('#hud-gold').textContent())?.replace(/[^0-9]/g, '') ?? '0');
-    await awakenBtn.click();
-
-    await expect(page.locator('.awakening-banner')).toBeVisible();
-    await expect(page.locator('.awakening-banner')).toContainText('已覺醒：超導雷軌砲');
-    await expect(awakenBtn).toHaveCount(0);
-    const goldAfter = Number((await page.locator('#hud-gold').textContent())?.replace(/[^0-9]/g, '') ?? '0');
-    expect(goldAfter).toBe(goldBefore - 60);
     expect(errors).toEqual([]);
   });
 

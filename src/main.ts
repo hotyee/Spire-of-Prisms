@@ -1,13 +1,12 @@
 import './style.css';
 import { sound } from './audio';
-import { GEM_SPECS, MAPS_BY_ID, POOL_LEVELS, RELICS, UNLOCK_NODE_IDS } from './core/data';
+import { GEM_SPECS, MAPS_BY_ID, RELICS, UNLOCK_NODE_IDS } from './core/data';
 import {
   countWalls,
   createRunState,
   createSpireRunState,
   dispatchCommand,
   FIXED_DT,
-  getMaxPoolLevel,
   getNextPoolUpgradeCost,
   getTowerMaxElementSockets,
   getWaveDefForState,
@@ -181,7 +180,12 @@ function buildRunConfigFromMeta(): RunConfig {
   };
 }
 
-let state: GameState = createRunState(currentSeed, buildRunConfigFromMeta());
+const _bootCfg = buildRunConfigFromMeta();
+let state: GameState = createSpireRunState(currentSeed, {
+  ..._bootCfg,
+  schoolId: normalizeSchoolId(_bootCfg.lordId),
+  spire2Mode: true,
+});
 let paused = false;
 let speedMult: BattleSpeed = userSettings.defaultSpeed;
 let uiDirty = true;
@@ -1015,7 +1019,10 @@ btnMenu.addEventListener('click', () => {
 
 btnRestart.addEventListener('click', () => {
   if (!renderer) return;
-  startNewRun(null);
+  if (state.phase !== 'VICTORY' && state.phase !== 'DEFEAT' && !testMode) {
+    if (!window.confirm('確定要重新開始本局登塔嗎？目前進度將會重置。')) return;
+  }
+  startSpireRun(null);
 });
 
 window.addEventListener('keydown', (ev) => {
@@ -1247,7 +1254,9 @@ function renderModal(): void {
         uiDirty = false;
       }
     },
-    onStartNewRun: startNewRun,
+    onStartNewRun: (seed) => {
+      startSpireRun(seed && Number.isSafeInteger(seed) ? seed : null);
+    },
     onShowTitleScreen: showTitleScreen,
   });
 }
@@ -1270,14 +1279,13 @@ function updateHud(): void {
   const steps = Math.max(0, state.path.length - 1);
   hudPath.textContent = `${steps} 格 · ${state.baselinePathSeconds.toFixed(1)}s`;
 
-  const poolTable = state.spire2Mode ? SPIRE2_POOL_LEVELS : POOL_LEVELS;
+  const poolTable = SPIRE2_POOL_LEVELS;
   const poolDef = poolTable[state.poolLevel - 1] ?? poolTable[poolTable.length - 1]!;
   hudPool.textContent = `Lv.${state.poolLevel}`;
   hudPool.title = `T1:${poolDef.odds[0]}% / T2:${poolDef.odds[1]}% / T3:${poolDef.odds[2]}% / T4:${poolDef.odds[3]}% / T5:${poolDef.odds[4]}%（2=+1, 3=+2, 4=+3, 5=+4；超T7轉★超載+1/+2）`;
   const nextCost = getNextPoolUpgradeCost(state);
   if (nextCost === null) {
-    btnUpgradePool.textContent =
-      getMaxPoolLevel(state) < POOL_LEVELS.length ? `已滿級 (Lv.${state.poolLevel})` : '已滿級';
+    btnUpgradePool.textContent = `已滿級 (Lv.${state.poolLevel})`;
     btnUpgradePool.disabled = true;
   } else {
     btnUpgradePool.textContent = `升 Lv.${state.poolLevel + 1} (${nextCost}G)`;
@@ -1617,5 +1625,5 @@ async function boot(): Promise<void> {
 }
 
 boot().catch((err) => {
-  console.error('[Boot] Failed to initialize Hex Gem TD:', err);
+  console.error('[Boot] Failed to initialize Spire of Prisms:', err);
 });
