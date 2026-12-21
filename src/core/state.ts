@@ -422,6 +422,12 @@ export function getTowerAttackSpeed(tower: Tower, state?: GameState): number {
       hasteBonus += adjRefracted * (state.relics.includes('S2R-P01') ? 0.16 : 0.1);
     }
   }
+  if (state?.relics.includes('S2R-T04')) {
+    const colors = new Set(state.towers.map((t) => t.color));
+    if (colors.has('red') && colors.has('yellow') && colors.has('blue')) {
+      hasteBonus += 0.18;
+    }
+  }
   if ((tower.masteryLevel ?? 0) > 0) {
     hasteBonus += tower.masteryLevel! * 0.14;
   }

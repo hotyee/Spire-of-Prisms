@@ -263,7 +263,10 @@ export function previewDemolishWall(state: GameState, coord: HexCoord): Placemen
   if (state.candidates.some((c) => hexEquals(c.coord, coord))) {
     return { valid: false, reason: '此石牆上有候選寶石，請先撤銷', newPath: null, deltaSteps: 0, deltaSeconds: 0 };
   }
-  if (state.gold < WALL_DEMOLISH_COST) {
+  const freeByRelic =
+    state.relics.includes('S2R-C07') ||
+    (state.relics.includes('S2R-T02') && (state.demolishesThisFloor ?? 0) < 2);
+  if (!freeByRelic && state.gold < WALL_DEMOLISH_COST) {
     return { valid: false, reason: `金幣不足（需 ${WALL_DEMOLISH_COST}G）`, newPath: null, deltaSteps: 0, deltaSeconds: 0 };
   }
 
@@ -294,9 +297,12 @@ export function demolishWall(state: GameState, coord: HexCoord): boolean {
   const preview = previewDemolishWall(state, coord);
   if (!preview.valid) return false;
   const key = hexKey(coord);
-  const demolishCost =
-    state.relics.includes('S2R-C07') ? 0 : WALL_DEMOLISH_COST;
+  const isFree =
+    state.relics.includes('S2R-C07') ||
+    (state.relics.includes('S2R-T02') && (state.demolishesThisFloor ?? 0) < 2);
+  const demolishCost = isFree ? 0 : WALL_DEMOLISH_COST;
   state.gold -= demolishCost;
+  state.demolishesThisFloor = (state.demolishesThisFloor ?? 0) + 1;
   state.tiles[key] = 'empty';
   removeMirrorWallForDemolish(state, coord);
   recomputePath(state);
@@ -553,8 +559,10 @@ export function confirmBuildTower(
     }
   }
   if (meltedCount > 0) {
-    const sketchBonus = state.relics.includes('S2R-T02') ? 6 : 0;
+    const isFirstMelt = (state.meltsThisFloor ?? 0) === 0;
+    const sketchBonus = isFirstMelt && state.relics.includes('S2R-T02') ? 6 : 0;
     state.gold += meltedCount * SPIRE2_MELT_GOLD_PER_GEM + sketchBonus;
+    state.meltsThisFloor = (state.meltsThisFloor ?? 0) + 1;
   }
 
   const tower: Tower = {

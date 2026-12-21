@@ -695,6 +695,12 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shape
     SPIRE2_FLOORS_PER_ACT,
   );
   applyTinkerActBonus(state, false);
+  if (state.relics.includes('S2R-T05')) {
+    const eligible = state.towers
+      .filter((t) => !t.isMirrorEcho && t.tier < 5)
+      .sort((a, b) => a.tier - b.tier || a.id - b.id);
+    if (eligible[0]) eligible[0].tier = (eligible[0].tier + 1) as GemTier;
+  }
   const bonusCards = generateTerraformChoices(state, 2);
   state.spire.terraformHand.push(...bonusCards);
   state.gold += 30;
@@ -753,6 +759,8 @@ export function selectSpireNode(
     const crownGold = getCrownFloorStartGold(state);
     if (crownGold > 0) state.gold += crownGold;
     state.prismWeaverShiftsThisWave = 0;
+    state.demolishesThisFloor = 0;
+    state.meltsThisFloor = 0;
     if (isSculptorMode(state)) {
       state.drawsRemainingThisWave = 0;
       sp.bonusDraws = 0;
@@ -880,12 +888,6 @@ export function handleSpireWaveClear(
   const interest = getGoldenWeightInterest(state);
   if (interest > 0) state.gold += interest;
   applyShattererOathOnWaveClear(state);
-  if (state.relics.includes('S2R-T05')) {
-    const eligible = state.towers
-      .filter((t) => !t.isMirrorEcho && t.tier < 5)
-      .sort((a, b) => a.tier - b.tier || a.id - b.id);
-    if (eligible[0]) eligible[0].tier = (eligible[0].tier + 1) as GemTier;
-  }
   if (activeNode?.kind !== 'boss') {
     sp.orbitalChoices = generateOrbitalChoices(state);
   }

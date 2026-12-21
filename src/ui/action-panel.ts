@@ -181,7 +181,11 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
   if (state.phase === 'PLACE_5') {
     const placed = state.candidates.length;
     const drawTag =
-      state.drawsRemainingThisWave > 1 ? `（本波剩 ${state.drawsRemainingThisWave} 次五選一）` : '';
+      state.drawsRemainingThisWave > 1
+        ? (state.spire?.totalFloorsCleared ?? 0) === 0
+          ? `（開局保底・本戰剩 ${state.drawsRemainingThisWave} 次立塔）`
+          : `（擴張獎勵・本戰剩 ${state.drawsRemainingThisWave} 次立塔）`
+        : '';
 
     const hasAlchemy = hasFeature(state, 'alchemy_workshop');
 
