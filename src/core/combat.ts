@@ -1,5 +1,5 @@
 import { ECONOMY, ENEMY_META, GEM_COLORS, GEM_SPECS, LORDS_BY_ID, SOCKET_VALUES } from './data';
-import { getSchoolTowerDamageMult } from './schools';
+import { getPrismWeaverRefractionProcMult, getSchoolTowerDamageMult } from './schools';
 import { getSpireActiveAffixBonuses } from './spire';
 import { resolveRefractionForm } from './spire2';
 import {
@@ -925,6 +925,7 @@ function triggerSpire2RefractionOnAttack(
   const form = resolveRefractionForm(getTowerDistinctColors(tower), tower.tier);
   if (!form) return;
   const eff = getTowerEffectiveness(tower, state);
+  rawBaseDmg *= getPrismWeaverRefractionProcMult(state);
 
   if (form.id === 'orange_flare') {
     const centerHex = primary.currentHex;

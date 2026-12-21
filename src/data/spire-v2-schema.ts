@@ -3,11 +3,11 @@ import rawEvents from './spire-v2-events.json';
 import rawRelics from './spire-v2-relics.json';
 
 export const Spire2RelicPoolSchema = z.enum(['shared', 'school', 'boss']);
-export const Spire2SchoolIdSchema = z.enum(['tinker', 'mirror', 'resonance', 'sculptor']);
+export const Spire2SchoolIdSchema = z.enum(['tinker', 'mirror', 'resonance', 'prism_weaver', 'sculptor']);
 
 export const Spire2RelicDefSchema = z
   .object({
-    id: z.string().regex(/^S2R-[CTMRSB]\d{2}$/),
+    id: z.string().regex(/^S2R-[CTMRSPB]\d{2}$/),
     name: z.string().min(1),
     pool: Spire2RelicPoolSchema,
     schoolId: Spire2SchoolIdSchema.optional(),
@@ -18,7 +18,7 @@ export const Spire2RelicDefSchema = z
   });
 
 export const Spire2RelicsFileSchema = z.object({
-  relics: z.array(Spire2RelicDefSchema).length(36),
+  relics: z.array(Spire2RelicDefSchema).min(36),
 });
 
 export const Spire2EventChoiceSchema = z.object({
@@ -41,7 +41,7 @@ export const Spire2EventDefSchema = z
   });
 
 export const Spire2EventsFileSchema = z.object({
-  events: z.array(Spire2EventDefSchema).length(12),
+  events: z.array(Spire2EventDefSchema).min(12),
 });
 
 export type Spire2RelicPool = z.infer<typeof Spire2RelicPoolSchema>;

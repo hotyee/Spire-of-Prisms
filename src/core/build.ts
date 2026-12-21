@@ -909,6 +909,13 @@ export function equipElementSocketFromBag(
   if (inserted.displaced) {
     state.gemBag.push(inserted.displaced);
   }
+  if (gem.color !== tower.color && state.relics.includes('S2R-P05')) {
+    const used = state.prismWeaverShiftsThisWave ?? 0;
+    if (used < 3) {
+      state.gold += 10;
+      state.prismWeaverShiftsThisWave = used + 1;
+    }
+  }
   const p = axialToUnitPixel(tower.coord);
   pushVisual(state, {
     kind: 'burst',

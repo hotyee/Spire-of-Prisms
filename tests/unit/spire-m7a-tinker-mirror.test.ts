@@ -50,7 +50,7 @@ function makeOwnerTower(state: ReturnType<typeof createSpireRunState>, q: number
 
 describe('Spire M7-A: School identity & legacy Lord ID mapping', () => {
   it('defines all 4 redesigned schools with distinct metadata', () => {
-    expect(SCHOOL_IDS).toEqual(['tinker', 'mirror', 'resonance', 'sculptor']);
+    expect(SCHOOL_IDS).toEqual(['tinker', 'mirror', 'prism_weaver', 'sculptor']);
     const names = new Set(SCHOOL_IDS.map((id) => SCHOOL_DEFS[id].name));
     expect(names.size).toBe(4);
   });
@@ -58,7 +58,7 @@ describe('Spire M7-A: School identity & legacy Lord ID mapping', () => {
   it('maps legacy Lord IDs safely to new SchoolIds', () => {
     expect(normalizeSchoolId('architect')).toBe('tinker');
     expect(normalizeSchoolId('geometer')).toBe('mirror');
-    expect(normalizeSchoolId('gambler')).toBe('resonance');
+    expect(normalizeSchoolId('gambler')).toBe('prism_weaver');
     expect(normalizeSchoolId('alchemist')).toBe('sculptor');
     expect(normalizeSchoolId('mirror')).toBe('mirror');
     expect(normalizeSchoolId('unknown')).toBe('tinker');

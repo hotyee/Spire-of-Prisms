@@ -116,7 +116,11 @@ async function main(): Promise<void> {
   const spire2Mode = hasFlag('--spire2');
   const schoolArg = parseArgStr('--school', '');
   const schoolId: SchoolId | undefined =
-    schoolArg === 'tinker' || schoolArg === 'mirror' || schoolArg === 'resonance' || schoolArg === 'sculptor'
+    schoolArg === 'tinker' ||
+    schoolArg === 'mirror' ||
+    schoolArg === 'resonance' ||
+    schoolArg === 'prism_weaver' ||
+    schoolArg === 'sculptor'
       ? schoolArg
       : undefined;
   const runs = parseArgInt('--runs', 200);

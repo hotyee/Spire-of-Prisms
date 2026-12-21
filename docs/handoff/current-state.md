@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-21（目前分支 `refactor/spire2-only-step2`）
-- **main 最新合併**：`1597174 docs(design): add Spire 2.0 core pillar analysis and 30 school concepts (#53)`
+- **快照時間**：2026-12-21（目前分支 `feat/school-prism-weaver`）
+- **main 最新合併**：`90c8a71 refactor(spire2): M19 Step 2 unify runtime to Spire 2.0-only and prune 7 legacy-only tests (#55)`
 - **CONFIG_HASH**：`3e4b4752`
-- **L2 單元測試檔**：51 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#53 design、#54 spire2、#52 spire2、#51 spire2、#50 spire2、#49 spire2
+- **L2 單元測試檔**：52 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#55 spire2、#53 design、#54 spire2、#52 spire2、#51 spire2、#50 spire2
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）

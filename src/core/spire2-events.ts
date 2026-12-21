@@ -184,6 +184,21 @@ export function resolveSpire2EventChoice(
       }
       break;
     }
+    case 's2e_prism_atelier': {
+      if (choiceIndex === 0) {
+        state.gemBag.push({ color: 'red', tier: 2 }, { color: 'yellow', tier: 2 });
+      } else {
+        const upgradeable = [...state.towers]
+          .filter((t) => !t.isMirrorEcho && t.tier < 5)
+          .sort((a, b) => a.tier - b.tier);
+        if (upgradeable.length > 0) {
+          upgradeable[0]!.tier = (upgradeable[0]!.tier + 1) as import('./types').GemTier;
+        } else {
+          state.gold += 45;
+        }
+      }
+      break;
+    }
     default:
       return false;
   }

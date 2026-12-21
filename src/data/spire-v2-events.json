@@ -135,6 +135,18 @@
         { "label": "免費刻紋 3 格路徑", "detail": "將路徑上最多 3 個空白格化為熔岩／泥沼" },
         { "label": "領取地貌藍圖", "detail": "獲得 2 張隨機地貌卡" }
       ]
+    },
+    {
+      "id": "s2e_prism_atelier",
+      "icon": "🎨",
+      "title": "調色工坊",
+      "pool": "school",
+      "schoolId": "prism_weaver",
+      "description": "一座懸浮在折射光束中的工坊，桌上排列著尚未凝固的三原色液態晶體。",
+      "choices": [
+        { "label": "調配原色原液", "detail": "免費獲得 2 顆不同原色 T2 輔助寶石" },
+        { "label": "淬鍊主力稜鏡", "detail": "將場上最低階的 1 座塔升 1 階（無塔則 +45G）" }
+      ]
     }
   ]
 }

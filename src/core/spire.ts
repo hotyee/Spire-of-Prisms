@@ -4,6 +4,7 @@ import { SeededRNG } from './rng';
 import { createRunState, pushSound, pushVisual, recomputePath, withRng } from './state';
 import { pickSpireEventForNode } from './spire-events';
 import {
+  applyPrismWeaverRunStartKit,
   applySculptorRunStartKit,
   applyTinkerActBonus,
   drawSculptorCardChoices,
@@ -631,6 +632,8 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
     base.schoolId = configInput.schoolId;
     if (configInput.schoolId === 'tinker') {
       applyTinkerActBonus(base, true);
+    } else if (configInput.schoolId === 'prism_weaver') {
+      applyPrismWeaverRunStartKit(base);
     } else if (configInput.schoolId === 'sculptor') {
       applySculptorRunStartKit(base);
     }
@@ -753,6 +756,7 @@ export function selectSpireNode(
       const crownGold = getCrownFloorStartGold(state);
       if (crownGold > 0) state.gold += crownGold;
     }
+    state.prismWeaverShiftsThisWave = 0;
     if (isSculptorMode(state)) {
       state.drawsRemainingThisWave = 0;
       sp.bonusDraws = 0;
