@@ -1175,7 +1175,11 @@ export function stepCombatTick(state: GameState, dt: number): void {
           if (reaction) {
             const pulseMult = state.pulsedHexes?.includes(hk) ? 1.3 : 1;
             const sundialMult = state.relics.includes('S2R-B02') ? 1.35 : 1;
-            const bonus = Math.round(reaction.bonusTrueDamage * pulseMult * sundialMult);
+            const rulerMult =
+              state.relics.includes('S2R-T01') && state.map.checkpoints.length > 0
+                ? 1 + state.map.checkpoints.length * 0.08
+                : 1;
+            const bonus = Math.round(reaction.bonusTrueDamage * pulseMult * sundialMult * rulerMult);
             if (bonus > 0) e.hp = Math.max(0, e.hp - bonus);
             if (reaction.armorShred > 0) {
               e.shatterAmount = Math.max(e.shatterAmount, reaction.armorShred);

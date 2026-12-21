@@ -6,6 +6,7 @@ import {
   confirmBuildTower,
   createSpireRunState,
   drawSpireExpansionOptions,
+  expandSpireBoardToAct,
   getSchoolTowerDamageMult,
   handleSpireWaveClear,
 } from '../../src/core/simulation';
@@ -67,6 +68,8 @@ describe('Spire 2.0 M13 Live Relic & Checkpoint Potency Wiring', () => {
 
     handleSpireWaveClear(state);
     expect(state.gold).toBe(80); // +15G flawless + 15G S2R-C09
+    expect(low.tier).toBe(1); // S2R-T05 only triggers on new Act expansion
+    expect(expandSpireBoardToAct(state, 2)).toBe(true);
     expect(low.tier).toBe(2);
     expect(high.tier).toBe(3);
   });
