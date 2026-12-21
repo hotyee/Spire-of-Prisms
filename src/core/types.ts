@@ -348,7 +348,7 @@ export interface RewardDraft {
 }
 
 export type LordId = 'architect' | 'alchemist' | 'geometer' | 'gambler';
-export type SchoolId = 'tinker' | 'mirror' | 'resonance' | 'prism_weaver' | 'sculptor';
+export type SchoolId = 'tinker' | 'mirror' | 'prism_weaver' | 'sculptor';
 
 export type UnlockNodeId =
   | 'alchemy_workshop'

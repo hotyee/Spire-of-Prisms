@@ -17,22 +17,21 @@ export interface SchoolDef {
 
 export const SCHOOL_IDS: readonly SchoolId[] = ['tinker', 'mirror', 'prism_weaver', 'sculptor'];
 
-export const LEGACY_LORD_TO_SCHOOL: Record<string, SchoolId> = {
+export const LORD_TO_SCHOOL: Record<string, SchoolId> = {
   architect: 'tinker',
   geometer: 'mirror',
   gambler: 'prism_weaver',
   alchemist: 'sculptor',
   tinker: 'tinker',
   mirror: 'mirror',
-  resonance: 'prism_weaver',
   prism_weaver: 'prism_weaver',
   sculptor: 'sculptor',
 };
 
-/** Maps either a new SchoolId or a legacy LordId safely to a valid SchoolId. */
+/** Maps either a SchoolId or LordId safely to a valid active SchoolId. */
 export function normalizeSchoolId(id?: string | null): SchoolId {
   if (!id) return 'tinker';
-  return LEGACY_LORD_TO_SCHOOL[id] ?? 'tinker';
+  return LORD_TO_SCHOOL[id] ?? 'tinker';
 }
 
 export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
@@ -62,15 +61,6 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     shortRule: '跨色混色塔向周圍 1 環釋放折射光環（+18% 傷／+10% 速）＋折光技 +25%',
     tradeoff: '純單色塔（無跨色鑲嵌）傷害降為 80%',
     description: '精研三原色折射的調色師：開局自帶 2 顆異色原晶，透過自由調色與混色變身，讓相鄰塔彼此增幅成萬華光陣。',
-  },
-  resonance: {
-    id: 'resonance',
-    name: '共鳴鍊成師',
-    icon: '✨',
-    accent: '#c79cf2',
-    shortRule: '五選一觸發合成時，立刻免費補抽 1 顆（每層上限 3 次）',
-    tradeoff: '付費重骰費用 +50%',
-    description: '（舊版相容學派）追逐連鎖反應的鍊成師。',
   },
   sculptor: {
     id: 'sculptor',

@@ -118,7 +118,6 @@ async function main(): Promise<void> {
   const schoolId: SchoolId | undefined =
     schoolArg === 'tinker' ||
     schoolArg === 'mirror' ||
-    schoolArg === 'resonance' ||
     schoolArg === 'prism_weaver' ||
     schoolArg === 'sculptor'
       ? schoolArg

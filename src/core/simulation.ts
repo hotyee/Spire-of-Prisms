@@ -261,7 +261,7 @@ export {
   type SeedSharePayload,
 } from './seed-code';
 export {
-  LEGACY_LORD_TO_SCHOOL,
+  LORD_TO_SCHOOL,
   MIRROR_ECHO_DAMAGE_MULT,
   MIRROR_OWNER_DAMAGE_MULT,
   SCHOOL_DEFS,

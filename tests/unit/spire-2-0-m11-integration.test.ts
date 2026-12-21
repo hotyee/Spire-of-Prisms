@@ -72,7 +72,7 @@ describe('Spire 2.0 M11 Live Integration', () => {
   });
 
   it('resolves Spire 2.0 dynamic events cleanly and satisfies invariants', () => {
-    const state = createSpireRunState(20261103, { spire2Mode: true, schoolId: 'resonance' });
+    const state = createSpireRunState(20261103, { spire2Mode: true, schoolId: 'prism_weaver' });
     state.spire!.pendingSpire2EventId = 's2e_forgotten_anvil';
     expect(SPIRE2_EVENTS_BY_ID['s2e_forgotten_anvil']).toBeDefined();
     assertInvariants(state);
