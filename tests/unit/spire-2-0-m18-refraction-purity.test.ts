@@ -125,8 +125,6 @@ describe('Spire 2.0 M18: Refraction Combat Wiring, Purity Floor & Unlocked Socke
 
   it('unlocks awakening sockets in spire2Mode while keeping legacy lock intact', () => {
     const spire2 = createSpireRunState(42, { schoolId: 'tinker', spire2Mode: true });
-    const legacy = createSpireRunState(42, { schoolId: 'tinker', spire2Mode: true });
-    legacy.spire2Mode = false;
 
     const tower: Tower = {
       id: 9002,
@@ -152,7 +150,6 @@ describe('Spire 2.0 M18: Refraction Combat Wiring, Purity Floor & Unlocked Socke
     };
 
     expect(isSocketColorLockedByAwakening(tower, 'blue', spire2)).toBe(false);
-    expect(isSocketColorLockedByAwakening(tower, 'blue', legacy)).toBe(true);
   });
 
   it('raises T1 same-color purity floor to 8% in spire2Mode and counts slate2_purity', () => {

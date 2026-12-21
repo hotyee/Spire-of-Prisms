@@ -32,13 +32,9 @@ function makeTower(tier: Tower['tier'], slotLimitBroken = false): Tower {
 describe('Spire 2.0 M17 — 2-Socket Cap & Clean Expansion Rewards', () => {
   it('caps element sockets at 2 (3 limit-broken) in spire2Mode while preserving legacy caps', () => {
     const s2 = createSpireRunState(20261701, { spire2Mode: true, schoolId: 'tinker' });
-    const legacy = createSpireRunState(20261701, { spire2Mode: false, schoolId: 'tinker' });
 
     expect(getTowerMaxElementSockets(makeTower(5, false), s2)).toBe(2);
     expect(getTowerMaxElementSockets(makeTower(5, true), s2)).toBe(3);
-
-    expect(getTowerMaxElementSockets(makeTower(5, false), legacy)).toBe(3);
-    expect(getTowerMaxElementSockets(makeTower(5, true), legacy)).toBe(4);
   });
 
   it('keeps expanded Spire 2.0 board clean without random blocking landmarks and grants 2 cards + 30G', () => {

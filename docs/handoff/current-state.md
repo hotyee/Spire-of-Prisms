@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-21（目前分支 `feat/spire2-m18-refraction-purity`）
-- **main 最新合併**：`9426203 fix(spire2): mobile slate touch, 2-socket color shift, clean expansion, new-school guide (#52)`
+- **快照時間**：2026-12-21（目前分支 `refactor/spire2-only-step2`）
+- **main 最新合併**：`1597174 docs(design): add Spire 2.0 core pillar analysis and 30 school concepts (#53)`
 - **CONFIG_HASH**：`3e4b4752`
-- **L2 單元測試檔**：58 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#52 spire2、#51 spire2、#50 spire2、#49 spire2、#48 spire2、#47 spire2
+- **L2 單元測試檔**：51 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#53 design、#54 spire2、#52 spire2、#51 spire2、#50 spire2、#49 spire2
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）

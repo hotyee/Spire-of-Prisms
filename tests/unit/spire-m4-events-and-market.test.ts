@@ -47,10 +47,11 @@ test('M4: Selecting event node opens pendingEventId, enforces resource guards, a
   f0.kind = 'event';
 
   assert.equal(dispatchCommand(state, { type: 'SELECT_SPIRE_NODE', nodeId: f0.id }), true);
-  assert.ok(state.spire!.pendingEventId, 'Event node should set pendingEventId');
+  assert.ok(state.spire!.pendingSpire2EventId ?? state.spire!.pendingEventId, 'Event node should set pendingSpire2EventId');
   assert.equal(state.spire!.totalFloorsCleared, 0);
 
   // Force gold-gated event with insufficient gold -> choice 0 rejected
+  state.spire!.pendingSpire2EventId = undefined;
   state.spire!.pendingEventId = 'shattered_obelisk';
   state.gold = 10;
   assert.equal(dispatchCommand(state, { type: 'RESOLVE_SPIRE_EVENT', choiceIndex: 0 }), false);

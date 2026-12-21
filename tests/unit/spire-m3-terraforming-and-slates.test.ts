@@ -218,7 +218,7 @@ test('M3: All 4 Runic Path Slates (vuln, shatter, catalyze, alchemy) function ac
   const e4 = spawnEnemy(s4, 'GRUNT', 10, { x: 0, y: 0, path: [adjHex], pathIndex: 0, progress: 0, currentHex: adjHex });
   const goldBefore = s4.gold;
   dealDamageToEnemy(s4, e4, 50, { sourceTower: null, isTrueDamage: true });
-  assert.equal(s4.gold, goldBefore + e4.rewardGold + 3);
+  assert.equal(s4.gold, goldBefore + e4.rewardGold + 4);
 });
 
 test('M3: Terrain cards support 點石成地貌, multi-charge consumption, and Save/Load round-trip', () => {

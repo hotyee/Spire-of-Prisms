@@ -38,14 +38,8 @@ function pickOpenCoords(state: ReturnType<typeof createSpireRunState>, count: nu
 }
 
 describe('Spire 2.0 M8-A: 3 primary colors, refraction recipes, 4-tier pool & Terrain Core', () => {
-  it('enables 15 HP, 3 primary colors, and 4-tier streamlined pool in spire2Mode while preserving legacy', () => {
-    const legacy = createSpireRunState(101);
-    expect(isSpire2Mode(legacy)).toBe(false);
-    expect(legacy.maxHp).toBe(20);
-    expect(getAvailablePoolColors(legacy).length).toBe(5);
-    expect(getMaxPoolLevel(legacy)).toBeGreaterThan(4);
-
-    const s2 = createSpireRunState(101, { spire2Mode: true, schoolId: 'tinker' });
+  it('enables 15 HP, 3 primary colors, and 4-tier streamlined pool by default in Spire 2.0', () => {
+    const s2 = createSpireRunState(101, { schoolId: 'tinker' });
     expect(isSpire2Mode(s2)).toBe(true);
     expect(s2.maxHp).toBe(SPIRE2_STARTING_HP);
     expect(s2.hp).toBe(SPIRE2_STARTING_HP);

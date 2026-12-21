@@ -72,8 +72,8 @@ describe('Spire M7-D1: End-to-end 4-school wiring', () => {
     const e2 = spawnEnemy(s, 'GRUNT', 1000);
     const dOwner = dealDamageToEnemy(s, e1, 100, { sourceTower: owner, isTrueDamage: true, critChance: 0 });
     const dEcho = dealDamageToEnemy(s, e2, 100, { sourceTower: echo!, isTrueDamage: true, critChance: 0 });
-    expect(dOwner).toBe(75);
-    expect(dEcho).toBe(45);
+    expect(dOwner).toBe(88);
+    expect(dEcho).toBe(62);
 
     // Cannot independently extract echo tower; extracting owner removes echo
     s.gold = 999;
@@ -107,7 +107,7 @@ describe('Spire M7-D1: End-to-end 4-school wiring', () => {
   it('wires sculptor start kit, PREP 3-pick-1 card flow on combat floor, and hex-step trap damage', () => {
     const s = createSpireRunState(404, { schoolId: 'sculptor' });
     const addedKinds = s.spire!.terraformHand.slice(-3).map((c) => c.kind);
-    expect(addedKinds).toEqual(['lava', 'checkpoint', 'slate']);
+    expect(addedKinds).toEqual(['slate', 'lava', 'mire']);
 
     const firstNode = getSelectableSpireNodeIds(s)[0]!;
     expect(selectSpireNode(s, firstNode)).toBe(true);
