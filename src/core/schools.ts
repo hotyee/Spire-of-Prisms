@@ -117,6 +117,28 @@ export function getSchoolTowerDamageMult(state: GameState, tower: Tower): number
       mult *= 1.12;
     }
   }
+  if (state.relics.includes('S2R-T05')) {
+    let adjHigh = 0;
+    for (const other of state.towers) {
+      if (other.id === tower.id || other.tier < 3) continue;
+      const dq = other.coord.q - tower.coord.q;
+      const dr = other.coord.r - tower.coord.r;
+      const dist = (Math.abs(dq) + Math.abs(dq + dr) + Math.abs(dr)) / 2;
+      if (dist === 1) adjHigh++;
+    }
+    if (adjHigh > 0) mult *= 1 + adjHigh * 0.1;
+  }
+  if (state.relics.includes('S2R-C03')) {
+    const pathTiers = Math.min(4, Math.floor(state.path.length / 15));
+    if (pathTiers > 0) mult *= 1 + pathTiers * 0.06;
+  }
+  if (state.relics.includes('S2R-C05')) {
+    const goldTiers = Math.min(4, Math.floor(state.gold / 50));
+    if (goldTiers > 0) mult *= 1 + goldTiers * 0.04;
+  }
+  if (state.relics.includes('S2R-B04')) {
+    mult *= 1.2;
+  }
   if (state.schoolId === 'prism_weaver') {
     if (!isTowerCrossColorRefracted(tower)) {
       mult *= 0.8;
@@ -467,7 +489,7 @@ export function applySculptorHexStepDamage(state: GameState, enemy: Enemy, coord
   const s2BaseMult = 3.6 * (1 + (act - 1) * 0.55);
   const coreMult = getTerrainCoreMult(state);
   const pulseMult = state.pulsedHexes?.includes(hexKey(coord)) ? 1.3 : 1;
-  const sundialMult = state.relics.includes('S2R-B02') ? 1.35 : 1;
+  const sundialMult = state.relics.includes('S2R-B02') ? 1.25 : 1;
   const hpBurnPct = enemy.isBoss ? bossPct : 0.045;
   const bossBonus = enemy.maxHp * hpBurnPct;
   const dmg = Math.max(

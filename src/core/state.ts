@@ -385,6 +385,9 @@ export function getTowerEffectiveRange(tower: Tower, state?: GameState): number 
       }
     }
   }
+  if (state?.relics.includes('S2R-B04')) {
+    range += 1;
+  }
   return range;
 }
 
@@ -427,6 +430,10 @@ export function getTowerAttackSpeed(tower: Tower, state?: GameState): number {
     if (colors.has('red') && colors.has('yellow') && colors.has('blue')) {
       hasteBonus += 0.18;
     }
+  }
+  if (state?.relics.includes('S2R-C06') && state.slates) {
+    const slateCount = Object.keys(state.slates).length;
+    if (slateCount > 0) hasteBonus += Math.min(5, slateCount) * 0.04;
   }
   if ((tower.masteryLevel ?? 0) > 0) {
     hasteBonus += tower.masteryLevel! * 0.14;

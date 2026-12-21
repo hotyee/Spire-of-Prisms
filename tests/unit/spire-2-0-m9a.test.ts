@@ -78,11 +78,11 @@ describe('Spire 2.0 M9-A: 36 zero-dead-slot relic pool, 12 shared relics & 4 Bos
     expect(isNearGateBonusRange(s, s.map.start)).toBe(true);
     expect(getSpire2ExpansionOptionCount(s)).toBe(4);
 
-    s.gold = 79;
+    s.gold = 59;
     expect(getGoldenWeightInterest(s)).toBe(0);
-    s.gold = 80;
+    s.gold = 60;
     expect(getGoldenWeightInterest(s)).toBe(12);
-    expect(getBlackMarketPriceMult(s)).toBeCloseTo(1.1);
+    expect(getBlackMarketPriceMult(s)).toBe(1);
     expect(getFlawlessRelicExtraGold(s)).toBe(15);
     expect(getCopyCardPriceMult(s)).toBe(0.5);
     expect(getBlackMarketExtraSlateCount(s)).toBe(1);
@@ -105,8 +105,8 @@ describe('Spire 2.0 M9-A: 36 zero-dead-slot relic pool, 12 shared relics & 4 Bos
     s.relics.push('S2R-B01', 'S2R-B02', 'S2R-B03', 'S2R-B04');
     expect(getCrownFloorStartGold(s)).toBe(35);
     expect(isCampfireHealBlocked(s)).toBe(true);
-    expect(getSundialTerrainMult(s)).toBeCloseTo(1.35);
-    expect(getSundialEnemySpeedMult(s)).toBeCloseTo(1.15);
+    expect(getSundialTerrainMult(s)).toBeCloseTo(1.25);
+    expect(getSundialEnemySpeedMult(s)).toBeCloseTo(1.2);
     expect(hasOmniprismSigil(s)).toBe(true);
     expect(getOmniprismEnemyArmorBonus(s)).toBe(12);
 

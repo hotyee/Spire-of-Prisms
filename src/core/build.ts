@@ -560,7 +560,10 @@ export function confirmBuildTower(
   }
   if (meltedCount > 0) {
     const isFirstMelt = (state.meltsThisFloor ?? 0) === 0;
-    const sketchBonus = isFirstMelt && state.relics.includes('S2R-T02') ? 6 : 0;
+    const sketchBonus = isFirstMelt && state.relics.includes('S2R-T02') ? 12 : 0;
+    if (isFirstMelt && state.relics.includes('S2R-T02')) {
+      state.freeRerollsLeftThisMap += 1;
+    }
     state.gold += meltedCount * SPIRE2_MELT_GOLD_PER_GEM + sketchBonus;
     state.meltsThisFloor = (state.meltsThisFloor ?? 0) + 1;
   }

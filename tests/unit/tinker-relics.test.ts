@@ -52,8 +52,10 @@ describe('Tinker school relics match descriptions', () => {
     }
     if (state.candidates.length === 5) {
       const before = state.gold;
+      const beforeRerolls = state.freeRerollsLeftThisMap;
       expect(confirmBuildTower(state, 0, true)).toBe(true);
-      expect(state.gold - before).toBe(4 * SPIRE2_MELT_GOLD_PER_GEM + 6);
+      expect(state.gold - before).toBe(4 * SPIRE2_MELT_GOLD_PER_GEM + 12);
+      expect(state.freeRerollsLeftThisMap).toBe(beforeRerolls + 1);
       expect(state.meltsThisFloor).toBe(1);
     }
 
@@ -154,6 +156,37 @@ describe('Tinker school relics match descriptions', () => {
     );
     expect(expandSpireBoardToAct(state, 2)).toBe(true);
     expect(state.towers.find((t) => t.id === 902)?.tier).toBe(2);
-    expect(state.towers.find((t) => t.id === 901)?.tier).toBe(3);
+    expect(state.towers.find((t) => t.id === 901)?.tier).toBe(4);
+  });
+
+  it('reworked S2R-B04, S2R-C03, S2R-C05, and S2R-C06 apply live combat bonuses', () => {
+    const state = enterFirstCombat(123);
+    const tower = {
+      id: 700,
+      coord: state.path[2]!,
+      color: 'red' as const,
+      tier: 2 as const,
+      overcharge: 0,
+      elementSockets: [],
+      ruleCoreIds: [],
+      targeting: 'first' as const,
+      pinnedDir: null,
+      pinnedHex: null,
+      cooldown: 0,
+      mergeHasteBonus: 0,
+      totalDamage: 0,
+      kills: 0,
+      lastFireAngle: 0,
+      lastFireTime: -99,
+    };
+    state.towers.push(tower);
+    const baseDmg = getSchoolTowerDamageMult(state, tower);
+    const baseSpd = getTowerAttackSpeed(tower, state);
+
+    state.gold = 100;
+    state.slates = { [hexKey(state.path[2]!)]: 'slate_vuln', [hexKey(state.path[3]!)]: 'slate_shatter' };
+    state.relics.push('S2R-B04', 'S2R-C05', 'S2R-C06');
+    expect(getSchoolTowerDamageMult(state, tower)).toBeCloseTo(baseDmg * 1.2 * 1.08, 4);
+    expect(getTowerAttackSpeed(tower, state)).toBeCloseTo(baseSpd * 1.08, 4);
   });
 });

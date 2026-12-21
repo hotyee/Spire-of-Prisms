@@ -699,7 +699,9 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shape
     const eligible = state.towers
       .filter((t) => !t.isMirrorEcho && t.tier < 5)
       .sort((a, b) => a.tier - b.tier || a.id - b.id);
-    if (eligible[0]) eligible[0].tier = (eligible[0].tier + 1) as GemTier;
+    for (const target of eligible.slice(0, 2)) {
+      target.tier = (target.tier + 1) as GemTier;
+    }
   }
   const bonusCards = generateTerraformChoices(state, 2);
   state.spire.terraformHand.push(...bonusCards);
@@ -881,9 +883,11 @@ export function handleSpireWaveClear(
   const gotFlawless = grantFlawlessWaveBonus(state);
   if (gotFlawless && state.relics.includes('S2R-C09')) {
     state.gold += 15;
-  }
-  if (gotFlawless && state.relics.includes('S2R-T03') && sp.totalFloorsCleared % 2 === 0) {
     state.freeRerollsLeftThisMap += 1;
+  }
+  if (gotFlawless && state.relics.includes('S2R-T03')) {
+    state.freeRerollsLeftThisMap += 1;
+    sp.terraformHand.push(createTerraformCard(state, 'slate'));
   }
   const interest = getGoldenWeightInterest(state);
   if (interest > 0) state.gold += interest;

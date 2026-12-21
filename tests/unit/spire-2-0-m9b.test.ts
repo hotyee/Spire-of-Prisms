@@ -55,7 +55,7 @@ describe('Spire 2.0 M9-B: 20 school-specific relics (4 schools x 5)', () => {
     s.map.checkpoints.push(c);
     expect(getRulerDamageMult(s)).toBeCloseTo(1.08);
     expect(getSketchFreeDemolishPerFloor(s)).toBe(2);
-    expect(getSketchMeltBonusGold(s)).toBe(6);
+    expect(getSketchMeltBonusGold(s)).toBe(12);
     expect(shouldGrantMemoReward(s, 1)).toBe(false);
     expect(shouldGrantMemoReward(s, 2)).toBe(true);
 
