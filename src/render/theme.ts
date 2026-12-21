@@ -764,3 +764,24 @@ export function hexToPixiColor(hex: string): number {
   const parsed = Number.parseInt(clean, 16);
   return Number.isFinite(parsed) ? parsed : 0xffffff;
 }
+
+/**
+ * Returns the optical refraction tint hex for a tower based on its primary color
+ * and socketed colors, or null when only a single primary color is present.
+ */
+export function getTowerRefractionTintHex(
+  primaryColor: GemColor,
+  socketColors: readonly GemColor[],
+): string | null {
+  if (socketColors.length === 0) return null;
+  const present = new Set<string>([primaryColor, ...socketColors]);
+  const hasR = present.has('red');
+  const hasY = present.has('yellow');
+  const hasB = present.has('blue');
+  if (hasR && hasY && hasB) return '#f8fafc';
+  if (hasR && hasY) return '#fb923c';
+  if (hasB && hasY) return '#4ade80';
+  if (hasR && hasB) return '#c084fc';
+  return null;
+}
+

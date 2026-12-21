@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-21（目前分支 `feat/school-prism-weaver`）
-- **main 最新合併**：`90c8a71 refactor(spire2): M19 Step 2 unify runtime to Spire 2.0-only and prune 7 legacy-only tests (#55)`
+- **快照時間**：2026-12-21（目前分支 `refactor/r5-shared-refraction-helper`）
+- **main 最新合併**：`83cdfb3 refactor(core): prune remaining isSpire2Mode branches and retired resonance helpers (R4) (#62)`
 - **CONFIG_HASH**：`3e4b4752`
-- **L2 單元測試檔**：52 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#55 spire2、#53 design、#54 spire2、#52 spire2、#51 spire2、#50 spire2
+- **L2 單元測試檔**：51 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#62 core、#61 r3、#60 r2、#59 r1、#58 spire2、#57 ui
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
