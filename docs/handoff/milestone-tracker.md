@@ -24,7 +24,9 @@
 | **Spire M6.4**（插單） | 兩段式極簡標題頁＋四學派展示頁 | 第一屏只留主視覺＋標題＋極簡主選單（踏入折光塔／選擇學派與難度／殿堂／設定）；四張學派代表色展示卡、Ascension、種子碼收進獨立彈層 | ✅ 完成 | PR #29 `07c538f`（CI 全綠；輕量 QA） |
 | **Spire M7** | 四大登塔學派徹底重設計（《殺戮尖塔》級差異化） | `tinker` 原典修補匠（基準教學）、`mirror` 鏡像對稱師（鏡軸虛影牆／塔）、`resonance` 共鳴鍊成師（合成免費補抽）、`sculptor` 萬象刻紋師（無寶石・純地貌機關流）；切 M7-A/B/C/D | ✅ 完成 | Gate 2 核准（PR #30 `918d080`）；PR #31–#35（`1860cce`，CI 全綠） |
 | **Spire 2.0（M8–M20）** | 星盤大重鑄：三原色折光／外環星門／21 層（3×7）／彈性熔解／雙態石板／36 遺物／12 動態事件／新學派 `prism_weaver` | M8–M20（#36–#56 全合併：單一 Spire 2.0 規則、折光接通戰鬥、T1 純度保底、自由調色、乾淨擴張、新增學派文檔、支柱與 30 流派概念庫、新學派 **`prism_weaver` 折光調色師** 取代 `resonance`；N=20 A0 0 崩潰／85% 勝率）；PR #57–#58 修復重開流程與三原色掉落／抽牌節奏 | ✅ 完成 | Gate 2 核准；PR #36–#58 全合併 |
-| **Refactor R1–R5**（插單） | 全專案重構與舊版清理 | 扁平化所有 `isSpire2Mode` / `state.spire2Mode` 死分支（R1 #59、R2 #60）；移除退役 `resonance` 遺物／事件／輔助函式與對應舊測試（R3 #61、R4 #62）；抽取共用折光染色 helper `getTowerRefractionTintHex` 至 `src/render/theme.ts`（R5 #63） | ✅ 完成 | R1–R4 已合併；R5 PR 驗證中 |
+| **Refactor R1–R5**（插單） | 全專案重構與舊版清理 | 扁平化所有 `isSpire2Mode` / `state.spire2Mode` 死分支（R1 #59、R2 #60）；移除退役 `resonance` 遺物／事件／輔助函式與對應舊測試（R3 #61、R4 #62）；抽取共用折光染色 helper `getTowerRefractionTintHex` 至 `src/render/theme.ts`（R5 #63）；移除 `LEGACY_LORD_TO_SCHOOL` 與 `'resonance'` 型別（#64） | ✅ 完成 | PR #59–#64 全合併（`edb7d44`，CI 全綠） |
+| **QA & 視覺回歸基線**（插單） | Spire 2.0 E2E 重寫、像素級黃金截圖、手機 390px 排版修正 | 移除 `startNewRun` 並重寫全 E2E 為 Spire 2.0（#65）；補齊非戰鬥節點／四流派／熔毀／手機兩段觸控（#67，49/49 green）；CI 啟用 `CHECK_VISUAL_SNAPSHOTS=1` 9 張黃金截圖（#68）；修正 390px `.ftue-guide` 與 `.hud-pills`（#66、#69） | ✅ 完成 | PR #65–#69 全合併（`f495c1a`，CI 全綠） |
+| **Bot 流派策略拆分 & Sculptor 修正**（插單） | 四流派獨立 Bot、地形不變量修補、Sculptor 石板淨化與免費建牆 | 拆出 `tests/bots/strategies/` 四流派策略＋機制參與指標，順手修補 `tower-on-mire` 地形不變量（#70）；封堵 Sculptor 純塔石板／地貌卡／事件全漏口並新增每波 `PREP` 4 格免費建牆造迷宮（#71） | ✅ 完成 | PR #70–#71 全合併（`d0bb300`，CI 全綠） |
 | **Spire M8+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
 
 > **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。
