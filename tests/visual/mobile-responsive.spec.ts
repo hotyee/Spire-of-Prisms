@@ -71,6 +71,8 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E (Spire 2.0)', () => {
     await expect(page.locator('#btn-title-spire')).toBeVisible();
     await page.evaluate((s) => window.__GAME_DRIVER__!.startSpireCombat(s), SEED);
     await expect(page.locator('#title-screen')).toBeHidden();
+    const ftueBtn = page.locator('#btn-ftue-dismiss');
+    if (await ftueBtn.isVisible()) await ftueBtn.click();
 
     // 2. Portrait layout checks: full-width board, mobile tabs visible, desktop brand & legend hidden
     const layoutMetrics = await page.evaluate(() => {
@@ -284,6 +286,8 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E (Spire 2.0)', () => {
     await page.waitForFunction(() => typeof window.__GAME_DRIVER__ === 'object');
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => window.__GAME_DRIVER__!.startSpireCombat(1));
+    const ftueBtn = page.locator('#btn-ftue-dismiss');
+    if (await ftueBtn.isVisible()) await ftueBtn.click();
 
     // 1. P2 #3: Portrait boss-banner top offset clears top-right zoom controls (48px)
     const bossTop = await page.evaluate(() => getComputedStyle(document.getElementById('boss-banner')!).top);
