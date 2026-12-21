@@ -26,10 +26,12 @@ import {
   isRuleCoreEquippedElsewhere,
   listAllMapHexes,
   previewCandidatePlacement,
+  resolveRefractionForm,
   SPIRE_EVENTS_BY_ID,
   stepSimulation,
 } from '../../src/core/simulation';
 import type { GameState, GemColor, HexCoord, RunConfigInput, SpireCampfireChoice, TerraformCard } from '../../src/core/types';
+import { getBotStrategyForSchool, type SchoolBotStrategy } from './strategies';
 
 export type BotGameMode = 'spire' | 'legacy';
 
@@ -67,6 +69,11 @@ export interface RunSummary {
   campfiresVisited?: number;
   shopsVisited?: number;
   shrinesVisited?: number;
+  // School-specific mechanism engagement telemetry
+  echoTowers?: number;
+  mixedColorTowers?: number;
+  refractionTowers?: number;
+  fusedTerrainCount?: number;
 }
 
 function getProtectedBlueCorridors(state: GameState, pathSet: Set<string>): Set<string> {
@@ -101,7 +108,7 @@ function getProtectedBlueCorridors(state: GameState, pathSet: Set<string>): Set<
   return protectedHexes;
 }
 
-function chooseNextCandidateHex(state: GameState): HexCoord | null {
+function chooseNextCandidateHex(state: GameState, strategy?: SchoolBotStrategy): HexCoord | null {
   const candSet = new Set(state.candidates.map((c) => hexKey(c.coord)));
   const pathSet = new Set(state.path.map(hexKey));
   const blueCorridors = getProtectedBlueCorridors(state, pathSet);
@@ -144,11 +151,12 @@ function chooseNextCandidateHex(state: GameState): HexCoord | null {
     if (state.tiles[k] !== 'empty' || candSet.has(k)) continue;
     const preview = previewCandidatePlacement(state, h);
     if (preview.valid && preview.deltaSteps > 0) {
-      if (!blueCorridors.has(k) && preview.deltaSteps > bestDelta) {
-        bestDelta = preview.deltaSteps;
+      const score = strategy ? strategy.scoreCandidateHex(state, h, preview.deltaSteps) : preview.deltaSteps;
+      if (!blueCorridors.has(k) && score > bestDelta) {
+        bestDelta = score;
         bestPathHex = h;
-      } else if (preview.deltaSteps > fallbackDelta) {
-        fallbackDelta = preview.deltaSteps;
+      } else if (score > fallbackDelta) {
+        fallbackDelta = score;
         fallbackPathHex = h;
       }
     }
@@ -399,22 +407,12 @@ function stepSpireMapPhase(
     return;
   }
 
+  const strategy = getBotStrategyForSchool(state.schoolId);
+
   // 1. Resolve pending Campfire
   if (sp.pendingCampfire) {
     counters.campfiresVisited++;
-    const choice: SpireCampfireChoice = state.spire2Mode
-      ? state.hp <= Math.floor(state.maxHp * 0.6) && !state.relics.includes('S2R-B01')
-        ? 'rest'
-        : sp.terraformHand.length > 0 && state.schoolId === 'sculptor'
-          ? 'upgrade'
-          : state.poolLevel < 4
-            ? 'upgrade_pool'
-            : 'salvage'
-      : state.hp <= Math.floor(state.maxHp * 0.55)
-        ? 'heal'
-        : state.poolLevel < 8
-          ? 'upgrade_pool'
-          : 'haste_tower';
+    const choice = strategy.chooseCampfireChoice(state);
     if (!dispatchCommand(state, { type: 'RESOLVE_SPIRE_CAMPFIRE', choice })) {
       throw new Error(`Failed to resolve Spire campfire (seed=${seed}, choice=${choice})`);
     }
@@ -428,12 +426,7 @@ function stepSpireMapPhase(
     let bestIdx = 0;
     let bestScore = -1;
     for (let i = 0; i < choices.length; i++) {
-      const c = choices[i]!;
-      let s = 10;
-      if (c.kind === 'checkpoint' && state.map.checkpoints.length < 2) s = 90;
-      else if (c.kind === 'slate') s = 75;
-      else if (c.kind === 'plateau' || c.kind === 'vein' || c.kind === 'ancient_prism') s = 65;
-      else if (c.kind === 'lava' || c.kind === 'mire') s = 50;
+      const s = strategy.scoreShrineCard(state, choices[i]!);
       if (s > bestScore) {
         bestScore = s;
         bestIdx = i;
@@ -562,6 +555,7 @@ export function runHeuristicGame(
   let slotsExpanded = 0;
   let locksUsed = 0;
   const triedCardUids = new Set<string>();
+  const strategy = getBotStrategyForSchool(state.schoolId);
   let lastSpireSnapshot = mode === 'spire' ? takeSpireBoardSnapshot(state) : null;
 
   assertInvariants(state);
@@ -600,7 +594,7 @@ export function runHeuristicGame(
       }
 
       while (state.candidates.length < 5) {
-        const spot = chooseNextCandidateHex(state);
+        const spot = chooseNextCandidateHex(state, strategy);
         if (!spot) {
           throw new Error(`No valid candidate hex available (seed=${seed}, map=${state.mapIndex + 1}, wave=${state.wave})`);
         }
@@ -662,12 +656,13 @@ export function runHeuristicGame(
             if (pathSet.has(hexKey(h))) pathCov++;
           }
         }
-        const s =
+        const baseScore =
           (m.mergedTier + m.overcharge) * 100 +
           (m.didUpgrade ? 45 : 0) +
           (alreadyHasColor ? 0 : 12) +
           (onPlateau ? 16 : 0) +
           Math.min(12, pathCov) * 4;
+        const s = strategy.scoreBuildCandidate(state, i, baseScore);
         if (s > bestScore) {
           bestScore = s;
           bestIdx = i;
@@ -680,22 +675,22 @@ export function runHeuristicGame(
         .filter((t) => t.elementSockets.length < getMaxElementSockets(t.tier))
         .sort((a, b) => b.tier + b.overcharge - (a.tier + a.overcharge))[0];
 
-      const shouldSocket =
-        socketTarget !== undefined &&
-        state.towers.length >= 3 &&
-        bestMerge.overcharge === 0 &&
-        (state.towers.length >= 6 || bestMerge.mergedTier <= socketTarget.tier);
+      const shouldSocket = strategy.shouldSocket(
+        state,
+        bestIdx,
+        socketTarget,
+        bestMerge.mergedTier,
+        bestMerge.overcharge,
+      );
 
-      if (shouldSocket) {
+      if (shouldSocket && socketTarget) {
         dispatchCommand(state, {
           type: 'CONFIRM_SOCKET_TOWER',
           candidateIndex: bestIdx,
           targetTowerId: socketTarget.id,
         });
       } else {
-        const shouldMelt =
-          Boolean(state.spire2Mode) &&
-          Object.values(state.tiles).filter((t) => t === 'wall').length >= 22;
+        const shouldMelt = strategy.shouldMeltUnused(state);
         dispatchCommand(state, {
           type: 'CONFIRM_BUILD_TOWER',
           candidateIndex: bestIdx,
@@ -712,19 +707,12 @@ export function runHeuristicGame(
         throw new Error(`Softlock detected in PREP (seed=${seed}, map=${state.mapIndex + 1}, wave=${state.wave})`);
       }
 
-      if (state.spire?.pendingSculptorChoices && state.spire.pendingSculptorChoices.length > 0) {
-        const choices = state.spire.pendingSculptorChoices;
-        const preferredIdx = choices.findIndex((c) => c.kind === 'lava');
-        const cpIdx = preferredIdx >= 0 ? preferredIdx : choices.findIndex((c) => c.kind === 'checkpoint');
-        const slateIdx = cpIdx >= 0 ? cpIdx : choices.findIndex((c) => c.kind === 'slate');
-        const choiceIndex = slateIdx >= 0 ? slateIdx : 0;
-        dispatchCommand(state, { type: 'PICK_SCULPTOR_CARD', choiceIndex });
-      }
+      const prepStats = strategy.runPrepActions({ state, seed, triedCardUids });
+      spireCounters.terraformCardsApplied += prepStats.cardsApplied;
+      spireCounters.slatesPlaced += prepStats.slatesPlaced;
+      spireCounters.checkpointsPlaced += prepStats.checkpointsPlaced;
 
-      if (state.spire2Mode && state.schoolId === 'sculptor') {
-        dispatchCommand(state, { type: 'UPGRADE_TERRAIN_CORE' });
-      }
-      if (state.spire2Mode && state.gold >= 100 && state.map.checkpoints.length > 0) {
+      if (state.gold >= 100 && state.map.checkpoints.length > 0 && state.schoolId !== 'sculptor') {
         const targetCp = state.map.checkpoints.find((c) => (state.checkpointLevels?.[`${c.q},${c.r}`] ?? 1) < 3);
         if (targetCp) dispatchCommand(state, { type: 'UPGRADE_CHECKPOINT', coord: targetCp });
       }
@@ -896,6 +884,14 @@ export function runHeuristicGame(
   }
 
   accumulateMapTowerStats(state, dmgByColor, countByColor);
+  const echoTowers = state.towers.filter((t) => Boolean(t.isMirrorEcho)).length;
+  const mixedColorTowers = state.towers.filter((t) =>
+    t.elementSockets.some((s) => s.color !== t.color),
+  ).length;
+  const refractionTowers = state.towers.filter(
+    (t) => resolveRefractionForm([t.color, ...t.elementSockets.map((s) => s.color)], t.tier) !== null,
+  ).length;
+  const fusedTerrainCount = Object.keys(state.fusedTerrain ?? {}).length;
   assertInvariants(state);
   return {
     mode,
@@ -919,6 +915,10 @@ export function runHeuristicGame(
     masteriesDone,
     slotsExpanded,
     locksUsed,
+    echoTowers,
+    mixedColorTowers,
+    refractionTowers,
+    fusedTerrainCount,
     ...(mode === 'spire' && state.spire
       ? {
           spireActReached: state.spire.act,
