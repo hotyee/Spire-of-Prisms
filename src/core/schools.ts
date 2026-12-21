@@ -110,13 +110,9 @@ export function getSchoolTowerDamageMult(state: GameState, tower: Tower): number
   let mult = 1;
   if (state.schoolId === 'mirror') {
     if (tower.isMirrorEcho) {
-      if (state.spire2Mode) {
-        mult = state.relics.includes('S2R-M01') ? 0.8 : 0.62;
-      } else {
-        mult = state.relics.includes('S2R-M01') ? 0.65 : MIRROR_ECHO_DAMAGE_MULT;
-      }
+      mult = state.relics.includes('S2R-M01') ? 0.8 : 0.62;
     } else {
-      const baseOwner = state.spire2Mode ? 0.88 : MIRROR_OWNER_DAMAGE_MULT;
+      const baseOwner = 0.88;
       const axisBonus =
         state.relics.includes('S2R-M02') && tower.coord.q === getSpireCenter().q ? 1.35 : 1;
       mult = baseOwner * axisBonus;
@@ -395,13 +391,9 @@ export function applySculptorRunStartKit(state: GameState): void {
     createTerraformCard(state, 'lava'),
     createTerraformCard(state, 'checkpoint'),
     createTerraformCard(state, 'slate'),
+    createTerraformCard(state, 'lava'),
+    createTerraformCard(state, 'mire'),
   );
-  if (state.spire2Mode) {
-    state.spire.terraformHand.push(
-      createTerraformCard(state, 'lava'),
-      createTerraformCard(state, 'mire'),
-    );
-  }
 }
 
 /** True if a hex carries any player-sculpted terrain, slate, elevation, or checkpoint modifier. */
@@ -462,11 +454,11 @@ export function applySculptorHexStepDamage(state: GameState, enemy: Enemy, coord
   enemy.terrainResonanceStacks = nextStacks;
   const mult = 1 + nextStacks * perStack;
   const act = state.spire?.act ?? 1;
-  const s2BaseMult = state.spire2Mode ? 3.6 * (1 + (act - 1) * 0.55) : 1;
+  const s2BaseMult = 3.6 * (1 + (act - 1) * 0.55);
   const coreMult = getTerrainCoreMult(state);
   const pulseMult = state.pulsedHexes?.includes(hexKey(coord)) ? 1.3 : 1;
-  const sundialMult = state.spire2Mode && state.relics.includes('S2R-B02') ? 1.35 : 1;
-  const hpBurnPct = enemy.isBoss ? bossPct : state.spire2Mode ? 0.045 : 0;
+  const sundialMult = state.relics.includes('S2R-B02') ? 1.35 : 1;
+  const hpBurnPct = enemy.isBoss ? bossPct : 0.045;
   const bossBonus = enemy.maxHp * hpBurnPct;
   const dmg = Math.max(
     0,

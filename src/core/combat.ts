@@ -95,14 +95,14 @@ export function spawnEnemy(
       meta.baseSpeed *
       (asc >= 6 ? 1.08 : 1.0) *
       spireAffix.speedMult *
-      (state.spire2Mode && state.relics.includes('S2R-B02') ? 1.15 : 1),
+      (state.relics.includes('S2R-B02') ? 1.15 : 1),
     baseArmor: Math.max(
       0,
       meta.baseArmor +
         (state.map.modifier?.armorBonus ?? 0) +
         spireAffix.armorBonus +
         (meta.isBoss && asc >= 8 ? 15 : 0) +
-        (state.spire2Mode && state.relics.includes('S2R-B04') ? 12 : 0),
+        (state.relics.includes('S2R-B04') ? 12 : 0),
     ),
     leakCost: meta.leakCost,
     rewardGold: meta.rewardGold,
@@ -551,10 +551,10 @@ function onEnemyKilled(
   state.totalKills++;
   const goldMult = state.map.modifier?.goldMult ?? 1;
   state.gold += Math.round(enemy.rewardGold * goldMult);
-  if (state.spire2Mode && state.relics.includes('S2R-C11') && (enemy.isElite || enemy.isBoss)) {
+  if (state.relics.includes('S2R-C11') && (enemy.isElite || enemy.isBoss)) {
     state.gold += 15;
   }
-  if (state.spire2Mode && state.relics.includes('S2R-S02')) {
+  if (state.relics.includes('S2R-S02')) {
     const curTerr = state.terrain[hexKey(enemy.currentHex)];
     if (curTerr === 'lava' || curTerr === 'mire') {
       const target = hexNeighbors(enemy.currentHex).find((n) => {
@@ -569,7 +569,7 @@ function onEnemyKilled(
       state.slates[hexKey(enemy.currentHex)] === 'slate_alchemy' ||
       hexNeighbors(enemy.currentHex).some((n) => state.slates?.[hexKey(n)] === 'slate_alchemy');
     if (nearAlchemy) {
-      const bonus = state.spire2Mode ? 4 : 3;
+      const bonus = 4;
       state.gold += bonus;
       pushVisual(state, {
         kind: 'float_text',
@@ -1017,9 +1017,7 @@ function triggerAwakeningOnAttack(
   primary: Enemy,
   rawBaseDmg: number,
 ): void {
-  if (state.spire2Mode) {
-    triggerSpire2RefractionOnAttack(state, tower, primary, rawBaseDmg);
-  }
+  triggerSpire2RefractionOnAttack(state, tower, primary, rawBaseDmg);
   const aw = tower.awakeningId;
   if (!aw) return;
   const baseDmg = rawBaseDmg * getTowerMasteryProcMult(tower);

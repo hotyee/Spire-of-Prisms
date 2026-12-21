@@ -1,14 +1,12 @@
 import {
   SPIRE_AFFIX_META,
   SPIRE_EVENTS_BY_ID,
-  SPIRE_FLOORS_PER_ACT,
   SPIRE2_EVENTS_BY_ID,
   SPIRE2_FLOORS_PER_ACT,
   computeSpireShapeAddition,
   getSelectableSpireNodeIds,
   getSpireShapeMeta,
   isCampfireHealBlocked,
-  isSpire2Mode,
   type GameCommand,
 } from '../core/simulation';
 import { renderSpireShapePreviewSvg } from './spire-shape-preview';
@@ -121,7 +119,6 @@ export function renderSpireMapOverlay(
 
   // If currently resolving a Campfire node, render 4-pick-1 (Spire 2.0) or legacy 3-pick-1
   if (sp.pendingCampfire) {
-    if (isSpire2Mode(state)) {
       const healBlocked = isCampfireHealBlocked(state);
       const hasCard = sp.terraformHand.length > 0;
       container.innerHTML = `
@@ -148,28 +145,6 @@ export function renderSpireMapOverlay(
           </div>
         </div>
       `;
-    } else {
-      container.innerHTML = `
-        <div class="spire-card spire-campfire-card">
-          <h2>🔥 星火營地 · Act ${sp.act}</h2>
-          <p class="muted">在迎戰下一層強敵前，選擇一項星火整備：</p>
-          <div class="spire-campfire-grid">
-            <button class="spire-choice-btn" data-campfire="heal">
-              <strong>❤️ 恢復生命 +6 HP</strong>
-              <span class="muted">目前 ${state.hp} / ${state.maxHp} HP</span>
-            </button>
-            <button class="spire-choice-btn" data-campfire="upgrade_pool">
-              <strong>💎 免費升級抽池</strong>
-              <span class="muted">${state.poolLevel < 8 ? `抽池 Lv.${state.poolLevel} → Lv.${state.poolLevel + 1}` : '已滿級，改領 +50G'}</span>
-            </button>
-            <button class="spire-choice-btn" data-campfire="haste_tower">
-              <strong>⚒️ 鍛造主力塔 +10% 攻速</strong>
-              <span class="muted">${state.towers.length > 0 ? '永久強化場上最強寶石塔' : '尚無寶石塔，改領 +40G'}</span>
-            </button>
-          </div>
-        </div>
-      `;
-    }
     container.querySelectorAll<HTMLButtonElement>('[data-campfire]').forEach((btn) => {
       btn.addEventListener('click', () => {
         callbacks.dispatch({
@@ -291,7 +266,7 @@ export function renderSpireMapOverlay(
   // Deterministic node positions (0..1000 x 0..900 SVG coordinate space, Boss at top, Floor 0 at bottom)
   const W = 920;
   const H = 840;
-  const floorsCount = isSpire2Mode(state) ? SPIRE2_FLOORS_PER_ACT : SPIRE_FLOORS_PER_ACT;
+  const floorsCount = SPIRE2_FLOORS_PER_ACT;
   const posById = new Map<string, { x: number; y: number }>();
   for (let f = 0; f < floorsCount; f++) {
     const rowNodes = sp.graph.filter((n) => n.floor === f).sort((a, b) => a.col - b.col);
@@ -370,7 +345,7 @@ export function renderSpireMapOverlay(
     .join('');
 
   const orbitalHtml =
-    isSpire2Mode(state) && sp.orbitalChoices && sp.orbitalChoices.length > 0 && selectable.size > 0
+    sp.orbitalChoices && sp.orbitalChoices.length > 0 && selectable.size > 0
       ? `<div class="orbital-gates-strip" role="group" aria-label="外環命運星門">${sp.orbitalChoices
           .map(
             (g) =>

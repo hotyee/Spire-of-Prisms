@@ -691,7 +691,7 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shape
     state.seed,
     nextAct,
     state.runConfig.ascension,
-    isSpire2Mode(state) ? SPIRE2_FLOORS_PER_ACT : SPIRE_FLOORS_PER_ACT,
+    SPIRE2_FLOORS_PER_ACT,
   );
   applyTinkerActBonus(state, false);
   if (isSpire2Mode(state)) {
@@ -831,7 +831,7 @@ export function resolveSpireCampfire(state: GameState, choice: SpireCampfireChoi
   if (choice === 'heal') {
     state.hp = Math.min(state.maxHp, state.hp + 6);
   } else if (choice === 'upgrade_pool') {
-    const maxPool = isSpire2Mode(state) ? 4 : 8;
+    const maxPool = 4;
     if (state.poolLevel < maxPool) {
       state.poolLevel += 1;
     } else {
@@ -902,7 +902,7 @@ export function handleSpireWaveClear(
 
   if (activeNode?.kind === 'boss') {
     if (sp.act < 3) {
-      const optCount = isSpire2Mode(state) && state.relics.includes('S2R-C03') ? 4 : 3;
+      const optCount = state.relics.includes('S2R-C03') ? 4 : 3;
       sp.pendingExpansion = {
         options: drawSpireExpansionOptions(state.seed, sp.act, sp.shapeCells, optCount),
       };

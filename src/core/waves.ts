@@ -296,7 +296,7 @@ function generateBetweenMapShop(
     ((state.rngState ^ 0x51a7e9b3) + Math.imul(prevRerollsUsed + 1, 2654435761) + state.wave * 9973) >>> 0;
   const rng = new SeededRNG(derivedSeed || 1);
   const items: import('./types').ShopItem[] = [];
-  const priceMult = isSpire2Mode(state) ? getBlackMarketPriceMult(state) : 1;
+  const priceMult = getBlackMarketPriceMult(state);
 
   // 1-2. Up to 2 Relic slots (M3.14: Rule Cores removed, shop focuses on Relics + Repair)
   const unownedRelics = isSpire2Mode(state)
@@ -316,7 +316,7 @@ function generateBetweenMapShop(
 
   // 3. Spire Black Market exclusive: Runic Floor Slate(s) + 1 Terrain/Checkpoint card!
   if (state.spire) {
-    const slateCount = 1 + (isSpire2Mode(state) ? getBlackMarketExtraSlateCount(state) : 0);
+    const slateCount = 1 + getBlackMarketExtraSlateCount(state);
     for (let si = 0; si < slateCount; si++) {
       const slateCard = createTerraformCard(state, 'slate');
       items.push({
@@ -1205,7 +1205,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
           if (e.lastMoveDir !== -1 && newDir !== e.lastMoveDir) {
             e.straightSteps = 0;
             e.recentTurnTimer = 1.0;
-            if (isSpire2Mode(state) && state.relics.includes('S2R-C01')) {
+            if (state.relics.includes('S2R-C01')) {
               e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 2.0);
             }
           } else {
@@ -1213,7 +1213,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
           }
           e.lastMoveDir = newDir;
         }
-        if (isSpire2Mode(state) && state.relics.includes('S2R-M04') && state.mirrorWalls) {
+        if (state.relics.includes('S2R-M04') && state.mirrorWalls) {
           const adjMirror = Object.keys(state.mirrorWalls).some((mk) => {
             const [mq, mr] = mk.split(',').map(Number);
             return hexDistance(targetHex, { q: mq!, r: mr! }) === 1;
