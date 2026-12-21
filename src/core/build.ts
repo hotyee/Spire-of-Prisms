@@ -676,7 +676,7 @@ function tryInsertSupportGem(
       slotIndex !== undefined &&
       slotIndex >= 0 &&
       slotIndex < target.elementSockets.length &&
-      !isSocketColorLockedByAwakening(target, target.elementSockets[slotIndex]!.color)
+      !isSocketColorLockedByAwakening(target, target.elementSockets[slotIndex]!.color, state)
         ? slotIndex
         : -1;
     if (replaceIdx < 0) {
@@ -692,7 +692,7 @@ function tryInsertSupportGem(
     }
     if (replaceIdx < 0) {
       replaceIdx = target.elementSockets.findIndex(
-        (s) => !isSocketColorLockedByAwakening(target, s.color),
+        (s) => !isSocketColorLockedByAwakening(target, s.color, state),
       );
     }
     if (replaceIdx < 0) return { ok: false };
@@ -703,7 +703,7 @@ function tryInsertSupportGem(
 
   const existingSameColorIdx = target.elementSockets.findIndex((s) => s.color === gemToSocket.color);
   if (existingSameColorIdx >= 0) {
-    if (isSocketColorLockedByAwakening(target, gemToSocket.color)) {
+    if (isSocketColorLockedByAwakening(target, gemToSocket.color, state)) {
       const awDef = getAwakeningDef(target.awakeningId);
       if (awDef && gemToSocket.tier < awDef.minSocketTier) {
         return { ok: false };
@@ -722,9 +722,9 @@ function tryInsertSupportGem(
     slotIndex !== undefined &&
     slotIndex >= 0 &&
     slotIndex < target.elementSockets.length &&
-    !isSocketColorLockedByAwakening(target, target.elementSockets[slotIndex]!.color)
+    !isSocketColorLockedByAwakening(target, target.elementSockets[slotIndex]!.color, state)
       ? slotIndex
-      : target.elementSockets.findIndex((s) => !isSocketColorLockedByAwakening(target, s.color));
+      : target.elementSockets.findIndex((s) => !isSocketColorLockedByAwakening(target, s.color, state));
   if (replaceIdx < 0) return { ok: false };
   const displaced = target.elementSockets[replaceIdx]!;
   target.elementSockets[replaceIdx] = gemToSocket;
@@ -810,7 +810,7 @@ export function unequipElementSocket(
   const tower = state.towers.find((t) => t.id === towerId);
   if (!tower || slotIndex < 0 || slotIndex >= tower.elementSockets.length) return false;
   const gem = tower.elementSockets[slotIndex]!;
-  if (isSocketColorLockedByAwakening(tower, gem.color)) return false;
+  if (isSocketColorLockedByAwakening(tower, gem.color, state)) return false;
 
   tower.elementSockets.splice(slotIndex, 1);
   state.gemBag.push(gem);

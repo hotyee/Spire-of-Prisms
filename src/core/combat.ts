@@ -1,6 +1,7 @@
 import { ECONOMY, ENEMY_META, GEM_COLORS, GEM_SPECS, LORDS_BY_ID, SOCKET_VALUES } from './data';
 import { getSchoolTowerDamageMult } from './schools';
 import { getSpireActiveAffixBonuses } from './spire';
+import { resolveRefractionForm } from './spire2';
 import {
   axialToUnitPixel,
   castHexRay,
@@ -16,6 +17,7 @@ import {
   getMaxPoisonStacks,
   getPoisonDuration,
   getTowerBaseDamage,
+  getTowerDistinctColors,
   getTowerEffectiveRange,
   getTowerEffectiveness,
   getTowerMasteryProcMult,
@@ -914,12 +916,109 @@ function pullEnemyAlongPath(e: Enemy, hexes: number): void {
   e.straightSteps = 0;
 }
 
+function triggerSpire2RefractionOnAttack(
+  state: GameState,
+  tower: Tower,
+  primary: Enemy,
+  rawBaseDmg: number,
+): void {
+  const form = resolveRefractionForm(getTowerDistinctColors(tower), tower.tier);
+  if (!form) return;
+  const eff = getTowerEffectiveness(tower, state);
+
+  if (form.id === 'orange_flare') {
+    const centerHex = primary.currentHex;
+    const affected = state.enemies.filter((e) => e.hp > 0 && hexDistance(e.currentHex, centerHex) <= 1);
+    for (const e of affected) {
+      if (e.hp <= 0) continue;
+      const synergy = e.chillRemaining > 0 || e.poisonStacks.length > 0 || e.burnRemaining > 0 ? 1.35 : 1;
+      applyElementalPayloads(state, e, tower, eff, [{ color: 'red', tier: tower.tier }]);
+      dealDamageToEnemy(state, e, rawBaseDmg * 0.32 * synergy, {
+        sourceTower: tower,
+        isFireDamage: true,
+        extraBonusMult: getTowerModifierBonusForEnemy(state, tower, e),
+      });
+    }
+    const cPx = axialToUnitPixel(centerHex);
+    pushVisual(state, { kind: 'ring', color: form.colorHex, x1: cPx.x, y1: cPx.y, duration: 0.22 });
+    return;
+  }
+
+  if (form.id === 'green_blight') {
+    const next = state.enemies.find(
+      (e) => e.hp > 0 && e.id !== primary.id && hexDistance(primary.currentHex, e.currentHex) <= 3,
+    );
+    const targets = next ? [primary, next] : [primary];
+    for (const e of targets) {
+      if (e.hp <= 0) continue;
+      e.shatterAmount = Math.max(e.shatterAmount, 8);
+      e.shatterRemaining = Math.max(e.shatterRemaining, 3.0);
+      applyElementalPayloads(state, e, tower, eff, [{ color: 'green', tier: tower.tier }]);
+      if (e.id !== primary.id) {
+        dealDamageToEnemy(state, e, rawBaseDmg * 0.38, {
+          sourceTower: tower,
+          extraBonusMult: getTowerModifierBonusForEnemy(state, tower, e),
+        });
+      }
+    }
+    if (next) {
+      pushVisual(state, {
+        kind: 'chain',
+        color: form.colorHex,
+        x1: primary.x,
+        y1: primary.y,
+        points: [{ x: primary.x, y: primary.y }, { x: next.x, y: next.y }],
+        duration: 0.2,
+      });
+    }
+    return;
+  }
+
+  if (form.id === 'purple_shatter') {
+    if (primary.hp <= 0) return;
+    primary.shatterAmount = Math.max(primary.shatterAmount, 14);
+    primary.shatterRemaining = Math.max(primary.shatterRemaining, 3.5);
+    const chilledOrBoss = primary.chillRemaining > 0 || primary.isBoss ? 1.35 : 1;
+    dealDamageToEnemy(state, primary, rawBaseDmg * 0.2 * chilledOrBoss, {
+      sourceTower: tower,
+      isTrueDamage: true,
+      extraBonusMult: getTowerModifierBonusForEnemy(state, tower, primary),
+    });
+    return;
+  }
+
+  if (form.id === 'white_prism') {
+    const extraTargets = state.enemies
+      .filter((e) => e.hp > 0 && e.id !== primary.id && hexDistance(primary.currentHex, e.currentHex) <= 3)
+      .slice(0, 2);
+    const prismPayloads: ElementalPayloadEntry[] = [
+      { color: 'red', tier: tower.tier },
+      { color: 'yellow', tier: tower.tier },
+      { color: 'blue', tier: tower.tier },
+    ];
+    for (const e of [primary, ...extraTargets]) {
+      if (e.hp <= 0) continue;
+      applyElementalPayloads(state, e, tower, eff, prismPayloads);
+      dealDamageToEnemy(state, e, rawBaseDmg * (e.id === primary.id ? 0.22 : 0.34), {
+        sourceTower: tower,
+        isTrueDamage: true,
+        extraBonusMult: getTowerModifierBonusForEnemy(state, tower, e),
+      });
+    }
+    const cPx = axialToUnitPixel(primary.currentHex);
+    pushVisual(state, { kind: 'ring', color: form.colorHex, x1: cPx.x, y1: cPx.y, duration: 0.25 });
+  }
+}
+
 function triggerAwakeningOnAttack(
   state: GameState,
   tower: Tower,
   primary: Enemy,
   rawBaseDmg: number,
 ): void {
+  if (state.spire2Mode) {
+    triggerSpire2RefractionOnAttack(state, tower, primary, rawBaseDmg);
+  }
   const aw = tower.awakeningId;
   if (!aw) return;
   const baseDmg = rawBaseDmg * getTowerMasteryProcMult(tower);

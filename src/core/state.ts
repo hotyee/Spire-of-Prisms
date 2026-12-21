@@ -161,12 +161,15 @@ export function getTowerSameColorPurityBonus(
   for (const s of tower.elementSockets) {
     if (s.color === tower.color) {
       count++;
-      damageBonus += 0.12 * (s.tier / 2);
+      const scaled = 0.12 * (s.tier / 2);
+      damageBonus += state?.spire2Mode ? Math.max(0.08, scaled) : scaled;
     }
   }
-  if (getTowerSlate(tower, state) === 'slate_purity') {
+  const slate = getTowerSlate(tower, state);
+  if (slate === 'slate_purity' || (slate as string | undefined) === 'slate2_purity') {
     count++;
-    damageBonus += 0.12 * (tower.tier / 2);
+    const scaled = 0.12 * (tower.tier / 2);
+    damageBonus += state?.spire2Mode ? Math.max(0.08, scaled) : scaled;
   }
   return { count, damageBonus, hasteBonus: count * 0.06 };
 }
@@ -343,7 +346,12 @@ export function getTowerSameColorMaxTier(tower: Tower): GemTier | 0 {
  * (excluding the tower's own chassis color) are permanently bonded and cannot be unequipped
  * or displaced by a different color.
  */
-export function isSocketColorLockedByAwakening(tower: Tower, color: GemColor): boolean {
+export function isSocketColorLockedByAwakening(
+  tower: Tower,
+  color: GemColor,
+  state?: GameState,
+): boolean {
+  if (state?.spire2Mode) return false;
   if (!tower.awakeningId || color === tower.color) return false;
   const def = getAwakeningDef(tower.awakeningId);
   if (!def) return false;
