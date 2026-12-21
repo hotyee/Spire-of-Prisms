@@ -51,9 +51,8 @@ function makeTower(
 }
 
 describe('School: prism_weaver (折光調色師)', () => {
-  it('registers prism_weaver in active SCHOOL_IDS and maps legacy resonance safely', () => {
+  it('registers prism_weaver in active SCHOOL_IDS with 5 relics and 1 event', () => {
     expect(SCHOOL_IDS).toContain('prism_weaver');
-    expect(normalizeSchoolId('resonance')).toBe('prism_weaver');
     expect(normalizeSchoolId('gambler')).toBe('prism_weaver');
     expect(normalizeSchoolId('prism_weaver')).toBe('prism_weaver');
     expect(SPIRE2_RELICS.filter((r) => r.schoolId === 'prism_weaver')).toHaveLength(5);

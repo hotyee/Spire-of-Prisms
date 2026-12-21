@@ -3,7 +3,7 @@ import rawEvents from './spire-v2-events.json';
 import rawRelics from './spire-v2-relics.json';
 
 export const Spire2RelicPoolSchema = z.enum(['shared', 'school', 'boss']);
-export const Spire2SchoolIdSchema = z.enum(['tinker', 'mirror', 'resonance', 'prism_weaver', 'sculptor']);
+export const Spire2SchoolIdSchema = z.enum(['tinker', 'mirror', 'prism_weaver', 'sculptor']);
 
 export const Spire2RelicDefSchema = z
   .object({
