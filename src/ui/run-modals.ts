@@ -3,7 +3,6 @@ import {
   getBetweenMapRestHealAmount,
   getMarketCopyCost,
   getMarketUpgradeCost,
-  isSpire2Mode,
   SPIRE2_MARKET_REMOVE_REFUND,
   SPIRE2_RELICS_BY_ID,
   type GameCommand,
@@ -185,7 +184,7 @@ export function renderRunModal(deps: RunModalDeps): void {
               .join('')}
           </div>
           ${
-            isSpire2Mode(state) && state.spire && state.spire.terraformHand.length > 0
+            state.spire && state.spire.terraformHand.length > 0
               ? (() => {
                   const copyCost = getMarketCopyCost(state);
                   const upgCost = getMarketUpgradeCost(state);

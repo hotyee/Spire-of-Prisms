@@ -19,7 +19,6 @@ import {
 } from './spire';
 import { SPIRE2_RELICS_BY_ID } from './spire2-relics';
 import { getSpire2MaxCheckpoints } from './spire2-world';
-import { MAX_SPIRE_CHECKPOINTS } from './terraform';
 import {
   getActiveWarpPair,
   getAwakeningDef,
@@ -646,7 +645,7 @@ function checkSpireInvariants(state: GameState, errors: string[]): void {
     if (state.phase !== 'SPIRE_MAP' && state.phase !== 'REWARD') {
       errors.push(`Spire pendingExpansion outside SPIRE_MAP/REWARD (phase=${state.phase})`);
     }
-    const hasCompass = Boolean(state.spire2Mode && state.relics.includes('S2R-C03'));
+    const hasCompass = state.relics.includes('S2R-C03');
     const validCount =
       Array.isArray(opts) &&
       new Set(opts).size === opts.length &&
@@ -677,7 +676,7 @@ function checkSpireInvariants(state: GameState, errors: string[]): void {
   }
 
   // Checkpoints & checkpoint affixes
-  const maxCheckpoints = state.spire2Mode ? getSpire2MaxCheckpoints(state) : MAX_SPIRE_CHECKPOINTS;
+  const maxCheckpoints = getSpire2MaxCheckpoints(state);
   if (state.map.checkpoints.length > maxCheckpoints) {
     errors.push(`Spire checkpoints (${state.map.checkpoints.length}) exceed cap (${maxCheckpoints})`);
   }

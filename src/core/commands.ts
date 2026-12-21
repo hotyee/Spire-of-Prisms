@@ -27,7 +27,7 @@ import {
 import { chooseSpireExpansion, leaveSpireShop, resolveSpireCampfire, selectSpireNode } from './spire';
 import { resolveSpireEvent } from './spire-events';
 import { pickSculptorCard } from './schools';
-import { isSpire2Mode, upgradeTerrainCore } from './spire2';
+import { upgradeTerrainCore } from './spire2';
 import {
   copyTerraformCardInMarket,
   removeTerraformCardInMarket,
@@ -139,7 +139,7 @@ export function dispatchCommand(state: GameState, cmd: GameCommand): boolean {
       if (state.phase !== 'REWARD' || !state.rewardDraft?.shop) return false;
       return removeTerraformCardInMarket(state, cmd.cardUid);
     case 'UPGRADE_CHECKPOINT': {
-      if (!isSpire2Mode(state) || state.phase === 'COMBAT' || state.gold < 35) return false;
+      if (state.phase === 'COMBAT' || state.gold < 35) return false;
       const lvl = upgradeCheckpointAffix(state, cmd.coord);
       if (lvl === null) return false;
       state.gold -= 35;

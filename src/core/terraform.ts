@@ -1,6 +1,5 @@
 import { SPIRE_DATA } from './data';
 import { axialToUnitPixel, findFullPath, hexDistance, hexKey } from './hex';
-import { isSpire2Mode } from './spire2';
 import {
   DUAL_SLATE_DEFS,
   type DualSlateId,
@@ -81,14 +80,14 @@ export function createTerraformCard(
       slate_echo: 'slate2_echo',
     };
     const legalSlateIds =
-      isSpire2Mode(state) && state.schoolId === 'sculptor'
+      state.schoolId === 'sculptor'
         ? RUNIC_SLATE_IDS.filter((id) => DUAL_SLATE_DEFS[dualMap[id]].sculptorAllowed)
         : RUNIC_SLATE_IDS;
     const slateId =
       opts?.slateId ??
       withRng(state, (r) => legalSlateIds[Math.floor(r.next() * legalSlateIds.length)]!);
     const meta = RUNIC_SLATE_META[slateId];
-    const dual = isSpire2Mode(state) ? DUAL_SLATE_DEFS[dualMap[slateId]] : null;
+    const dual = DUAL_SLATE_DEFS[dualMap[slateId]];
     const description = dual
       ? dual.towerEffect
         ? `塔：${dual.towerEffect} ｜ 地形：${dual.terrainEffect}`
@@ -119,7 +118,7 @@ export const MAX_SPIRE_CHECKPOINTS = 3;
 export const CHECKPOINT_OVERFLOW_GOLD = 45;
 
 export function isSpireCheckpointCapReached(state: GameState): boolean {
-  const cap = isSpire2Mode(state) ? getSpire2MaxCheckpoints(state) : MAX_SPIRE_CHECKPOINTS;
+  const cap = getSpire2MaxCheckpoints(state);
   return state.map.checkpoints.length >= cap;
 }
 
@@ -137,7 +136,7 @@ function createRandomAltarSlateCard(state: GameState): TerraformCard {
 export function grantCheckpointOrOverflow(state: GameState): { converted: boolean; card: TerraformCard } {
   const sp = state.spire;
   if (isSpireCheckpointCapReached(state)) {
-    const useTerrain = isSpire2Mode(state) && getCheckpointOverflowRewardKind(state) === 'terrain';
+    const useTerrain = getCheckpointOverflowRewardKind(state) === 'terrain';
     const card = useTerrain
       ? generateTerraformChoices(state, 1, 'terrain')[0] ?? createRandomAltarSlateCard(state)
       : createRandomAltarSlateCard(state);
@@ -374,7 +373,7 @@ export function applyTerraformCard(
   } else if (card.kind === 'vein' || card.kind === 'lava' || card.kind === 'mire') {
     if (state.tiles[k] === 'wall') state.tiles[k] = 'empty';
     state.terrain[k] = card.kind;
-    if (isSpire2Mode(state) && (card.kind === 'lava' || card.kind === 'mire')) {
+    if (card.kind === 'lava' || card.kind === 'mire') {
       tryFuseAdjacentTerrain(state, coord, card.kind);
     }
   } else if (card.kind === 'slate' && card.slateId) {
