@@ -121,11 +121,13 @@ test.describe('Spire 2.0 Non-Combat Nodes, 4 Schools, Terraform & Meta E2E', () 
   }) => {
     const errors = await openTestMode(page, '&renderer=canvas2d');
 
-    // 1. Mirror school: building 1 owner tower produces an echo mirror tower on the opposite cell
+    // 1. Mirror school: building 1 off-axis owner tower produces an echo mirror tower on the opposite cell
     const mirrorTowerCount = await page.evaluate((seed) => {
       const drv = window.__GAME_DRIVER__!;
       drv.startSpireCombat(seed, { lordId: 'geometer', ascension: 0 });
-      for (let i = 0; i < 5; i++) {
+      const offAxis = drv.getOpenBuildHexes(5).find((h) => h.q !== 5)!;
+      drv.dispatch({ type: 'PLACE_CANDIDATE', coord: offAxis });
+      for (let i = 1; i < 5; i++) {
         drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       }
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
