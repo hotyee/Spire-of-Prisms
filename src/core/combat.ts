@@ -95,7 +95,7 @@ export function spawnEnemy(
       meta.baseSpeed *
       (asc >= 6 ? 1.08 : 1.0) *
       spireAffix.speedMult *
-      (state.relics.includes('S2R-B02') ? 1.15 : 1),
+      (state.relics.includes('S2R-B02') ? 1.2 : 1),
     baseArmor: Math.max(
       0,
       meta.baseArmor +
@@ -282,6 +282,9 @@ export function dealDamageToEnemy(
   if (enemy.hp <= 0) return 0;
   if (options.sourceTower) {
     rawDamage *= getSchoolTowerDamageMult(state, options.sourceTower);
+  }
+  if (state.relics.includes('S2R-C11') && (enemy.isElite || enemy.isBoss)) {
+    rawDamage *= 1.18;
   }
 
   let armorMult = 1.0;
@@ -552,7 +555,11 @@ function onEnemyKilled(
   const goldMult = state.map.modifier?.goldMult ?? 1;
   state.gold += Math.round(enemy.rewardGold * goldMult);
   if (state.relics.includes('S2R-C11') && (enemy.isElite || enemy.isBoss)) {
-    state.gold += 15;
+    state.gold += 25;
+    if (state.maxHp < 21) {
+      state.maxHp += 1;
+      state.hp = Math.min(state.maxHp, state.hp + 1);
+    }
   }
   if (state.relics.includes('S2R-S02')) {
     const curTerr = state.terrain[hexKey(enemy.currentHex)];

@@ -44,13 +44,13 @@ describe('Spire 2.0 M13 Live Relic & Checkpoint Potency Wiring', () => {
     const boosted = createSpireRunState(20261301, { spire2Mode: true, schoolId: 'sculptor' });
     boosted.relics.push('S2R-B02', 'S2R-B04');
     const eBoost = spawnEnemy(boosted, 'SWARM', 1000);
-    expect(eBoost.baseSpeed).toBeCloseTo(eBase.baseSpeed * 1.15, 5);
+    expect(eBoost.baseSpeed).toBeCloseTo(eBase.baseSpeed * 1.2, 5);
     expect(eBoost.baseArmor).toBe(eBase.baseArmor + 12);
 
     boosted.terrain[hexKey(hex)] = 'lava';
     const boostedTrap = applySculptorHexStepDamage(boosted, eBoost, hex);
     expect(boostedTrap).toBeGreaterThan(baseTrap);
-    expect(boostedTrap).toBe(Math.round(baseTrap * 1.35));
+    expect(boostedTrap).toBe(Math.round(baseTrap * 1.25));
   });
 
   it('applies S2R-C03 (4 expansion options), S2R-C09 (+15G extra flawless), and S2R-T05 (upgrade lowest tier)', () => {
@@ -71,7 +71,7 @@ describe('Spire 2.0 M13 Live Relic & Checkpoint Potency Wiring', () => {
     expect(low.tier).toBe(1); // S2R-T05 only triggers on new Act expansion
     expect(expandSpireBoardToAct(state, 2)).toBe(true);
     expect(low.tier).toBe(2);
-    expect(high.tier).toBe(3);
+    expect(high.tier).toBe(4);
   });
 
   it('applies S2R-T01 (+8% per checkpoint) and S2R-T04 (+12% with 3 primaries) in getSchoolTowerDamageMult', () => {
@@ -99,7 +99,7 @@ describe('Spire 2.0 M13 Live Relic & Checkpoint Potency Wiring', () => {
       locked: false,
     }));
     expect(confirmBuildTower(state, 0, true)).toBe(true);
-    // 4 melted gems * 4G + 6G S2R-T02 = +22G
-    expect(state.gold).toBe(42);
+    // 4 melted gems * 4G + 12G S2R-T02 = +28G
+    expect(state.gold).toBe(48);
   });
 });

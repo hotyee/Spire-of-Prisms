@@ -866,7 +866,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
       const cpLvl = state.checkpointLevels?.[curHexKey] ?? 1;
       const potency =
         (1 + Math.max(0, cpLvl - 1) * 0.6) *
-        (state.relics.includes('S2R-B02') ? 1.35 : 1);
+        (state.relics.includes('S2R-B02') ? 1.25 : 1);
       if (state.relics.includes('S2R-S03') && cpIdx >= 2) {
         const extraDmg = Math.round(e.maxHp * 0.04);
         if (extraDmg > 0) e.hp = Math.max(0, e.hp - extraDmg);
@@ -1174,7 +1174,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
           });
           if (reaction) {
             const pulseMult = state.pulsedHexes?.includes(hk) ? 1.3 : 1;
-            const sundialMult = state.relics.includes('S2R-B02') ? 1.35 : 1;
+            const sundialMult = state.relics.includes('S2R-B02') ? 1.25 : 1;
             const rulerMult =
               state.relics.includes('S2R-T01') && state.map.checkpoints.length > 0
                 ? 1 + state.map.checkpoints.length * 0.08

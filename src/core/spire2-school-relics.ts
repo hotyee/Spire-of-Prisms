@@ -27,9 +27,9 @@ export function getSketchFreeDemolishPerFloor(state: GameState): number {
   return hasS2Relic(state, 'S2R-T02') ? 2 : 0;
 }
 
-/** S2R-T02 雙重草圖: +6G bonus on the first elastic Melt per floor. */
+/** S2R-T02 雙重草圖: +12G bonus on the first elastic Melt per floor. */
 export function getSketchMeltBonusGold(state: GameState): number {
-  return hasS2Relic(state, 'S2R-T02') ? 6 : 0;
+  return hasS2Relic(state, 'S2R-T02') ? 12 : 0;
 }
 
 /** S2R-T03 工匠備忘錄: grants reward every 2 flawless clears. */

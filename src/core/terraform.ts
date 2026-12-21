@@ -386,6 +386,9 @@ export function applyTerraformCard(
       state.tiles[k] = 'empty';
     }
     state.slates[k] = card.slateId;
+    if (state.relics.includes('S2R-C10')) {
+      state.gold += 12;
+    }
   }
 
   // Prevent orphan Mirror echo walls if terraform overwrote/cleared an owner OR echo wall
