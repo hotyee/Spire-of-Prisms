@@ -27,10 +27,13 @@
 | **Refactor R1–R5**（插單） | 全專案重構與舊版清理 | 扁平化所有 `isSpire2Mode` / `state.spire2Mode` 死分支（R1 #59、R2 #60）；移除退役 `resonance` 遺物／事件／輔助函式與對應舊測試（R3 #61、R4 #62）；抽取共用折光染色 helper `getTowerRefractionTintHex` 至 `src/render/theme.ts`（R5 #63）；移除 `LEGACY_LORD_TO_SCHOOL` 與 `'resonance'` 型別（#64） | ✅ 完成 | PR #59–#64 全合併（`edb7d44`，CI 全綠） |
 | **QA & 視覺回歸基線**（插單） | Spire 2.0 E2E 重寫、像素級黃金截圖、手機 390px 排版修正 | 移除 `startNewRun` 並重寫全 E2E 為 Spire 2.0（#65）；補齊非戰鬥節點／四流派／熔毀／手機兩段觸控（#67，49/49 green）；CI 啟用 `CHECK_VISUAL_SNAPSHOTS=1` 9 張黃金截圖（#68）；修正 390px `.ftue-guide` 與 `.hud-pills`（#66、#69） | ✅ 完成 | PR #65–#69 全合併（`f495c1a`，CI 全綠） |
 | **Bot 流派策略拆分 & Sculptor 修正**（插單） | 四流派獨立 Bot、地形不變量修補、Sculptor 石板淨化與免費建牆 | 拆出 `tests/bots/strategies/` 四流派策略＋機制參與指標，順手修補 `tower-on-mire` 地形不變量（#70）；封堵 Sculptor 純塔石板／地貌卡／事件全漏口並新增每波 `PREP` 4 格免費建牆造迷宮（#71） | ✅ 完成 | PR #70–#71 全合併（`d0bb300`，CI 全綠） |
+| **Spire 2.0 深度收斂與平衡**（插單） | 《斷光紀》美術擴充、9 章節 Boss、純路徑中繼點、10 雙態石板、3 狀態收斂與 Sculptor 擊殺管線 | P1–P8 權威總表（#93）、純原色零異常＋劇毒／緩速／易傷 3 狀態（#94–#96）、修復 Sculptor 地形擊殺管線與 Bot 祭壇盲點＋Boss 燒傷 `11.5%`（#97–#98）、藍寶石／舊 `mirror` 調平（#99） | ✅ 完成 | PR #79–#99 全合併（CI 全綠） |
+| **折光稜鏡師 `prism_lens`**（插單） | 以 `prism_lens` 取代鏡像對稱師 | Gate 2 Spec（#100）、核心與資料（#101）、雙渲染箭頭＋多段折線預覽＋桌面／手機免費旋轉（#102）、Bot 自動轉鏡尋優與 N=200 A0 71.5% 基準（#103） | ✅ 完成 | Gate 2 核准；PR #100–#103 全合併（`e5a6c27`，`CONFIG_HASH e1500c79`） |
+| **學派立繪 & 全頁面極簡圖示化**（插單） | 四學派立繪導入＋極簡零文字圖示化 UI＋留白收緊 | 四學派《斷光紀》立繪套用至標題／HUD（#104–#105）；極簡圖示化 Gate 2 Spec（#106）、PR-1～PR-4（#107–#110）、留白收緊 `sidebar 276px` 與 7 張核准黃金截圖更新（#111） | ✅ 完成 | Gate 2 核准；PR #104–#111 全合併（`98775f7`，L1/L2/L5 CI 全綠） |
 | **Spire M8+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
 
 > **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。
-> **平衡鎖定**：現行 `CONFIG_HASH 3e4b4752`（M5-B2 熟練 Bot Spire A0 `--strict` N=200 通過：勝率 `50.0%`、五色極差 `9.76%`；前代 `90db0ebc`）。
+> **平衡鎖定**：現行 `CONFIG_HASH e1500c79`（`prism_lens` PR-C Bot A0 N=200 基準 `71.5%`；舊代 `3e4b4752` / `90db0ebc`）。
 
 ---
 
