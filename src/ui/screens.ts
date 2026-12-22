@@ -1,4 +1,4 @@
-import { AWAKENINGS, GEM_SPECS, LORDS, LORDS_BY_ID, MAPS, RELICS, TIER_NAMES } from '../core/data';
+import { AWAKENINGS, GEM_SPECS, LORDS, LORDS_BY_ID, MAPS, RELICS } from '../core/data';
 import {
   computeStageStars,
   type MetaProgression,
@@ -14,10 +14,24 @@ import {
   SPIRE2_RELICS_BY_ID,
   type SeedSharePayload,
 } from '../core/simulation';
-import type { GameState, LordId, Tower } from '../core/types';
+import type { GameState, LordId, SchoolId, Tower } from '../core/types';
 import type { BattleSpeed, HallOfFameEntry, RunStats, UserSettings } from '../platform/storage';
-import { formatGemSymbol } from './ftue-guide';
+import { ASTROLABE_ICONS, formatGemSymbol, statChip, type AstrolabeIconId } from './icons';
 import { getSchoolPortraitUrl, renderSchoolAvatarHtml } from './school-portraits';
+
+function escAttr(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+}
+
+const SCHOOL_UI: Record<
+  SchoolId,
+  { icon: AstrolabeIconId; perks: Array<[AstrolabeIconId, string]>; cost?: string }
+> = {
+  tinker: { icon: 'wrench', perks: [['dice', '+1'], ['check', '100%']] },
+  prism_lens: { icon: 'prism', perks: [['rotate', '60°'], ['dmg', '+25%×4']], cost: '他色 75%' },
+  prism_weaver: { icon: 'sparkles', perks: [['dmg', '+18%'], ['rate', '+10%']], cost: '純色 80%' },
+  sculptor: { icon: 'slate', perks: [['shrine', '3→1'], ['wall', '×']], cost: '無塔' },
+};
 
 async function copyTextWithFallback(text: string): Promise<boolean> {
   try {
@@ -107,104 +121,101 @@ export function renderTitleScreen(
   initialSeedInput: string | null = null,
 ): void {
   const noticeHtml = noticeMessage
-    ? `<div id="title-notice" class="title-notice">⚠️ ${noticeMessage}</div>`
+    ? `<div id="title-notice" class="title-notice">${ASTROLABE_ICONS.warning}<span>${noticeMessage}</span></div>`
     : '';
 
   const selectedLord = LORDS_BY_ID[meta.selectedLordId] ?? LORDS[0]!;
   const selectedAsc = Math.max(0, Math.min(10, Math.floor(meta.selectedAscension ?? 0)));
+  const selectedSchoolId = normalizeSchoolId(selectedLord.id);
+  const selectedSchool = SCHOOL_DEFS[selectedSchoolId];
 
   const continueSub = savedRun
     ? savedRun.spire
-      ? `稜鏡尖塔 Act ${savedRun.spire.act} · ${savedRun.spire.totalFloorsCleared}/${SPIRE2_FLOORS_PER_ACT * 3} 層 · ❤️ ${savedRun.hp}/${savedRun.maxHp} · 💰 ${savedRun.gold}G`
-      : `Stage ${savedRun.map.stageNumber} · ${savedRun.map.name} · 第 ${savedRun.wave}/${savedRun.map.waves.length} 波 · ❤️ ${savedRun.hp}/${savedRun.maxHp} · 💰 ${savedRun.gold}G`
+      ? `${statChip('layer', `${savedRun.spire.totalFloorsCleared}/${SPIRE2_FLOORS_PER_ACT * 3}`, '層數')}${statChip('heart', `${savedRun.hp}/${savedRun.maxHp}`, '生命')}${statChip('coin', savedRun.gold, '金幣')}`
+      : `${statChip('layer', `${savedRun.wave}/${savedRun.map.waves.length}`, '波次')}${statChip('heart', `${savedRun.hp}/${savedRun.maxHp}`, '生命')}${statChip('coin', savedRun.gold, '金幣')}`
     : '';
 
   const continueHtml = savedRun
     ? `
-      <button id="btn-title-continue" class="btn-primary title-btn-lg">
-        <span>▶ 繼續上次進度</span>
-        <span class="title-btn-sub">${continueSub}</span>
+      <button id="btn-title-continue" class="btn-primary title-btn-lg" title="繼續上次進度">
+        <span class="ui-btn-inline">${ASTROLABE_ICONS.play}<span>繼續</span></span>
+        <span class="title-btn-sub ui-chip-row">${continueSub}</span>
       </button>
     `
     : '';
-
-  const selectedSchool = SCHOOL_DEFS[normalizeSchoolId(selectedLord.id)];
 
   const lordCardsHtml = LORDS.map((lord) => {
     const active = lord.id === selectedLord.id;
     const schoolId = normalizeSchoolId(lord.id);
     const school = SCHOOL_DEFS[schoolId];
+    const ui = SCHOOL_UI[schoolId];
     const portraitUrl = getSchoolPortraitUrl(schoolId);
+    const tooltip = escAttr(`${school.name}｜${school.shortRule}｜${school.tradeoff}`);
+    const perkRow = ui.perks.map(([ic, val]) => `<span class="school-badge">${ASTROLABE_ICONS[ic]}${val}</span>`).join('');
+    const costChip = ui.cost ? `<span class="school-badge school-badge-cost">${ui.cost}</span>` : '';
     return `
-      <button class="lord-showcase-card ${active ? 'selected' : ''}" data-lord-id="${lord.id}" style="--lord-accent:${school.accent}" title="${school.description}">
+      <button class="lord-showcase-card ${active ? 'selected' : ''}" data-lord-id="${lord.id}" style="--lord-accent:${school.accent}" title="${tooltip}">
         <span class="lord-showcase-portrait-wrap">
           <img class="lord-showcase-portrait" src="${portraitUrl}" alt="${school.name}" loading="eager" decoding="async" />
-          <span class="lord-showcase-crest" aria-hidden="true">${school.icon}</span>
+          <span class="lord-showcase-crest" aria-hidden="true">${ASTROLABE_ICONS[ui.icon]}</span>
         </span>
         <strong class="lord-showcase-name title-heading-serif">${school.name}</strong>
-        <span class="lord-showcase-perk">${school.shortRule}</span>
-        <span class="lord-showcase-tradeoff">${school.tradeoff}</span>
+        <span class="school-stat-row">${perkRow}${costChip}</span>
       </button>
     `;
   }).join('');
 
   const ascPillsHtml = Array.from({ length: 11 }, (_, a) => {
     const active = a === selectedAsc;
-    return `<button class="asc-pill ${active ? 'selected' : ''}" data-asc="${a}">A${a}</button>`;
+    return `<button class="asc-pill ${active ? 'selected' : ''}" data-asc="${a}" title="進階難度 A${a}">A${a}</button>`;
   }).join('');
 
   const statsHtml =
     stats.totalRuns > 0
-      ? `<div id="title-stats" class="title-stats-quiet">總局數 <strong>${stats.totalRuns}</strong>（登頂 <strong>${stats.victories}</strong>） ｜ 擊殺 <strong>${stats.totalKills}</strong></div>`
-      : `<div id="title-stats" class="title-stats-quiet">三章二十七層 · 六角日晷星盤 · 兩次板塊拼接擴張</div>`;
+      ? `<div id="title-stats" class="title-stats-quiet ui-chip-row">${statChip('layer', stats.totalRuns, '總局數')}${statChip('trophy', stats.victories, '通關')}${statChip('sword', stats.totalKills, '總擊殺')}</div>`
+      : '';
 
   const selectOpen = container.dataset.lordSelectOpen === '1';
 
   container.innerHTML = `
     <div class="title-layout">
       <div class="title-hero-col title-clean-menu">
-        <div class="title-eyebrow">SPIRE OF PRISMS · 斷光紀</div>
-        <h1 class="title-heading-serif title-hero-h1">稜鏡尖塔</h1>
-        <p class="title-hero-lore">大稜鏡既碎，蝕影自裂隙滲入。</p>
+        <div class="title-eyebrow">SPIRE OF PRISMS</div>
+        <h1 class="title-heading-serif title-hero-h1" title="稜鏡尖塔 · 斷光紀">稜鏡尖塔</h1>
         ${noticeHtml}
         <nav class="title-menu-stack" aria-label="主選單">
           ${continueHtml}
-          <button id="btn-title-spire" class="btn-primary title-menu-primary">
-            <span>踏入折光塔</span>
-            <span id="title-asc-pill" class="title-menu-badge">${renderSchoolAvatarHtml(normalizeSchoolId(selectedLord.id), 20, 'title-menu-avatar')}<span>${selectedSchool.name} · A${selectedAsc}</span></span>
+          <button id="btn-title-spire" class="btn-primary title-menu-primary" title="${escAttr(`踏入折光塔 · ${selectedSchool.name} · A${selectedAsc}`)}">
+            <span class="ui-btn-inline">${ASTROLABE_ICONS.play}<span>開始</span></span>
+            <span id="title-asc-pill" class="title-menu-badge">${renderSchoolAvatarHtml(selectedSchoolId, 20, 'title-menu-avatar')}<span>A${selectedAsc}</span></span>
           </button>
-          <button id="btn-open-lord-select" class="title-menu-btn">
-            <span>選擇學派與難度</span>
+          <button id="btn-open-lord-select" class="title-menu-btn" title="選擇學派與難度">
+            <span class="ui-btn-inline">${ASTROLABE_ICONS.crown}<span>學派</span></span>
           </button>
           <div class="title-menu-links">
-            ${(meta.highestEndlessWave ?? 0) > 10 ? `<span id="title-endless-pill" class="title-endless-quiet">無盡 W${meta.highestEndlessWave}</span>` : ''}
-            <button id="btn-title-hof" class="title-link-btn">通關殿堂</button>
+            ${(meta.highestEndlessWave ?? 0) > 10 ? `<span id="title-endless-pill" class="title-endless-quiet">${ASTROLABE_ICONS.infinity}W${meta.highestEndlessWave}</span>` : ''}
+            <button id="btn-title-hof" class="title-link-btn" title="通關殿堂">${ASTROLABE_ICONS.trophy}<span>殿堂</span></button>
             <span class="title-link-sep">·</span>
-            <button id="btn-title-settings" class="title-link-btn">設定</button>
+            <button id="btn-title-settings" class="title-link-btn" title="遊戲設定">${ASTROLABE_ICONS.settings}<span>設定</span></button>
           </div>
         </nav>
       </div>
     </div>
 
-    <div id="lord-select-overlay" class="lord-select-overlay ${selectOpen ? '' : 'hidden'}" role="dialog" aria-modal="true" aria-label="選擇登塔學派">
+    <div id="lord-select-overlay" class="lord-select-overlay ${selectOpen ? '' : 'hidden'}" role="dialog" aria-modal="true" aria-label="學派">
       <div class="lord-select-shell">
         <div class="lord-select-head">
-          <div>
-            <div class="title-eyebrow">CHOOSE YOUR SCHOOL</div>
-            <h2 class="title-heading-serif">選擇登塔學派</h2>
-          </div>
-          <button id="btn-close-lord-select" class="btn-ctrl">返回</button>
+          <h2 class="title-heading-serif ui-btn-inline">${ASTROLABE_ICONS.crown}<span>學派</span></h2>
+          <button id="btn-close-lord-select" class="btn-ctrl ui-icon-btn" title="返回" aria-label="返回">${ASTROLABE_ICONS.close}</button>
         </div>
         <div id="lord-selector" class="lord-showcase-grid">${lordCardsHtml}</div>
-        <div class="lord-select-desc">${selectedSchool.description}</div>
         <div class="lord-select-footer">
           <div class="lord-asc-wrap">
-            <span class="muted">進階難度 Ascension</span>
             <div id="ascension-selector" class="asc-row">${ascPillsHtml}</div>
           </div>
           <div class="lord-seed-wrap">
-            <input id="input-seed" type="text" placeholder="種子碼（選填，留空隨機）" value="${initialSeedInput ? initialSeedInput.replace(/"/g, '&quot;') : ''}" autocomplete="off" />
-            <button id="btn-confirm-lord-start" class="btn-primary">以「${selectedSchool.name}」啟程</button>
+            <input id="input-seed" type="text" placeholder="種子碼" title="種子碼（選填，留空隨機）" value="${initialSeedInput ? initialSeedInput.replace(/"/g, '&quot;') : ''}" autocomplete="off" />
+            <button id="btn-confirm-lord-start" class="btn-primary ui-btn-inline" title="${escAttr(`以「${selectedSchool.name}」A${selectedAsc} 啟程`)}">${ASTROLABE_ICONS.play}<span>啟程</span></button>
           </div>
         </div>
         ${statsHtml}
@@ -280,117 +291,66 @@ export function renderSettingsModal(
   const volPct = Math.round(liveSettings.volume * 100);
   const bgmPct = Math.round(liveSettings.bgmVolume * 100);
   container.innerHTML = `
-    <h2>⚙ 遊戲設定</h2>
-    <p class="muted" style="margin-bottom:12px">所有設定會即時透過 PlatformAdapter 儲存於本機。</p>
-
-    <div class="settings-list">
-      <div class="settings-row">
-        <div>
-          <strong>音效與音樂靜音</strong>
-          <div class="muted">關閉所有 Web Audio 合成音效與動態氛圍 BGM</div>
-        </div>
-        <button id="set-muted" class="${liveSettings.muted ? 'btn-active' : ''}">
-          ${liveSettings.muted ? '🔇 已靜音' : '🔊 開啟中'}
-        </button>
+    <h2 class="ui-btn-inline">${ASTROLABE_ICONS.settings}<span>設定</span></h2>
+    <div class="settings-list settings-list-compact">
+      <div class="settings-row" title="關閉所有音效與動態背景音樂">
+        <span class="settings-label">${liveSettings.muted ? ASTROLABE_ICONS.soundOff : ASTROLABE_ICONS.soundOn}<strong>靜音</strong></span>
+        <button id="set-muted" class="ui-btn-inline ${liveSettings.muted ? 'btn-active' : ''}" aria-label="靜音">${liveSettings.muted ? `${ASTROLABE_ICONS.soundOff}<span>關</span>` : `${ASTROLABE_ICONS.soundOn}<span>開</span>`}</button>
       </div>
 
-      <div class="settings-row">
-        <div>
-          <strong>SFX 音效音量 (<span id="set-vol-label">${volPct}%</span>)</strong>
-          <div class="muted">調整戰鬥、合成與技能音效音量（含空間殘響）</div>
-        </div>
-        <input id="set-volume" type="range" min="0" max="100" step="5" value="${volPct}" />
+      <div class="settings-row" title="SFX 音效音量">
+        <span class="settings-label">${ASTROLABE_ICONS.soundOn}<strong>音效</strong><span id="set-vol-label" class="ui-num-muted">${volPct}%</span></span>
+        <input id="set-volume" type="range" min="0" max="100" step="5" value="${volPct}" aria-label="音效音量" />
       </div>
 
-      <div class="settings-row">
-        <div>
-          <strong>BGM 氛圍音樂 (<span id="set-bgm-label">${bgmPct}%</span>)</strong>
-          <div class="muted">依主選單／建置／戰鬥／Boss 戰自動切換深空星象稜鏡動態配樂</div>
-        </div>
-        <input id="set-bgm-volume" type="range" min="0" max="100" step="5" value="${bgmPct}" />
+      <div class="settings-row" title="BGM 氛圍音樂音量">
+        <span class="settings-label">${ASTROLABE_ICONS.waves}<strong>音樂</strong><span id="set-bgm-label" class="ui-num-muted">${bgmPct}%</span></span>
+        <input id="set-bgm-volume" type="range" min="0" max="100" step="5" value="${bgmPct}" aria-label="音樂音量" />
       </div>
 
-      <div class="settings-row">
-        <div>
-          <strong>螢幕震動（Screen Shake）</strong>
-          <div class="muted">暴擊、跳階合成、引爆與 Boss 轉階段時的微幅鏡頭震動回饋</div>
-        </div>
-        <button id="set-screen-shake" class="${liveSettings.screenShake ? 'btn-active' : ''}">
-          ${liveSettings.screenShake ? '📳 開啟中' : '⬜ 已關閉'}
-        </button>
+      <div class="settings-row" title="暴擊、合成與 Boss 轉階段鏡頭震動">
+        <span class="settings-label">${ASTROLABE_ICONS.shake}<strong>震動</strong></span>
+        <button id="set-screen-shake" class="ui-btn-inline ${liveSettings.screenShake ? 'btn-active' : ''}" aria-label="螢幕震動">${liveSettings.screenShake ? `${ASTROLABE_ICONS.check}<span>開</span>` : `${ASTROLABE_ICONS.close}<span>關</span>`}</button>
       </div>
 
-      <div class="settings-row">
-        <div>
-          <strong>✨ 極簡視覺模式（低特效／關閉飄字）</strong>
-          <div class="muted">關閉戰鬥飄字、塔光暈、粒子與路徑動態箭頭，讓迷宮與怪物血條極致清晰</div>
-        </div>
-        <button id="set-minimal-visual" class="${liveSettings.minimalVisual ? 'btn-active' : ''}">
-          ${liveSettings.minimalVisual ? '🧘 極簡模式' : '✨ 標準特效'}
-        </button>
+      <div class="settings-row" title="關閉飄字、粒子與光暈以提升清晰度">
+        <span class="settings-label">${liveSettings.minimalVisual ? ASTROLABE_ICONS.eye : ASTROLABE_ICONS.sparkles}<strong>特效</strong></span>
+        <button id="set-minimal-visual" class="ui-btn-inline ${liveSettings.minimalVisual ? 'btn-active' : ''}" aria-label="特效模式">${liveSettings.minimalVisual ? `${ASTROLABE_ICONS.eye}<span>極簡</span>` : `${ASTROLABE_ICONS.sparkles}<span>標準</span>`}</button>
       </div>
 
-      <div class="settings-row">
-        <div>
-          <strong>預設戰鬥倍速</strong>
-          <div class="muted">開始新局或續玩時的預設模擬速度</div>
-        </div>
-        <div class="action-row" style="margin-top:0;width:165px">${speedBtns}</div>
+      <div class="settings-row" title="預設戰鬥倍速">
+        <span class="settings-label">${ASTROLABE_ICONS.speed}<strong>倍速</strong></span>
+        <div class="action-row" style="margin-top:0;width:148px">${speedBtns}</div>
       </div>
 
-      <div class="settings-row">
-        <div>
-          <strong>棋盤視角模式（快捷鍵 V）</strong>
-          <div class="muted">2.5D 立體斜俯視呈現立體石牆與高度差；2D 平面提供經典正俯視精準佈局</div>
-        </div>
-        <button id="set-view-mode" class="${liveSettings.viewMode === '2.5d' ? 'btn-active' : ''}">
-          ${liveSettings.viewMode === '2.5d' ? '🧊 2.5D 立體' : '🗺️ 2D 平面'}
-        </button>
+      <div class="settings-row" title="棋盤視角模式（快捷鍵 V）">
+        <span class="settings-label">${liveSettings.viewMode === '2.5d' ? ASTROLABE_ICONS.cube : ASTROLABE_ICONS.mapFlat}<strong>視角</strong></span>
+        <button id="set-view-mode" class="ui-btn-inline ${liveSettings.viewMode === '2.5d' ? 'btn-active' : ''}" aria-label="棋盤視角">${liveSettings.viewMode === '2.5d' ? `${ASTROLABE_ICONS.cube}<span>2.5D</span>` : `${ASTROLABE_ICONS.mapFlat}<span>2D</span>`}</button>
       </div>
 
-      <div class="settings-row">
-        <div>
-          <strong>手機觸控落子模式</strong>
-          <div class="muted">預覽模式：點一下看路徑＋地形，再點同格或按確認鈕放置（防誤觸）</div>
-        </div>
-        <button id="set-touch-mode" class="${liveSettings.touchConfirmMode === 'preview' ? 'btn-active' : ''}">
-          ${liveSettings.touchConfirmMode === 'preview' ? '👆 預覽確認' : '⚡ 單點直放'}
-        </button>
+      <div class="settings-row" title="手機觸控落子模式">
+        <span class="settings-label">${ASTROLABE_ICONS.touch}<strong>觸控</strong></span>
+        <button id="set-touch-mode" class="ui-btn-inline ${liveSettings.touchConfirmMode === 'preview' ? 'btn-active' : ''}" aria-label="觸控模式">${liveSettings.touchConfirmMode === 'preview' ? `${ASTROLABE_ICONS.touch}<span>預覽</span>` : `${ASTROLABE_ICONS.action}<span>直放</span>`}</button>
       </div>
 
-      <div class="settings-row">
-        <div>
-          <strong>🎨 色盲符號輔助</strong>
-          <div class="muted">開啟後於五色寶石標記專屬幾何符號（▲紅 ◆藍 ●黃 ■綠 ✦紫）強化辨識</div>
-        </div>
-        <button id="set-colorblind-mode" class="${liveSettings.colorblindMode ? 'btn-active' : ''}">
-          ${liveSettings.colorblindMode ? '✅ 已開啟' : '關閉'}
-        </button>
+      <div class="settings-row" title="五色寶石標記專屬幾何符號（▲紅 ◆藍 ●黃 ■綠 ✦紫）">
+        <span class="settings-label">${ASTROLABE_ICONS.palette}<strong>色盲</strong></span>
+        <button id="set-colorblind-mode" class="ui-btn-inline ${liveSettings.colorblindMode ? 'btn-active' : ''}" aria-label="色盲符號">${liveSettings.colorblindMode ? `${ASTROLABE_ICONS.check}<span>開</span>` : `${ASTROLABE_ICONS.close}<span>關</span>`}</button>
       </div>
 
-      <div class="settings-row">
-        <div>
-          <strong>💡 新手引導提示</strong>
-          <div class="muted">於稜鏡尖塔前 3 層顯示非侵入式操作引導（選路、拉路徑、開戰、地貌手牌）</div>
-        </div>
-        <button id="set-tutorial-guide" class="${!liveSettings.tutorialDismissed ? 'btn-active' : ''}">
-          ${!liveSettings.tutorialDismissed ? '✅ 顯示中' : '已關閉'}
-        </button>
+      <div class="settings-row" title="脈衝高亮指引（無文字橫幅）">
+        <span class="settings-label">${ASTROLABE_ICONS.hint}<strong>引導</strong></span>
+        <button id="set-tutorial-guide" class="ui-btn-inline ${!liveSettings.tutorialDismissed ? 'btn-active' : ''}" aria-label="操作引導">${!liveSettings.tutorialDismissed ? `${ASTROLABE_ICONS.check}<span>開</span>` : `${ASTROLABE_ICONS.close}<span>關</span>`}</button>
       </div>
 
-      <div class="settings-row settings-danger">
-        <div>
-          <strong>清除本地存檔與戰績</strong>
-          <div class="muted">將永久移除目前續玩存檔、歷史通關殿堂、設定與戰績統計</div>
-        </div>
-        <button id="set-clear-data" class="${confirmingClear ? 'btn-danger' : ''}">
-          ${confirmingClear ? '⚠️ 再次點擊確認清除' : '🗑️ 清除存檔'}
-        </button>
+      <div class="settings-row settings-danger" title="永久移除存檔、殿堂與統計">
+        <span class="settings-label">${ASTROLABE_ICONS.trash}<strong>存檔</strong></span>
+        <button id="set-clear-data" class="ui-btn-inline ${confirmingClear ? 'btn-danger' : ''}" aria-label="清除存檔">${confirmingClear ? `${ASTROLABE_ICONS.warning}<span>確認</span>` : `${ASTROLABE_ICONS.trash}<span>清除</span>`}</button>
       </div>
     </div>
 
-    <div class="action-row" style="margin-top:16px">
-      <button id="set-close" class="btn-primary">完成</button>
+    <div class="action-row" style="margin-top:14px">
+      <button id="set-close" class="btn-primary ui-btn-inline">${ASTROLABE_ICONS.check}<span>完成</span></button>
     </div>
   `;
 
@@ -488,98 +448,96 @@ export function renderSummaryModal(
       ? MAPS.find((m) => m.stageNumber === campaignSummary.newlyUnlockedStage) ?? null
       : null;
 
-  const starHint =
-    earnedStars >= 3
-      ? '滿血完美通關！'
-      : earnedStars === 2
-        ? '剩餘血量 ≥ 50%（滿血通關可拿 ★★★）'
-        : '成功通關（血量 ≥ 50% 獲 ★★，滿血獲 ★★★）';
-
   const victoryStarsHtml = won
     ? `
-      <div id="victory-stars-box" class="info-box" style="margin-top:8px;border-color:rgba(250,204,21,0.55);color:#fde047">
-        <div style="font-size:18px;letter-spacing:3px;margin-bottom:2px">${formatStars(earnedStars)}</div>
-        <div>本關評價：<strong>${earnedStars} 星</strong>（${starHint}）</div>
-        ${
-          newlyUnlockedMap
-            ? `<div style="margin-top:4px;color:#38bdf8">🔓 已解鎖下一關：<strong>Stage ${newlyUnlockedMap.stageNumber} · ${newlyUnlockedMap.name}（${newlyUnlockedMap.waves.length} 波）</strong>！</div>`
-            : ''
-        }
+      <div id="victory-stars-box" class="summary-stars-box" title="血量 ≥ 50% 獲 ★★，滿血獲 ★★★">
+        <span class="summary-stars">${formatStars(earnedStars)}</span>
+        ${newlyUnlockedMap ? `<span class="ui-badge" style="color:#38bdf8">Stage ${newlyUnlockedMap.stageNumber}</span>` : ''}
       </div>
     `
     : '';
 
   const endlessHtml = isEndlessDefeat
     ? `
-      <div id="endless-summary-box" class="info-box" style="margin-top:8px;border-color:rgba(192,132,252,0.55);color:#e9d5ff">
-        ♾️ 無盡挑戰成果：止步於 <strong>第 ${state.wave} 波</strong>（完成無盡波數：<strong>${Math.max(0, state.wave - 1 - state.map.waves.length)}</strong> 波）
-        ${endlessSummary?.isNewRecord ? ' · <strong style="color:#fde047">🏆 刷新本關無盡最高紀錄！</strong>' : ''}
-        ${(endlessSummary?.highestEndlessWave ?? 0) > state.map.waves.length ? `<br/>歷史無盡最高紀錄：<strong>W${endlessSummary!.highestEndlessWave}</strong>（本關星等與解鎖進度已安全保存）` : '<br/>本關星等與解鎖進度已安全保存。'}
+      <div id="endless-summary-box" class="summary-stars-box" style="border-color:rgba(192,132,252,0.55);color:#e9d5ff">
+        ${statChip('infinity', `W${state.wave}`, '止步波次')}
+        ${statChip('plus', Math.max(0, state.wave - 1 - state.map.waves.length), '完成無盡波數')}
+        ${endlessSummary?.isNewRecord ? `<span class="ui-badge" style="color:#fde047">${ASTROLABE_ICONS.trophy} NEW</span>` : ''}
       </div>
     `
     : '';
 
   const shareCode = formatSeedShareCode(state.seed, state.runConfig.lordId, state.runConfig.ascension);
-  const progressLabel = state.spire
-    ? `稜鏡尖塔 Act ${state.spire.act} · ${state.spire.totalFloorsCleared}/${SPIRE2_FLOORS_PER_ACT * 3} 層`
-    : `Stage ${state.map.stageNumber} · ${state.map.name} · ${state.endlessMode ? `♾️ 無盡 W${state.wave}` : `第 ${state.wave}/${state.map.waves.length} 波`}`;
+  const progressChips = state.spire
+    ? `${statChip('layer', `${state.spire.totalFloorsCleared}/${SPIRE2_FLOORS_PER_ACT * 3}`, '層數')}${statChip('heart', `${state.hp}/${state.maxHp}`, '生命')}`
+    : `${statChip('layer', `${state.wave}/${state.map.waves.length}`, '波次')}${statChip('heart', `${state.hp}/${state.maxHp}`, '生命')}`;
   const heading = won
     ? state.spire
-      ? '🏆 稜鏡尖塔登頂勝利！'
-      : `🎉 Stage ${state.map.stageNumber}「${state.map.name}」通關勝利！`
+      ? `${ASTROLABE_ICONS.trophy}<span>登頂</span>`
+      : `${ASTROLABE_ICONS.crown}<span>通關</span>`
     : isEndlessDefeat
-      ? `♾️ 無盡挑戰止步（第 ${state.wave} 波）`
-      : '💀 防線失守（Game Over）';
+      ? `${ASTROLABE_ICONS.infinity}<span>W${state.wave}</span>`
+      : `${ASTROLABE_ICONS.skull}<span>失守</span>`;
+  const headingTitle = won ? (state.spire ? '稜鏡尖塔登頂勝利' : `Stage ${state.map.stageNumber} 通關`) : isEndlessDefeat ? `無盡止步 W${state.wave}` : '防線失守';
   const headingColor = won ? '#4ade80' : isEndlessDefeat ? '#c084fc' : '#fb7185';
 
   const nextEndlessWave = state.map.waves.length + 1;
   const enterEndlessBtn =
     won && !state.spire && callbacks.onEnterEndless
-      ? `<button id="btn-enter-endless" class="btn-gold">♾️ 繼續挑戰本關無盡模式（W${nextEndlessWave}+）</button>`
+      ? `<button id="btn-enter-endless" class="btn-gold ui-btn-inline" title="挑戰無盡模式 W${nextEndlessWave}+">${ASTROLABE_ICONS.infinity}<span>W${nextEndlessWave}+</span></button>`
       : '';
 
   const summarySchoolId = normalizeSchoolId(state.schoolId ?? state.runConfig.lordId);
+  const relicChips = state.relics
+    .map((id) => {
+      const def = RELICS[id] ?? SPIRE2_RELICS_BY_ID[id];
+      return `<span class="ui-badge" title="${escAttr(def?.name ?? id)}">${ASTROLABE_ICONS.relic}${(def?.name ?? id).slice(0, 4)}</span>`;
+    })
+    .join('');
+
   container.innerHTML = `
     <div class="summary-heading-row">
-      ${renderSchoolAvatarHtml(summarySchoolId, 52)}
-      <h2 style="color:${headingColor}">${heading}</h2>
+      ${renderSchoolAvatarHtml(summarySchoolId, 48)}
+      <div>
+        <h2 class="ui-btn-inline" style="color:${headingColor}" title="${escAttr(headingTitle)}">${heading}</h2>
+        <div class="ui-chip-row" style="margin-top:4px"><span class="ui-badge">A${state.runConfig.ascension}</span>${progressChips}</div>
+      </div>
     </div>
-    <p class="muted" style="margin-bottom:12px">
-      ${SCHOOL_DEFS[summarySchoolId].name} ｜ ${progressLabel} ｜ 剩餘生命：${state.hp}/${state.maxHp}
-    </p>
     <div id="summary-share-box" class="share-code-box">
-      <span class="muted">種子分享碼：</span>
       <code class="share-code-val">${shareCode}</code>
-      <button id="btn-copy-share-code" class="title-btn-sm">📋 複製分享碼</button>
-      <button id="btn-copy-share-url" class="title-btn-sm">🔗 複製連結</button>
+      <button id="btn-copy-share-code" class="title-btn-sm ui-icon-btn" title="複製分享碼" aria-label="複製分享碼">${ASTROLABE_ICONS.copy}</button>
+      <button id="btn-copy-share-url" class="title-btn-sm ui-icon-btn" title="複製連結" aria-label="複製連結">${ASTROLABE_ICONS.link}</button>
     </div>
-    <div class="info-box">
-      總擊殺：<strong>${state.totalKills}</strong> ｜ 總漏怪：<strong>${state.totalLeaks}</strong> ｜
-      同回合跳階合成：<strong>${state.totalMerges} 次</strong> ｜ 寶石鑲嵌融合：<strong>${state.totalSockets} 次</strong><br/>
-      持有遺物：${state.relics.map((id) => (RELICS[id] ?? SPIRE2_RELICS_BY_ID[id])?.name ?? id).join('、') || '無'}
+    <div class="summary-stat-grid">
+      <div class="summary-stat-tile" title="總擊殺">${ASTROLABE_ICONS.sword}<strong>${state.totalKills}</strong></div>
+      <div class="summary-stat-tile" title="總漏怪">${ASTROLABE_ICONS.skull}<strong>${state.totalLeaks}</strong></div>
+      <div class="summary-stat-tile" title="合成次數">${ASTROLABE_ICONS.merge}<strong>${state.totalMerges}</strong></div>
+      <div class="summary-stat-tile" title="鑲嵌次數">${ASTROLABE_ICONS.pool}<strong>${state.totalSockets}</strong></div>
     </div>
+    ${relicChips ? `<div class="ui-chip-row" style="margin-top:8px;flex-wrap:wrap">${relicChips}</div>` : ''}
     ${victoryStarsHtml}
     ${endlessHtml}
-    <div class="info-box muted" style="margin-top:8px">
-      歷史累積：已遊玩 <strong>${stats.totalRuns}</strong> 局 · 通關 <strong>${stats.victories}</strong> 局
+    <div class="ui-chip-row" style="margin-top:10px;justify-content:center;opacity:0.78">
+      ${statChip('layer', stats.totalRuns, '總局數')}
+      ${statChip('trophy', stats.victories, '通關')}
     </div>
     <div class="action-row" style="margin-top:14px">
       ${enterEndlessBtn}
-      <button id="btn-retry-seed">↻ 同種子重挑 (#${state.seed})</button>
-      <button id="btn-play-again" class="btn-primary">✨ 換新種子再戰</button>
-      <button id="btn-back-title">☰ 返回主選單</button>
+      <button id="btn-retry-seed" class="ui-btn-inline" title="同種子重挑 (#${state.seed})">${ASTROLABE_ICONS.restart}<span>#${state.seed}</span></button>
+      <button id="btn-play-again" class="btn-primary ui-btn-inline" title="換新種子再戰">${ASTROLABE_ICONS.sparkles}<span>新局</span></button>
+      <button id="btn-back-title" class="ui-btn-inline" title="返回主選單">${ASTROLABE_ICONS.menu}<span>選單</span></button>
     </div>
   `;
 
   document.getElementById('btn-copy-share-code')?.addEventListener('click', async (ev) => {
     const btn = ev.currentTarget as HTMLButtonElement;
     const ok = await copyTextWithFallback(shareCode);
-    btn.textContent = ok ? '✅ 已複製分享碼' : '⚠️ 請手動選取複製';
+    btn.innerHTML = ok ? ASTROLABE_ICONS.check : ASTROLABE_ICONS.warning;
   });
   document.getElementById('btn-copy-share-url')?.addEventListener('click', async (ev) => {
     const btn = ev.currentTarget as HTMLButtonElement;
     const ok = await copyTextWithFallback(buildShareUrl(shareCode));
-    btn.textContent = ok ? '✅ 已複製連結' : '⚠️ 複製失敗';
+    btn.innerHTML = ok ? ASTROLABE_ICONS.check : ASTROLABE_ICONS.warning;
   });
   document.getElementById('btn-enter-endless')?.addEventListener('click', () => callbacks.onEnterEndless?.());
   document.getElementById('btn-retry-seed')?.addEventListener('click', () => callbacks.onRetrySameSeed());
@@ -601,41 +559,41 @@ export function renderHallOfFameModal(
 
   const cardsHtml =
     visible.length === 0
-      ? `<div class="info-box muted" style="text-align:center;padding:20px">尚無符合條件的尖塔征途紀錄。完成一局稜鏡尖塔後將自動收錄於此！</div>`
+      ? `<div class="empty-icon-state" title="尚無符合條件的尖塔紀錄">${ASTROLABE_ICONS.trophy}<span>—</span></div>`
       : visible
           .map((e, idx) => {
             const schoolId = normalizeSchoolId(e.lordId);
             const school = SCHOOL_DEFS[schoolId];
             const gem = GEM_SPECS[e.primaryColor];
             const badge = e.victory
-              ? '<span class="hof-badge hof-win">🏆 登頂</span>'
-              : '<span class="hof-badge hof-loss">💀 止步</span>';
+              ? `<span class="hof-badge hof-win" title="登頂">${ASTROLABE_ICONS.trophy}</span>`
+              : `<span class="hof-badge hof-loss" title="止步">${ASTROLABE_ICONS.skull}</span>`;
             const dateStr = e.recordedAt.slice(0, 10);
             return `
               <div class="hof-card ${e.victory ? 'is-win' : ''}">
                 <div class="hof-card-top">
                   <div class="hof-card-title">
-                    ${renderSchoolAvatarHtml(schoolId, 30)}
+                    ${renderSchoolAvatarHtml(schoolId, 28)}
                     ${badge}
                     <strong>${school.name}</strong>
                     <span class="hof-asc">A${e.ascension}</span>
-                    <span class="muted">Act ${e.actReached} · ${e.floorsCleared}/27 層</span>
+                    <span class="ui-badge">A${e.actReached} · ${e.floorsCleared}/27</span>
                   </div>
                   <span class="muted hof-date">${dateStr}</span>
                 </div>
-                <div class="hof-card-meta">
-                  <span>❤️ ${e.hpRemaining}/${e.maxHp}</span>
-                  <span style="color:${gem.hexFill}">${formatGemSymbol(e.primaryColor, colorblindMode)} ${gem.name}</span>
-                  <span>🗼 ${e.towerCount} 塔</span>
-                  <span>🎁 ${e.relicCount} 遺物</span>
-                  <span>🪨 ${e.slatesPlaced} 石板</span>
-                  <span>★ ${e.checkpointsPlaced} 中繼點</span>
-                  <span>⚔ ${e.totalKills} 擊殺</span>
+                <div class="hof-card-meta ui-chip-row">
+                  ${statChip('heart', `${e.hpRemaining}/${e.maxHp}`, '剩餘生命')}
+                  <span class="ui-stat-chip" style="color:${gem.hexFill}" title="${gem.name}">${formatGemSymbol(e.primaryColor, colorblindMode)}</span>
+                  ${statChip('tower', e.towerCount, '塔數')}
+                  ${statChip('relic', e.relicCount, '遺物')}
+                  ${statChip('slate', e.slatesPlaced, '石板')}
+                  ${statChip('checkpoint', e.checkpointsPlaced, '中繼點')}
+                  ${statChip('sword', e.totalKills, '擊殺')}
                 </div>
                 <div class="hof-card-actions">
                   <code class="share-code-val">${e.shareCode}</code>
-                  <button class="title-btn-sm" data-hof-copy="${idx}">📋 複製碼</button>
-                  <button class="title-btn-sm btn-primary" data-hof-replay="${idx}">▶ 復盤此局</button>
+                  <button class="title-btn-sm ui-icon-btn" data-hof-copy="${idx}" title="複製分享碼" aria-label="複製分享碼">${ASTROLABE_ICONS.copy}</button>
+                  <button class="title-btn-sm btn-primary ui-btn-inline" data-hof-replay="${idx}" title="復盤此局">${ASTROLABE_ICONS.play}<span>復盤</span></button>
                 </div>
               </div>
             `;
@@ -644,21 +602,21 @@ export function renderHallOfFameModal(
 
   container.innerHTML = `
     <div class="hof-header">
-      <h2>🏆 歷史通關殿堂（Hall of Fame）</h2>
+      <h2 class="ui-btn-inline">${ASTROLABE_ICONS.trophy}<span>殿堂</span></h2>
       <div class="hof-filter-row">
-        <button id="btn-hof-all" class="title-btn-sm ${!victoriesOnly ? 'btn-primary' : ''}">全部 (${entries.length})</button>
-        <button id="btn-hof-wins" class="title-btn-sm ${victoriesOnly ? 'btn-primary' : ''}">僅通關 (${totalWins})</button>
+        <button id="btn-hof-all" class="title-btn-sm ${!victoriesOnly ? 'btn-primary' : ''}">全部 ${entries.length}</button>
+        <button id="btn-hof-wins" class="title-btn-sm ${victoriesOnly ? 'btn-primary' : ''}">通關 ${totalWins}</button>
       </div>
     </div>
-    <div class="info-box hof-stats-bar">
-      <span>總收錄：<strong>${entries.length}</strong> / 30</span>
-      <span>登頂通關：<strong>${totalWins}</strong> 次</span>
-      <span>最高通關進階：<strong>${bestAsc >= 0 ? `A${bestAsc}` : '—'}</strong></span>
-      <span>最高層數：<strong>${bestFloors}/27</strong></span>
+    <div class="hof-stats-bar ui-chip-row">
+      ${statChip('layer', `${entries.length}/30`, '總收錄')}
+      ${statChip('trophy', totalWins, '登頂次數')}
+      ${statChip('crown', bestAsc >= 0 ? `A${bestAsc}` : '—', '最高通關進階')}
+      ${statChip('path', `${bestFloors}/27`, '最高層數')}
     </div>
     <div class="hof-list">${cardsHtml}</div>
     <div class="action-row" style="margin-top:12px">
-      <button id="btn-hof-close" class="btn-primary">關閉</button>
+      <button id="btn-hof-close" class="btn-primary ui-btn-inline">${ASTROLABE_ICONS.close}<span>關閉</span></button>
     </div>
   `;
 
@@ -674,7 +632,7 @@ export function renderHallOfFameModal(
       const item = visible[idx];
       if (!item) return;
       const ok = await copyTextWithFallback(item.shareCode);
-      btn.textContent = ok ? '✅ 已複製' : '⚠️ 失敗';
+      btn.innerHTML = ok ? ASTROLABE_ICONS.check : ASTROLABE_ICONS.warning;
     });
   });
   container.querySelectorAll<HTMLButtonElement>('[data-hof-replay]').forEach((btn) => {
@@ -702,27 +660,27 @@ export function renderAwakeningRecipesModal(
     state.phase !== 'VICTORY' && state.phase !== 'DEFEAT' && state.phase !== 'REWARD';
 
   const groups: Array<{ count: number; label: string }> = [
-    { count: 2, label: '雙色覺醒（2 色 · 基底 ≥ T2 · 配方輔助 ≥ T2）' },
-    { count: 3, label: '三色覺醒（3 色 · 基底 ≥ T3 · 配方輔助 ≥ T3）' },
-    { count: 4, label: '四色覺醒（4 色 · 基底 ≥ T4 · 配方輔助 ≥ T3）' },
-    { count: 5, label: '五色終極覺醒（5 色 · 基底 ≥ T4 · 配方輔助 ≥ T3）' },
+    { count: 2, label: '2色 · ≥T2' },
+    { count: 3, label: '3色 · ≥T3' },
+    { count: 4, label: '4色 · ≥T4/T3' },
+    { count: 5, label: '5色 · ≥T4/T3' },
   ];
 
   const towerContextHtml = selectedTower
     ? (() => {
         const spec = GEM_SPECS[selectedTower.color];
         const socks = selectedTower.elementSockets
-          .map((s) => `${GEM_SPECS[s.color].name.slice(0, 1)}T${s.tier}`)
-          .join('、');
+          .map((s) => `<span class="recipe-color-chip"><i style="background:${GEM_SPECS[s.color].hexFill}"></i>T${s.tier}</span>`)
+          .join('');
         return `
-          <div class="info-box" style="margin-bottom:10px;border-color:${spec.hexFill}">
-            目前檢視：<strong style="color:${spec.hexGlow}">${spec.name} · ${TIER_NAMES[selectedTower.tier]}</strong>
-            ｜ 已鑲嵌：<strong>${socks || '無'}</strong>
-            ｜ 金幣：<strong>${state.gold}G</strong>
+          <div class="ui-chip-row" style="margin-bottom:10px">
+            <span class="recipe-color-chip" style="border-color:${spec.hexFill}"><i style="background:${spec.hexFill}"></i>T${selectedTower.tier}</span>
+            ${socks}
+            ${statChip('coin', state.gold, '金幣')}
           </div>
         `;
       })()
-    : `<p class="muted" style="margin-bottom:10px">基底塔滿足自身顏色與最低階數，配方其餘顏色須鑲嵌達門檻階數之輔助寶石（不限基底與輔助順序，覺醒後配方寶石鎖定不可卸下）。</p>`;
+    : '';
 
   const sectionsHtml = groups
     .map(({ count, label }) => {
@@ -739,51 +697,48 @@ export function renderAwakeningRecipesModal(
             .map((c) => {
               const g = GEM_SPECS[c];
               let statusCls = 'recipe-chip-neutral';
-              let statusTxt = g.name.slice(0, 1);
+              let statusTxt = '';
               if (selectedTower) {
                 if (selectedTower.overcharge >= 2) {
                   statusCls = 'recipe-chip-ok';
-                  statusTxt = `✓ ${g.name.slice(0, 1)}`;
+                  statusTxt = '✓';
                 } else if (c === selectedTower.color) {
                   statusCls = carrierOk ? 'recipe-chip-ok' : 'recipe-chip-low';
-                  statusTxt = carrierOk
-                    ? `✓ ${g.name.slice(0, 1)}T${selectedTower.tier}`
-                    : `⚠ ${g.name.slice(0, 1)}T${selectedTower.tier}<T${def.minCarrierTier}`;
+                  statusTxt = `T${selectedTower.tier}`;
                 } else {
                   const sock = selectedTower.elementSockets.find((s) => s.color === c);
                   if (sock && sock.tier >= def.minSocketTier) {
                     statusCls = 'recipe-chip-ok';
-                    statusTxt = `✓ ${g.name.slice(0, 1)}T${sock.tier}`;
+                    statusTxt = `T${sock.tier}`;
                   } else if (sock) {
                     statusCls = 'recipe-chip-low';
-                    statusTxt = `⚠ ${g.name.slice(0, 1)}T${sock.tier}<T${def.minSocketTier}`;
+                    statusTxt = `T${sock.tier}`;
                   } else {
                     statusCls = 'recipe-chip-miss';
-                    statusTxt = `○ ${g.name.slice(0, 1)}≥T${def.minSocketTier}`;
+                    statusTxt = `≥T${def.minSocketTier}`;
                   }
                 }
               }
-              return `<span class="recipe-color-chip ${statusCls}"><i style="background:${g.hexFill}"></i>${statusTxt}</span>`;
+              return `<span class="recipe-color-chip ${statusCls}" title="${g.name}"><i style="background:${g.hexFill}"></i>${statusTxt}</span>`;
             })
             .join('');
 
-          let badgeActionHtml = `<span class="recipe-cost">${def.cost}G</span>`;
+          let badgeActionHtml = `<span class="recipe-cost ui-btn-inline">${ASTROLABE_ICONS.coin}${def.cost}</span>`;
           if (isCurrent) {
-            badgeActionHtml = `<span class="recipe-status-done">✅ 已覺醒</span>`;
+            badgeActionHtml = `<span class="recipe-status-done ui-btn-inline" title="已覺醒">${ASTROLABE_ICONS.check}</span>`;
           } else if (isEligible && selectedTower && callbacks.onAwakenTower) {
             const canAfford = isActionablePhase && state.gold >= upgradeCost;
-            badgeActionHtml = `<button class="btn-mini btn-gold" data-codex-awaken="${def.id}" ${canAfford ? '' : 'disabled'}>✨ 覺醒 (${upgradeCost}G)</button>`;
+            badgeActionHtml = `<button class="btn-mini btn-gold ui-btn-inline" data-codex-awaken="${def.id}" ${canAfford ? '' : 'disabled'} title="覺醒">${ASTROLABE_ICONS.sparkles}${upgradeCost}</button>`;
           }
 
           return `
-            <div class="recipe-card ${isCurrent ? 'recipe-card-done' : isEligible ? 'recipe-card-ready' : ''}" style="border-color:${isEligible || isCurrent ? def.primaryColor : 'rgba(148,163,184,0.22)'}">
+            <div class="recipe-card ${isCurrent ? 'recipe-card-done' : isEligible ? 'recipe-card-ready' : ''}" style="border-color:${isEligible || isCurrent ? def.primaryColor : 'rgba(148,163,184,0.22)'}" title="${escAttr(`${def.name}｜基底≥T${def.minCarrierTier} 輔助≥T${def.minSocketTier}｜${def.description}`)}">
               <div class="recipe-card-head">
                 <strong style="color:${def.secondaryColor}">${def.badge} ${def.name}</strong>
                 ${badgeActionHtml}
               </div>
               <div class="recipe-chip-row">${colorChips}</div>
-              <div class="recipe-meta muted">基底 ≥ T${def.minCarrierTier} · 輔助 ≥ T${def.minSocketTier} ｜ ${def.shortTag}</div>
-              <div class="recipe-desc">${def.description}</div>
+              <div class="recipe-short-tag">${def.shortTag}</div>
             </div>
           `;
         })
@@ -799,11 +754,14 @@ export function renderAwakeningRecipesModal(
     .join('');
 
   container.innerHTML = `
-    <h2>✨ 煉晶覺醒合成表（全部 ${AWAKENINGS.length} 組）</h2>
+    <div class="hof-header">
+      <h2 class="ui-btn-inline">${ASTROLABE_ICONS.recipe}<span>配方</span></h2>
+      <span class="ui-badge">${AWAKENINGS.length}</span>
+    </div>
     ${towerContextHtml}
     <div class="recipe-scroll">${sectionsHtml}</div>
     <div class="action-row" style="margin-top:12px">
-      <button id="recipes-close" class="btn-primary">關閉</button>
+      <button id="recipes-close" class="btn-primary ui-btn-inline">${ASTROLABE_ICONS.close}<span>關閉</span></button>
     </div>
   `;
 

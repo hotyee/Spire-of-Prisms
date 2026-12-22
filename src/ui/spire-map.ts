@@ -12,6 +12,7 @@ import {
   SCHOOL_DEFS,
   type GameCommand,
 } from '../core/simulation';
+import { ASTROLABE_ICONS, statChip } from './icons';
 import { renderSchoolAvatarHtml } from './school-portraits';
 import { renderSpireShapePreviewSvg } from './spire-shape-preview';
 import type { GameState, SpireCampfireChoice, SpireNode, SpireShapeId } from '../core/types';
@@ -21,24 +22,28 @@ export interface SpireMapUiCallbacks {
   onPeekBoard: () => void;
 }
 
+function escAttr(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+}
+
 const NODE_KIND_ICON: Record<SpireNode['kind'], string> = {
-  combat: '⚔️',
-  elite: '💀',
-  shrine: '⛰',
-  shop: '🛒',
-  event: '❓',
-  campfire: '🔥',
-  boss: '👑',
+  combat: ASTROLABE_ICONS.sword,
+  elite: ASTROLABE_ICONS.skull,
+  shrine: ASTROLABE_ICONS.shrine,
+  shop: ASTROLABE_ICONS.shop,
+  event: ASTROLABE_ICONS.event,
+  campfire: ASTROLABE_ICONS.campfire,
+  boss: ASTROLABE_ICONS.crown,
 };
 
-const NODE_KIND_TITLE: Record<SpireNode['kind'], string> = {
-  combat: '普通戰鬥',
-  elite: '菁英強敵',
-  shrine: '地貌祭壇',
-  shop: '稜鏡黑市',
-  event: '星界奇遇',
-  campfire: '星火營地',
-  boss: '章節首領',
+const NODE_KIND_SHORT: Record<SpireNode['kind'], string> = {
+  combat: '戰鬥',
+  elite: '菁英',
+  shrine: '祭壇',
+  shop: '黑市',
+  event: '奇遇',
+  campfire: '營地',
+  boss: '首領',
 };
 
 export function renderSpireMapOverlay(
@@ -63,20 +68,18 @@ export function renderSpireMapOverlay(
     const cardsHtml = sp.pendingSculptorChoices
       .map(
         (card, idx) => `
-          <button class="spire-choice-btn" data-sculptor-idx="${idx}">
-            <strong>${card.name}${(card.charges ?? 1) > 1 ? ` ×${card.charges}` : ''}</strong>
-            <span class="muted">${card.description}</span>
+          <button class="spire-choice-btn spire-choice-compact" data-sculptor-idx="${idx}" title="${escAttr(card.description)}">
+            <span class="spire-choice-glyph">${ASTROLABE_ICONS.slate}</span>
+            <strong>${card.name}</strong>
+            ${(card.charges ?? 1) > 1 ? `<span class="ui-badge">×${card.charges}</span>` : ''}
           </button>
         `,
       )
       .join('');
     container.innerHTML = `
       <div class="spire-card spire-campfire-card">
-        <h2 class="sculptor-draft-heading">${renderSchoolAvatarHtml('sculptor', 36)}<span>萬象刻紋 · 免費 3 選 1</span></h2>
-        <p class="muted">不立寶石塔，以地貌與石板構築死亡地毯。挑選 1 張加入手牌：</p>
-        <div class="spire-campfire-grid">
-          ${cardsHtml}
-        </div>
+        <h2 class="sculptor-draft-heading">${renderSchoolAvatarHtml('sculptor', 36)}<span class="ui-badge-lg">3 → 1</span></h2>
+        <div class="spire-campfire-grid">${cardsHtml}</div>
       </div>
     `;
     container.querySelectorAll<HTMLButtonElement>('[data-sculptor-idx]').forEach((btn) => {
@@ -90,26 +93,32 @@ export function renderSpireMapOverlay(
     return;
   }
 
-  // M5-E2: post-Boss board expansion choice (E4 upgrades this to shape previews)
   if (sp.pendingExpansion) {
-    const tagLabel = { path: '路徑型', space: '空間型', uniform: '均勻型' } as const;
+    const tagLabel = { path: '路徑', space: '空間', uniform: '均勻' } as const;
     const cardsHtml = sp.pendingExpansion.options
       .map((id) => {
         const meta = getSpireShapeMeta(id);
         const gain = computeSpireShapeAddition(sp.shapeCells, id).length;
         return `
-          <button class="spire-choice-btn spire-expansion-btn" data-expansion="${id}">
+          <button class="spire-choice-btn spire-expansion-btn" data-expansion="${id}" title="${escAttr(meta.description)}">
             ${renderSpireShapePreviewSvg(sp.shapeCells, id)}
-            <strong>${meta.name} · ${tagLabel[meta.tag]} · +${gain} 格</strong>
-            <span class="muted">${meta.description}</span>
+            <strong>${meta.name}</strong>
+            <span class="ui-chip-row">
+              <span class="ui-badge">${tagLabel[meta.tag]}</span>
+              <span class="ui-badge">+${gain}</span>
+            </span>
           </button>`;
       })
       .join('');
     container.innerHTML = `
       <div class="spire-card spire-campfire-card">
-        <h2>🌌 星盤擴張 · Act ${sp.act} → Act ${sp.act + 1}</h2>
-        <p class="muted">選擇一種擴張方式（原有迷宮、塔與地形完整保留；選定後下一場戰鬥多一輪五選一）：</p>
-        <p class="muted spire-preview-legend">■ 灰：現有星盤 ｜ ■ 金：新增區域 ｜ ■ 綠：入口 ｜ ■ 紅：出口</p>
+        <h2 class="ui-btn-inline" style="justify-content:center">${ASTROLABE_ICONS.layer}<span>A${sp.act} → A${sp.act + 1}</span></h2>
+        <div class="expansion-legend-dots">
+          <span><i style="background:#64748b"></i>現有</span>
+          <span><i style="background:#e6c87a"></i>新增</span>
+          <span><i style="background:#22c55e"></i>入</span>
+          <span><i style="background:#f43f5e"></i>出</span>
+        </div>
         <div class="spire-campfire-grid spire-expansion-grid">${cardsHtml}</div>
       </div>
     `;
@@ -121,34 +130,37 @@ export function renderSpireMapOverlay(
     return;
   }
 
-  // If currently resolving a Campfire node, render 4-pick-1 (Spire 2.0) or legacy 3-pick-1
   if (sp.pendingCampfire) {
-      const healBlocked = isCampfireHealBlocked(state);
-      const hasCard = sp.terraformHand.length > 0;
-      container.innerHTML = `
-        <div class="spire-card spire-campfire-card">
-          <h2>🔥 星火營地 · Act ${sp.act}</h2>
-          <p class="muted">在迎戰下一層強敵前，從四項星火整備擇一：</p>
-          <div class="spire-campfire-grid">
-            <button class="spire-choice-btn" data-campfire="rest" ${healBlocked ? 'disabled' : ''}>
-              <strong>❤️ 休整回復 +5 HP</strong>
-              <span class="muted">${healBlocked ? '裂光王冠禁用營地回血' : `目前 ${state.hp} / ${state.maxHp} HP`}</span>
-            </button>
-            <button class="spire-choice-btn" data-campfire="upgrade">
-              <strong>⚒️ 強化首張地貌／石板卡</strong>
-              <span class="muted">${hasCard ? `「${sp.terraformHand[0]!.name}」次數 +1` : '手牌空白，改獲隨機石板'}</span>
-            </button>
-            <button class="spire-choice-btn" data-campfire="copy" ${hasCard ? '' : 'disabled'}>
-              <strong>🪞 複製首張手牌</strong>
-              <span class="muted">${hasCard ? `複製「${sp.terraformHand[0]!.name}」` : '尚無手牌可複製'}</span>
-            </button>
-            <button class="spire-choice-btn" data-campfire="salvage">
-              <strong>💰 拆解舊件 +45G</strong>
-              <span class="muted">直接領取黑市／升池軍費</span>
-            </button>
-          </div>
+    const healBlocked = isCampfireHealBlocked(state);
+    const hasCard = sp.terraformHand.length > 0;
+    const firstCardName = hasCard ? sp.terraformHand[0]!.name : '';
+    container.innerHTML = `
+      <div class="spire-card spire-campfire-card">
+        <h2 class="ui-btn-inline" style="justify-content:center">${ASTROLABE_ICONS.campfire}<span>A${sp.act}</span></h2>
+        <div class="spire-campfire-grid">
+          <button class="spire-choice-btn spire-choice-compact" data-campfire="rest" ${healBlocked ? 'disabled' : ''} title="${healBlocked ? '裂光王冠禁用營地回血' : `休整回復 +5 HP（目前 ${state.hp}/${state.maxHp}）`}">
+            <span class="spire-choice-glyph" style="color:#fb7185">${ASTROLABE_ICONS.heart}</span>
+            <strong>+5</strong>
+            <span class="ui-badge">${state.hp}/${state.maxHp}</span>
+          </button>
+          <button class="spire-choice-btn spire-choice-compact" data-campfire="upgrade" title="${escAttr(hasCard ? `強化「${firstCardName}」次數 +1` : '手牌空白，改獲隨機石板')}">
+            <span class="spire-choice-glyph" style="color:#e6c87a">${ASTROLABE_ICONS.upgrade}</span>
+            <strong>+1</strong>
+            <span class="ui-badge">${hasCard ? firstCardName.slice(0, 4) : '石板'}</span>
+          </button>
+          <button class="spire-choice-btn spire-choice-compact" data-campfire="copy" ${hasCard ? '' : 'disabled'} title="${escAttr(hasCard ? `複製「${firstCardName}」` : '尚無手牌可複製')}">
+            <span class="spire-choice-glyph" style="color:#38bdf8">${ASTROLABE_ICONS.copy}</span>
+            <strong>×2</strong>
+            <span class="ui-badge">${hasCard ? firstCardName.slice(0, 4) : '—'}</span>
+          </button>
+          <button class="spire-choice-btn spire-choice-compact" data-campfire="salvage" title="拆解舊件領取 +45G">
+            <span class="spire-choice-glyph" style="color:#facc15">${ASTROLABE_ICONS.coin}</span>
+            <strong>+45</strong>
+            <span class="ui-badge">金幣</span>
+          </button>
         </div>
-      `;
+      </div>
+    `;
     container.querySelectorAll<HTMLButtonElement>('[data-campfire]').forEach((btn) => {
       btn.addEventListener('click', () => {
         callbacks.dispatch({
@@ -160,25 +172,22 @@ export function renderSpireMapOverlay(
     return;
   }
 
-  // If currently resolving a Shrine node, render the 3-choice Terraform/Slate draft modal
   if (sp.pendingShrineChoices && sp.pendingShrineChoices.length > 0) {
     const cardsHtml = sp.pendingShrineChoices
       .map(
         (card, idx) => `
-          <button class="spire-choice-btn" data-shrine-idx="${idx}">
-            <strong>${card.name}${(card.charges ?? 1) > 1 ? ` ×${card.charges}` : ''}</strong>
-            <span class="muted">${card.description}</span>
+          <button class="spire-choice-btn spire-choice-compact" data-shrine-idx="${idx}" title="${escAttr(card.description)}">
+            <span class="spire-choice-glyph">${ASTROLABE_ICONS.shrine}</span>
+            <strong>${card.name}</strong>
+            ${(card.charges ?? 1) > 1 ? `<span class="ui-badge">×${card.charges}</span>` : ''}
           </button>
         `,
       )
       .join('');
     container.innerHTML = `
       <div class="spire-card spire-campfire-card">
-        <h2>⛰ 地貌祭壇 · Act ${sp.act}</h2>
-        <p class="muted">從以下 3 張地貌／法則石板卡中挑選 1 張加入手牌（非戰鬥期可隨時鋪設）：</p>
-        <div class="spire-campfire-grid">
-          ${cardsHtml}
-        </div>
+        <h2 class="ui-btn-inline" style="justify-content:center">${ASTROLABE_ICONS.shrine}<span>3 → 1</span></h2>
+        <div class="spire-campfire-grid">${cardsHtml}</div>
       </div>
     `;
     container.querySelectorAll<HTMLButtonElement>('[data-shrine-idx]').forEach((btn) => {
@@ -192,27 +201,23 @@ export function renderSpireMapOverlay(
     return;
   }
 
-  // Spire 2.0 dynamic event modal
   if (sp.pendingSpire2EventId) {
     const ev = SPIRE2_EVENTS_BY_ID[sp.pendingSpire2EventId];
     if (ev) {
       const choicesHtml = ev.choices
         .map(
           (c, idx) => `
-            <button class="spire-choice-btn" data-event-idx="${idx}">
+            <button class="spire-choice-btn spire-choice-compact" data-event-idx="${idx}" title="${escAttr(c.detail)}">
               <strong>${c.label}</strong>
-              <span class="muted">${c.detail}</span>
+              <span class="ui-badge">${c.detail.length > 16 ? `${c.detail.slice(0, 15)}…` : c.detail}</span>
             </button>
           `,
         )
         .join('');
       container.innerHTML = `
-        <div class="spire-card spire-campfire-card">
-          <h2>${ev.icon} 星界奇遇 · ${ev.title}</h2>
-          <p class="muted">${ev.description}</p>
-          <div class="spire-campfire-grid">
-            ${choicesHtml}
-          </div>
+        <div class="spire-card spire-campfire-card" title="${escAttr(ev.description)}">
+          <h2 class="ui-btn-inline" style="justify-content:center">${ASTROLABE_ICONS.event}<span>${ev.title}</span></h2>
+          <div class="spire-campfire-grid">${choicesHtml}</div>
         </div>
       `;
       container.querySelectorAll<HTMLButtonElement>('[data-event-idx]').forEach((btn) => {
@@ -227,7 +232,6 @@ export function renderSpireMapOverlay(
     }
   }
 
-  // If currently resolving an Astral Narrative Event, render the interactive Event modal
   if (sp.pendingEventId) {
     const ev = SPIRE_EVENTS_BY_ID[sp.pendingEventId];
     if (ev) {
@@ -235,20 +239,17 @@ export function renderSpireMapOverlay(
         .map((c, idx) => {
           const allowed = !c.canSelect || c.canSelect(state);
           return `
-            <button class="spire-choice-btn" data-event-idx="${idx}" ${allowed ? '' : 'disabled'}>
+            <button class="spire-choice-btn spire-choice-compact" data-event-idx="${idx}" ${allowed ? '' : 'disabled'} title="${escAttr(c.detail)}">
               <strong>${c.label}</strong>
-              <span class="muted">${c.detail}${allowed ? '' : '（條件不足）'}</span>
+              <span class="ui-badge">${allowed ? (c.detail.length > 16 ? `${c.detail.slice(0, 15)}…` : c.detail) : '×'}</span>
             </button>
           `;
         })
         .join('');
       container.innerHTML = `
-        <div class="spire-card spire-campfire-card">
-          <h2>${ev.icon} 星界奇遇 · ${ev.title}</h2>
-          <p class="muted">${ev.description}</p>
-          <div class="spire-campfire-grid">
-            ${choicesHtml}
-          </div>
+        <div class="spire-card spire-campfire-card" title="${escAttr(ev.description)}">
+          <h2 class="ui-btn-inline" style="justify-content:center">${ASTROLABE_ICONS.event}<span>${ev.title}</span></h2>
+          <div class="spire-campfire-grid">${choicesHtml}</div>
         </div>
       `;
       container.querySelectorAll<HTMLButtonElement>('[data-event-idx]').forEach((btn) => {
@@ -316,7 +317,7 @@ export function renderSpireMapOverlay(
       const affixesText = (n.affixes ?? []).map((a) => SPIRE_AFFIX_META[a].label).join(' · ');
       const patternText = n.pacingPattern ? SPIRE_PACING_META[n.pacingPattern].label : '';
       const tooltipParts = [
-        `F${n.floor + 1} · ${NODE_KIND_TITLE[n.kind]}`,
+        `F${n.floor + 1} · ${NODE_KIND_SHORT[n.kind]}`,
         n.legionName ?? '',
         patternText,
         affixesText,
@@ -331,20 +332,21 @@ export function renderSpireMapOverlay(
       ]
         .filter(Boolean)
         .join(' ');
-      const shortLabel = n.kind === 'boss' ? '首領' : n.legionName ? n.legionName.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '').slice(0, 4) : NODE_KIND_TITLE[n.kind];
+      const shortLabel = n.kind === 'boss' ? '首領' : isSelectable ? NODE_KIND_SHORT[n.kind] : '';
       return `
         <button
           class="${cls}"
           data-spire-node="${n.id}"
           style="left:${((p.x / W) * 100).toFixed(2)}%;top:${((p.y / H) * 100).toFixed(2)}%"
-          title="${tooltipParts.join(' ｜ ')}"
+          title="${escAttr(tooltipParts.join(' ｜ '))}"
+          aria-label="${escAttr(tooltipParts.join(' '))}"
           ${isSelectable ? '' : 'disabled'}
         >
           <span class="cnode-ring">
             <span class="cnode-glyph">${NODE_KIND_ICON[n.kind]}</span>
           </span>
-          <span class="cnode-label">${shortLabel}</span>
-          ${isVisited ? '<span class="cnode-check" aria-hidden="true">✓</span>' : ''}
+          ${shortLabel ? `<span class="cnode-label">${shortLabel}</span>` : ''}
+          ${isVisited ? `<span class="cnode-check" aria-hidden="true">${ASTROLABE_ICONS.check}</span>` : ''}
         </button>
       `;
     })
@@ -352,10 +354,10 @@ export function renderSpireMapOverlay(
 
   const orbitalHtml =
     sp.orbitalChoices && sp.orbitalChoices.length > 0 && selectable.size > 0
-      ? `<div class="orbital-gates-strip" role="group" aria-label="外環命運星門">${sp.orbitalChoices
+      ? `<div class="orbital-gates-strip" role="group" aria-label="外環星門">${sp.orbitalChoices
           .map(
             (g) =>
-              `<button class="btn-ctrl orbital-gate-btn" data-orbital-kind="${g.kind}">${NODE_KIND_ICON[g.kind]} <strong>${g.label}</strong> <span class="muted">${g.rewardTag}</span></button>`,
+              `<button class="btn-ctrl orbital-gate-btn" data-orbital-kind="${g.kind}" title="${escAttr(`${g.label}｜${g.rewardTag}`)}">${NODE_KIND_ICON[g.kind]}<strong>${NODE_KIND_SHORT[g.kind]}</strong><span class="ui-badge">${g.rewardTag}</span></button>`,
           )
           .join('')}</div>`
       : '';
@@ -366,13 +368,13 @@ export function renderSpireMapOverlay(
     <div class="constellation-screen">
       <div class="constellation-header">
         <div class="constellation-title-row">
-          ${renderSchoolAvatarHtml(activeSchoolId, 44)}
+          ${renderSchoolAvatarHtml(activeSchoolId, 40)}
           <div>
-            <h2 class="title-heading-serif">Act ${sp.act} · ${actName}</h2>
-            <div class="constellation-sub">${activeSchool.name} · 第 ${sp.totalFloorsCleared + 1} / ${SPIRE2_FLOORS_PER_ACT * 3} 層 · 選擇星軌前進</div>
+            <h2 class="title-heading-serif" title="${escAttr(`Act ${sp.act} · ${actName} · ${activeSchool.name}`)}">A${sp.act} · ${actName}</h2>
+            <div class="constellation-sub ui-chip-row">${statChip('layer', `${sp.totalFloorsCleared + 1}/${SPIRE2_FLOORS_PER_ACT * 3}`, '當前層數')}${statChip('heart', `${state.hp}/${state.maxHp}`, '生命')}${statChip('coin', state.gold, '金幣')}</div>
           </div>
         </div>
-        <button id="btn-spire-peek-board" class="btn-ctrl">檢視星盤</button>
+        <button id="btn-spire-peek-board" class="btn-ctrl ui-btn-inline" title="檢視星盤">${ASTROLABE_ICONS.eye}<span>星盤</span></button>
       </div>
       ${orbitalHtml}
       <div class="constellation-stage">
