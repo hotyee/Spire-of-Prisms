@@ -2,7 +2,6 @@ import { Application, Container, Graphics, Sprite, Text, Texture } from 'pixi.js
 import { AWAKENINGS_BY_ID, GEM_SPECS } from '../core/data';
 import { axialToUnitPixel, hexDisk, hexDistance, hexKey, SQRT3 } from '../core/hex';
 import {
-  CHECKPOINT_AFFIX_META,
   EXCAVATE_MINE_COST,
   getMergeOutcome,
   getTowerCoveragePreview,
@@ -1173,7 +1172,42 @@ export class PixiRenderer implements GameRenderer {
       }
 
       // Interactive Ground Terrains (restrained matte ground textures so towers & enemies stand out)
-      if (tKind === 'vein') {
+      const fusedKind = state.fusedTerrain?.[k];
+      if (fusedKind === 'magma_core') {
+        const pulse = 0.55 + 0.25 * Math.sin(state.simTime * 5 + h.q);
+        bgOverlay
+          .poly(buildHexPoints(x, y, hexSize * 0.92, ys), true)
+          .fill({ color: 0x7f1d1d, alpha: 0.72 })
+          .stroke({ width: 2.0, color: 0xfbbf24, alpha: 0.9 });
+        bgOverlay
+          .poly(buildHexPoints(x, y, hexSize * 0.56, ys), true)
+          .fill({ color: 0xf97316, alpha: 0.42 + pulse * 0.22 })
+          .stroke({ width: 1.4, color: 0xfef08a, alpha: 0.75 });
+      } else if (fusedKind === 'stasis_bog') {
+        bgOverlay
+          .poly(buildHexPoints(x, y, hexSize * 0.92, ys), true)
+          .fill({ color: 0x3b0764, alpha: 0.72 })
+          .stroke({ width: 2.0, color: 0xe879f9, alpha: 0.88 });
+        bgOverlay
+          .ellipse(x, y, hexSize * 0.52, hexSize * 0.52 * ys)
+          .stroke({ width: 1.5, color: 0xc084fc, alpha: 0.78 });
+        bgOverlay
+          .ellipse(x, y, hexSize * 0.26, hexSize * 0.26 * ys)
+          .fill({ color: 0xe879f9, alpha: 0.35 })
+          .stroke({ width: 1.1, color: 0x67e8f9, alpha: 0.75 });
+      } else if (fusedKind === 'steam_vent') {
+        bgOverlay
+          .poly(buildHexPoints(x, y, hexSize * 0.92, ys), true)
+          .fill({ color: 0x134e4a, alpha: 0.72 })
+          .stroke({ width: 2.0, color: 0x67e8f9, alpha: 0.9 });
+        bgOverlay
+          .poly(buildHexPoints(x, y, hexSize * 0.54, ys), true)
+          .fill({ color: 0x99f6e4, alpha: 0.28 })
+          .stroke({ width: 1.4, color: 0xfdba74, alpha: 0.78 });
+        bgOverlay
+          .ellipse(x, y, hexSize * 0.22, hexSize * 0.22 * ys)
+          .fill({ color: 0xecfeff, alpha: 0.45 });
+      } else if (tKind === 'vein') {
         bgOverlay
           .poly(buildHexPoints(x, y, hexSize * 0.9, ys), true)
           .fill({ color: 0x10b981, alpha: 0.12 })
@@ -1291,14 +1325,12 @@ export class PixiRenderer implements GameRenderer {
           Math.max(10, Math.round(hexSize * 0.4)),
           '#f8fafc',
         );
-        const cpAffix = state.checkpointAffixes?.[k];
-        const cpText = cpAffix ? CHECKPOINT_AFFIX_META[cpAffix].badge : '★點';
         const textVal =
           kind === 'start'
             ? state.spire ? '↘入口' : '起點'
             : kind === 'goal'
               ? state.spire ? '出口↘' : '終點'
-              : cpText;
+              : '★點';
         if (lbl.text !== textVal) lbl.text = textVal;
         lbl.position.set(x, y);
       }

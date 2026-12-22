@@ -343,7 +343,7 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
                 </button>`;
                 const curMult = (1 + Math.max(0, lvl - 1) * 0.2).toFixed(1);
                 const nextMult = (1 + Math.max(0, lvl) * 0.2).toFixed(1);
-                const coreTitle = '提升所有地貌／石板／中繼點踩踏真傷（含 % 最大血量燃燒），每級 +20%（Lv.4 最高 ×1.6）';
+                const coreTitle = '提升所有地貌／石板踩踏真傷（含 % 最大血量燃燒），每級 +20%（Lv.4 最高 ×1.6）';
                 const coreBtn =
                   cost === null
                     ? `<button id="btn-upgrade-terrain-core" class="btn-ctrl" title="${coreTitle}" disabled>🪨 地貌爐心 Lv.${lvl} MAX (真傷×${curMult})</button>`

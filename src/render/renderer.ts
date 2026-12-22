@@ -1,6 +1,7 @@
 import { ECONOMY } from '../core/data';
 import { hexKey } from '../core/hex';
-import { CHECKPOINT_AFFIX_META, RUNIC_SLATE_META } from '../core/terraform';
+import { FUSED_TERRAIN_META } from '../core/spire2-world';
+import { RUNIC_SLATE_META } from '../core/terraform';
 import type { GameState, HexCoord } from '../core/types';
 import type { ViewMode } from './projection';
 
@@ -44,6 +45,7 @@ export function getTileHoverHint(state: GameState, coord: HexCoord): TileHoverHi
   const k = hexKey(coord);
   const kind = state.tiles[k];
   const terrain = state.terrain[k];
+  const fused = state.fusedTerrain?.[k];
   const canInteract = state.phase === 'PLACE_5' || state.phase === 'PREP';
 
   const slateId = state.slates?.[k];
@@ -56,14 +58,12 @@ export function getTileHoverHint(state: GameState, coord: HexCoord): TileHoverHi
       strokeHex: meta.color,
     };
   }
-  const cpAffix = state.checkpointAffixes?.[k];
-  if (kind === 'checkpoint' && cpAffix) {
-    const meta = CHECKPOINT_AFFIX_META[cpAffix];
+  if (kind === 'checkpoint') {
     return {
-      label: `${meta.name} · ${meta.description}`,
+      label: '★ 中繼點 · 純路徑折返點（無數量上限，可自由插序）',
       bgHex: '#3b0764',
       textHex: '#fde047',
-      strokeHex: meta.color,
+      strokeHex: '#f59e0b',
     };
   }
 
@@ -106,9 +106,25 @@ export function getTileHoverHint(state: GameState, coord: HexCoord): TileHoverHi
       strokeHex: '#6366f1',
     };
   }
+  if (fused) {
+    const meta = FUSED_TERRAIN_META[fused];
+    const palette =
+      fused === 'magma_core'
+        ? { bgHex: '#5c1206', textHex: '#fef08a', strokeHex: '#fbbf24' }
+        : fused === 'stasis_bog'
+          ? { bgHex: '#3b0764', textHex: '#f5d0fe', strokeHex: '#e879f9' }
+          : { bgHex: '#134e4a', textHex: '#cffafe', strokeHex: '#67e8f9' };
+    return {
+      label: `${meta.name}（融合）· ${meta.summary} (不可建塔)`,
+      ...palette,
+    };
+  }
   if (terrain === 'lava') {
     return {
-      label: '🌋 熔岩裂隙 · 怪物每秒灼燒 2.5% 生命 (不可建塔)',
+      label:
+        state.schoolId === 'sculptor'
+          ? '🌋 熔岩裂隙 · 1.25× 地形傷＋強灼燒 (不可建塔；鄰熔岩→星核岩漿，鄰泥沼→蒸汽裂口)'
+          : '🌋 熔岩裂隙 · 怪物每秒灼燒 2.5% 生命 (不可建塔)',
       bgHex: '#431407',
       textHex: '#fdba74',
       strokeHex: '#f97316',
@@ -116,7 +132,10 @@ export function getTileHoverHint(state: GameState, coord: HexCoord): TileHoverHi
   }
   if (terrain === 'mire') {
     return {
-      label: '🟣 晶化泥沼 · 怪物移速 -25% (不可建塔)',
+      label:
+        state.schoolId === 'sculptor'
+          ? '🟣 晶化泥沼 · 0.65× 地形傷＋緩速 25%＋毒 (不可建塔；鄰泥沼→時滯沼澤，鄰熔岩→蒸汽裂口)'
+          : '🟣 晶化泥沼 · 怪物移速 -25% (不可建塔)',
       bgHex: '#2e1065',
       textHex: '#ddd6fe',
       strokeHex: '#8b5cf6',
@@ -148,7 +167,10 @@ export function getTileHoverHint(state: GameState, coord: HexCoord): TileHoverHi
   }
   if (terrain === 'vein' && kind === 'empty') {
     return {
-      label: '✨ 靈脈高台 · 建塔享 +8% 攻速 / +5% 效應',
+      label:
+        state.schoolId === 'sculptor'
+          ? '✨ 靈脈 · 放大鄰近 1 環地貌／石板傷 +30%（無直接傷害）'
+          : '✨ 靈脈高台 · 建塔享 +8% 攻速 / +5% 效應',
       bgHex: '#064e3b',
       textHex: '#a7f3d0',
       strokeHex: '#10b981',

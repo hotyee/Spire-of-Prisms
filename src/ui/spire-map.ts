@@ -172,7 +172,7 @@ export function renderSpireMapOverlay(
     container.innerHTML = `
       <div class="spire-card spire-campfire-card">
         <h2>⛰ 地貌祭壇 · Act ${sp.act}</h2>
-        <p class="muted">從以下 3 張地貌／中繼點／法則石板卡中挑選 1 張加入手牌（非戰鬥期可隨時鋪設）：</p>
+        <p class="muted">從以下 3 張地貌／法則石板卡中挑選 1 張加入手牌（非戰鬥期可隨時鋪設）：</p>
         <div class="spire-campfire-grid">
           ${cardsHtml}
         </div>
