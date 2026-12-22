@@ -30,12 +30,16 @@ describe('Spire 2.0 P0 Invariant Fixes (M15)', () => {
     expect(state.tiles[echoKey]).toBe('wall');
     expect(state.mirrorWalls?.[echoKey]).toBe(ownerKey);
 
-    // Overwrite owner wall with lava card
+    // Ground terrain (lava) is now blocked on walls; plateau converts the wall and must clear linked echo wall
     const lava = createTerraformCard(state, 'lava');
     state.spire!.terraformHand.push(lava);
-    expect(applyTerraformCard(state, lava.uid, owner)).toBe(true);
+    expect(applyTerraformCard(state, lava.uid, owner)).toBe(false);
 
-    expect(state.tiles[ownerKey]).toBe('empty');
+    const plateau = createTerraformCard(state, 'plateau');
+    state.spire!.terraformHand.push(plateau);
+    expect(applyTerraformCard(state, plateau.uid, owner)).toBe(true);
+
+    expect(state.tiles[ownerKey]).toBe('plateau');
     expect(state.tiles[echoKey]).toBe('empty');
     expect(state.mirrorWalls?.[echoKey]).toBeUndefined();
     expect(() => assertInvariants(state)).not.toThrow();

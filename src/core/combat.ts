@@ -1,5 +1,6 @@
 import { ECONOMY, ENEMY_META, GEM_COLORS, GEM_SPECS, LORDS_BY_ID, SOCKET_VALUES } from './data';
 import { getPrismWeaverRefractionProcMult, getSchoolTowerDamageMult } from './schools';
+import { tryFuseAdjacentTerrain } from './spire2-world';
 import { getSpireActiveAffixBonuses } from './spire';
 import { resolveRefractionForm } from './spire2';
 import {
@@ -698,7 +699,13 @@ function onEnemyKilled(
         const nk = hexKey(n);
         return state.tiles[nk] === 'empty' && !state.terrain[nk];
       });
-      if (target) state.terrain[hexKey(target)] = curTerr;
+      if (target) {
+        const tk = hexKey(target);
+        state.terrain[tk] = curTerr;
+        if (!state.tempTerrainKeys) state.tempTerrainKeys = [];
+        if (!state.tempTerrainKeys.includes(tk)) state.tempTerrainKeys.push(tk);
+        tryFuseAdjacentTerrain(state, target, curTerr);
+      }
     }
   }
   if (state.slates) {

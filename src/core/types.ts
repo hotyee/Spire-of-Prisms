@@ -202,7 +202,9 @@ export interface Enemy {
   vulnRemaining?: number; // slate_vuln: +25% damage taken for 3.0s
   /** M7-C: Sculptor terrain resonance stacks accumulated per modified hex stepped on (0..20). */
   terrainResonanceStacks?: number;
-  slateCatalyzeCd?: number; // slate_catalyze: 3.0s per-enemy cooldown
+  slateCatalyzeCd?: number; // slate_catalyze: 2.5s per-enemy cooldown
+  antiHealRemaining?: number; // S2R-S04: blocks healing for 2.0s on Boss/Elite
+  riftAmpStacks?: number; // slate_rift_amp: terrain step stacks (0..6)
   triggeredCheckpoints?: string[]; // hexKeys of checkpoints already triggered by this enemy
   // Visual flash
   hitFlash: number;
@@ -464,7 +466,9 @@ export type RunicSlateId =
   | 'slate_sniper'
   | 'slate_path_haste'
   | 'slate_purity'
-  | 'slate_echo';
+  | 'slate_echo'
+  | 'slate_rift_amp'
+  | 'slate_axis';
 
 export type TerraformCardKind =
   | 'checkpoint'
@@ -588,6 +592,8 @@ export interface GameState {
   pulsedHexes?: string[];
   /** Spire 2.0 M8-C: Sculptor Tier II fused terrain by hexKey. */
   fusedTerrain?: Record<string, 'magma_core' | 'stasis_bog' | 'steam_vent'>;
+  /** S2R-S02: temporary terrain hexKeys that clear at wave end. */
+  tempTerrainKeys?: string[];
   hp: number;
   maxHp: number;
   tempShield: number; // from RL-14

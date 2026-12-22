@@ -12,6 +12,8 @@ export const RunicSlateMetaSchema = z.object({
     'slate_path_haste',
     'slate_purity',
     'slate_echo',
+    'slate_rift_amp',
+    'slate_axis',
   ]),
   category: z.enum(['path', 'altar']),
   name: z.string().min(1),

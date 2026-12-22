@@ -2,7 +2,7 @@ import { axialToOffset, findFullPath, hexDistance, hexKey, hexNeighbors } from '
 import { getSpireCenter } from './spire';
 import { getTerrainCoreMult } from './spire2';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
-import { pushSound, recomputePath } from './state';
+import { getActiveWarpPair, isHexOnOuterRing, pushSound, recomputePath } from './state';
 import type { Enemy, GameState, HexCoord, SchoolId, Tower } from './types';
 
 export interface SchoolDef {
@@ -409,6 +409,9 @@ export function previewSculptorWall(
   if (state.tiles[k] !== 'empty') {
     return { valid: false, reason: '只能於空地建立石牆', deltaSteps: 0 };
   }
+  if (state.slates?.[k]) {
+    return { valid: false, reason: '石板上不可建牆', deltaSteps: 0 };
+  }
   if (state.terrain[k] && state.terrain[k] !== 'vein') {
     return { valid: false, reason: '特殊地形上不可建牆', deltaSteps: 0 };
   }
@@ -428,6 +431,8 @@ export function previewSculptorWall(
     state.tiles,
     state.map.cols,
     state.map.rows,
+    undefined,
+    getActiveWarpPair(state),
   );
   state.tiles[k] = prev!;
   if (!path || path.length === 0) {
@@ -497,11 +502,35 @@ export function applySculptorHexStepDamage(state: GameState, enemy: Enemy, coord
   const fusedCount = state.fusedTerrain ? Object.keys(state.fusedTerrain).length : 0;
   const notchMult = state.relics.includes('S2R-S03') ? 1 + Math.min(0.8, fusedCount * 0.2) : 1;
 
-  // Adjacent amplifiers: vein (+30%) and slate_echo (+35%)
+  // Adjacent amplifiers: vein (+30%), slate_echo (+35%), slate_path_haste (+25%), slate_axis (+20%)
   const neighbors = hexNeighbors(coord);
   const hasAdjVein = neighbors.some((n) => state.terrain[hexKey(n)] === 'vein');
   const hasAdjEcho = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_echo');
-  const ampMult = (hasAdjVein ? 1.3 : 1) * (hasAdjEcho ? 1.35 : 1);
+  const hasAdjHaste = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_path_haste');
+  const hasAdjAxis = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_axis');
+  const outerMult = state.relics.includes('S2R-C12') && isHexOnOuterRing(state, coord) ? 1.25 : 1;
+
+  // Track terrain/fused steps for slate_rift_amp (cap 6)
+  if (terr === 'lava' || terr === 'mire' || Boolean(fused)) {
+    enemy.riftAmpStacks = Math.min(6, (enemy.riftAmpStacks ?? 0) + 1);
+  }
+  const hasRiftAmp =
+    state.slates?.[hk] === 'slate_rift_amp' ||
+    neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_rift_amp');
+  const riftAmpMult = hasRiftAmp ? 1 + (enemy.riftAmpStacks ?? 0) * 0.15 : 1;
+
+  const ampMult =
+    (hasAdjVein ? 1.3 : 1) *
+    (hasAdjEcho ? 1.35 : 1) *
+    (hasAdjHaste ? 1.25 : 1) *
+    (hasAdjAxis ? 1.2 : 1) *
+    outerMult *
+    riftAmpMult;
+
+  // S2R-S04: 2s anti-heal on Boss/Elite stepping onto modified hex
+  if (state.relics.includes('S2R-S04') && (enemy.isBoss || enemy.isElite)) {
+    enemy.antiHealRemaining = Math.max(enemy.antiHealRemaining ?? 0, 2.0);
+  }
 
   // Differentiate base & fused terrain roles
   let roleMult = 1.0;
@@ -560,6 +589,23 @@ export function applySculptorHexStepDamage(state: GameState, enemy: Enemy, coord
       if (other.id !== enemy.id && other.hp > 0 && hexDistance(other.currentHex, coord) <= 1) {
         other.hp = Math.max(0, other.hp - splashDmg);
       }
+    }
+  }
+
+  // slate_axis refracts 40% of terrain step damage to 1 nearest neighbor enemy within 2 hexes
+  if (hasAdjAxis && dmg > 0) {
+    let bestTarget: Enemy | null = null;
+    let bestDist = Infinity;
+    for (const other of state.enemies) {
+      if (other.id === enemy.id || other.hp <= 0) continue;
+      const d = hexDistance(other.currentHex, coord);
+      if (d <= 2 && d < bestDist) {
+        bestDist = d;
+        bestTarget = other;
+      }
+    }
+    if (bestTarget) {
+      bestTarget.hp = Math.max(0, bestTarget.hp - Math.round(dmg * 0.4));
     }
   }
 

@@ -8,7 +8,7 @@ import {
   getBlackMarketPriceMult,
   SPIRE2_RELICS_BY_ID,
 } from './spire2-relics';
-import { resolveTerrainReaction } from './spire2-world';
+import { pruneOrphanFusions, resolveTerrainReaction } from './spire2-world';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
 import {
   applyElementalPayloads,
@@ -46,6 +46,7 @@ import {
   getTowerEffectiveness,
   hasFeature,
   hasRelic,
+  isHexOnOuterRing,
   pushSound,
   pushVisual,
   withRng,
@@ -652,9 +653,20 @@ function continueNextActOnSameMap(state: GameState): void {
   state.selectedCandidateIndex = null;
   state.enemies = [];
   state.hazards = [];
+  cleanupTempTerrain(state);
   state.spawnQueue = [];
   state.phase = 'PLACE_5';
   pushSound(state, 'wave_start');
+}
+
+function cleanupTempTerrain(state: GameState): void {
+  if (state.tempTerrainKeys && state.tempTerrainKeys.length > 0) {
+    for (const tk of state.tempTerrainKeys) {
+      delete state.terrain[tk];
+    }
+    state.tempTerrainKeys = [];
+    pruneOrphanFusions(state);
+  }
 }
 
 function pruneDeadEnemies(state: GameState): void {
@@ -878,11 +890,25 @@ export function stepCombatTick(state: GameState, dt: number): void {
       const totalRem = remBurn + remPoison;
       if (totalRem > 0) {
         e.slateCatalyzeCd = 2.5;
-        const hasAdjEcho = hexNeighbors(e.currentHex).some((n) => state.slates?.[hexKey(n)] === 'slate_echo');
+        const neighbors = hexNeighbors(e.currentHex);
+        const hasAdjEcho = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_echo');
+        const hasAdjHaste = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_path_haste');
+        const hasAdjAxis = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_axis');
+        const outerMult = state.relics.includes('S2R-C12') && isHexOnOuterRing(state, e.currentHex) ? 1.25 : 1;
         const sundialMult = state.relics.includes('S2R-B02') ? 1.35 : 1;
         const fusedCount = state.fusedTerrain ? Object.keys(state.fusedTerrain).length : 0;
         const notchMult = state.relics.includes('S2R-S03') ? 1 + Math.min(0.8, fusedCount * 0.2) : 1;
-        const burst = Math.max(1, totalRem * 0.4 * (hasAdjEcho ? 1.35 : 1) * sundialMult * notchMult);
+        const burst = Math.max(
+          1,
+          totalRem *
+            0.4 *
+            (hasAdjEcho ? 1.35 : 1) *
+            (hasAdjHaste ? 1.25 : 1) *
+            (hasAdjAxis ? 1.2 : 1) *
+            outerMult *
+            sundialMult *
+            notchMult,
+        );
         pushVisual(state, {
           kind: 'ring',
           color: '#f97316',
@@ -952,7 +978,12 @@ export function stepCombatTick(state: GameState, dt: number): void {
     }
 
     // REGEN: 3.5% maxHp/s passive regeneration (BOSS_SLAGCORE: 1.5%/s; -70% when burning; RL-22 extra -50% & refreshes burn)
-    if ((e.archetype === 'REGEN' || e.archetype === 'BOSS_SLAGCORE') && e.hp > 0 && e.hp < e.maxHp) {
+    if (
+      (e.archetype === 'REGEN' || e.archetype === 'BOSS_SLAGCORE') &&
+      e.hp > 0 &&
+      e.hp < e.maxHp &&
+      (e.antiHealRemaining ?? 0) <= 0
+    ) {
       const hasRL22 = hasRelic(state, 'RL-22');
       const burnPenalty = e.burnRemaining > 0 ? (hasRL22 ? 0.15 : 0.3) : 1.0;
       const regenPct = e.archetype === 'BOSS_SLAGCORE' ? 0.015 : 0.035;
@@ -980,6 +1011,9 @@ export function stepCombatTick(state: GameState, dt: number): void {
     if ((e.slateCatalyzeCd ?? 0) > 0) {
       e.slateCatalyzeCd = Math.max(0, (e.slateCatalyzeCd ?? 0) - dt);
     }
+    if ((e.antiHealRemaining ?? 0) > 0) {
+      e.antiHealRemaining = Math.max(0, (e.antiHealRemaining ?? 0) - dt);
+    }
 
     if (e.freezeRemaining > 0) {
       e.freezeRemaining = Math.max(0, e.freezeRemaining - dt);
@@ -997,7 +1031,12 @@ export function stepCombatTick(state: GameState, dt: number): void {
         const baseHealPct = e.burnRemaining > 0 ? fullPct * 0.5 : fullPct;
         let healedAny = false;
         for (const ally of state.enemies) {
-          if (ally.hp > 0 && ally.hp < ally.maxHp && hexDistance(ally.currentHex, e.currentHex) <= 2) {
+          if (
+            ally.hp > 0 &&
+            ally.hp < ally.maxHp &&
+            (ally.antiHealRemaining ?? 0) <= 0 &&
+            hexDistance(ally.currentHex, e.currentHex) <= 2
+          ) {
             const allyHealPct = hasRL22 && ally.burnRemaining > 0 ? baseHealPct * 0.5 : baseHealPct;
             ally.hp = Math.min(ally.maxHp, ally.hp + ally.maxHp * allyHealPct);
             if (hasRL22 && ally.burnRemaining > 0) {
@@ -1095,7 +1134,9 @@ export function stepCombatTick(state: GameState, dt: number): void {
           : e.archetype === 'BOSS_KALEIDOSCOPE' && e.bossPhase >= 2
             ? 1.25
             : 1.0;
-    const terrainSpeedMult = curTerrain === 'mire' ? 0.75 : curTerrain === 'ice_slide' ? 1.35 : 1.0;
+    const curFused = state.fusedTerrain?.[curHexKey];
+    const terrainSpeedMult =
+      curFused === 'stasis_bog' ? 0.6 : curTerrain === 'mire' ? 0.75 : curTerrain === 'ice_slide' ? 1.35 : 1.0;
     const activeAffixes = state.spire?.activeAffixes;
     const baseChill = e.archetype === 'UNSTOPPABLE' ? Math.min(0.25, e.chillRatio) : e.chillRatio;
     const effectiveChill = activeAffixes?.includes('cursed_path') ? baseChill * 0.75 : baseChill;
@@ -1169,17 +1210,41 @@ export function stepCombatTick(state: GameState, dt: number): void {
         e.progress += 1;
         moveDist -= dist;
         applySculptorHexStepDamage(state, e, targetHex);
+        const hk = hexKey(targetHex);
+        const fused = state.fusedTerrain?.[hk];
+        const terr = state.terrain?.[hk];
+        const tile = state.tiles[hk];
+
+        // Track riftAmpStacks & trigger slate_rift_amp for non-Sculptor schools (Sculptor handles inside applySculptorHexStepDamage)
+        if (e.hp > 0 && state.schoolId !== 'sculptor') {
+          if (terr === 'lava' || terr === 'mire' || Boolean(fused)) {
+            e.riftAmpStacks = Math.min(6, (e.riftAmpStacks ?? 0) + 1);
+          }
+          if (state.slates?.[hk] === 'slate_rift_amp' && (e.riftAmpStacks ?? 0) > 0) {
+            const riftDmg = Math.round(Math.max(12, e.maxHp * 0.015) * (e.riftAmpStacks ?? 0));
+            dealDamageToEnemy(state, e, riftDmg, {
+              sourceTower: null,
+              isTrueDamage: true,
+              fromDeathChain: true,
+            });
+            pushVisual(state, {
+              kind: 'float_text',
+              color: '#fb7185',
+              x1: e.x,
+              y1: e.y - 0.5,
+              text: `裂谷 ${riftDmg}`,
+              duration: 0.8,
+            });
+          }
+        }
+
         if (e.hp > 0) {
-          const hk = hexKey(targetHex);
-          const fused = state.fusedTerrain?.[hk];
-          const terr = state.terrain?.[hk];
-          const tile = state.tiles[hk];
           const reaction = resolveTerrainReaction({
             hasLavaOrMagma: terr === 'lava' || fused === 'magma_core',
             hasMireOrStasis: terr === 'mire' || fused === 'stasis_bog',
             hasSteamVent: fused === 'steam_vent',
             hasPlateau: tile === 'plateau',
-            hasPrismOrAxis: tile === 'ancient_prism',
+            hasPrismOrAxis: tile === 'ancient_prism' || state.slates?.[hk] === 'slate_axis',
             isChilled: e.chillRemaining > 0,
             isFrozen: e.freezeRemaining > 0,
             isPoisoned: e.poisonStacks.length > 0,
@@ -1189,6 +1254,11 @@ export function stepCombatTick(state: GameState, dt: number): void {
             isBoss: e.isBoss,
           });
           if (reaction) {
+            const neighbors = hexNeighbors(targetHex);
+            const hasAdjEcho = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_echo');
+            const hasAdjHaste = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_path_haste');
+            const hasAdjAxis = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_axis');
+            const outerMult = state.relics.includes('S2R-C12') && isHexOnOuterRing(state, targetHex) ? 1.25 : 1;
             const pulseMult = state.pulsedHexes?.includes(hk) ? 1.3 : 1;
             const sundialMult = state.relics.includes('S2R-B02') ? 1.35 : 1;
             const fusedCount = state.fusedTerrain ? Object.keys(state.fusedTerrain).length : 0;
@@ -1197,13 +1267,128 @@ export function stepCombatTick(state: GameState, dt: number): void {
               state.relics.includes('S2R-T01') && state.map.checkpoints.length > 0
                 ? 1 + state.map.checkpoints.length * 0.08
                 : 1;
-            const bonus = Math.round(reaction.bonusTrueDamage * pulseMult * sundialMult * notchMult * rulerMult);
-            if (bonus > 0) e.hp = Math.max(0, e.hp - bonus);
+            const bonus = Math.round(
+              reaction.bonusTrueDamage *
+                pulseMult *
+                sundialMult *
+                notchMult *
+                rulerMult *
+                (hasAdjEcho ? 1.35 : 1) *
+                (hasAdjHaste ? 1.25 : 1) *
+                (hasAdjAxis ? 1.2 : 1) *
+                outerMult,
+            );
+            if (bonus > 0) {
+              dealDamageToEnemy(state, e, bonus, {
+                sourceTower: null,
+                isTrueDamage: true,
+                fromDeathChain: true,
+              });
+            }
             if (reaction.armorShred > 0) {
               e.shatterAmount = Math.max(e.shatterAmount, reaction.armorShred);
               e.shatterRemaining = Math.max(e.shatterRemaining, 3);
             }
+            if (reaction.splashRadius > 0 && bonus > 0) {
+              const splashDmg = Math.round(bonus * 0.65);
+              for (const other of state.enemies) {
+                if (other.id !== e.id && other.hp > 0 && hexDistance(other.currentHex, targetHex) <= reaction.splashRadius) {
+                  dealDamageToEnemy(state, other, splashDmg, {
+                    sourceTower: null,
+                    isTrueDamage: true,
+                    fromDeathChain: true,
+                  });
+                }
+              }
+              pushVisual(state, {
+                kind: 'ring',
+                color: '#84cc16',
+                x1: e.x,
+                y1: e.y,
+                hexes: [targetHex],
+                duration: 0.4,
+              });
+              pushVisual(state, {
+                kind: 'float_text',
+                color: '#a3e635',
+                x1: e.x,
+                y1: e.y - 0.5,
+                text: `💥 毒焰 ${bonus}`,
+                duration: 0.9,
+              });
+            } else if (reaction.chainTargets > 0 && bonus > 0) {
+              const chainCandidates = state.enemies
+                .filter((other) => other.id !== e.id && other.hp > 0 && hexDistance(other.currentHex, targetHex) <= 3)
+                .sort((a, b) => hexDistance(a.currentHex, targetHex) - hexDistance(b.currentHex, targetHex))
+                .slice(0, reaction.chainTargets);
+              const chainDmg = Math.round(bonus * 0.75);
+              for (const target of chainCandidates) {
+                dealDamageToEnemy(state, target, chainDmg, {
+                  sourceTower: null,
+                  isTrueDamage: true,
+                  fromDeathChain: true,
+                });
+                pushVisual(state, {
+                  kind: 'beam',
+                  color: '#38bdf8',
+                  x1: e.x,
+                  y1: e.y,
+                  x2: target.x,
+                  y2: target.y,
+                  duration: 0.3,
+                });
+              }
+              pushVisual(state, {
+                kind: 'float_text',
+                color: '#7dd3fc',
+                x1: e.x,
+                y1: e.y - 0.5,
+                text: `⚡ 星鏈 ${bonus}`,
+                duration: 0.9,
+              });
+            } else if (bonus > 0) {
+              pushVisual(state, {
+                kind: 'float_text',
+                color: reaction.id === 'cryo_shatter' ? '#bae6fd' : '#fdba74',
+                x1: e.x,
+                y1: e.y - 0.5,
+                text: reaction.id === 'cryo_shatter' ? `❄ 冰碎 ${bonus}` : `💨 熱震 ${bonus}`,
+                duration: 0.85,
+              });
+            }
           }
+        }
+
+        if (e.hp <= 0) {
+          break;
+        }
+
+        // S2R-C08 逆行指針: push enemy back 1 hex once per enemy per checkpoint
+        if (
+          state.relics.includes('S2R-C08') &&
+          tile === 'checkpoint' &&
+          !e.triggeredCheckpoints?.includes(hk)
+        ) {
+          if (!e.triggeredCheckpoints) e.triggeredCheckpoints = [];
+          e.triggeredCheckpoints.push(hk);
+          const backIdx = Math.max(0, e.pathIndex - 2);
+          const backHex = e.path[backIdx]!;
+          const backPx = axialToUnitPixel(backHex);
+          e.pathIndex = backIdx + 1;
+          e.x = backPx.x;
+          e.y = backPx.y;
+          e.currentHex = backHex;
+          e.progress = Math.max(0, e.progress - 1);
+          e.straightSteps = 0;
+          pushVisual(state, {
+            kind: 'float_text',
+            color: '#fde047',
+            x1: backPx.x,
+            y1: backPx.y - 0.5,
+            text: '⏪ 回推!',
+            duration: 0.9,
+          });
+          break;
         }
 
         const newDir = hexDirectionIndex(prevHex, targetHex);
@@ -1340,6 +1525,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
     const goldMult = state.map.modifier?.goldMult ?? 1;
     state.gold += Math.round(waveDef.clearGold * goldMult);
     state.hazards = [];
+    cleanupTempTerrain(state);
 
     if (state.spire) {
       handleSpireWaveClear(state, openSpireRewardDraft);

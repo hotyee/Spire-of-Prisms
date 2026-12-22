@@ -271,6 +271,13 @@ export function isTowerNearRestoredPrism(tower: Tower, state?: GameState): boole
   return isCoordNearRestoredPrism(tower.coord, state);
 }
 
+export function isHexOnOuterRing(state: GameState, coord: HexCoord): boolean {
+  return hexNeighbors(coord).some((n) => {
+    const t = state.tiles[hexKey(n)];
+    return !t || t === 'void';
+  });
+}
+
 export function getTowerBaseDamage(tower: Tower, state?: GameState): number {
   let base = GEM_SPECS[tower.color].baseDamage[tower.tier - 1]! * Math.pow(2, tower.overcharge);
   if (tower.awakeningId === 'AW-RYGP') base *= 1.35;
@@ -289,10 +296,25 @@ export function getTowerBaseDamage(tower: Tower, state?: GameState): number {
   if (slate === 'slate_sniper') {
     base *= 1.4;
   }
+  if (state && slate === 'slate_axis') {
+    const o = axialToOffset(tower.coord);
+    const centerCol = Math.floor(state.map.cols / 2);
+    const onCenterAxis = Math.abs(o.col - centerCol) <= 1;
+    const mirrorCol = 2 * centerCol - o.col;
+    const hasSymmetricTower = state.towers.some((other) => {
+      if (other.id === tower.id) return false;
+      const oo = axialToOffset(other.coord);
+      return oo.col === mirrorCol && oo.row === o.row;
+    });
+    if (onCenterAxis || hasSymmetricTower) {
+      base *= 1.25;
+    }
+  }
   const nearPrism = isTowerNearRestoredPrism(tower, state);
   const onPlateau = isTowerOnPlateau(tower, state);
   if (nearPrism) base *= 1.15;
   if (onPlateau) base *= ECONOMY.plateauDamageMult;
+  if (state && hasRelic(state, 'S2R-C12') && isHexOnOuterRing(state, tower.coord)) base *= 1.25;
   if (state && hasRelic(state, 'RL-04')) base *= 0.9;
   if (state && hasRelic(state, 'RL-16')) base *= 1.18;
   if (state && hasRelic(state, 'RL-23') && (onPlateau || nearPrism)) base *= 1.25;

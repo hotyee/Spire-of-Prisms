@@ -60,9 +60,9 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
   slate2_rift_amp: {
     id: 'slate2_rift_amp',
     category: 'path',
-    name: '裂谷倍增石板',
+    name: '裂谷倍增板',
     towerEffect: null,
-    terrainEffect: '每踏過 1 格同類地形，本波額外 +15% 地形傷（上限 6 層）',
+    terrainEffect: '依敵人已踏過地貌／融合層數（上限 6），額外 +15%/層 地形傷',
     sculptorAllowed: true,
   },
   slate2_sniper: {
@@ -70,7 +70,7 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
     category: 'altar',
     name: '🎯 重砲狙擊板',
     towerEffect: '射程 +2、傷 +40%、速 -15%',
-    terrainEffect: '（刻紋師池替換為裂谷倍增石板）',
+    terrainEffect: '（刻紋師池排除）',
     sculptorAllowed: false,
   },
   slate2_haste: {
@@ -78,7 +78,7 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
     category: 'altar',
     name: '🛣️ 鄰路加速板',
     towerEffect: '鄰近每 1 格路徑 +14% 攻速',
-    terrainEffect: '使鄰近 1 環地貌觸發頻率 +25%',
+    terrainEffect: '放大鄰近 1 環地貌與石板傷 +25%',
     sculptorAllowed: true,
   },
   slate2_purity: {
@@ -86,7 +86,7 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
     category: 'altar',
     name: '💠 三色純度板',
     towerEffect: '視為額外多鑲嵌 1 顆同色輔助',
-    terrainEffect: '（刻紋師池替換為共振擴散板）',
+    terrainEffect: '（刻紋師池排除）',
     sculptorAllowed: false,
   },
   slate2_echo: {
@@ -102,7 +102,7 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
     category: 'altar',
     name: '🪞 折光樞紐板',
     towerEffect: '跨鏡軸或對稱位額外 +25% 傷',
-    terrainEffect: '將鄰近 1 格地貌效果複製折射至 1 個相鄰路徑格',
+    terrainEffect: '鄰近 1 環地貌傷 +20% 並對 1 名鄰敵折射 40%',
     sculptorAllowed: true,
   },
 };
@@ -240,9 +240,9 @@ export function getCheckpointOverflowRewardKind(state: GameState): 'terrain' | '
 export type FusedTerrainKind = 'magma_core' | 'stasis_bog' | 'steam_vent';
 
 export const FUSED_TERRAIN_META: Record<FusedTerrainKind, { name: string; summary: string }> = {
-  magma_core: { name: '🌋 星核岩漿', summary: '雙倍灼燒＋每秒向 1 環噴發脈衝' },
-  stasis_bog: { name: '🟣 時滯沼澤', summary: '緩速 40%＋每層脆弱 +1' },
-  steam_vent: { name: '💨 蒸汽裂口', summary: '敵人踏過立刻觸發「熱震破甲」' },
+  magma_core: { name: '🌋 星核岩漿', summary: '1.5× 地形傷＋強灼燒＋融甲 -10' },
+  stasis_bog: { name: '🟣 時滯沼澤', summary: '0.85× 地形傷＋緩速 40%＋強毒＋微定身 0.6s' },
+  steam_vent: { name: '💨 蒸汽裂口', summary: '1.15× 地形傷＋鄰格 60% 濺射真傷＋熱震破甲' },
 };
 
 /** Marks all 1-ring adjacent hexes around a merged tower as charged (+30% next wave). */
@@ -262,8 +262,9 @@ export function applyMergeRefractionPulse(state: GameState, center: HexCoord): n
 }
 
 /**
- * Checks adjacent tiles when Sculptor places `lava` or `mire`.
- * Matching/complementary pairs fuse into Tier II terrain (`magma_core`, `stasis_bog`, `steam_vent`).
+ * Checks all adjacent tiles when `lava` or `mire` is placed.
+ * Every matching/complementary neighbor fuses into Tier II terrain (`magma_core`, `stasis_bog`, `steam_vent`).
+ * If multiple fusion kinds occur around `coord`, `steam_vent` takes precedence on `coord`.
  */
 export function tryFuseAdjacentTerrain(
   state: GameState,
@@ -272,19 +273,46 @@ export function tryFuseAdjacentTerrain(
 ): FusedTerrainKind | null {
   if (!state.fusedTerrain) state.fusedTerrain = {};
   const placedKey = hexKey(coord);
+  let placedFused: FusedTerrainKind | null = null;
   for (const n of hexNeighbors(coord)) {
     const nKey = hexKey(n);
     const nKind = state.terrain?.[nKey];
     if (nKind !== 'lava' && nKind !== 'mire') continue;
-    let fused: FusedTerrainKind | null = null;
-    if (placedKind === 'lava' && nKind === 'lava') fused = 'magma_core';
-    else if (placedKind === 'mire' && nKind === 'mire') fused = 'stasis_bog';
-    else if (placedKind !== nKind) fused = 'steam_vent';
-    if (fused) {
-      state.fusedTerrain[placedKey] = fused;
+    const fused: FusedTerrainKind =
+      placedKind !== nKind ? 'steam_vent' : placedKind === 'lava' ? 'magma_core' : 'stasis_bog';
+    if (state.fusedTerrain[nKey] !== 'steam_vent' || fused === 'steam_vent') {
       state.fusedTerrain[nKey] = fused;
-      return fused;
+    }
+    if (!placedFused || fused === 'steam_vent') {
+      placedFused = fused;
     }
   }
-  return null;
+  if (placedFused) {
+    state.fusedTerrain[placedKey] = placedFused;
+  }
+  return placedFused;
+}
+
+/**
+ * Removes orphan `fusedTerrain` entries whose underlying tile is no longer `lava`/`mire`
+ * or that no longer have any adjacent `lava`/`mire` neighbor.
+ */
+export function pruneOrphanFusions(state: GameState): void {
+  if (!state.fusedTerrain) return;
+  for (const k of Object.keys(state.fusedTerrain)) {
+    const t = state.terrain?.[k];
+    if (t !== 'lava' && t !== 'mire') {
+      delete state.fusedTerrain[k];
+    }
+  }
+  for (const k of Object.keys(state.fusedTerrain)) {
+    const [q, r] = k.split(',').map(Number);
+    const hasAdj = hexNeighbors({ q: q!, r: r! }).some((n) => {
+      const nt = state.terrain?.[hexKey(n)];
+      return nt === 'lava' || nt === 'mire';
+    });
+    if (!hasAdj) {
+      delete state.fusedTerrain[k];
+    }
+  }
 }

@@ -29,6 +29,7 @@ const ALTAR_SLATES: readonly RunicSlateId[] = [
   'slate_path_haste',
   'slate_purity',
   'slate_echo',
+  'slate_axis',
 ];
 
 const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
