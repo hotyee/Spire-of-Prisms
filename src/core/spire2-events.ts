@@ -8,6 +8,7 @@ import {
   isCampfireHealBlocked,
 } from './spire2-relics';
 import { pushSound, withRng } from './state';
+import { tryFuseAdjacentTerrain } from './spire2-world';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
 import { SPIRE2_EVENTS_DATA, type Spire2EventDef } from '../data/spire-v2-schema';
 import type { GameState, HexCoord, TerraformCard } from './types';
@@ -118,8 +119,14 @@ export function resolveSpire2EventChoice(
         state.hp = Math.max(1, state.hp - 2);
         const empties = state.path.filter((h) => state.tiles[hexKey(h)] === 'empty');
         if (!state.terrain) state.terrain = {};
-        if (empties[0]) state.terrain[hexKey(empties[0])] = 'lava';
-        if (empties[1]) state.terrain[hexKey(empties[1])] = 'mire';
+        if (empties[0]) {
+          state.terrain[hexKey(empties[0])] = 'lava';
+          tryFuseAdjacentTerrain(state, empties[0], 'lava');
+        }
+        if (empties[1]) {
+          state.terrain[hexKey(empties[1])] = 'mire';
+          tryFuseAdjacentTerrain(state, empties[1], 'mire');
+        }
       } else {
         state.hp = Math.min(state.maxHp, state.hp + 3);
       }
@@ -165,7 +172,9 @@ export function resolveSpire2EventChoice(
         const empties = state.path.filter((h) => state.tiles[hexKey(h)] === 'empty').slice(0, 3);
         if (!state.terrain) state.terrain = {};
         empties.forEach((h, i) => {
-          state.terrain![hexKey(h)] = i % 2 === 0 ? 'lava' : 'mire';
+          const kind = i % 2 === 0 ? 'lava' : 'mire';
+          state.terrain![hexKey(h)] = kind;
+          tryFuseAdjacentTerrain(state, h, kind);
         });
       } else {
         const cards = generateTerraformChoices(state, 2, 'terrain');

@@ -3,6 +3,7 @@ import { axialToUnitPixel, findFullPath, hexDistance, hexEquals, hexKey } from '
 import {
   DUAL_SLATE_DEFS,
   type DualSlateId,
+  pruneOrphanFusions,
   tryFuseAdjacentTerrain,
 } from './spire2-world';
 import { getActiveWarpPair, pushSound, pushVisual, recomputePath, withRng } from './state';
@@ -50,10 +51,12 @@ const RUNIC_SLATE_DUAL_MAP: Record<RunicSlateId, DualSlateId> = {
   slate_catalyze: 'slate2_catalyze',
   slate_alchemy: 'slate2_alchemy',
   slate_shatter: 'slate2_shatter',
+  slate_rift_amp: 'slate2_rift_amp',
   slate_sniper: 'slate2_sniper',
   slate_path_haste: 'slate2_haste',
   slate_purity: 'slate2_purity',
   slate_echo: 'slate2_echo',
+  slate_axis: 'slate2_axis',
 };
 
 /** Returns false for tower-only slates when playing Sculptor. */
@@ -235,7 +238,11 @@ export function canPlaceTerraformCard(
     return { valid: false, reason: '路徑石板只能鋪在空地上（如需拆牆請先拆除）' };
   }
 
-  // Non-altar cards support "點石成地貌" (empty or wall)
+  if ((card.kind === 'vein' || card.kind === 'lava' || card.kind === 'mire') && tile === 'wall') {
+    return { valid: false, reason: '地貌卡只能鋪設於空地上（如需拆牆請先拆除）' };
+  }
+
+  // Blocking cards (checkpoint/plateau/chasm/ancient_prism) support "點石成地貌" (empty or wall)
   if (tile !== 'empty' && tile !== 'wall') {
     return { valid: false, reason: '只能鋪設於空地或石牆上' };
   }
@@ -320,6 +327,8 @@ export function applyTerraformCard(
   } else if (card.kind === 'checkpoint') {
     state.tiles[k] = 'checkpoint';
     delete state.terrain[k];
+    if (state.fusedTerrain) delete state.fusedTerrain[k];
+    pruneOrphanFusions(state);
     const ins = check.resolvedInsertIndex ?? state.map.checkpoints.length;
     state.map = {
       ...state.map,
@@ -337,9 +346,13 @@ export function applyTerraformCard(
     state.tiles[k] = 'plateau';
     state.elevation[k] = 1;
     delete state.terrain[k];
+    if (state.fusedTerrain) delete state.fusedTerrain[k];
+    pruneOrphanFusions(state);
   } else if (card.kind === 'chasm') {
     state.tiles[k] = 'chasm';
     delete state.terrain[k];
+    if (state.fusedTerrain) delete state.fusedTerrain[k];
+    pruneOrphanFusions(state);
     delete state.elevation[k];
     if (state.slates) delete state.slates[k];
   } else if (card.kind === 'ancient_prism') {
@@ -352,10 +365,12 @@ export function applyTerraformCard(
       ancientPrisms: [...(state.map.ancientPrisms ?? []), coord],
     };
   } else if (card.kind === 'vein' || card.kind === 'lava' || card.kind === 'mire') {
-    if (state.tiles[k] === 'wall') state.tiles[k] = 'empty';
     state.terrain[k] = card.kind;
     if (card.kind === 'lava' || card.kind === 'mire') {
       tryFuseAdjacentTerrain(state, coord, card.kind);
+    } else if (state.fusedTerrain?.[k]) {
+      delete state.fusedTerrain[k];
+      pruneOrphanFusions(state);
     }
   } else if (card.kind === 'slate' && card.slateId) {
     if (!state.slates) state.slates = {};

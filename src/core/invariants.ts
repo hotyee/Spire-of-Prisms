@@ -244,6 +244,26 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
       }
     }
   }
+  if (state.fusedTerrain !== undefined) {
+    const validFused = new Set(['magma_core', 'stasis_bog', 'steam_vent']);
+    if (typeof state.fusedTerrain !== 'object' || state.fusedTerrain === null || Array.isArray(state.fusedTerrain)) {
+      errors.push('Invalid state.fusedTerrain');
+    } else {
+      for (const [k, fk] of Object.entries(state.fusedTerrain)) {
+        if (!validFused.has(fk)) {
+          errors.push(`Invalid fusedTerrain kind=${String(fk)} at ${k}`);
+        }
+        const tile = state.tiles[k];
+        if (!tile || tile === 'void' || tile === 'chasm') {
+          errors.push(`fusedTerrain ${String(fk)} at ${k} sits on invalid tile=${String(tile)}`);
+        }
+        const tk = state.terrain?.[k];
+        if (tk !== 'lava' && tk !== 'mire') {
+          errors.push(`Orphan fusedTerrain ${String(fk)} at ${k} with terrain=${String(tk)}`);
+        }
+      }
+    }
+  }
   if (!state.elevation || typeof state.elevation !== 'object' || Array.isArray(state.elevation)) {
     errors.push('Missing or invalid state.elevation');
   } else {
@@ -555,10 +575,12 @@ const VALID_SLATE_IDS = new Set([
   'slate_catalyze',
   'slate_alchemy',
   'slate_shatter',
+  'slate_rift_amp',
   'slate_sniper',
   'slate_path_haste',
   'slate_purity',
   'slate_echo',
+  'slate_axis',
 ]);
 
 function checkSpireInvariants(state: GameState, errors: string[]): void {

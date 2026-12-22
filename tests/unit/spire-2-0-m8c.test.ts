@@ -88,15 +88,20 @@ describe('Spire 2.0 M8-C: Dual-mode slates, terrain reactions, checkpoints 3->6,
 
     const n = hexNeighbors(c)[0]!;
     s.terrain![hexKey(c)] = 'lava';
+    s.terrain![hexKey(n)] = 'lava';
     expect(tryFuseAdjacentTerrain(s, n, 'lava')).toBe('magma_core');
     expect(s.fusedTerrain![hexKey(n)]).toBe('magma_core');
 
-    const n2 = hexNeighbors(c)[1]!;
-    s.terrain![hexKey(c)] = 'mire';
+    const c2 = { q: c.q + 3, r: c.r };
+    const n2 = hexNeighbors(c2)[0]!;
+    s.terrain![hexKey(c2)] = 'mire';
+    s.terrain![hexKey(n2)] = 'mire';
     expect(tryFuseAdjacentTerrain(s, n2, 'mire')).toBe('stasis_bog');
     expect(s.fusedTerrain![hexKey(n2)]).toBe('stasis_bog');
 
-    const n3 = hexNeighbors(c)[2]!;
+    const n3 = hexNeighbors(c)[3]!;
+    s.terrain![hexKey(c)] = 'mire';
+    s.terrain![hexKey(n3)] = 'lava';
     expect(tryFuseAdjacentTerrain(s, n3, 'lava')).toBe('steam_vent');
     expect(s.fusedTerrain![hexKey(n3)]).toBe('steam_vent');
 

@@ -14,7 +14,7 @@
       "name": "🔥 催化石板",
       "badge": "🔥",
       "color": "#f97316",
-      "description": "路徑石板：踩過時立即引爆 25% 剩餘毒／火總傷為真傷（每怪 CD 3s）"
+      "description": "路徑石板：踩過時立即引爆 40% 剩餘毒／火總傷為真傷（每怪 CD 2.5s）"
     },
     "slate_alchemy": {
       "id": "slate_alchemy",
@@ -22,7 +22,7 @@
       "name": "💰 煉金石板",
       "badge": "💰",
       "color": "#fbbf24",
-      "description": "路徑石板：於此格或鄰格被擊殺的敵人額外掉落 +3G"
+      "description": "路徑石板：於此格或鄰格被擊殺的敵人額外掉落 +4G"
     },
     "slate_shatter": {
       "id": "slate_shatter",
@@ -31,6 +31,14 @@
       "badge": "🌀",
       "color": "#38bdf8",
       "description": "路徑石板：踩過時施加 2.5 秒 35% 緩速與 -15 破甲"
+    },
+    "slate_rift_amp": {
+      "id": "slate_rift_amp",
+      "category": "path",
+      "name": "裂谷倍增石板",
+      "badge": "裂",
+      "color": "#f43f5e",
+      "description": "路徑石板：依敵人已踏過地貌／融合層數（上限 6），額外造成 +15%/層 地形傷"
     },
     "slate_sniper": {
       "id": "slate_sniper",
@@ -46,7 +54,7 @@
       "name": "🛣️ 鄰路加速石板",
       "badge": "🛣",
       "color": "#4ade80",
-      "description": "祭壇石板（可鋪於空地或塔下）：周圍每有 1 格路徑，攻速 +14%（上限 5 格 +70%）"
+      "description": "祭壇石板（可鋪於空地或塔下）：塔鄰近每格路徑 +14% 攻速；地貌鄰環傷 +25%"
     },
     "slate_purity": {
       "id": "slate_purity",
@@ -62,7 +70,15 @@
       "name": "⛓️ 共振擴散石板",
       "badge": "⛓",
       "color": "#60a5fa",
-      "description": "祭壇石板（可鋪於空地或塔下）：此格上的塔每次直擊額外對 1 名鄰近敵人造成 35% 折射傷"
+      "description": "祭壇石板（可鋪於空地或塔下）：塔直擊折射 35% 傷；放大鄰環地貌與反應傷 +35%"
+    },
+    "slate_axis": {
+      "id": "slate_axis",
+      "category": "altar",
+      "name": "🪞 折光樞紐石板",
+      "badge": "樞",
+      "color": "#2dd4bf",
+      "description": "祭壇石板（可鋪於空地或塔下）：塔跨鏡軸／中軸 +25% 傷；鄰環地貌 +20% 並折射 1 鄰敵"
     }
   },
   "checkpointAffixes": {
