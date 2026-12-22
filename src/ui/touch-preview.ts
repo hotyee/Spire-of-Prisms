@@ -14,6 +14,7 @@ import {
 import type { GameState, HexCoord } from '../core/types';
 import type { RenderInteraction } from '../render/canvas2d';
 import { getTileHoverHint } from '../render/renderer';
+import { ASTROLABE_ICONS } from './icons';
 
 export interface TouchConfirmAction {
   text: string;
@@ -56,8 +57,8 @@ export function resolveTouchActionForHex(
     const dir = dirOverride ?? interaction.hoverDirPreview;
     if (tower && dir !== null) {
       return {
-        text: `🎯 藍塔鎖定 ${HEX_DIR_LABELS[dir]} 射線方向`,
-        confirmLabel: '✓ 鎖定方向',
+        text: `${ASTROLABE_ICONS.ray}<span>60° · ${HEX_DIR_LABELS[dir]}</span>`,
+        confirmLabel: `${ASTROLABE_ICONS.check}<span>鎖定</span>`,
         confirmClass: 'btn-primary',
         onConfirm: () => {
           dispatch({ type: 'PIN_TOWER_DIR', towerId: tower.id, dir });
@@ -74,11 +75,11 @@ export function resolveTouchActionForHex(
     if (!tower) return null;
     const inRange = hexDistance(tower.coord, h) <= getTowerEffectiveRange(tower, state);
     if (!inRange) {
-      return { text: '⛔ 超出綠塔射程，請點選射程內格位' };
+      return { text: `${ASTROLABE_ICONS.warning}<span>超距</span>` };
     }
     return {
-      text: '🎯 綠塔毒池將釘選於此格',
-      confirmLabel: '✓ 確認釘選',
+      text: `${ASTROLABE_ICONS.poison}<span>毒池</span>`,
+      confirmLabel: `${ASTROLABE_ICONS.check}<span>確認</span>`,
       confirmClass: 'btn-primary',
       onConfirm: () => {
         if (dispatch({ type: 'PIN_TOWER_HEX', towerId: tower.id, coord: h })) {
@@ -95,13 +96,12 @@ export function resolveTouchActionForHex(
     if (!card) return null;
     const prev = canPlaceTerraformCard(state, cardUid, h);
     if (!prev.valid) {
-      return { text: `⛔ ${prev.reason ?? '此格無法鋪設這張卡'}` };
+      return { text: `${ASTROLABE_ICONS.warning}<span>${prev.reason ?? '×'}</span>` };
     }
-    const lenNote =
-      prev.newPathLength !== undefined ? ` · 新路徑 ${prev.newPathLength} 格` : '';
+    const lenNote = prev.newPathLength !== undefined ? ` · ${prev.newPathLength}` : '';
     return {
-      text: `${card.badge} 鋪設「${card.name}」${lenNote}`,
-      confirmLabel: '✓ 確認鋪設',
+      text: `${ASTROLABE_ICONS.slate}<span>${card.name}${lenNote}</span>`,
+      confirmLabel: `${ASTROLABE_ICONS.check}<span>鋪設</span>`,
       confirmClass: 'btn-gold',
       onConfirm: () => {
         if (dispatch({ type: 'APPLY_TERRAFORM_CARD', cardUid, coord: h })) {
@@ -119,12 +119,13 @@ export function resolveTouchActionForHex(
   if (interaction.mode === 'place_wall') {
     const prev = previewSculptorWall(state, h);
     if (!prev.valid) {
-      return { text: `⛔ ${prev.reason ?? '無法於此格建立石牆'}` };
+      return { text: `${ASTROLABE_ICONS.warning}<span>${prev.reason ?? '×'}</span>` };
     }
     const rem = state.spire?.sculptorWallsRemaining ?? 0;
+    const delta = prev.deltaSteps >= 0 ? `+${prev.deltaSteps}` : `${prev.deltaSteps}`;
     return {
-      text: `🧱 建立免費石牆（剩 ${rem}）· 路徑 ${prev.deltaSteps >= 0 ? `+${prev.deltaSteps}` : prev.deltaSteps} 格`,
-      confirmLabel: '✓ 確認建牆',
+      text: `${ASTROLABE_ICONS.wall}<span>${rem} · ${delta}</span>`,
+      confirmLabel: `${ASTROLABE_ICONS.check}<span>建牆</span>`,
       confirmClass: 'btn-gold',
       onConfirm: () => {
         if (dispatch({ type: 'PLACE_SCULPTOR_WALL', coord: h })) {
@@ -140,11 +141,12 @@ export function resolveTouchActionForHex(
   if (interaction.mode === 'demolish_wall') {
     const prev = previewDemolishWall(state, h);
     if (!prev.valid) {
-      return { text: `⛔ ${prev.reason ?? '僅可拆除玩家建造的石牆'}` };
+      return { text: `${ASTROLABE_ICONS.warning}<span>${prev.reason ?? '×'}</span>` };
     }
+    const delta = prev.deltaSteps >= 0 ? `+${prev.deltaSteps}` : `${prev.deltaSteps}`;
     return {
-      text: `⛏️ 拆除此石牆 (${WALL_DEMOLISH_COST}G) · 路徑 ${prev.deltaSteps >= 0 ? `+${prev.deltaSteps}` : prev.deltaSteps} 格`,
-      confirmLabel: `✓ 拆除 (${WALL_DEMOLISH_COST}G)`,
+      text: `${ASTROLABE_ICONS.trash}<span>${WALL_DEMOLISH_COST}G · ${delta}</span>`,
+      confirmLabel: `${ASTROLABE_ICONS.check}<span>${WALL_DEMOLISH_COST}G</span>`,
       confirmClass: 'btn-gold',
       onConfirm: () => {
         if (dispatch({ type: 'DEMOLISH_WALL', coord: h })) {
@@ -160,13 +162,13 @@ export function resolveTouchActionForHex(
   if (interaction.mode === 'socket_target' && state.selectedCandidateIndex !== null) {
     const clickedTower = state.towers.find((t) => hexEquals(t.coord, h));
     if (!clickedTower) {
-      return { text: '⛔ 請點擊地圖上既有寶石塔進行鑲嵌' };
+      return { text: `${ASTROLABE_ICONS.warning}<span>選塔</span>` };
     }
     const spec = GEM_SPECS[clickedTower.color];
     const candIdx = state.selectedCandidateIndex;
     return {
-      text: `💎 鑲嵌至 ${spec.name} T${clickedTower.tier}`,
-      confirmLabel: '✓ 確認鑲嵌',
+      text: `${ASTROLABE_ICONS.pool}<span>${spec.name} T${clickedTower.tier}</span>`,
+      confirmLabel: `${ASTROLABE_ICONS.check}<span>鑲嵌</span>`,
       confirmClass: 'btn-socket',
       onConfirm: () => {
         dispatch({
@@ -179,41 +181,40 @@ export function resolveTouchActionForHex(
     };
   }
 
-  // Normal mode: Interactive Ancient Landmarks
   if (state.phase === 'PLACE_5' || state.phase === 'PREP') {
     if (state.tiles[hk] === 'mine') {
       if (state.gold >= ECONOMY.excavateMineCost) {
         return {
-          text: `⛏ 封印晶礦 (${ECONOMY.excavateMineCost}G) → 靈脈 +1重抽 +1變色`,
-          confirmLabel: `⛏ 開採 (${ECONOMY.excavateMineCost}G)`,
+          text: `${ASTROLABE_ICONS.slate}<span>${ECONOMY.excavateMineCost}G → +1↻/+1色</span>`,
+          confirmLabel: `${ASTROLABE_ICONS.check}<span>${ECONOMY.excavateMineCost}G</span>`,
           confirmClass: 'btn-gold',
           onConfirm: () => {
             dispatch({ type: 'EXCAVATE_MINE', coord: h });
           },
         };
       }
-      return { text: `⛏ 封印晶礦（需 ${ECONOMY.excavateMineCost}G 可開採 → 靈脈 +1重抽 +1變色）` };
+      return { text: `${ASTROLABE_ICONS.slate}<span>${ECONOMY.excavateMineCost}G</span>` };
     }
     if (state.tiles[hk] === 'ancient_prism') {
       if (!state.restoredPrisms.includes(hk)) {
         if (state.gold >= ECONOMY.restorePrismCost) {
           return {
-            text: `◇ 古代稜鏡 (${ECONOMY.restorePrismCost}G) → 2格 +15%傷/+1射程`,
-            confirmLabel: `◇ 修復 (${ECONOMY.restorePrismCost}G)`,
+            text: `${ASTROLABE_ICONS.prism}<span>${ECONOMY.restorePrismCost}G → +15%/+1</span>`,
+            confirmLabel: `${ASTROLABE_ICONS.check}<span>${ECONOMY.restorePrismCost}G</span>`,
             confirmClass: 'btn-primary',
             onConfirm: () => {
               dispatch({ type: 'RESTORE_PRISM', coord: h });
             },
           };
         }
-        return { text: `◇ 古代稜鏡（需 ${ECONOMY.restorePrismCost}G 可修復 → 2格 +15%傷/+1射程）` };
+        return { text: `${ASTROLABE_ICONS.prism}<span>${ECONOMY.restorePrismCost}G</span>` };
       }
       if (state.schoolId === 'prism_lens') {
         const curDir = state.prismDirs?.[hk];
-        const dirLabel = curDir !== undefined ? `${curDir * 60}°` : '自動順轉 +60°';
+        const dirLabel = curDir !== undefined ? `${curDir * 60}°` : '+60°';
         return {
-          text: `🔷 折光稜鏡（出射：${dirLabel}）`,
-          confirmLabel: '↻ 旋轉方向（免費）',
+          text: `${ASTROLABE_ICONS.prism}<span>${dirLabel}</span>`,
+          confirmLabel: `${ASTROLABE_ICONS.rotate}<span>60°</span>`,
           confirmClass: 'btn-primary',
           onConfirm: () => {
             dispatch({ type: 'ROTATE_PRISM', coord: h });
@@ -223,15 +224,14 @@ export function resolveTouchActionForHex(
     }
   }
 
-  // Normal mode: Placing 5 candidate gems during PLACE_5
   if (state.phase === 'PLACE_5' && state.candidates.length < 5) {
     const prev = previewCandidatePlacement(state, h);
     if (prev.valid) {
       const nextNum = state.candidates.length + 1;
       if (prev.onExistingWall) {
         return {
-          text: `💎 點石成寶（重抽成候選 #${nextNum}）`,
-          confirmLabel: '✓ 放置',
+          text: `${ASTROLABE_ICONS.sparkles}<span>#${nextNum}</span>`,
+          confirmLabel: `${ASTROLABE_ICONS.check}<span>放置</span>`,
           confirmClass: 'btn-gold',
           onConfirm: () => {
             if (dispatch({ type: 'PLACE_CANDIDATE', coord: h })) {
@@ -240,12 +240,12 @@ export function resolveTouchActionForHex(
           },
         };
       }
-      const veinTag = state.terrain[hk] === 'vein' ? ' · ✨靈脈' : '';
+      const veinTag = state.terrain[hk] === 'vein' ? ' · ✦' : '';
       const deltaText =
-        prev.deltaSteps > 0 ? `+${prev.deltaSteps}格 (+${prev.deltaSeconds.toFixed(1)}s)` : '+0格';
+        prev.deltaSteps > 0 ? `+${prev.deltaSteps} (+${prev.deltaSeconds.toFixed(1)}s)` : '+0';
       return {
-        text: `🎲 預覽 #${nextNum}：${deltaText}${veinTag}`,
-        confirmLabel: '✓ 放置',
+        text: `${ASTROLABE_ICONS.dice}<span>#${nextNum} ${deltaText}${veinTag}</span>`,
+        confirmLabel: `${ASTROLABE_ICONS.check}<span>放置</span>`,
         confirmClass: 'btn-primary',
         onConfirm: () => {
           if (dispatch({ type: 'PLACE_CANDIDATE', coord: h })) {
@@ -255,11 +255,10 @@ export function resolveTouchActionForHex(
       };
     }
     if (prev.reason === '會封死怪物路徑！') {
-      return { text: '⛔ 此格會封死怪物路徑，無法放置' };
+      return { text: `${ASTROLABE_ICONS.warning}<span>堵死</span>` };
     }
   }
 
-  // Pure informational terrain/landmark tooltip (chasm, lava, mire, ice_slide, warp, restored prism)
   const hint = getTileHoverHint(state, h);
   if (hint) {
     return { text: hint.label };
@@ -300,14 +299,14 @@ export function renderTouchActionBarView(deps: TouchActionBarDeps): string {
   if (nextKey === lastKey) return lastKey;
 
   touchActionBar.innerHTML = `
-    <span class="touch-action-text">${action.text}</span>
+    <span class="touch-action-text ui-btn-inline">${action.text}</span>
     <span class="touch-action-btns">
       ${
         hasConfirm
-          ? `<button id="btn-touch-confirm" class="${action.confirmClass ?? 'btn-primary'}">${action.confirmLabel}</button>`
+          ? `<button id="btn-touch-confirm" class="ui-btn-inline ${action.confirmClass ?? 'btn-primary'}">${action.confirmLabel}</button>`
           : ''
       }
-      <button id="btn-touch-cancel" class="touch-action-cancel" aria-label="取消預覽">✕</button>
+      <button id="btn-touch-cancel" class="touch-action-cancel ui-icon-btn" aria-label="取消預覽">${ASTROLABE_ICONS.close}</button>
     </span>
   `;
   document.getElementById('btn-touch-confirm')?.addEventListener('click', () => {

@@ -21,8 +21,8 @@
         <div class="brand">
           <span id="hud-school-avatar" class="school-avatar-medallion brand-avatar" aria-hidden="true"></span>
           <div>
-            <div class="brand-title">稜鏡尖塔 <span class="badge-proto">斷光紀</span></div>
-            <div id="map-subtitle" class="brand-sub">Act 1 · 暮光石基</div>
+            <div class="brand-title">稜鏡尖塔</div>
+            <div id="map-subtitle" class="brand-sub">A1</div>
           </div>
         </div>
         <div class="hud-pills">
@@ -38,24 +38,24 @@
             <svg class="astrolabe-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v6M6.3 6.7c0-.7.8-1.2 1.7-1.2s1.7.5 1.7 1.2-.8 1.2-1.7 1.2-1.7.5-1.7 1.2.8 1.2 1.7 1.2 1.7-.5 1.7-1.2"/></svg>
             <strong id="hud-gold">25</strong>
           </div>
-          <div class="pill" title="路徑">
+          <div class="pill" title="路徑格數 · 通過時間">
             <svg class="astrolabe-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="3.2" cy="12.2" r="1.4"/><circle cx="12.8" cy="3.8" r="1.4"/><path d="M4.6 12.2h3.4a2 2 0 0 0 2-2V5.8a2 2 0 0 1 1.4-1.9"/></svg>
-            <strong id="hud-path">18 格 · 13.3s</strong>
+            <strong id="hud-path">18 · 13.3s</strong>
           </div>
           <div class="pill pill-pool" title="抽池等級">
             <svg class="astrolabe-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><polygon points="8,1.8 13.4,5 13.4,11 8,14.2 2.6,11 2.6,5"/><circle cx="8" cy="8" r="2"/></svg>
             <strong id="hud-pool">Lv.1</strong>
-            <button id="btn-upgrade-pool" class="btn-mini" title="升級抽池機率">升 Lv.2 (30G)</button>
+            <button id="btn-upgrade-pool" class="btn-mini" title="升級抽池機率">↑2 · 30G</button>
           </div>
         </div>
         <div class="topbar-controls">
-          <button id="btn-awakening-recipes" class="btn-ctrl" title="查看全部 16 組煉晶覺醒配方與門檻">配方</button>
-          <button id="btn-speed" class="btn-ctrl">1x</button>
-          <button id="btn-pause" class="btn-ctrl">⏸ 暫停</button>
-          <button id="btn-mute" class="btn-ctrl" title="音效開關">🔊</button>
-          <button id="btn-settings" class="btn-ctrl" title="遊戲設定">設定</button>
-          <button id="btn-menu" class="btn-ctrl" title="存檔並返回主選單">選單</button>
-          <button id="btn-restart" class="btn-ctrl" title="重新開始本局登塔">↻ 重開</button>
+          <button id="btn-awakening-recipes" class="btn-ctrl ui-icon-btn" title="煉晶覺醒配方 (16)" aria-label="配方"></button>
+          <button id="btn-speed" class="btn-ctrl" title="戰鬥倍速">1x</button>
+          <button id="btn-pause" class="btn-ctrl ui-icon-btn" title="⏸ 暫停" aria-label="暫停"></button>
+          <button id="btn-mute" class="btn-ctrl ui-icon-btn" title="音效開關" aria-label="音效開關"></button>
+          <button id="btn-settings" class="btn-ctrl ui-icon-btn" title="設定" aria-label="設定"></button>
+          <button id="btn-menu" class="btn-ctrl ui-icon-btn" title="選單" aria-label="選單"></button>
+          <button id="btn-restart" class="btn-ctrl ui-icon-btn" title="重開" aria-label="重開"></button>
         </div>
       </header>
 
@@ -65,7 +65,7 @@
           <canvas id="game-canvas"></canvas>
           <div id="boss-banner" class="boss-banner hidden" aria-live="polite"></div>
           <div id="board-float-controls" class="board-float-controls">
-            <button id="btn-board-undo" class="board-chip hidden" title="撤銷上顆放置">↩ 撤銷</button>
+            <button id="btn-board-undo" class="board-chip ui-icon-btn hidden" title="撤銷上顆放置" aria-label="撤銷"></button>
             <div class="zoom-group">
               <button id="btn-zoom-out" class="board-chip board-chip-sq" title="縮小棋盤" aria-label="縮小棋盤">－</button>
               <button id="btn-zoom-reset" class="board-chip hidden" title="重置視角">1.0x</button>
@@ -74,20 +74,20 @@
           </div>
           <div id="touch-action-bar" class="touch-action-bar hidden" role="region" aria-live="polite"></div>
           <div class="legend-bar">
-            <span class="leg" title="紅：跨牆爆破・烈焰"><i style="background:#f43f5e"></i>爆破</span>
-            <span class="leg" title="藍：60°貫穿・寒霜"><i style="background:#38bdf8"></i>貫穿</span>
-            <span class="leg" title="黃：跨牆連鎖・感電"><i style="background:#facc15"></i>連鎖</span>
-            <span class="leg" title="綠：瓶頸毒池・真傷"><i style="background:#22c55e"></i>毒池</span>
+            <span class="leg" title="紅：高傷慢速環爆（純原色零異常）"><i style="background:#f43f5e"></i>爆破</span>
+            <span class="leg" title="藍：中傷長射貫穿（純原色零異常）"><i style="background:#38bdf8"></i>貫穿</span>
+            <span class="leg" title="黃：低傷高頻連鎖（純原色零異常）"><i style="background:#facc15"></i>連鎖</span>
+            <span class="leg" title="綠：瓶頸毒池・劇毒疊層"><i style="background:#22c55e"></i>毒池</span>
             <span class="leg" title="紫：超遠狙擊・溢出"><i style="background:#a855f7"></i>狙擊</span>
           </div>
         </section>
 
         <aside id="sidebar" class="sidebar" data-active-tab="action">
           <nav class="mobile-tabs" role="tablist" aria-label="操作面板分頁">
-            <button class="mobile-tab active" data-mobile-tab="action" role="tab" aria-selected="true">操作</button>
-            <button class="mobile-tab" data-mobile-tab="inspector" role="tab" aria-selected="false">塔訊</button>
-            <button class="mobile-tab" data-mobile-tab="inventory" role="tab" aria-selected="false">遺物</button>
-            <button class="mobile-tab" data-mobile-tab="waves" role="tab" aria-selected="false">波次</button>
+            <button class="mobile-tab active" data-mobile-tab="action" role="tab" aria-selected="true" title="操作">操作</button>
+            <button class="mobile-tab" data-mobile-tab="inspector" role="tab" aria-selected="false" title="塔訊">塔訊</button>
+            <button class="mobile-tab" data-mobile-tab="inventory" role="tab" aria-selected="false" title="遺物">遺物</button>
+            <button class="mobile-tab" data-mobile-tab="waves" role="tab" aria-selected="false" title="波次">波次</button>
             <button id="btn-dock-toggle" class="mobile-tab-toggle" title="收合／展開面板" aria-label="收合或展開操作面板">▾</button>
           </nav>
           <div class="sidebar-panels">
