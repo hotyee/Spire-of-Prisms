@@ -26,6 +26,7 @@ import {
   getCrownFloorStartGold,
   getGoldenWeightInterest,
 } from './spire2-relics';
+import { SPIRE_ENCOUNTERS } from '../data/spire-encounters-schema';
 import { createTerraformCard, generateTerraformChoices, grantCheckpointOrOverflow } from './terraform';
 import type {
   EnemyArchetype,
@@ -59,37 +60,14 @@ export const SPIRE_CENTER_OFFSET = { col: 10, row: 10 } as const;
 export const SPIRE_AFFIX_META: Record<
   SpireAffixId,
   { id: SpireAffixId; label: string; hpMult: number; armorBonus: number; speedMult: number; goldMult: number }
-> = {
-  armored: { id: 'armored', label: '堅甲 +18', hpMult: 1.0, armorBonus: 18, speedMult: 1.0, goldMult: 1.15 },
-  swift: { id: 'swift', label: '疾行 +15%', hpMult: 1.0, armorBonus: 0, speedMult: 1.15, goldMult: 1.15 },
-  bulky: { id: 'bulky', label: '巨化 +25%血', hpMult: 1.25, armorBonus: 0, speedMult: 1.0, goldMult: 1.2 },
-  rich: { id: 'rich', label: '金脈 +40%金', hpMult: 1.1, armorBonus: 0, speedMult: 1.0, goldMult: 1.4 },
-};
+> = SPIRE_ENCOUNTERS.affixes;
 
-interface LegionTemplate {
-  id: string;
-  name: string;
-  minAct: SpireAct;
-  archetypes: EnemyArchetype[];
-  isElitePool?: boolean;
-}
-
-const LEGION_TEMPLATES: readonly LegionTemplate[] = [
-  { id: 'swarm_pack', name: '🐜 蟲群突襲', minAct: 1, archetypes: ['SWARM', 'GRUNT'] },
-  { id: 'charger_rush', name: '⚡ 衝鋒先遣', minAct: 1, archetypes: ['CHARGER', 'GRUNT'] },
-  { id: 'iron_guard', name: '🛡 重裝鐵衛', minAct: 1, archetypes: ['JUGGER', 'GRUNT'] },
-  { id: 'splitter_hive', name: '🧬 分裂母巢', minAct: 1, archetypes: ['SPLITTER', 'SWARM'] },
-  { id: 'aegis_phalanx', name: '🔰 聖盾方陣', minAct: 1, archetypes: ['AEGIS', 'JUGGER'], isElitePool: true },
-  { id: 'regen_brood', name: '💚 再生醫者陣', minAct: 1, archetypes: ['REGEN', 'HEALER'], isElitePool: true },
-  { id: 'berserk_blink', name: '🔥 狂戰瞬移團', minAct: 2, archetypes: ['BERSERKER', 'PHASER'], isElitePool: true },
-  { id: 'jammer_conclave', name: '🔮 干擾護法團', minAct: 2, archetypes: ['JAMMER', 'HERALD', 'AEGIS'], isElitePool: true },
-  { id: 'unstoppable_vanguard', name: '⚔️ 霸體先鋒隊', minAct: 2, archetypes: ['UNSTOPPABLE', 'HEALER'], isElitePool: true },
-];
+const LEGION_TEMPLATES = SPIRE_ENCOUNTERS.legions;
 
 const ACT_BOSS_META: Record<SpireAct, { archetype: EnemyArchetype; name: string; escort: EnemyArchetype }> = {
-  1: { archetype: 'BOSS_STONEHIDE', name: '👑 石膚泰坦', escort: 'JUGGER' },
-  2: { archetype: 'BOSS_PHASEWEAVER', name: '👑 相位織者', escort: 'PHASER' },
-  3: { archetype: 'BOSS_PRISMDEVOURER', name: '👑 稜鏡吞噬者', escort: 'HERALD' },
+  1: SPIRE_ENCOUNTERS.bosses['1'],
+  2: SPIRE_ENCOUNTERS.bosses['2'],
+  3: SPIRE_ENCOUNTERS.bosses['3'],
 };
 
 const REWARD_LABELS: Record<SpireRewardKind, string> = {
@@ -405,7 +383,7 @@ function buildSpireWaveDef(
   }
 
   const primary = archetypes[0] ?? 'GRUNT';
-  const secondary = archetypes[1];
+  const secondaries = archetypes.slice(1);
   const baseCount = kind === 'elite' ? 10 + act * 2 : 12 + Math.floor(floor * 0.7);
   const unitHp = Math.round(baseHp * (kind === 'elite' ? 1.58 : 1.0));
   const groups: WaveDef['groups'] = [
@@ -417,14 +395,19 @@ function buildSpireWaveDef(
       hpPerUnit: primary === 'SWARM' ? Math.round(unitHp * 0.55) : unitHp,
     },
   ];
-  if (secondary) {
-    groups.push({
-      archetype: secondary,
-      count: kind === 'elite' ? 5 + act : 4,
-      interval: 1.15,
-      delay: 2.2,
-      hpPerUnit: Math.round(unitHp * 1.15),
-    });
+  if (secondaries.length > 0) {
+    const totalSecondary = kind === 'elite' ? 5 + act : 4;
+    const perGroup = Math.max(2, Math.ceil(totalSecondary / secondaries.length));
+    for (let si = 0; si < secondaries.length; si++) {
+      const sec = secondaries[si]!;
+      groups.push({
+        archetype: sec,
+        count: sec === 'SWARM' ? perGroup + 2 : perGroup,
+        interval: sec === 'SWARM' ? 0.75 : 1.15,
+        delay: 2.2 + si * 1.4,
+        hpPerUnit: Math.round(unitHp * (sec === 'SWARM' ? 0.75 : 1.15)),
+      });
+    }
   }
   return {
     waveNumber: globalFloor,
@@ -451,7 +434,6 @@ export function generateSpireActGraph(
   const rng = new SeededRNG((seed ^ (act * 0x9e3779b1)) >>> 0);
   const floors: SpireNode[][] = [];
   const availableLegions = LEGION_TEMPLATES.filter((l) => l.minAct <= act);
-  const eliteLegions = availableLegions.filter((l) => l.isElitePool);
   const affixPool: SpireAffixId[] = ['armored', 'swift', 'bulky', 'rich'];
 
   const pickNodeKind = (floor: number, col: number): SpireNodeKind => {
@@ -475,7 +457,11 @@ export function generateSpireActGraph(
     return 'campfire';
   };
 
+  let prevFloorLegionNames = new Set<string>();
   for (let f = 0; f < floorsPerAct; f++) {
+    const curFloorLegionNames = new Set<string>();
+    const floorLegions = availableLegions.filter((l) => l.minAct < act || l.minFloor <= f);
+    const floorEliteLegions = floorLegions.filter((l) => l.isElitePool);
     const colCount = f === floorsPerAct - 1 ? 1 : f === 0 || f === floorsPerAct - 2 ? 3 : 3 + (rng.next() < 0.45 ? 1 : 0);
     const rowNodes: SpireNode[] = [];
     for (let c = 0; c < colCount; c++) {
@@ -500,8 +486,12 @@ export function generateSpireActGraph(
           node.rewardLabel = act < 3 ? '🌌 外環擴張＋Boss遺物' : '🏆 登頂勝利';
           node.waveDef = buildSpireWaveDef(act, f, 'boss', node.enemyArchetypes, [], ascension);
         } else {
-          const pool = kind === 'elite' && eliteLegions.length > 0 ? eliteLegions : availableLegions;
+          const rawPool = kind === 'elite' && floorEliteLegions.length > 0 ? floorEliteLegions : floorLegions;
+          const freshPool = rawPool.filter((l) => !prevFloorLegionNames.has(l.name) && !curFloorLegionNames.has(l.name));
+          const noPrevPool = rawPool.filter((l) => !prevFloorLegionNames.has(l.name));
+          const pool = freshPool.length > 0 ? freshPool : noPrevPool.length > 0 ? noPrevPool : rawPool;
           const legion = pool[Math.floor(rng.next() * pool.length)]!;
+          curFloorLegionNames.add(legion.name);
           const affixCount = kind === 'elite' ? (act >= 2 ? 2 : 1) : rng.next() < 0.45 ? 1 : 0;
           const affixes: SpireAffixId[] = [];
           for (let ai = 0; ai < affixCount; ai++) {
@@ -532,6 +522,7 @@ export function generateSpireActGraph(
       rowNodes.push(node);
     }
     floors.push(rowNodes);
+    if (curFloorLegionNames.size > 0) prevFloorLegionNames = curFloorLegionNames;
   }
 
   // Wire DAG edges cleanly between adjacent floors (no dead ends, no unreachable nodes)
