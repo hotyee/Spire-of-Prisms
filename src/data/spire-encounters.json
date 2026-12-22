@@ -12,9 +12,27 @@
     "cursed_path": { "id": "cursed_path", "label": "抗控堅毅", "hpMult": 1.0, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.2 }
   },
   "bosses": {
-    "1": { "archetype": "BOSS_STONEHIDE", "name": "👑 石膚泰坦", "escort": "JUGGER" },
-    "2": { "archetype": "BOSS_PHASEWEAVER", "name": "👑 相位織者", "escort": "PHASER" },
-    "3": { "archetype": "BOSS_PRISMDEVOURER", "name": "👑 稜鏡吞噬者", "escort": "HERALD" }
+    "1": {
+      "archetype": "BOSS_STONEHIDE",
+      "name": "👑 石膚泰坦",
+      "escort": "JUGGER",
+      "escorts": ["JUGGER", "SWARM", "HEALER"],
+      "phaseHint": "每損 25% 血召喚蟲群"
+    },
+    "2": {
+      "archetype": "BOSS_PHASEWEAVER",
+      "name": "👑 相位織者",
+      "escort": "PHASER",
+      "escorts": ["PHASER", "AEGIS", "CHARGER"],
+      "phaseHint": "穿牆前躍（穿牆受 1.5x 真傷）"
+    },
+    "3": {
+      "archetype": "BOSS_PRISMDEVOURER",
+      "name": "👑 稜鏡吞噬者",
+      "escort": "HERALD",
+      "escorts": ["HERALD", "JAMMER", "SPLITTER"],
+      "phaseHint": "三階段切換：重裝→衝鋒→分裂護衛"
+    }
   },
   "legions": [
     { "id": "swarm_pack", "name": "🐜 蟲群突襲", "minAct": 1, "minFloor": 0, "archetypes": ["SWARM", "GRUNT"] },
