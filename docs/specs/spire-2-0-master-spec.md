@@ -1,5 +1,7 @@
 # Spire of Prisms 2.0 — 星盤大重鑄總規格書（Master Spec / Gate 2）
 
+> ⚠️ **部分過期／已由 Living Pillar Spec 取代（2026-12-22）**：本檔為 Spire 2.0 重鑄草案（仍含舊 `3×5=15 層`、舊中繼點 `3→6`/升階/溢位與舊石板數值），僅供歷史查閱。現行 **Spire of Prisms 2.0** 唯一權威設計總表請見 [`docs/design/spire-2-pillars.md`](../design/spire-2-pillars.md)。
+
 > **狀態**：草案待人類 Gate 2 核准  
 > **原則**：破壞性建設（完全推翻舊版遺物、事件、五色、27 層 DAG 畫面與 8 級天價抽池；舊 `legacy` 模式與既有單元測試保留以維持 CI 相容性，Spire 模式全面切換至 2.0 生態系）  
 > **風險分級**：各核心切片（M8-A/B/C、M9-A/B/C、M10-A）皆為 **完整 QA**；純 UI／渲染／文件切片為 **輕量 QA**。

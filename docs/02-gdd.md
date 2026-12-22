@@ -1,5 +1,7 @@
 # 02. 精簡遊戲設計文件（Living GDD）
 
+> ⚠️ **已封存／被取代（2026-12-22）**：本檔為舊版 *Hex Gem TD* 規格（5 色、20 HP、3 圖×10 波），僅供歷史查閱。現行 **Spire of Prisms 2.0** 唯一權威設計總表請見 [`docs/design/spire-2-pillars.md`](./design/spire-2-pillars.md)。
+
 > **原則**：只記錄高層級設計支柱、全域流程、核心系統規模邊界與明確非目標。所有具體數值公式、寶石／規則核心／遺物／波次表均集中於 `docs/04-balance-and-tuning.md`。
 
 ---
