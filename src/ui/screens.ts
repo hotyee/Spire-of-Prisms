@@ -17,6 +17,7 @@ import {
 import type { GameState, LordId, Tower } from '../core/types';
 import type { BattleSpeed, HallOfFameEntry, RunStats, UserSettings } from '../platform/storage';
 import { formatGemSymbol } from './ftue-guide';
+import { getSchoolPortraitUrl, renderSchoolAvatarHtml } from './school-portraits';
 
 async function copyTextWithFallback(text: string): Promise<boolean> {
   try {
@@ -131,10 +132,15 @@ export function renderTitleScreen(
 
   const lordCardsHtml = LORDS.map((lord) => {
     const active = lord.id === selectedLord.id;
-    const school = SCHOOL_DEFS[normalizeSchoolId(lord.id)];
+    const schoolId = normalizeSchoolId(lord.id);
+    const school = SCHOOL_DEFS[schoolId];
+    const portraitUrl = getSchoolPortraitUrl(schoolId);
     return `
       <button class="lord-showcase-card ${active ? 'selected' : ''}" data-lord-id="${lord.id}" style="--lord-accent:${school.accent}" title="${school.description}">
-        <span class="lord-showcase-crest">${school.icon}</span>
+        <span class="lord-showcase-portrait-wrap">
+          <img class="lord-showcase-portrait" src="${portraitUrl}" alt="${school.name}" loading="eager" decoding="async" />
+          <span class="lord-showcase-crest" aria-hidden="true">${school.icon}</span>
+        </span>
         <strong class="lord-showcase-name title-heading-serif">${school.name}</strong>
         <span class="lord-showcase-perk">${school.shortRule}</span>
         <span class="lord-showcase-tradeoff">${school.tradeoff}</span>
@@ -532,10 +538,14 @@ export function renderSummaryModal(
       ? `<button id="btn-enter-endless" class="btn-gold">♾️ 繼續挑戰本關無盡模式（W${nextEndlessWave}+）</button>`
       : '';
 
+  const summarySchoolId = normalizeSchoolId(state.schoolId ?? state.runConfig.lordId);
   container.innerHTML = `
-    <h2 style="color:${headingColor}">${heading}</h2>
+    <div class="summary-heading-row">
+      ${renderSchoolAvatarHtml(summarySchoolId, 52)}
+      <h2 style="color:${headingColor}">${heading}</h2>
+    </div>
     <p class="muted" style="margin-bottom:12px">
-      ${progressLabel} ｜ 剩餘生命：${state.hp}/${state.maxHp}
+      ${SCHOOL_DEFS[summarySchoolId].name} ｜ ${progressLabel} ｜ 剩餘生命：${state.hp}/${state.maxHp}
     </p>
     <div id="summary-share-box" class="share-code-box">
       <span class="muted">種子分享碼：</span>
@@ -594,7 +604,8 @@ export function renderHallOfFameModal(
       ? `<div class="info-box muted" style="text-align:center;padding:20px">尚無符合條件的尖塔征途紀錄。完成一局稜鏡尖塔後將自動收錄於此！</div>`
       : visible
           .map((e, idx) => {
-            const lord = LORDS_BY_ID[e.lordId];
+            const schoolId = normalizeSchoolId(e.lordId);
+            const school = SCHOOL_DEFS[schoolId];
             const gem = GEM_SPECS[e.primaryColor];
             const badge = e.victory
               ? '<span class="hof-badge hof-win">🏆 登頂</span>'
@@ -604,8 +615,9 @@ export function renderHallOfFameModal(
               <div class="hof-card ${e.victory ? 'is-win' : ''}">
                 <div class="hof-card-top">
                   <div class="hof-card-title">
+                    ${renderSchoolAvatarHtml(schoolId, 30)}
                     ${badge}
-                    <strong>${lord ? lord.name : e.lordId}</strong>
+                    <strong>${school.name}</strong>
                     <span class="hof-asc">A${e.ascension}</span>
                     <span class="muted">Act ${e.actReached} · ${e.floorsCleared}/27 層</span>
                   </div>
