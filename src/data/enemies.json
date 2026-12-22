@@ -1,7 +1,7 @@
 {
   "enemyMeta": {
     "GRUNT": {
-      "name": "礦道步兵",
+      "name": "蝕影行者",
       "baseSpeed": 1.15,
       "baseArmor": 10,
       "leakCost": 1,
@@ -9,11 +9,11 @@
       "isElite": false,
       "isBoss": false,
       "color": "#cbd5e1",
-      "badge": "步",
+      "badge": "蝕",
       "tip": "均衡型，考驗基本迷宮長度"
     },
     "SWARM": {
-      "name": "結晶蟲群",
+      "name": "碎光蟲群",
       "baseSpeed": 1.58,
       "baseArmor": 0,
       "leakCost": 1,
@@ -25,7 +25,7 @@
       "tip": "數量龐大，怕紅爆破／黃連鎖／黃＋藍折光毒"
     },
     "CHARGER": {
-      "name": "直線衝鋒者",
+      "name": "裂隙疾影",
       "baseSpeed": 1.32,
       "baseArmor": 15,
       "leakCost": 1,
@@ -33,11 +33,11 @@
       "isElite": false,
       "isBoss": false,
       "color": "#f97316",
-      "badge": "衝",
+      "badge": "疾",
       "tip": "連續直線加速 +12%/格，60°/120° 轉彎重置！"
     },
     "JUGGER": {
-      "name": "重甲巨像",
+      "name": "石基重裝體",
       "baseSpeed": 1.12,
       "baseArmor": 80,
       "leakCost": 3,
@@ -45,11 +45,11 @@
       "isElite": false,
       "isBoss": false,
       "color": "#94a3b8",
-      "badge": "甲",
+      "badge": "重",
       "tip": "80 護甲（約 44% 減傷），怕紅＋藍折光破甲、碎甲石板與 ★碎甲中繼點"
     },
     "PHASER": {
-      "name": "相位瞬移怪",
+      "name": "相位蝕影",
       "baseSpeed": 1.15,
       "baseArmor": 18,
       "leakCost": 1,
@@ -61,7 +61,7 @@
       "tip": "沿玩家迷宮前進，每 3.5s 沿路徑向前瞬移 2 格（被凍結可完全打斷！）"
     },
     "SPLITTER": {
-      "name": "分裂史萊姆",
+      "name": "裂影核",
       "baseSpeed": 1.15,
       "baseArmor": 10,
       "leakCost": 2,
@@ -69,11 +69,11 @@
       "isElite": false,
       "isBoss": false,
       "color": "#a3e635",
-      "badge": "分",
-      "tip": "死亡分裂為 3 隻快速小怪，考驗中後段清雜"
+      "badge": "裂",
+      "tip": "死亡分裂為 3 枚快速殘影微粒，考驗中後段清雜"
     },
     "SPLITTER_MINI": {
-      "name": "分裂小怪",
+      "name": "殘影微粒",
       "baseSpeed": 1.82,
       "baseArmor": 0,
       "leakCost": 1,
@@ -81,11 +81,11 @@
       "isElite": false,
       "isBoss": false,
       "color": "#bef264",
-      "badge": "小",
-      "tip": "分裂產生的快速單位"
+      "badge": "微",
+      "tip": "裂影核碎裂產生的快速單位"
     },
     "HERALD": {
-      "name": "光環領主",
+      "name": "蝕光領主",
       "baseSpeed": 1.13,
       "baseArmor": 40,
       "leakCost": 5,
@@ -97,7 +97,7 @@
       "tip": "菁英：周圍 2 格（跨牆）友軍減傷 25%＋加速 15%"
     },
     "BERSERKER": {
-      "name": "時間狂暴者",
+      "name": "過載蝕獸",
       "baseSpeed": 1.05,
       "baseArmor": 15,
       "leakCost": 2,
@@ -105,11 +105,11 @@
       "isElite": false,
       "isBoss": false,
       "color": "#ef4444",
-      "badge": "狂",
+      "badge": "蝕",
       "tip": "每存活 1 秒移速 +5%（上限 +120%），克制純拖時間長迷宮！"
     },
     "AEGIS": {
-      "name": "週期護盾兵",
+      "name": "稜鏡盾衛",
       "baseSpeed": 1.12,
       "baseArmor": 30,
       "leakCost": 2,
@@ -121,7 +121,7 @@
       "tip": "每 4.5s 開啟 30% 最大血量能量護盾（持續 2.5s），考驗破盾爆發！"
     },
     "REGEN": {
-      "name": "再生魔像",
+      "name": "癒影石傀",
       "baseSpeed": 1.02,
       "baseArmor": 28,
       "leakCost": 2,
@@ -133,7 +133,7 @@
       "tip": "每秒回復 3.5% 最大血量；受火系「灼燒」或熔岩地形時回血銳減 70%！"
     },
     "HEALER": {
-      "name": "治癒祭司",
+      "name": "逆光織補者",
       "baseSpeed": 1.08,
       "baseArmor": 20,
       "leakCost": 3,
@@ -141,11 +141,11 @@
       "isElite": false,
       "isBoss": false,
       "color": "#f8fafc",
-      "badge": "祭",
+      "badge": "織",
       "tip": "每 3.0s 治癒周圍 2 格友軍 8% 血量（受灼燒時治癒減半），優先狙擊點殺！"
     },
     "UNSTOPPABLE": {
-      "name": "霸體巨獸",
+      "name": "無相巨偶",
       "baseSpeed": 1.1,
       "baseArmor": 25,
       "leakCost": 3,
@@ -153,11 +153,11 @@
       "isElite": false,
       "isBoss": false,
       "color": "#eab308",
-      "badge": "霸",
+      "badge": "偶",
       "tip": "完全免疫凍結與重力拉扯、緩速上限 25%，需靠高 DPS 與破甲硬吃！"
     },
     "JAMMER": {
-      "name": "干擾工兵",
+      "name": "靜默擾頻體",
       "baseSpeed": 1.12,
       "baseArmor": 22,
       "leakCost": 2,

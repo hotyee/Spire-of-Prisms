@@ -1,14 +1,14 @@
-# Spire of Prisms (稜鏡尖塔) — Asset Manifest & Provenance Registry
-# Style: A+C Hybrid ("Arcane Neon Prism Observatory / 深空星象稜鏡")
+# Spire of Prisms (稜鏡尖塔・斷光紀) — Asset Manifest & Provenance Registry
+# Style: Brass Astrolabe × Stained Glass × Matte Slate ("斷光紀 / Broken Light")
 # Includes original procedural textures, geometry palettes, WebAudio synths,
-# and AI-illustrated 2.5D enemy atlas (src/assets/enemies-atlas.webp).
+# and bespoke AI-illustrated 17-archetype 2.5D enemy atlas (src/assets/enemies-atlas.webp, 576x704 RGBA).
 
 schemaVersion: 1
-milestone: Spire-M5-C
+milestone: Spire-2.0-Art-Unification
 artDirection:
-  id: arcane-neon-prism-observatory
-  name: 深空星象稜鏡（風格 A＋C 融合）
-  approvedAt: "2026-12-11"
+  id: broken-light-brass-astrolabe
+  name: 斷光紀（黃銅星象儀 × 彩繪玻璃 × 溫潤石盤）
+  approvedAt: "2026-12-21"
   lockedBalanceConfigHash: "3e4b4752"
   licenseDefault: original-procedural-cc0
 

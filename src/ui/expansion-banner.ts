@@ -14,7 +14,7 @@ export function formatBoardExpansionBanner(prevAct: number, nextAct: number, sha
 const ACT_LORE_SUBTITLES: Record<1 | 2 | 3, string> = {
   1: '暮光石基 — 蝕影自西北裂隙滲入，守住塔心第一道光。',
   2: '星穹迴廊 — 崩落板塊浮升拼接，星軌在裂縫間重鳴。',
-  3: '蝕光之巔 — 逼近碎裂的原初大稜鏡，重聚五道原光。',
+  3: '蝕光之巔 — 逼近碎裂的原初大稜鏡，重聚三道原光。',
 };
 
 /** M6-C: poetic one-line lore caption per Act for《斷光紀》. */
