@@ -256,7 +256,6 @@ describe('Pure Primary Colors (Scheme A) & 3-Status Refraction (PR-A)', () => {
     const p0 = axialToUnitPixel(h0);
     const enemy = makeDummyEnemy(10, h0, 5000);
     enemy.baseSpeed = 2.0;
-    enemy.speed = 2.0;
     enemy.x = p0.x;
     enemy.y = p0.y;
     enemy.path = [h0, h1, h2, h3];
