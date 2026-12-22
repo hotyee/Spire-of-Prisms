@@ -8,8 +8,11 @@ import {
   getSelectableSpireNodeIds,
   getSpireShapeMeta,
   isCampfireHealBlocked,
+  normalizeSchoolId,
+  SCHOOL_DEFS,
   type GameCommand,
 } from '../core/simulation';
+import { renderSchoolAvatarHtml } from './school-portraits';
 import { renderSpireShapePreviewSvg } from './spire-shape-preview';
 import type { GameState, SpireCampfireChoice, SpireNode, SpireShapeId } from '../core/types';
 
@@ -69,7 +72,7 @@ export function renderSpireMapOverlay(
       .join('');
     container.innerHTML = `
       <div class="spire-card spire-campfire-card">
-        <h2>🪨 萬象刻紋 · 免費 3 選 1</h2>
+        <h2 class="sculptor-draft-heading">${renderSchoolAvatarHtml('sculptor', 36)}<span>萬象刻紋 · 免費 3 選 1</span></h2>
         <p class="muted">不立寶石塔，以地貌與石板構築死亡地毯。挑選 1 張加入手牌：</p>
         <div class="spire-campfire-grid">
           ${cardsHtml}
@@ -357,12 +360,17 @@ export function renderSpireMapOverlay(
           .join('')}</div>`
       : '';
 
+  const activeSchoolId = normalizeSchoolId(state.schoolId ?? state.runConfig.lordId);
+  const activeSchool = SCHOOL_DEFS[activeSchoolId];
   container.innerHTML = `
     <div class="constellation-screen">
       <div class="constellation-header">
-        <div>
-          <h2 class="title-heading-serif">Act ${sp.act} · ${actName}</h2>
-          <div class="constellation-sub">第 ${sp.totalFloorsCleared + 1} / ${SPIRE2_FLOORS_PER_ACT * 3} 層 · 選擇星軌前進</div>
+        <div class="constellation-title-row">
+          ${renderSchoolAvatarHtml(activeSchoolId, 44)}
+          <div>
+            <h2 class="title-heading-serif">Act ${sp.act} · ${actName}</h2>
+            <div class="constellation-sub">${activeSchool.name} · 第 ${sp.totalFloorsCleared + 1} / ${SPIRE2_FLOORS_PER_ACT * 3} 層 · 選擇星軌前進</div>
+          </div>
         </div>
         <button id="btn-spire-peek-board" class="btn-ctrl">檢視星盤</button>
       </div>
