@@ -1,6 +1,6 @@
 # Gate 2 Spec — 折光稜鏡師（`prism_lens`）取代鏡像對稱師（`mirror`）
 
-> **狀態**：草案（待人類核准 Gate 2 後進入實作）
+> **狀態**：已實作（PR #101 Core+Data / PR #102 Render+UI / PR-C Bot+Balance+Docs）
 > **關聯基準**：[`docs/design/spire-2-pillars.md`](../design/spire-2-pillars.md)（P1／P2／P6／P7）、[`docs/guides/adding-a-new-school.md`](../guides/adding-a-new-school.md)
 > **取代對象**：`mirror` 鏡像對稱師（保留 `LORD_TO_SCHOOL` 舊存檔／種子碼正規化映射至 `'prism_lens'`）
 > **QA 風險分級**：實作 PR 皆為 **完整 QA**（觸及 `src/core/`、`src/data/`、`tests/` 既有斷言）
