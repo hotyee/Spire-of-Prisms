@@ -300,21 +300,20 @@ button:disabled {
 }
 
 .mode-banner {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 7px 16px;
-  border-radius: 999px;
-  background: rgba(8, 14, 30, 0.94);
-  border: 1.5px solid var(--accent);
+  position: relative;
+  width: 100%;
+  padding: 5px 14px;
+  background: rgba(8, 14, 30, 0.96);
+  border-bottom: 1.5px solid var(--accent);
   color: #e0f2fe;
   font-weight: 700;
-  font-size: 12.5px;
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65), 0 0 14px rgba(56, 189, 248, 0.28);
+  font-size: 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
+  flex-shrink: 0;
   z-index: 10;
 }
 
@@ -1541,10 +1540,9 @@ button:disabled {
   }
 
   .mode-banner {
-    top: 48px;
-    font-size: 11.5px;
-    padding: 5px 12px;
-    max-width: calc(100% - 16px);
+    font-size: 11px;
+    padding: 4px 10px;
+    gap: 6px;
   }
 
   .boss-banner {
