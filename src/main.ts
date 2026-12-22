@@ -1138,17 +1138,27 @@ function renderInventory(): void {
           })
           .join('');
 
-  panelInventory.innerHTML = `
-    <div class="card-title" title="輔助寶石背包（免費拆裝 0G）">
-      <span class="ui-btn-inline">${ASTROLABE_ICONS.pool}<span>${state.gemBag.length}</span></span>
-      <span class="ui-badge">0G</span>
-    </div>
-    <div class="bag-list">${gemBagHtml}</div>
-    <div class="card-title" style="margin-top:10px" title="持有遺物（全域被動）">
-      <span class="ui-btn-inline">${ASTROLABE_ICONS.relic}<span>${state.relics.length}</span></span>
-    </div>
-    <div class="bag-list">${relicHtml}</div>
-  `;
+  if (state.gemBag.length === 0 && state.relics.length === 0) {
+    panelInventory.innerHTML = `
+      <div class="inv-empty-row">
+        <span class="ui-btn-inline" title="輔助寶石背包（免費拆裝 0G）">${ASTROLABE_ICONS.pool}<strong>0</strong><span class="ui-badge">0G</span></span>
+        <span class="inv-sep"></span>
+        <span class="ui-btn-inline" title="持有遺物（全域被動）">${ASTROLABE_ICONS.relic}<strong>0</strong></span>
+      </div>
+    `;
+  } else {
+    panelInventory.innerHTML = `
+      <div class="card-title" title="輔助寶石背包（免費拆裝 0G）">
+        <span class="ui-btn-inline">${ASTROLABE_ICONS.pool}<span>${state.gemBag.length}</span></span>
+        <span class="ui-badge">0G</span>
+      </div>
+      ${state.gemBag.length > 0 ? `<div class="bag-list">${gemBagHtml}</div>` : ''}
+      <div class="card-title" style="margin-top:8px" title="持有遺物（全域被動）">
+        <span class="ui-btn-inline">${ASTROLABE_ICONS.relic}<span>${state.relics.length}</span></span>
+      </div>
+      ${state.relics.length > 0 ? `<div class="bag-list">${relicHtml}</div>` : ''}
+    `;
+  }
 
   panelInventory.querySelectorAll<HTMLButtonElement>('[data-bag-equip]').forEach((btn) => {
     btn.addEventListener('click', () => {

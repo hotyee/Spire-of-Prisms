@@ -149,20 +149,18 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
       const dots = Array.from({ length: 5 }, (_, i) => `<i class="cand-pip ${i < placed ? 'filled' : ''}"></i>`).join('');
       const targetTip = hasAlchemy ? '點擊空地或既有石牆（點石成寶）放置 5 顆候選珠；右鍵撤銷' : '點擊空地放置 5 顆候選珠；右鍵撤銷';
       panelAction.innerHTML = `
-        <div class="card-title" title="${targetTip}">
-          <span class="ui-btn-inline">${ASTROLABE_ICONS.dice}<span>${placed}/5</span></span>
+        <div class="compact-place5-row" title="${targetTip}">
+          <span class="ui-btn-inline compact-place5-count">${ASTROLABE_ICONS.dice}<span>${placed}/5</span></span>
           <span class="ui-chip-row">${drawBadge}<span class="cand-pips">${dots}</span></span>
-        </div>
-        <div class="action-row">
-          <button id="btn-undo" class="ui-btn-inline" ${placed === 0 ? 'disabled' : ''} title="撤銷上顆 (Z)">${ASTROLABE_ICONS.undo}<span>Z</span></button>
-          <button id="btn-clear" class="ui-icon-btn" ${placed === 0 ? 'disabled' : ''} title="清空重擺" aria-label="清空重擺">${ASTROLABE_ICONS.close}</button>
-          ${
-            wallsCount > 0
-              ? `<button id="btn-demolish-wall" class="ui-btn-inline ${interaction.mode === 'demolish_wall' ? 'btn-gold' : ''}" ${canDemolish ? '' : 'disabled'} title="拆石牆 (${WALL_DEMOLISH_COST}G · D)">
-                  ${ASTROLABE_ICONS.trash}<span>${WALL_DEMOLISH_COST}G</span>
-                </button>`
-              : ''
-          }
+          <span class="compact-place5-btns">
+            <button id="btn-undo" class="ui-btn-inline" ${placed === 0 ? 'disabled' : ''} title="撤銷上顆 (Z)">${ASTROLABE_ICONS.undo}<span>Z</span></button>
+            <button id="btn-clear" class="ui-icon-btn" ${placed === 0 ? 'disabled' : ''} title="清空重擺" aria-label="清空重擺">${ASTROLABE_ICONS.close}</button>
+            ${
+              wallsCount > 0
+                ? `<button id="btn-demolish-wall" class="ui-btn-inline ${interaction.mode === 'demolish_wall' ? 'btn-gold' : ''}" ${canDemolish ? '' : 'disabled'} title="拆石牆 (${WALL_DEMOLISH_COST}G · D)">${ASTROLABE_ICONS.trash}<span>${WALL_DEMOLISH_COST}G</span></button>`
+                : ''
+            }
+          </span>
         </div>
       `;
       document.getElementById('btn-undo')?.addEventListener('click', () => {
