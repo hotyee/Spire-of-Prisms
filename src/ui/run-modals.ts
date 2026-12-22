@@ -40,6 +40,9 @@ export function renderRunModal(deps: RunModalDeps): void {
   const { modalOverlay, modalContent, dispatch } = deps;
   const state = deps.getState();
 
+  const isSummary = state.phase === 'VICTORY' || state.phase === 'DEFEAT';
+  modalContent.classList.toggle('modal-card-compact', isSummary);
+
   if (state.phase === 'REWARD' && state.rewardDraft) {
     const d = state.rewardDraft;
     modalOverlay.classList.remove('hidden');

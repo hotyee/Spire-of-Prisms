@@ -41,11 +41,10 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
   const tower = state.towers.find((t) => t.id === state.selectedTowerId);
   if (!tower) {
     panelInspector.innerHTML = `
-      <div class="card-title">
+      <div class="card-title card-title-solo" title="點擊地圖上的寶石塔查看詳情">
         <span class="ui-btn-inline">${ASTROLABE_ICONS.inspect}<span>塔訊</span></span>
         ${onOpenAwakeningRecipes ? `<button id="btn-open-recipes" class="btn-mini ui-icon-btn" title="覺醒配方 (16)" aria-label="覺醒配方">${ASTROLABE_ICONS.recipe}</button>` : ''}
       </div>
-      <div class="empty-icon-state empty-icon-sm" title="點擊地圖上的寶石塔查看詳情">${ASTROLABE_ICONS.inspect}</div>
     `;
     document.getElementById('btn-open-recipes')?.addEventListener('click', () => {
       onOpenAwakeningRecipes?.();
@@ -265,7 +264,7 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
     </div>
     ${terrainAuraRow}
     ${awakeningBanner}
-    <div class="slot-row">${elemChips.join('')}</div>
+    <div class="slot-row slot-grid">${elemChips.join('')}</div>
     ${quickBagHtml}
     ${expandSlotRow}
     ${masteryRow}
