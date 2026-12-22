@@ -16,10 +16,6 @@ import {
 } from './hex';
 import {
   isSculptorMode,
-  removeMirrorTowerForOwner,
-  removeMirrorWallForDemolish,
-  syncMirrorTowerForOwner,
-  syncMirrorWallForPlacement,
 } from './schools';
 import {
   getAvailablePoolColors,
@@ -257,9 +253,6 @@ export function previewDemolishWall(state: GameState, coord: HexCoord): Placemen
   if (state.tiles[key] !== 'wall') {
     return { valid: false, reason: '僅可拆除玩家建立的石牆', newPath: null, deltaSteps: 0, deltaSeconds: 0 };
   }
-  if (state.mirrorWalls?.[key]) {
-    return { valid: false, reason: '鏡像虛影牆隨本體同步消散', newPath: null, deltaSteps: 0, deltaSeconds: 0 };
-  }
   if (state.candidates.some((c) => hexEquals(c.coord, coord))) {
     return { valid: false, reason: '此石牆上有候選寶石，請先撤銷', newPath: null, deltaSteps: 0, deltaSeconds: 0 };
   }
@@ -304,7 +297,6 @@ export function demolishWall(state: GameState, coord: HexCoord): boolean {
   state.gold -= demolishCost;
   state.demolishesThisFloor = (state.demolishesThisFloor ?? 0) + 1;
   state.tiles[key] = 'empty';
-  removeMirrorWallForDemolish(state, coord);
   recomputePath(state);
   const p = axialToUnitPixel(coord);
   pushVisual(state, {
@@ -599,23 +591,6 @@ export function confirmBuildTower(
   ) {
     state.gold += 15;
   }
-  if (state.schoolId === 'mirror') {
-    if (state.mirrorWalls) {
-      const chosenKey = hexKey(chosen.coord);
-      for (const [echoKey, ownerKey] of Object.entries(state.mirrorWalls)) {
-        if (ownerKey === chosenKey || echoKey === chosenKey) {
-          delete state.mirrorWalls[echoKey];
-          if (state.tiles[echoKey] === 'wall') state.tiles[echoKey] = 'empty';
-        }
-      }
-    }
-    for (const c of state.candidates) {
-      if (c.index !== candidateIndex && state.tiles[hexKey(c.coord)] === 'wall') {
-        syncMirrorWallForPlacement(state, c.coord);
-      }
-    }
-    syncMirrorTowerForOwner(state, tower);
-  }
 
   const p = axialToUnitPixel(chosen.coord);
   if (merge.didUpgrade) {
@@ -837,7 +812,7 @@ export function extractTowerToGemBag(state: GameState, towerId: number): boolean
   const idx = state.towers.findIndex((t) => t.id === towerId);
   if (idx < 0) return false;
   const tower = state.towers[idx]!;
-  if (tower.isMirrorEcho || tower.awakeningId || tower.tier > EXTRACT_TOWER_MAX_TIER) return false;
+  if (tower.awakeningId || tower.tier > EXTRACT_TOWER_MAX_TIER) return false;
 
   state.gold -= cost;
   if (hasRelic(state, 'RL-25')) {
@@ -856,7 +831,6 @@ export function extractTowerToGemBag(state: GameState, towerId: number): boolean
   }
 
   state.towers.splice(idx, 1);
-  removeMirrorTowerForOwner(state, tower.id);
 
   // Preserve maze path: tile becomes stone wall (or plateau if elevated)
   const key = hexKey(tower.coord);

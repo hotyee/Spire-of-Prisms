@@ -276,6 +276,9 @@ function applyRelicImmediateEffects(state: GameState, relicId: string): void {
   if (relicId === 'S2R-B03') {
     applyShattererOathImmediate(state);
   }
+  if (relicId === 'S2R-L05' && state.spire) {
+    state.spire.terraformHand.push(createTerraformCard(state, 'ancient_prism'));
+  }
 }
 
 function generateBetweenMapShop(
@@ -1441,15 +1444,6 @@ export function stepCombatTick(state: GameState, dt: number): void {
             e.straightSteps++;
           }
           e.lastMoveDir = newDir;
-        }
-        if (state.relics.includes('S2R-M04') && state.mirrorWalls) {
-          const adjMirror = Object.keys(state.mirrorWalls).some((mk) => {
-            const [mq, mr] = mk.split(',').map(Number);
-            return hexDistance(targetHex, { q: mq!, r: mr! }) === 1;
-          });
-          if (adjMirror) {
-            e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 2.0);
-          }
         }
 
         if (e.archetype === 'BOSS_PHASEWEAVER' && e.hp > 0) {

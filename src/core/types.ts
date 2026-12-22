@@ -358,7 +358,7 @@ export interface RewardDraft {
 }
 
 export type LordId = 'architect' | 'alchemist' | 'geometer' | 'gambler';
-export type SchoolId = 'tinker' | 'mirror' | 'prism_weaver' | 'sculptor';
+export type SchoolId = 'tinker' | 'prism_lens' | 'prism_weaver' | 'sculptor';
 
 export type UnlockNodeId =
   | 'alchemy_workshop'
@@ -568,10 +568,10 @@ export interface GameState {
   endlessMode?: boolean;
   phase: GamePhase;
   spire?: SpireRunState;
-  /** M7-A: active redesigned school (falls back to mapped legacy runConfig.lordId). */
+  /** active redesigned school (falls back to mapped legacy runConfig.lordId). */
   schoolId?: SchoolId;
-  /** M7-A: Mirror Architect echo-wall hexKey -> owner-wall hexKey mapping. */
-  mirrorWalls?: Record<string, string>;
+  /** prism_lens: restored ancient_prism hexKey -> outgoing axial dirIdx (0..5). */
+  prismDirs?: Record<string, number>;
   /** M7-B: Resonance Alchemist free bonus draws triggered by merges this wave (0..3). */
   resonanceChainsThisWave?: number;
   prismWeaverShiftsThisWave?: number;

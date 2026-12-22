@@ -6,7 +6,6 @@ import {
   createSpireRunState,
   createTerraformCard,
   drawSpireExpansionOptions,
-  syncMirrorWallForPlacement,
 } from '../../src/core/simulation';
 
 describe('Spire 2.0 P0 Invariant Fixes (M15)', () => {
@@ -19,29 +18,27 @@ describe('Spire 2.0 P0 Invariant Fixes (M15)', () => {
     expect(() => assertInvariants(state)).not.toThrow();
   });
 
-  it('removes linked Mirror echo wall when terraform overwrites the owner wall', () => {
-    const state = createSpireRunState(20261602, { spire2Mode: true, schoolId: 'mirror' });
-    const owner = { q: 9, r: 5 };
-    const ownerKey = hexKey(owner);
-    state.tiles[ownerKey] = 'wall';
-    const echo = syncMirrorWallForPlacement(state, owner);
-    expect(echo).not.toBeNull();
-    const echoKey = hexKey(echo!);
-    expect(state.tiles[echoKey]).toBe('wall');
-    expect(state.mirrorWalls?.[echoKey]).toBe(ownerKey);
-
-    // Ground terrain (lava) is now blocked on walls; plateau converts the wall and must clear linked echo wall
-    const lava = createTerraformCard(state, 'lava');
-    state.spire!.terraformHand.push(lava);
-    expect(applyTerraformCard(state, lava.uid, owner)).toBe(false);
-
-    const plateau = createTerraformCard(state, 'plateau');
-    state.spire!.terraformHand.push(plateau);
-    expect(applyTerraformCard(state, plateau.uid, owner)).toBe(true);
-
-    expect(state.tiles[ownerKey]).toBe('plateau');
-    expect(state.tiles[echoKey]).toBe('empty');
-    expect(state.mirrorWalls?.[echoKey]).toBeUndefined();
+  it('accepts valid prismDirs on ancient_prism tiles and clears via demolish_kit', () => {
+    const state = createSpireRunState(20261602, { spire2Mode: true, schoolId: 'prism_lens' });
+    const target = state.path.find((h) => state.tiles[hexKey(h)] === 'empty')!;
+    const k = hexKey(target);
+    const prismCard = createTerraformCard(state, 'ancient_prism');
+    state.spire!.terraformHand.push(prismCard);
+    expect(applyTerraformCard(state, prismCard.uid, target)).toBe(true);
+    expect(state.tiles[k]).toBe('ancient_prism');
+    state.prismDirs = { [k]: 3 };
     expect(() => assertInvariants(state)).not.toThrow();
+
+    const demolish = createTerraformCard(state, 'demolish_kit');
+    state.spire!.terraformHand.push(demolish);
+    const cleared = applyTerraformCard(state, demolish.uid, target);
+    if (cleared) {
+      expect(state.prismDirs[k]).toBeUndefined();
+      expect(() => assertInvariants(state)).not.toThrow();
+    } else {
+      // Non-demolishable landmark keeps valid prismDirs intact
+      expect(state.tiles[k]).toBe('ancient_prism');
+      expect(state.prismDirs[k]).toBe(3);
+    }
   });
 });

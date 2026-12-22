@@ -3,6 +3,8 @@ import { axialToOffset, hexDistance, hexKey, hexNeighbors, offsetToAxial } from 
 import { SeededRNG } from './rng';
 import { createRunState, pushSound, pushVisual, recomputePath, withRng } from './state';
 import {
+  applyPrismLensActBonus,
+  applyPrismLensRunStartKit,
   applyPrismWeaverRunStartKit,
   applySculptorRunStartKit,
   applyTinkerActBonus,
@@ -751,6 +753,8 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
     base.schoolId = configInput.schoolId;
     if (configInput.schoolId === 'tinker') {
       applyTinkerActBonus(base, true);
+    } else if (configInput.schoolId === 'prism_lens') {
+      applyPrismLensRunStartKit(base);
     } else if (configInput.schoolId === 'prism_weaver') {
       applyPrismWeaverRunStartKit(base);
     } else if (configInput.schoolId === 'sculptor') {
@@ -813,10 +817,11 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shape
     SPIRE2_FLOORS_PER_ACT,
   );
   applyTinkerActBonus(state, false);
+  applyPrismLensActBonus(state);
   state.spire.terraformHand.push(createTerraformCard(state, 'checkpoint'));
   if (state.relics.includes('S2R-T05')) {
     const eligible = state.towers
-      .filter((t) => !t.isMirrorEcho && t.tier < 5)
+      .filter((t) => t.tier < 5)
       .sort((a, b) => a.tier - b.tier || a.id - b.id);
     for (const target of eligible.slice(0, 2)) {
       target.tier = (target.tier + 1) as GemTier;

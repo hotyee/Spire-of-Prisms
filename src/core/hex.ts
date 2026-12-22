@@ -122,6 +122,7 @@ export function castHexRay(
   tiles: Record<string, TileKind>,
   cols: number,
   rows: number,
+  passThroughTowers = false,
 ): { hexes: HexCoord[]; hitWallHex: HexCoord | null; hitPrismHex: HexCoord | null; piercedChasm: boolean } {
   const dir = HEX_DIRS[((dirIdx % 6) + 6) % 6]!;
   const hexes: HexCoord[] = [];
@@ -143,7 +144,7 @@ export function castHexRay(
       hitWallHex = h;
       break;
     }
-    if (kind === 'wall' || kind === 'rock' || kind === 'tower' || kind === 'mine') {
+    if (kind === 'wall' || kind === 'rock' || kind === 'mine' || (!passThroughTowers && kind === 'tower')) {
       hitWallHex = h;
       break;
     }
@@ -160,6 +161,66 @@ export function castHexRay(
     }
   }
   return { hexes, hitWallHex, hitPrismHex, piercedChasm };
+}
+
+export interface HexRaySegment {
+  origin: HexCoord;
+  dirIdx: number;
+  hexes: HexCoord[];
+  hitWallHex: HexCoord | null;
+  hitPrismHex: HexCoord | null;
+  piercedChasm: boolean;
+  bounceIndex: number;
+}
+
+/**
+ * Casts a multi-bounce 60° axial beam chain across restored ancient prisms (used by `prism_lens`).
+ * Resets segment range on each bounce and prevents infinite loops via a local `(prismKey, outDir)` Set.
+ */
+export function castHexRayChain(
+  origin: HexCoord,
+  dirIdx: number,
+  range: number,
+  tiles: Record<string, TileKind>,
+  cols: number,
+  rows: number,
+  restoredPrisms: readonly string[],
+  prismDirs: Record<string, number> | undefined,
+  maxBounces: number,
+  passThroughTowers = true,
+): HexRaySegment[] {
+  const segments: HexRaySegment[] = [];
+  const visited = new Set<string>();
+  let curOrigin = origin;
+  let curDir = ((dirIdx % 6) + 6) % 6;
+
+  for (let bounce = 0; bounce <= maxBounces; bounce++) {
+    const ray = castHexRay(curOrigin, curDir, range, tiles, cols, rows, passThroughTowers);
+    segments.push({
+      origin: curOrigin,
+      dirIdx: curDir,
+      hexes: ray.hexes,
+      hitWallHex: ray.hitWallHex,
+      hitPrismHex: ray.hitPrismHex,
+      piercedChasm: ray.piercedChasm,
+      bounceIndex: bounce,
+    });
+
+    if (!ray.hitPrismHex || bounce >= maxBounces) break;
+    const pk = hexKey(ray.hitPrismHex);
+    if (!restoredPrisms.includes(pk)) break;
+
+    const rawOut = prismDirs?.[pk];
+    const outDir = rawOut !== undefined && Number.isInteger(rawOut) ? ((rawOut % 6) + 6) % 6 : (curDir + 1) % 6;
+    const visitKey = `${pk}:${outDir}`;
+    if (visited.has(visitKey)) break;
+    visited.add(visitKey);
+
+    curOrigin = ray.hitPrismHex;
+    curDir = outDir;
+  }
+
+  return segments;
 }
 
 /** Cube linear interpolation for Phaser straight-line path through walls. */

@@ -19,11 +19,11 @@
     { "id": "S2R-T04", "name": "原典索引", "pool": "school", "schoolId": "tinker", "description": "三原色（紅／黃／藍）齊全時，全場塔永久 +18% 攻速與 +12% 傷害" },
     { "id": "S2R-T05", "name": "黃金準線", "pool": "school", "schoolId": "tinker", "description": "進入新 Act 時最多將 2 座低階塔升 1 階；每座 T3+ 塔使鄰近 1 環塔傷 +10%" },
 
-    { "id": "S2R-M01", "name": "銀汞底塗", "pool": "school", "schoolId": "mirror", "description": "虛影塔傷害倍率 72% → 90%（對稱合計 185%）" },
-    { "id": "S2R-M02", "name": "雙生稜鏡", "pool": "school", "schoolId": "mirror", "description": "鏡軸正中央（q = center.q）的塔視為自鏡像，傷 135%、射程 +1" },
-    { "id": "S2R-M03", "name": "碎影共振", "pool": "school", "schoolId": "mirror", "description": "本體與虛影同時命中同一敵人時，觸發額外 30% 折光真傷" },
-    { "id": "S2R-M04", "name": "倒影迴廊", "pool": "school", "schoolId": "mirror", "description": "每面虛影牆使通過相鄰格的敵人獲得 10% 易傷（上限 3 層）" },
-    { "id": "S2R-M05", "name": "玻璃換位", "pool": "school", "schoolId": "mirror", "description": "虛影塔繼承本體 50% 的石板效果與異常狀態施加" },
+    { "id": "S2R-L01", "name": "高透光晶體", "pool": "school", "schoolId": "prism_lens", "description": "藍光束每次折射傷害疊加 +25% → +40%" },
+    { "id": "S2R-L02", "name": "環形折光鏡", "pool": "school", "schoolId": "prism_lens", "description": "最大折射次數 4 → 6，單敵單發最大命中段數 3 → 5" },
+    { "id": "S2R-L03", "name": "焦距脈衝", "pool": "school", "schoolId": "prism_lens", "description": "光束終點額外引爆 1 環純傷脈衝（45% 當前段傷害）" },
+    { "id": "S2R-L04", "name": "雙向光軸", "pool": "school", "schoolId": "prism_lens", "description": "折射段（第 2 段起）命中的菁英／Boss 額外施加 2s 易傷" },
+    { "id": "S2R-L05", "name": "稜鏡工坊", "pool": "school", "schoolId": "prism_lens", "description": "獲得時立即贈 1 張古代稜鏡卡，且每次進入新 Act 額外 +1 張" },
 
     { "id": "S2R-S01", "name": "地脈裂紋", "pool": "school", "schoolId": "sculptor", "description": "「地紋共振」疊層上限 20 → 35，每層增傷 25% → 30%" },
     { "id": "S2R-S02", "name": "熔岩蔓延", "pool": "school", "schoolId": "sculptor", "description": "敵人死於熔岩／泥沼／蒸汽裂口時，鄰近 1 個空格化為同類地形 1 波" },

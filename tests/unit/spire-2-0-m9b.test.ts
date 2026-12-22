@@ -3,23 +3,23 @@ import {
   assertInvariants,
   createSpireRunState,
   getExtraCheckpointTrueDmgPct,
-  getMirrorDualHitTrueDmg,
-  getMirrorEchoDmgMultWithRelic,
-  getMirrorEchoInheritRatio,
-  getMirrorWallVulnBonus,
   getPrimaryIndexBonuses,
+  getPrismLensBounceBonus,
+  getPrismLensMaxBounces,
+  getPrismLensMaxHitsPerEnemy,
   getRulerDamageMult,
   getSculptorBossBurnPctWithRelic,
   getSculptorDraftChoiceCountWithRelic,
   getSculptorResonanceCapWithRelic,
   getSculptorResonancePerStackWithRelic,
-  getSelfMirrorBonuses,
   getSketchFreeDemolishPerFloor,
   getSketchMeltBonusGold,
   getTitanForgeAntiHealSec,
   hasAllThreePrimaries,
+  hasPrismLensBounceVuln,
+  hasPrismLensEndpointPulse,
+  hasPrismLensWorkshopRelic,
   hasTerrainSpreadRelic,
-  isSelfMirrorAxisTower,
   shouldGrantMemoReward,
   upgradeLowestTierTower,
 } from '../../src/core/simulation';
@@ -70,21 +70,22 @@ describe('Spire 2.0 M9-B: 20 school-specific relics (4 schools x 5)', () => {
     expect(upgraded?.tier).toBe(2);
   });
 
-  it('evaluates all 5 Mirror relics (S2R-M01..M05)', () => {
-    const s = createSpireRunState(2, { spire2Mode: true, schoolId: 'mirror' });
-    const c = getSpireCenter();
-    expect(getMirrorEchoDmgMultWithRelic(s)).toBe(0.72);
-    s.relics.push('S2R-M01', 'S2R-M02', 'S2R-M03', 'S2R-M04', 'S2R-M05');
-    expect(getMirrorEchoDmgMultWithRelic(s)).toBe(0.9);
+  it('evaluates all 5 Prism Lens relics (S2R-L01..L05)', () => {
+    const s = createSpireRunState(2, { spire2Mode: true, schoolId: 'prism_lens' });
+    expect(getPrismLensBounceBonus(s)).toBe(0.25);
+    expect(getPrismLensMaxBounces(s)).toBe(4);
+    expect(getPrismLensMaxHitsPerEnemy(s)).toBe(3);
+    expect(hasPrismLensEndpointPulse(s)).toBe(false);
+    expect(hasPrismLensBounceVuln(s)).toBe(false);
+    expect(hasPrismLensWorkshopRelic(s)).toBe(false);
 
-    const axisTower = makeTower(1, c.q, c.r, 'blue', 2);
-    const sideTower = makeTower(2, c.q + 1, c.r, 'red', 2);
-    expect(isSelfMirrorAxisTower(s, axisTower)).toBe(true);
-    expect(getSelfMirrorBonuses(s, axisTower)).toEqual({ dmgMult: 1.35, rangeBonus: 1 });
-    expect(isSelfMirrorAxisTower(s, sideTower)).toBe(false);
-    expect(getMirrorDualHitTrueDmg(s, 100)).toBe(30);
-    expect(getMirrorWallVulnBonus(s, 5)).toBeCloseTo(0.3); // capped at 3
-    expect(getMirrorEchoInheritRatio(s)).toBe(0.5);
+    s.relics.push('S2R-L01', 'S2R-L02', 'S2R-L03', 'S2R-L04', 'S2R-L05');
+    expect(getPrismLensBounceBonus(s)).toBe(0.4);
+    expect(getPrismLensMaxBounces(s)).toBe(6);
+    expect(getPrismLensMaxHitsPerEnemy(s)).toBe(5);
+    expect(hasPrismLensEndpointPulse(s)).toBe(true);
+    expect(hasPrismLensBounceVuln(s)).toBe(true);
+    expect(hasPrismLensWorkshopRelic(s)).toBe(true);
     assertInvariants(s);
   });
 

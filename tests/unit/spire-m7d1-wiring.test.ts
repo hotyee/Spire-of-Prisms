@@ -1,38 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import {
   assertInvariants,
-  confirmBuildTower,
   createSpireRunState,
-  demolishWall,
   dispatchCommand,
   expandSpireBoardToAct,
-  extractTowerToGemBag,
+  getSchoolTowerDamageMult,
   getSelectableSpireNodeIds,
-  mirrorSpireCoord,
-  placeCandidate,
-  previewDemolishWall,
   selectSpireNode,
 } from '../../src/core/simulation';
 import { dealDamageToEnemy, spawnEnemy } from '../../src/core/combat';
 import { stepCombatTick } from '../../src/core/waves';
 import { hexKey } from '../../src/core/hex';
 import { getSpireCenter } from '../../src/core/spire';
-import type { HexCoord } from '../../src/core/types';
+import type { Tower } from '../../src/core/types';
 
-function pickOpenNonAxisCoords(state: ReturnType<typeof createSpireRunState>, count: number): HexCoord[] {
-  const c = getSpireCenter();
-  const out: HexCoord[] = [];
-  for (let dq = 1; dq <= 4 && out.length < count; dq++) {
-    for (let dr = -2; dr <= 2 && out.length < count; dr++) {
-      const h = { q: c.q + dq, r: c.r + dr };
-      if (state.tiles[hexKey(h)] !== 'empty') continue;
-      const m = mirrorSpireCoord(h, c);
-      if (state.tiles[hexKey(m)] !== 'empty') continue;
-      if (hexKey(h) === hexKey(state.map.start) || hexKey(h) === hexKey(state.map.goal)) continue;
-      out.push(h);
-    }
-  }
-  return out;
+function makeTower(state: ReturnType<typeof createSpireRunState>, q: number, r: number, color: Tower['color']): Tower {
+  const tower: Tower = {
+    id: state.nextEntityId++,
+    coord: { q, r },
+    color,
+    tier: 2,
+    overcharge: 0,
+    elementSockets: [],
+    ruleCoreIds: [],
+    targeting: 'first',
+    pinnedDir: null,
+    pinnedHex: null,
+    cooldown: 0,
+    mergeHasteBonus: 0,
+    totalDamage: 0,
+    kills: 0,
+    lastFireAngle: 0,
+    lastFireTime: -99,
+  };
+  state.towers.push(tower);
+  state.tiles[hexKey(tower.coord)] = 'tower';
+  return tower;
 }
 
 describe('Spire M7-D1: End-to-end 4-school wiring', () => {
@@ -49,48 +52,25 @@ describe('Spire M7-D1: End-to-end 4-school wiring', () => {
     assertInvariants(tinker);
   });
 
-  it('wires mirror projection on confirmBuildTower, 75%/45% combat dmg, and echo demolish/extract guards', () => {
-    const s = createSpireRunState(202, { schoolId: 'mirror' });
-    const firstNode = getSelectableSpireNodeIds(s)[0]!;
-    expect(selectSpireNode(s, firstNode)).toBe(true);
-    expect(s.phase).toBe('PLACE_5');
+  it('wires prism_lens run-start kit, 75% non-blue tradeoff, and Act expansion prism card', () => {
+    const s = createSpireRunState(202, { schoolId: 'prism_lens', spire2Mode: true });
+    expect(s.spire!.terraformHand.filter((c) => c.kind === 'ancient_prism').length).toBe(2);
+    expect(s.gemBag.some((g) => g.color === 'blue' && g.tier === 1)).toBe(true);
 
-    const coords = pickOpenNonAxisCoords(s, 5);
-    expect(coords.length).toBe(5);
-    for (const h of coords) {
-      expect(placeCandidate(s, h)).toBe(true);
-    }
-    expect(confirmBuildTower(s, 0)).toBe(true);
+    const c = getSpireCenter();
+    const blue = makeTower(s, c.q, c.r, 'blue');
+    const red = makeTower(s, c.q + 1, c.r, 'red');
+    expect(getSchoolTowerDamageMult(s, blue)).toBe(1);
+    expect(getSchoolTowerDamageMult(s, red)).toBe(0.75);
 
-    const owner = s.towers.find((t) => !t.isMirrorEcho)!;
-    const echo = s.towers.find((t) => t.isMirrorEcho && t.mirrorOwnerId === owner.id);
-    expect(echo).toBeTruthy();
-
-    // Damage multipliers: 75% owner, 45% echo
     const e1 = spawnEnemy(s, 'GRUNT', 1000);
     const e2 = spawnEnemy(s, 'GRUNT', 1000);
-    const dOwner = dealDamageToEnemy(s, e1, 100, { sourceTower: owner, isTrueDamage: true, critChance: 0 });
-    const dEcho = dealDamageToEnemy(s, e2, 100, { sourceTower: echo!, isTrueDamage: true, critChance: 0 });
-    expect(dOwner).toBe(95);
-    expect(dEcho).toBe(72);
+    expect(dealDamageToEnemy(s, e1, 100, { sourceTower: blue, isTrueDamage: true, critChance: 0 })).toBe(100);
+    expect(dealDamageToEnemy(s, e2, 100, { sourceTower: red, isTrueDamage: true, critChance: 0 })).toBe(75);
 
-    // Cannot independently extract echo tower; extracting owner removes echo
-    s.gold = 999;
-    expect(extractTowerToGemBag(s, echo!.id)).toBe(false);
-    expect(extractTowerToGemBag(s, owner.id)).toBe(true);
-    expect(s.towers.some((t) => t.mirrorOwnerId === owner.id)).toBe(false);
-
-    // Echo wall guards
-    const echoWallEntries = Object.entries(s.mirrorWalls ?? {});
-    if (echoWallEntries.length > 0) {
-      const [echoKey, ownerKey] = echoWallEntries[0]!;
-      const [eq, er] = echoKey.split(',').map(Number);
-      const [oq, or] = ownerKey.split(',').map(Number);
-      expect(previewDemolishWall(s, { q: eq!, r: er! }).valid).toBe(false);
-      if (demolishWall(s, { q: oq!, r: or! })) {
-        expect(s.mirrorWalls?.[echoKey]).toBeUndefined();
-      }
-    }
+    const prismsBefore = s.spire!.terraformHand.filter((card) => card.kind === 'ancient_prism').length;
+    expect(expandSpireBoardToAct(s, 2, 'ring')).toBe(true);
+    expect(s.spire!.terraformHand.filter((card) => card.kind === 'ancient_prism').length).toBe(prismsBefore + 1);
     assertInvariants(s);
   });
 

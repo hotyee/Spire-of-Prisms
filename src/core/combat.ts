@@ -1,11 +1,19 @@
 import { ECONOMY, ENEMY_META, GEM_COLORS, GEM_SPECS, LORDS_BY_ID, SOCKET_VALUES } from './data';
 import { getPrismWeaverRefractionProcMult, getSchoolTowerDamageMult } from './schools';
+import {
+  getPrismLensBounceBonus,
+  getPrismLensMaxBounces,
+  getPrismLensMaxHitsPerEnemy,
+  hasPrismLensBounceVuln,
+  hasPrismLensEndpointPulse,
+} from './spire2-school-relics';
 import { tryFuseAdjacentTerrain } from './spire2-world';
 import { getSpireActiveAffixBonuses } from './spire';
 import { resolveRefractionForm } from './spire2';
 import {
   axialToUnitPixel,
   castHexRay,
+  castHexRayChain,
   hexDisk,
   hexDistance,
   hexEquals,
@@ -2032,8 +2040,130 @@ export function fireTower(state: GameState, tower: Tower): boolean {
   const baseDmg = getTowerBaseDamage(tower, state);
   const originPx = axialToUnitPixel(tower.coord);
 
-  // BLUE: 60° Axis Pierce (wall-stopped, Chasm Light-Bridge +range/+15% focus, refracts on restored ancient prisms)
+  // BLUE: 60° Axis Pierce (prism_lens bounces across restored ancient prisms & passes through friendly towers)
   if (tower.color === 'blue') {
+    if (state.schoolId === 'prism_lens') {
+      const maxBounces = getPrismLensMaxBounces(state);
+      const bounceBonus = getPrismLensBounceBonus(state);
+      const maxHitsPerEnemy = getPrismLensMaxHitsPerEnemy(state);
+      const endpointPulse = hasPrismLensEndpointPulse(state);
+      const bounceVuln = hasPrismLensBounceVuln(state);
+      const isOverload = towerHasCore(tower, 'RC-01');
+      const sameBlue = getTowerSameColorCount(tower) > 0;
+      const dirsToCheck = tower.pinnedDir !== null ? [tower.pinnedDir] : [0, 1, 2, 3, 4, 5];
+
+      let bestChain: ReturnType<typeof castHexRayChain> | null = null;
+      let bestScore = -1;
+      for (const dir of dirsToCheck) {
+        const chain = castHexRayChain(
+          tower.coord,
+          dir,
+          range,
+          state.tiles,
+          state.map.cols,
+          state.map.rows,
+          state.restoredPrisms,
+          state.prismDirs,
+          maxBounces,
+          true,
+        );
+        let score = -1;
+        let hitCount = 0;
+        for (const seg of chain) {
+          const segSet = new Set(seg.hexes.map(hexKey));
+          const hits = state.enemies.filter((e) => e.hp > 0 && segSet.has(hexKey(e.currentHex)));
+          if (hits.length > 0) {
+            hitCount += hits.length;
+            const bounceWeight = 1 + seg.bounceIndex * bounceBonus;
+            score = Math.max(score, 0) + hits.length * 100 * bounceWeight + Math.max(...hits.map((h) => h.progress));
+          }
+        }
+        if (hitCount > 0 && score > bestScore) {
+          bestScore = score;
+          bestChain = chain;
+        }
+      }
+      if (!bestChain) return false;
+
+      const hitCounts = new Map<number, number>();
+      let firstPrimary: Enemy | null = null;
+      let lastSegDmg = baseDmg;
+      let lastEndHex: HexCoord = tower.coord;
+
+      for (const seg of bestChain) {
+        const segSet = new Set(seg.hexes.map(hexKey));
+        const segHits = state.enemies
+          .filter((e) => e.hp > 0 && segSet.has(hexKey(e.currentHex)))
+          .sort((a, b) => hexDistance(seg.origin, a.currentHex) - hexDistance(seg.origin, b.currentHex));
+        const chasmFocusMult = seg.piercedChasm ? 1.15 : 1.0;
+        const bounceMult = 1 + seg.bounceIndex * bounceBonus;
+        const segBaseDmg = baseDmg * chasmFocusMult * bounceMult;
+        lastSegDmg = segBaseDmg;
+
+        for (let i = 0; i < segHits.length; i++) {
+          const target = segHits[i]!;
+          if (target.hp <= 0) continue;
+          const prevHits = hitCounts.get(target.id) ?? 0;
+          if (prevHits >= maxHitsPerEnemy) continue;
+          hitCounts.set(target.id, prevHits + 1);
+          if (!firstPrimary) firstPrimary = target;
+          if (bounceVuln && seg.bounceIndex >= 1 && (target.isElite || target.isBoss)) {
+            target.vulnRemaining = Math.max(target.vulnRemaining ?? 0, 2.0);
+          }
+          const falloff = isOverload
+            ? Math.min(1.6, 1 + i * 0.12)
+            : sameBlue
+              ? 1.0
+              : Math.max(0.4, 1 - i * 0.15);
+          executeHit(state, tower, target, segBaseDmg, falloff);
+        }
+
+        const segOriginPx = axialToUnitPixel(seg.origin);
+        const segEndHex =
+          seg.hitPrismHex && state.restoredPrisms.includes(hexKey(seg.hitPrismHex))
+            ? seg.hitPrismHex
+            : seg.hexes[seg.hexes.length - 1] ?? seg.origin;
+        lastEndHex = segEndHex;
+        const segEndPx = axialToUnitPixel(segEndHex);
+        pushVisual(state, {
+          kind: 'beam',
+          color: seg.bounceIndex >= 1 ? '#e0f2fe' : spec.hexGlow,
+          x1: segOriginPx.x,
+          y1: segOriginPx.y,
+          x2: segEndPx.x,
+          y2: segEndPx.y,
+          hexes: seg.hexes,
+          duration: 0.24 + Math.min(0.18, seg.bounceIndex * 0.04),
+        });
+      }
+
+      if (firstPrimary) {
+        triggerAwakeningOnAttack(state, tower, firstPrimary, baseDmg);
+      }
+
+      if (endpointPulse && lastEndHex !== tower.coord) {
+        const endPx = axialToUnitPixel(lastEndHex);
+        const ring = nonVoidHexDisk(state, lastEndHex, 1);
+        pushVisual(state, {
+          kind: 'ring',
+          color: '#38bdf8',
+          x1: endPx.x,
+          y1: endPx.y,
+          hexes: ring,
+          duration: 0.26,
+        });
+        for (const e of state.enemies) {
+          if (e.hp > 0 && hexDistance(e.currentHex, lastEndHex) <= 1) {
+            dealDamageToEnemy(state, e, lastSegDmg * 0.45, { sourceTower: tower });
+          }
+        }
+      }
+
+      pushSound(state, 'beam');
+      tower.lastFireTime = state.simTime;
+      return true;
+    }
+
     const prefilterRange = range + (state.restoredPrisms.length > 0 ? 3 : 2);
     let anyInRange = false;
     for (let i = 0; i < state.enemies.length; i++) {

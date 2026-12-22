@@ -45,7 +45,7 @@ describe('Spire 2.0 M11 Live Integration', () => {
   });
 
   it('draws only eligible Spire 2.0 relics in elite draft and black market shop', () => {
-    const state = createSpireRunState(20261102, { spire2Mode: true, schoolId: 'mirror' });
+    const state = createSpireRunState(20261102, { spire2Mode: true, schoolId: 'prism_lens' });
     openSpireRewardDraft(state, 'elite');
     const opts = state.rewardDraft!.relicOptions;
     expect(opts.length).toBeGreaterThan(0);
@@ -53,7 +53,7 @@ describe('Spire 2.0 M11 Live Integration', () => {
       const def = SPIRE2_RELICS_BY_ID[id];
       expect(def).toBeDefined();
       if (def!.pool === 'school') {
-        expect(def!.schoolId).toBe('mirror');
+        expect(def!.schoolId).toBe('prism_lens');
       }
     }
     expect(pickRewardRelic(state, opts[0]!)).toBe(true);
