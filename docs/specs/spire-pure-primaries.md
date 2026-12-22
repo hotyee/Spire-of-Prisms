@@ -1,39 +1,29 @@
-# 插單／規則調整 Spec：三原色純色塔純化（方案 A）
+# 插單／規則調整 Spec：三原色純色塔純化（方案 A）× 三核心異常精簡
 
-- **狀態**：草案待 Gate 2 核准（方向已於 2026-12-22 拍板：方案 A＋紅／藍／黃數值角色）
-- **影響支柱**：**P2（三原色折光與合成／鑲嵌）**、連動 **P6（跨地形反應）**、**P7（`prism_weaver` / `tinker` / `mirror`）**
-- **QA 風險分級**：**完整 QA**（實作時將觸及 `src/core/combat.ts`、`src/data/gems.json` 與既有單元測試）
+- **狀態**：草案待 Gate 2 最終核准（方向已於 2026-12-22 拍板：方案 A＋紅／藍／黃數值角色＋**3 狀態：疊層毒／緩速／易傷**）
+- **影響支柱**：**P2（三原色折光）**、**P4（地貌／石板）**、**P6（異常與跨地形反應）**、**P7（四學派）**
+- **QA 風險分級**：**完整 QA**（實作時將觸及 `src/core/combat.ts`、`src/core/waves.ts`、`src/core/schools.ts`、`src/core/spire2-world.ts`、`src/data/*.json` 與既有單元測試）
 
 ---
 
 ## 1. 目標（Goal）
 
-讓純色三原色塔（紅／藍／黃）在**未覺醒／未混色**時**完全不附帶額外狀態異常**，只保留「傷害、攻速、射程、攻擊方式／幾何形狀」的差異；所有狀態異常（灼燒、緩速／凍結、感電、毒蝕、破甲）統一收斂至 **次色／白光折光（P2）＋地貌／石板（P4）**。
+1. **純原色塔（紅／藍／黃）零異常**：未混色／未覺醒時，只保留「傷害、攻速、射程、攻擊方式／幾何形狀」的差異。
+2. **異常狀態砍至 3 種零重疊核心**：從現行 7 種（含隱藏 `frostAccum` 積蓄條）精簡為 **`毒（Poison，疊層持續傷）` / `緩速（Chill）` / `易傷（Vuln）`**。
 
 ---
 
-## 2. 範圍內（In Scope）
+## 2. 核心設計定案（In Scope）
 
-### 2.1 剝離純原色狀態異常（`src/core/combat.ts`）
-1. **`executeHit`（`L1838–1841`）**：
-   - 取消將純原色本體 `{ color: tower.color, tier: tower.tier }` 與未觸發混色的原色 `socketEntries` 送入 `applyElementalPayloads`（僅保留 `AW-PRISM` / `overcharge >= 2` 既有全五色灌注例外）。
-   - 純色塔本體不再上 `burn` / `chill` / `frostAccum` / `freeze` / `shock`，亦不再套用 `SOCKET_VALUES.red.dmgBonus`。
-2. **`triggerSocketSupportProcs`（`L1697–1797`）**：
-   - 異色原色輔助保留其**幾何副攻擊**（紅 1 環濺射、藍 1 環脈衝、黃連鎖電弧），但**移除**紅燒／藍緩凍／黃感電狀態施加（若塔已達次色／白光折光型態，異常由 `triggerSpire2RefractionOnAttack` 統一施加）。
-3. **本色強化純化**：
-   - 紅＋紅：保留雙重餘震（移除 `sameColorRed ? 1.4` 灼燒增幅）。
-   - 藍＋藍：保留射程 +1、取消穿透衰減（移除 `sameColorBlue ? 0.4` 凍結延長）。
-   - 黃＋黃：保留彈射 +3 次、跳距 2→3 格、衰減減緩（本就零異常）。
+### 2.1 只保留 3 種核心異常（取代現行 7 種）
 
-### 2.2 補齊次色／白光折光異常來源（`src/core/combat.ts` `L1095–1188`）
-| 折光型態 | 條件 | 異常與效果（統一承接原色異常） |
+| 核心異常 | 唯一職責 | 合併／淘汰項目 |
 | :--- | :--- | :--- |
-| `orange_flare`（橙晶） | 紅＋黃，`T3+` | 1 環灼燒＋火焰範圍爆燃（對帶狀態目標 `+35%`） |
-| `green_blight`（綠晶） | 藍＋黃，`T3+` | **補上感電 `shock`** ＋劇毒 `poison`＋破甲 `-8`＋連鎖 1 鄰敵 |
-| `purple_shatter`（紫晶） | 紅＋藍，`T3+` | **補上寒霜 `blue` 緩速／凍結積蓄** ＋破甲 `-14`＋對緩／Boss 真傷 `+35%` |
-| `white_prism`（白光） | 紅＋黃＋藍，`T4+` | 維持紅＋黃＋藍全三色異常＋連鎖真傷 |
+| **☠ 劇毒（Poison）** | **可疊層持續傷**（`poisonStacks[]`，並附帶壓制 `REGEN` / `BOSS_SLAGCORE` 再生 `-70%`） | 取代並移除 **灼燒 `Burn`** |
+| **❄ 緩速（Chill）** | 降低移速 `%` | 取代並移除常規 **`Freeze` + `frostAccum` / `bossTenacityMax` 積蓄條**（僅保留 `stasis_bog` 0.6s 與 `S2R-C04` 0.35s 固定短定身，待確認） |
+| **⚡ 易傷（Vuln）** | 承受**所有傷害**（含真傷）`+%` | 合併並移除 **感電 `Shock`** 與 **破甲 `Shatter`**（敵人自身護甲屬性保留，由易傷與真傷反制） |
 
-### 2.3 三原色數值角色重平衡（`src/data/gems.json`）
+### 2.2 純原色數值角色表（`src/data/gems.json`）
 
 | 顏色 | 定位 | 攻速 | 射程（T1→T7） | `baseDamage`（T1→T7） | 單體 DPS（T1 / T3 / T4） |
 | :--- | :--- | :---: | :---: | :--- | :---: |
@@ -41,37 +31,54 @@
 | **藍 `blue`** | **中傷・長射・貫穿** | `0.90` | `[4,5,5,6,6,7,8]` | `[28, 54, 128, 240, 440, 800, 1460]` | `25.2 / 115.2 / 216.0` |
 | **黃 `yellow`** | **低傷・高頻・連鎖** | `1.25` | `[3,3,3,3,4,4,5]` | `[16, 30, 72, 145, 270, 495, 910]` | `20.0 / 90.0 / 181.3` |
 
-同步更新 `gems.json` 的 `chassisSummary` / `socketSummary` / `sameColorSummary` 文案，使其不含純色異常描述。
+- 純紅／藍／黃本體與純同色／異色未覺醒輔助均**不呼叫 `applyElementalPayloads`**（僅保留幾何副攻擊與純數值強化；`AW-PRISM` / `overcharge >= 2` 例外）。
+- 本色強化純化：紅＋紅＝雙重餘震；藍＋藍＝射程 +1、取消穿透衰減；黃＋黃＝彈射 +3 次、跳距 2→3 格、衰減減緩。
+
+### 2.3 次色／白光折光對應 3 狀態（直覺色彩映射）
+
+| 折光型態 | 條件 | 效果（統一承接全場塔派異常） |
+| :--- | :--- | :--- |
+| **橙晶 `orange_flare`** | 紅＋黃，`T3+` | 1 環範圍爆裂 ＋ **易傷（Vuln）**（對帶狀態目標 `+35%` 爆發） |
+| **綠晶 `green_blight`** | 藍＋黃，`T3+` | 連鎖 1 鄰敵 ＋ **疊層劇毒（Poison）** |
+| **紫晶 `purple_shatter`** | 紅＋藍，`T3+` | **緩速（Chill）** ＋ 對緩速／Boss 額外真傷 |
+| **白光 `white_prism`** | 紅＋黃＋藍，`T4+` | **毒＋緩速＋易傷** 三全 ＋ 連鎖真傷 |
+
+### 2.4 地貌／石板／跨地形反應對齊 3 狀態（零風味衝突）
+
+| 載體 | 新效果 |
+| :--- | :--- |
+| `lava`（熔岩） | 高直傷（`1.25×`）＋ **易傷（Vuln）**（原灼燒移轉） |
+| `magma_core`（星核岩漿） | 更高直傷（`1.5×`）＋ **強易傷** |
+| `mire`（泥沼） | 低直傷（`0.65×`）＋ **緩速 `25%`** ＋ **疊層劇毒** |
+| `stasis_bog`（時滯沼澤） | `0.85×` ＋ **強緩速 `40%`** ＋ **多層劇毒**（＋可選 `0.6s` 微定身） |
+| `steam_vent`（蒸汽裂口） | `1.15×` ＋ `60%` 鄰格濺射真傷 ＋ 自動觸發「熱震」 |
+| `slate_catalyze`（催化石板） | 立即引爆 **`40%` 剩餘劇毒總傷**為真傷（CD `2.5s`） |
+| `slate_shatter`（碎甲緩速石板） | 施加 `2.5s` **緩速 `35%`** ＋ **易傷 `+15%`**（移除獨立破甲） |
+| `slate_vuln`（易傷石板） | 施加 `3s` **易傷 `+25%`** |
+| **跨地形反應（P6）** | ① **熱震**（`steam_vent` 或 `lava`/`magma` × 緩速/`mire`/`stasis`）：真傷＋強易傷<br>② **毒爆**（劇毒 × `lava`/`magma`）：真傷＋1 環 `65%` 濺射<br>③ **碎晶**（緩速 × 高台/`steam_vent`）：對緩速目標真傷<br>④ **星鏈**（易傷 × `ancient_prism`/`slate_axis`）：真傷＋連鎖 2 名鄰敵 |
 
 ---
 
 ## 3. 範圍外（Out of Scope）
 
-- 不改動 `sculptor` 的地貌／石板異常（`lava` 火、`mire` 毒緩、`slate_shatter` 緩甲、`slate_vuln` 易傷）。
-- 不改動 `resolveTerrainReaction` 的觸發公式。
-- 不在本 PR 處理 `sculptor` 地形擊殺管線 Bug 或 `mirror` 常數漂移（分開 PR，維持 ≤ 600 行與單一責任）。
-- 不改動遺物／規則核心的結構（僅確認無硬崩潰與無死鎖）。
+- 不改動敵軍 `baseArmor` 屬性（保留重裝兵／堅甲態設定，改由易傷與真傷反制）。
+- 不在本組 PR 處理 `sculptor` 地形擊殺管線 Bug（`schools.ts` L583/590/608）或 `mirror` 常數漂移——建議獨立 PR 先修。
+- 不刪除既有 Legacy JSON 欄位定義以避免破壞存檔相容性；舊欄位可保留預設 `0` 並在 UI／戰鬥層停用。
 
 ---
 
-## 4. PR 切分與驗證計畫
+## 4. PR 切分（遵守 ≤ 600 行軟上限）
 
-- **PR-A（核心＋資料＋折光）**：`src/core/combat.ts`、`src/data/gems.json`、新增 `tests/unit/spire-pure-primaries.test.ts`、同步更新 `docs/design/spire-2-pillars.md`（P2）。
-- **PR-B（既有測試對齊＋平衡抽檢）**：逐一檢視受影響舊測試（`core.test.ts`、`determinism-and-schema.test.ts`、`m2a-cores-and-relics.test.ts`、`m316-*`、`m320-*`、`m322-*`、`spire-2-0-m18-*` 等）並**僅針對方案 A 設計變更**更新斷言（嚴禁 `.skip` 或放寬不變量）；重跑 `tinker` / `mirror` / `prism_weaver` A0 20 場平衡抽檢與 L1–L4 `verify:smart`，必要時微調 `baseDamage` 或 Act 1 前 3 波血量。
+- **PR-A（純原色＋折光＋`gems.json`）**：剝離純原色異常、對齊 4 折光型態（毒／緩／易傷／三全）、更新 `gems.json` 數值與文案。
+- **PR-B（地貌／石板／反應與狀態收斂）**：統一 `Poison`（疊層＋壓制再生）、`Chill`（停用 `frostAccum` 常規凍結）、`Vuln`（合併 `Shock` / `Shatter`），同步更新 `spire.json` / `spire2-world.ts` / `schools.ts` / `waves.ts` / `docs/design/spire-2-pillars.md` 與 UI 顯示文字。
+- **PR-C（舊測試對齊＋平衡驗證）**：對齊受影響單元測試斷言（嚴禁 `.skip` 或放寬不變量），重跑四流派 A0 20 場與 L1–L4 `verify:smart`，必要時微調數值與 Act 1 曲線。
 
 ---
 
 ## 5. 驗收標準（Acceptance Criteria）
 
-1. 未混色的純紅／純藍／純黃塔（含純同色鑲嵌）攻擊後，目標的 `burnRemaining`、`chillRemaining`、`freezeRemaining`、`frostAccum`、`shockRemaining` 皆維持 `0`。
-2. `orange_flare`、`green_blight`、`purple_shatter`、`white_prism` 分別能獨立施加灼燒、毒＋感電、緩速／凍結、三色異常。
-3. 紅單發 > 藍單發 > 黃單發；藍射程最長；黃攻速最快。
-4. `tinker` / `mirror` / `prism_weaver` A0 20 場 `0` 崩潰、`0` 軟鎖，並回報三色勝率與 Act 1 存活率。
-
----
-
-## 6. 風險與提醒
-
-- **前期控場歸零**：純藍不再免費緩凍後，Act 1 前 3 波對「迷宮長度＋`mire`／`slate_shatter`」依賴變高；若 A0 抽檢出現大量 `A1-F1~F3` 暴斃，於 PR-B 微調 `gems.json` 或 Act 1 起始血量曲線。
-- **既有舊測試數量較多**：約 10–14 份舊單元測試假設純塔帶異常，須逐一區分「測舊行為（更新斷言）」與「測地貌／遺物異常（維持原斷言）」。
-- **`CONFIG_HASH` 必變**：改動 `src/data/gems.json` 後須於收尾更新 `current-state.md`。
+1. 未混色的純紅／藍／黃塔攻擊後，目標不附加任何異常（`poisonStacks` 空、`chillRemaining === 0`、`vulnRemaining === 0`）。
+2. 戰鬥與 UI 僅出現 **毒（疊層）、緩速、易傷** 三種核心異常（無 `burn` / `shock` / `shatter` / `frostAccum` 積蓄凍結）。
+3. `orange_flare`→易傷、`green_blight`→疊層毒、`purple_shatter`→緩速、`white_prism`→三全；`lava`→易傷、`mire`→緩速＋疊層毒、`slate_catalyze`→引爆劇毒。
+4. 紅單發 > 藍單發 > 黃單發；藍射程最長；黃攻速最快。
+5. 四流派 A0 20 場 `0` 崩潰、`0` 軟鎖，並更新 `CONFIG_HASH` 與 `current-state.md`。
