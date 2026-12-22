@@ -1,0 +1,33 @@
+{
+  "affixes": {
+    "armored": { "id": "armored", "label": "堅甲 +18", "hpMult": 1.0, "armorBonus": 18, "speedMult": 1.0, "goldMult": 1.15 },
+    "swift": { "id": "swift", "label": "疾行 +15%", "hpMult": 1.0, "armorBonus": 0, "speedMult": 1.15, "goldMult": 1.15 },
+    "bulky": { "id": "bulky", "label": "巨化 +25%血", "hpMult": 1.25, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.2 },
+    "rich": { "id": "rich", "label": "金脈 +40%金", "hpMult": 1.1, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.4 }
+  },
+  "bosses": {
+    "1": { "archetype": "BOSS_STONEHIDE", "name": "👑 石膚泰坦", "escort": "JUGGER" },
+    "2": { "archetype": "BOSS_PHASEWEAVER", "name": "👑 相位織者", "escort": "PHASER" },
+    "3": { "archetype": "BOSS_PRISMDEVOURER", "name": "👑 稜鏡吞噬者", "escort": "HERALD" }
+  },
+  "legions": [
+    { "id": "swarm_pack", "name": "🐜 蟲群突襲", "minAct": 1, "minFloor": 0, "archetypes": ["SWARM", "GRUNT"] },
+    { "id": "charger_rush", "name": "⚡ 衝鋒先遣", "minAct": 1, "minFloor": 0, "archetypes": ["CHARGER", "GRUNT"] },
+    { "id": "iron_guard", "name": "🛡 重裝鐵衛", "minAct": 1, "minFloor": 0, "archetypes": ["JUGGER", "GRUNT"] },
+    { "id": "splitter_hive", "name": "🧬 分裂母巢", "minAct": 1, "minFloor": 0, "archetypes": ["SPLITTER", "SWARM"] },
+    { "id": "charger_swarm", "name": "💨 疾風獸潮", "minAct": 1, "minFloor": 1, "archetypes": ["CHARGER", "SWARM"] },
+    { "id": "splitter_iron", "name": "🪨 裂甲混編", "minAct": 1, "minFloor": 1, "archetypes": ["SPLITTER", "JUGGER"] },
+    { "id": "phase_skirmish", "name": "✨ 相位奇襲", "minAct": 1, "minFloor": 2, "archetypes": ["PHASER", "CHARGER"] },
+    { "id": "berserk_scout", "name": "🔥 狂戰先鋒", "minAct": 1, "minFloor": 3, "archetypes": ["BERSERKER", "GRUNT"] },
+    { "id": "aegis_swarm", "name": "🔰 護盾蟲潮", "minAct": 1, "minFloor": 3, "archetypes": ["AEGIS", "SWARM"] },
+    { "id": "regen_line", "name": "💚 再生列陣", "minAct": 1, "minFloor": 3, "archetypes": ["REGEN", "JUGGER"] },
+    { "id": "aegis_phalanx", "name": "🔰 聖盾方陣", "minAct": 1, "minFloor": 1, "archetypes": ["AEGIS", "JUGGER"], "isElitePool": true },
+    { "id": "regen_brood", "name": "💚 再生醫者陣", "minAct": 1, "minFloor": 1, "archetypes": ["REGEN", "HEALER"], "isElitePool": true },
+    { "id": "phase_splitter", "name": "🌀 瞬移裂巢", "minAct": 2, "minFloor": 0, "archetypes": ["PHASER", "SPLITTER", "SWARM"] },
+    { "id": "siege_mend", "name": "🩹 鐵壁醫護", "minAct": 2, "minFloor": 0, "archetypes": ["JUGGER", "HEALER", "GRUNT"] },
+    { "id": "berserk_blink", "name": "🔥 狂戰瞬移團", "minAct": 2, "minFloor": 0, "archetypes": ["BERSERKER", "PHASER"], "isElitePool": true },
+    { "id": "jammer_conclave", "name": "🔮 干擾護法團", "minAct": 2, "minFloor": 0, "archetypes": ["JAMMER", "HERALD", "AEGIS"], "isElitePool": true },
+    { "id": "unstoppable_vanguard", "name": "⚔️ 霸體先鋒隊", "minAct": 2, "minFloor": 0, "archetypes": ["UNSTOPPABLE", "HEALER"], "isElitePool": true },
+    { "id": "prism_cataclysm", "name": "🌌 稜鏡災厄陣", "minAct": 3, "minFloor": 0, "archetypes": ["UNSTOPPABLE", "JAMMER", "BERSERKER"], "isElitePool": true }
+  ]
+}

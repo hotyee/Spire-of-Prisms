@@ -1,0 +1,61 @@
+import { z } from 'zod';
+import rawEncounters from './spire-encounters.json';
+
+const AffixIdSchema = z.enum(['armored', 'swift', 'bulky', 'rich']);
+
+const AffixMetaSchema = z.object({
+  id: AffixIdSchema,
+  label: z.string().min(1),
+  hpMult: z.number().positive(),
+  armorBonus: z.number().min(0),
+  speedMult: z.number().positive(),
+  goldMult: z.number().positive(),
+});
+
+const EnemyArchetypeSchema = z.enum([
+  'GRUNT',
+  'SWARM',
+  'CHARGER',
+  'JUGGER',
+  'PHASER',
+  'SPLITTER',
+  'SPLITTER_MINI',
+  'HERALD',
+  'BERSERKER',
+  'AEGIS',
+  'REGEN',
+  'HEALER',
+  'UNSTOPPABLE',
+  'JAMMER',
+  'BOSS_STONEHIDE',
+  'BOSS_PHASEWEAVER',
+  'BOSS_PRISMDEVOURER',
+]);
+
+const BossMetaSchema = z.object({
+  archetype: EnemyArchetypeSchema,
+  name: z.string().min(1),
+  escort: EnemyArchetypeSchema,
+});
+
+const LegionTemplateSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  minAct: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  minFloor: z.number().int().min(0).default(0),
+  archetypes: z.array(EnemyArchetypeSchema).min(1).max(3),
+  isElitePool: z.boolean().optional(),
+});
+
+export const SpireEncountersSchema = z.object({
+  affixes: z.record(AffixIdSchema, AffixMetaSchema),
+  bosses: z.object({
+    '1': BossMetaSchema,
+    '2': BossMetaSchema,
+    '3': BossMetaSchema,
+  }),
+  legions: z.array(LegionTemplateSchema).min(1),
+});
+
+export const SPIRE_ENCOUNTERS = SpireEncountersSchema.parse(rawEncounters);
+export type SpireLegionTemplate = z.infer<typeof LegionTemplateSchema>;
