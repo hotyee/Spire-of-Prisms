@@ -188,4 +188,32 @@ describe('Spire School: prism_lens (折光稜鏡師)', () => {
     expect(resolveSpire2EventChoice(s, 's2e_prism_lens_observatory', 1)).toBe(true);
     expect(s.spire!.terraformHand.filter((c) => c.kind === 'ancient_prism').length).toBe(c2 + 2);
   });
+
+  it('previews bounced segments in accentHexes for prism_lens blue towers and shows rotate hover hint', async () => {
+    const { getTowerCoveragePreview } = await import('../../src/core/combat');
+    const { getTileHoverHint } = await import('../../src/render/renderer');
+    const s = createSpireRunState(1001, { spire2Mode: true, schoolId: 'prism_lens' });
+    s.phase = 'PREP';
+    for (let q = 3; q <= 9; q++) {
+      for (let r = 3; r <= 8; r++) {
+        s.tiles[hexKey({ q, r })] = 'empty';
+      }
+    }
+    const p1 = { q: 6, r: 5 };
+    s.tiles[hexKey(p1)] = 'ancient_prism';
+    s.restoredPrisms.push(hexKey(p1));
+    s.prismDirs = { [hexKey(p1)]: 5 }; // SE (0, +1) -> (6,6), (6,7)...
+
+    const cov = getTowerCoveragePreview(s, { q: 4, r: 5 }, 'blue', 2, 0, null, [], 0);
+    expect(cov.accentHexes?.some((h) => h.q === 6 && h.r === 6)).toBe(true);
+
+    const hint = getTileHoverHint(s, p1);
+    expect(hint?.label).toContain('折光稜鏡');
+    expect(hint?.label).toContain('免費旋轉');
+
+    // Cross-school isolation: tinker does not emit bounced accentHexes
+    s.schoolId = 'tinker';
+    const tinkerCov = getTowerCoveragePreview(s, { q: 4, r: 5 }, 'blue', 2, 0, null, [], 0);
+    expect(tinkerCov.accentHexes).toBeUndefined();
+  });
 });

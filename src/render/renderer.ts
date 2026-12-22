@@ -1,5 +1,5 @@
 import { ECONOMY } from '../core/data';
-import { hexKey } from '../core/hex';
+import { HEX_DIR_LABELS, hexKey } from '../core/hex';
 import { FUSED_TERRAIN_META } from '../core/spire2-world';
 import { RUNIC_SLATE_META } from '../core/terraform';
 import type { GameState, HexCoord } from '../core/types';
@@ -81,6 +81,16 @@ export function getTileHoverHint(state: GameState, coord: HexCoord): TileHoverHi
   if (kind === 'ancient_prism') {
     const restored = state.restoredPrisms.includes(k);
     if (restored) {
+      if (state.schoolId === 'prism_lens') {
+        const curDir = state.prismDirs?.[k];
+        const dirText = curDir !== undefined ? HEX_DIR_LABELS[curDir]! : '自動順轉 +60°';
+        return {
+          label: `🔷 折光稜鏡 · 出射 ${dirText} · ${canInteract ? '點擊免費旋轉' : '備戰階段可旋轉'}`,
+          bgHex: '#0c4a6e',
+          textHex: '#e0f2fe',
+          strokeHex: '#38bdf8',
+        };
+      }
       return {
         label: '✦ 已覺醒稜鏡 · 2格 +15%傷/+1射程 · 折射藍光',
         bgHex: '#3b0764',
