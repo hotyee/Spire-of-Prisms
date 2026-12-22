@@ -239,6 +239,42 @@
       "color": "#fef08a",
       "badge": "星",
       "tip": "Act 3 終局 Boss：每損 33% 血開啟 30% 厚盾並振奮護衛；破盾暈眩 1.5s 且易傷"
+    },
+    "BOSS_SHARDMOTHER": {
+      "name": "裂鏡母核",
+      "baseSpeed": 0.9,
+      "baseArmor": 16,
+      "leakCost": 99,
+      "rewardGold": 30,
+      "isElite": true,
+      "isBoss": true,
+      "color": "#e879f9",
+      "badge": "王",
+      "tip": "Act 1 Boss：低甲偏快；每損失 20% 血裂出 2 枚殘影微粒並開啟 15% 薄盾"
+    },
+    "BOSS_SUNDIAL": {
+      "name": "日晷裁決者",
+      "baseSpeed": 0.8,
+      "baseArmor": 35,
+      "leakCost": 99,
+      "rewardGold": 40,
+      "isElite": true,
+      "isBoss": true,
+      "color": "#f59e0b",
+      "badge": "王",
+      "tip": "Act 2 Boss：每 4s 切換「疾行態（+35% 速）」與「堅甲態（+30 護甲）」"
+    },
+    "BOSS_KALEIDOSCOPE": {
+      "name": "倒影萬花筒",
+      "baseSpeed": 0.94,
+      "baseArmor": 28,
+      "leakCost": 99,
+      "rewardGold": 100,
+      "isElite": true,
+      "isBoss": true,
+      "color": "#22d3ee",
+      "badge": "鏡",
+      "tip": "Act 3 終局 Boss：低甲高速；50% 血裂出 2 隻相位幻影並進入過載加速"
     }
   }
 }

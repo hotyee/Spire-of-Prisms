@@ -46,7 +46,10 @@ export type EnemyArchetype =
   | 'BOSS_PRISMDEVOURER'
   | 'BOSS_SLAGCORE'
   | 'BOSS_OBSERVER'
-  | 'BOSS_PALEASTRAL';
+  | 'BOSS_PALEASTRAL'
+  | 'BOSS_SHARDMOTHER'
+  | 'BOSS_SUNDIAL'
+  | 'BOSS_KALEIDOSCOPE';
 
 export type GamePhase = 'SPIRE_MAP' | 'PLACE_5' | 'PREP' | 'COMBAT' | 'REWARD' | 'VICTORY' | 'DEFEAT';
 

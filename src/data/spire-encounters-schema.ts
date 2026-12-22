@@ -44,6 +44,9 @@ const EnemyArchetypeSchema = z.enum([
   'BOSS_SLAGCORE',
   'BOSS_OBSERVER',
   'BOSS_PALEASTRAL',
+  'BOSS_SHARDMOTHER',
+  'BOSS_SUNDIAL',
+  'BOSS_KALEIDOSCOPE',
 ]);
 
 const BossMetaSchema = z.object({
