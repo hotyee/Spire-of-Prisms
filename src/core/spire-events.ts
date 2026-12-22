@@ -93,7 +93,7 @@ const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
     choices: [
       {
         label: '✦ 啟動修復法陣（-40G）',
-        detail: '獲得 1 張「古代稜鏡」＋ 1 張「★ 詞綴中繼點」',
+        detail: '獲得 1 張「古代稜鏡」＋ 1 張隨機法則石板',
         canSelect: (s) => s.gold >= 40,
         apply: (s) => {
           s.gold -= 40;
@@ -231,7 +231,7 @@ const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
     choices: [
       {
         label: '💰 接受煉金祝福（-4 HP）',
-        detail: '獲得「💰 煉金石板」＋「★ 黃金中繼點」',
+        detail: '獲得「💰 煉金石板」＋「🌋 熔岩」地形卡',
         canSelect: (s) => s.hp > 4,
         apply: (s) => {
           s.hp = Math.max(1, s.hp - 4);

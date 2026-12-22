@@ -40,7 +40,7 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     name: '原典修補匠',
     icon: '🏛️',
     accent: '#e6c87a',
-    shortRule: '標準規則 · 每章多 1 次免費重骰 · 起始多 1 顆中繼點',
+    shortRule: '標準規則 · 每章多 1 次免費重骰',
     tradeoff: '無負面代價（基準教學）',
     description: '依循古塔原典的修補匠，擁有完整標準規則與親切輔助，最適合初入折光塔與種子碼基準挑戰。',
   },
@@ -69,7 +69,7 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     accent: '#5ec98f',
     shortRule: '禁用寶石塔 · 每層免費 3 選 1 地貌／石板／牆體卡＋地紋共振',
     tradeoff: '無寶石塔、無合成／覺醒（純機關設計）',
-    description: '不立一座寶石塔的異端雕塑家：以熔岩、沼澤、法則石板與詞綴中繼點交織出越走越致命的死亡地毯，含對 Boss 百分比灼燒。',
+    description: '不立一座寶石塔的異端雕塑家：以熔岩、沼澤、法則石板與純中繼點交織出越走越致命的死亡地毯，含對 Boss 百分比灼燒。',
   },
 };
 
@@ -485,12 +485,20 @@ export function applySculptorHexStepDamage(state: GameState, enemy: Enemy, coord
   const s2BaseMult = 3.6 * (1 + (act - 1) * 0.55);
   const coreMult = getTerrainCoreMult(state);
   const pulseMult = state.pulsedHexes?.includes(hexKey(coord)) ? 1.3 : 1;
-  const sundialMult = state.relics.includes('S2R-B02') ? 1.25 : 1;
+  const sundialMult = state.relics.includes('S2R-B02') ? 1.35 : 1;
+  const fusedCount = state.fusedTerrain ? Object.keys(state.fusedTerrain).length : 0;
+  const notchMult = state.relics.includes('S2R-S03') ? 1 + Math.min(0.8, fusedCount * 0.2) : 1;
   const hpBurnPct = enemy.isBoss ? bossPct : 0.045;
   const bossBonus = enemy.maxHp * hpBurnPct;
   const dmg = Math.max(
     0,
-    Math.round((SCULPTOR_BASE_TRAP_DAMAGE * s2BaseMult * mult + bossBonus) * coreMult * pulseMult * sundialMult),
+    Math.round(
+      (SCULPTOR_BASE_TRAP_DAMAGE * s2BaseMult * mult + bossBonus) *
+        coreMult *
+        pulseMult *
+        sundialMult *
+        notchMult,
+    ),
   );
   enemy.hp = Math.max(0, enemy.hp - dmg);
   return dmg;

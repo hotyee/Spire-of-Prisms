@@ -27,7 +27,7 @@ import {
   getGoldenWeightInterest,
 } from './spire2-relics';
 import { SPIRE_ENCOUNTERS } from '../data/spire-encounters-schema';
-import { createTerraformCard, generateTerraformChoices, grantCheckpointOrOverflow } from './terraform';
+import { createTerraformCard, generateTerraformChoices } from './terraform';
 import type {
   EnemyArchetype,
   GameState,
@@ -78,7 +78,7 @@ const REWARD_LABELS: Record<SpireRewardKind, string> = {
   gold: '💰 巨額金幣',
   relic: '🎁 遺物三選一',
   gem: '💎 高階輔助寶石',
-  checkpoint: '★ 詞綴中繼點',
+  checkpoint: '★ 中繼點',
   terrain: '⛰ 稀有地貌',
   slate: '🪨 法則石板',
 };
@@ -620,7 +620,7 @@ export function generateSpireActGraph(
           }
           const rewardPool: SpireRewardKind[] =
             kind === 'elite'
-              ? ['relic', 'checkpoint', 'slate', 'terrain']
+              ? ['relic', 'slate', 'terrain']
               : ['gold', 'gold', 'gold', 'gem', 'gem', 'gem', 'terrain', 'slate'];
           const rewardKind = rewardPool[Math.floor(rng.next() * rewardPool.length)]!;
           const patternPool: SpirePacingPattern[] =
@@ -1034,10 +1034,8 @@ export function handleSpireWaveClear(
     return;
   }
 
-  // Grant node-specific terraform / checkpoint / slate cards before any relic draft
-  if (activeNode?.rewardKind === 'checkpoint') {
-    grantCheckpointOrOverflow(state);
-  } else if (activeNode?.rewardKind === 'slate') {
+  // Grant node-specific terraform / slate cards before any relic draft
+  if (activeNode?.rewardKind === 'slate' || activeNode?.rewardKind === 'checkpoint') {
     sp.terraformHand.push(createTerraformCard(state, 'slate'));
   } else if (activeNode?.rewardKind === 'terrain') {
     const picked = generateTerraformChoices(state, 1, 'terrain')[0];

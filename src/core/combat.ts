@@ -95,7 +95,7 @@ export function spawnEnemy(
       meta.baseSpeed *
       (asc >= 6 ? 1.08 : 1.0) *
       spireAffix.speedMult *
-      (state.relics.includes('S2R-B02') ? 1.2 : 1),
+      (state.relics.includes('S2R-B02') ? 1.18 : 1),
     baseArmor: Math.max(
       0,
       meta.baseArmor +
