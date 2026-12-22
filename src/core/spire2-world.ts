@@ -38,7 +38,7 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
     category: 'path',
     name: '🔥 催化石板',
     towerEffect: null,
-    terrainEffect: '引爆 25% 毒／火餘傷＋地紋共振層數（CD 2.5s）',
+    terrainEffect: '引爆 40% 毒／火餘傷＋地紋共振層數（CD 2.5s）',
     sculptorAllowed: true,
   },
   slate2_alchemy: {
