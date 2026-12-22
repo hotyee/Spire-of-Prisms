@@ -10,7 +10,16 @@ import {
 } from '../core/simulation';
 import type { GameState, RunConfig } from '../core/types';
 import type { RunStats } from '../platform/storage';
+import { ASTROLABE_ICONS, statChip } from './icons';
 import { renderSummaryModal, type CampaignSummaryInfo, type EndlessSummaryInfo } from './screens';
+
+function escAttr(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+}
+
+function shortTag(text: string, max = 18): string {
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
 
 export interface RunModalDeps {
   modalOverlay: HTMLElement;
@@ -35,18 +44,13 @@ export function renderRunModal(deps: RunModalDeps): void {
     const d = state.rewardDraft;
     modalOverlay.classList.remove('hidden');
 
-    const title =
+    const titleIcon =
       d.source === 'map_clear'
-        ? `🏆 突破第 ${state.wave} 波幕間首領！`
+        ? ASTROLABE_ICONS.trophy
         : state.endlessMode
-          ? `♾️ 擊敗無盡第 ${state.wave} 波首領！`
-          : `★ 擊敗第 ${state.wave} 波菁英！`;
-    const subtitle =
-      d.source === 'map_clear'
-        ? `完成幕間整備與稜鏡商行採購後，將直接迎戰第 ${state.wave + 1} 波——你的迷宮石牆、防禦塔與已修復機關將完整保留！`
-        : state.endlessMode
-          ? '挑選無盡戰利品並逛逛稜鏡商行，強化你的終局迷宮後繼續挑戰下一波！'
-          : '請從 3 個局內遺物中選擇 1 個（全域即時生效，疊出你的通關 Synergy）。';
+          ? ASTROLABE_ICONS.infinity
+          : ASTROLABE_ICONS.crown;
+    const titleLabel = d.source === 'map_clear' ? `W${state.wave}` : state.endlessMode ? `∞ W${state.wave}` : `W${state.wave}`;
 
     const hasUnownedCoreOpt = d.ruleCoreOptions.some((id) => !state.ruleCoreBag.includes(id));
     const coreSection =
@@ -54,7 +58,7 @@ export function renderRunModal(deps: RunModalDeps): void {
         ? ''
         : `
           <div class="draft-section">
-            <h3>選擇 1 個規則核心 ${d.pickedRuleCore ? '✅' : ''}</h3>
+            <h3 class="ui-btn-inline">${ASTROLABE_ICONS.pool}<span>核心</span>${d.pickedRuleCore ? ASTROLABE_ICONS.check : ''}</h3>
             <div class="draft-grid">
               ${d.ruleCoreOptions
                 .map((id) => {
@@ -62,9 +66,9 @@ export function renderRunModal(deps: RunModalDeps): void {
                   const picked = d.pickedRuleCore && state.ruleCoreBag.includes(id);
                   const ownedLocked = !d.pickedRuleCore && state.ruleCoreBag.includes(id) && hasUnownedCoreOpt;
                   return `
-                    <button class="draft-opt ${picked ? 'picked' : ownedLocked ? 'sold' : ''}" data-pick-core="${id}" ${d.pickedRuleCore || ownedLocked ? 'disabled' : ''}>
-                      <strong class="rarity-${def.rarity}">⬡ ${def.name}${ownedLocked ? '（已持有）' : ''}</strong>
-                      <span class="muted">${def.description}</span>
+                    <button class="draft-opt draft-opt-compact ${picked ? 'picked' : ownedLocked ? 'sold' : ''}" data-pick-core="${id}" ${d.pickedRuleCore || ownedLocked ? 'disabled' : ''} title="${escAttr(def.description)}">
+                      <strong class="rarity-${def.rarity} ui-btn-inline">${ASTROLABE_ICONS.pool}<span>${def.name}</span></strong>
+                      <span class="ui-badge">${ownedLocked ? '已持有' : shortTag(def.description)}</span>
                     </button>
                   `;
                 })
@@ -79,7 +83,7 @@ export function renderRunModal(deps: RunModalDeps): void {
         ? ''
         : `
           <div class="draft-section">
-            <h3>1. 選擇 1 個局內遺物（全域被動生效） ${d.pickedRelic ? '✅' : ''}</h3>
+            <h3 class="ui-btn-inline">${ASTROLABE_ICONS.relic}<span>遺物</span>${d.pickedRelic ? ASTROLABE_ICONS.check : ''}</h3>
             <div class="draft-grid">
               ${d.relicOptions
                 .map((id) => {
@@ -88,9 +92,9 @@ export function renderRunModal(deps: RunModalDeps): void {
                   const picked = d.pickedRelic && state.relics.includes(id);
                   const ownedLocked = !d.pickedRelic && state.relics.includes(id) && hasUnownedRelicOpt;
                   return `
-                    <button class="draft-opt ${picked ? 'picked' : ownedLocked ? 'sold' : ''}" data-pick-relic="${id}" ${d.pickedRelic || ownedLocked ? 'disabled' : ''}>
-                      <strong style="color:#fde047">🏺 ${def.name}${ownedLocked ? '（已持有）' : ''}</strong>
-                      <span class="muted">${def.description}</span>
+                    <button class="draft-opt draft-opt-compact ${picked ? 'picked' : ownedLocked ? 'sold' : ''}" data-pick-relic="${id}" ${d.pickedRelic || ownedLocked ? 'disabled' : ''} title="${escAttr(def.description)}">
+                      <strong class="ui-btn-inline" style="color:#fde047">${ASTROLABE_ICONS.relic}<span>${def.name}</span></strong>
+                      <span class="ui-badge">${ownedLocked ? '已持有' : shortTag(def.description)}</span>
                     </button>
                   `;
                 })
@@ -104,15 +108,15 @@ export function renderRunModal(deps: RunModalDeps): void {
       ? ''
       : `
         <div class="draft-section">
-          <h3>2. 幕間整補抉擇 ${d.pickedRest ? '✅' : ''}</h3>
+          <h3 class="ui-btn-inline">${ASTROLABE_ICONS.campfire}<span>整補</span>${d.pickedRest ? ASTROLABE_ICONS.check : ''}</h3>
           <div class="draft-grid">
-            <button class="draft-opt" data-pick-rest="heal" ${d.pickedRest ? 'disabled' : ''}>
-              <strong style="color:#4ade80">❤️ 修復稜鏡核心（回復 +${restHealAmt} HP）</strong>
-              <span class="muted">目前生命 ${state.hp}/${state.maxHp}，穩健迎戰第 ${state.wave + 1} 波</span>
+            <button class="draft-opt draft-opt-compact" data-pick-rest="heal" ${d.pickedRest ? 'disabled' : ''} title="修復核心回復 +${restHealAmt} HP">
+              <strong class="ui-btn-inline" style="color:#4ade80">${ASTROLABE_ICONS.heart}<span>+${restHealAmt}</span></strong>
+              <span class="ui-badge">${state.hp}/${state.maxHp}</span>
             </button>
-            <button class="draft-opt" data-pick-rest="gold" ${d.pickedRest ? 'disabled' : ''}>
-              <strong style="color:#facc15">💰 貪婪採礦（獲得 +${ECONOMY.restGoldAmount} G）</strong>
-              <span class="muted">直接衝高抽池等級或於下方稜鏡商行選購遺物！</span>
+            <button class="draft-opt draft-opt-compact" data-pick-rest="gold" ${d.pickedRest ? 'disabled' : ''} title="獲得 +${ECONOMY.restGoldAmount}G">
+              <strong class="ui-btn-inline" style="color:#facc15">${ASTROLABE_ICONS.coin}<span>+${ECONOMY.restGoldAmount}G</span></strong>
+              <span class="ui-badge">金幣</span>
             </button>
           </div>
         </div>
@@ -124,10 +128,9 @@ export function renderRunModal(deps: RunModalDeps): void {
       : `
         <div class="shop-section">
           <div class="shop-header">
-            <h3>✦ 稜鏡商行（選購補齊 Synergy · 目前持有 💰 ${state.gold} G）</h3>
-            <button id="btn-reroll-shop" class="btn-gold" ${state.gold < shop.rerollCost ? 'disabled' : ''}>🔄 刷新商行 (${shop.rerollCost}G)</button>
+            <h3 class="ui-chip-row">${ASTROLABE_ICONS.shop}<span>黑市</span>${statChip('coin', state.gold, '持有金幣')}</h3>
+            <button id="btn-reroll-shop" class="btn-gold ui-btn-inline" ${state.gold < shop.rerollCost ? 'disabled' : ''} title="刷新商品">${ASTROLABE_ICONS.dice}<span>${shop.rerollCost}G</span></button>
           </div>
-          <div class="muted" style="margin-bottom:8px">可自由以金幣加購或刷新；完成上方與下方必選項目後將直接出發，想購物請先選購！</div>
           <div class="draft-grid">
             ${shop.items
               .map((item, idx) => {
@@ -135,12 +138,11 @@ export function renderRunModal(deps: RunModalDeps): void {
                   const def = RULE_CORES[item.id]!;
                   const alreadyOwned = state.ruleCoreBag.includes(item.id);
                   const disabled = item.purchased || alreadyOwned || state.gold < item.price;
-                  const statusTxt = item.purchased || alreadyOwned ? '✓ 已購得' : `購買 · ${item.price} G`;
+                  const statusTxt = item.purchased || alreadyOwned ? ASTROLABE_ICONS.check : `${item.price}G`;
                   return `
-                    <button class="draft-opt ${item.purchased || alreadyOwned ? 'sold' : ''}" data-buy-shop="${idx}" ${disabled ? 'disabled' : ''}>
-                      <strong class="rarity-${def.rarity}">⬡ ${def.name}</strong>
-                      <span class="muted">${def.description}</span>
-                      <div class="shop-price-row"><span>規則核心</span><span>${statusTxt}</span></div>
+                    <button class="draft-opt draft-opt-compact ${item.purchased || alreadyOwned ? 'sold' : ''}" data-buy-shop="${idx}" ${disabled ? 'disabled' : ''} title="${escAttr(def.description)}">
+                      <strong class="rarity-${def.rarity} ui-btn-inline">${ASTROLABE_ICONS.pool}<span>${def.name}</span></strong>
+                      <div class="shop-price-row"><span class="ui-badge">${shortTag(def.description, 14)}</span><span>${statusTxt}</span></div>
                     </button>
                   `;
                 }
@@ -149,35 +151,32 @@ export function renderRunModal(deps: RunModalDeps): void {
                   if (!def) return '';
                   const alreadyOwned = state.relics.includes(item.id);
                   const disabled = item.purchased || alreadyOwned || state.gold < item.price;
-                  const statusTxt = item.purchased || alreadyOwned ? '✓ 已購得' : `購買 · ${item.price} G`;
+                  const statusTxt = item.purchased || alreadyOwned ? ASTROLABE_ICONS.check : `${item.price}G`;
                   return `
-                    <button class="draft-opt ${item.purchased || alreadyOwned ? 'sold' : ''}" data-buy-shop="${idx}" ${disabled ? 'disabled' : ''}>
-                      <strong style="color:#fde047">🏺 ${def.name}</strong>
-                      <span class="muted">${def.description}</span>
-                      <div class="shop-price-row"><span>局內遺物</span><span>${statusTxt}</span></div>
+                    <button class="draft-opt draft-opt-compact ${item.purchased || alreadyOwned ? 'sold' : ''}" data-buy-shop="${idx}" ${disabled ? 'disabled' : ''} title="${escAttr(def.description)}">
+                      <strong class="ui-btn-inline" style="color:#fde047">${ASTROLABE_ICONS.relic}<span>${def.name}</span></strong>
+                      <div class="shop-price-row"><span class="ui-badge">${shortTag(def.description, 14)}</span><span>${statusTxt}</span></div>
                     </button>
                   `;
                 }
                 if (item.kind === 'terraform' && item.terraformCard) {
                   const card = item.terraformCard;
                   const disabled = item.purchased || state.gold < item.price;
-                  const statusTxt = item.purchased ? '✓ 已購得' : `購買 · ${item.price} G`;
+                  const statusTxt = item.purchased ? ASTROLABE_ICONS.check : `${item.price}G`;
                   return `
-                    <button class="draft-opt ${item.purchased ? 'sold' : ''}" data-buy-shop="${idx}" ${disabled ? 'disabled' : ''}>
-                      <strong style="color:#c084fc">${card.name}${(card.charges ?? 1) > 1 ? ` ×${card.charges}` : ''}</strong>
-                      <span class="muted">${card.description}</span>
-                      <div class="shop-price-row"><span>黑市地貌／石板</span><span>${statusTxt}</span></div>
+                    <button class="draft-opt draft-opt-compact ${item.purchased ? 'sold' : ''}" data-buy-shop="${idx}" ${disabled ? 'disabled' : ''} title="${escAttr(card.description)}">
+                      <strong class="ui-btn-inline" style="color:#c084fc">${ASTROLABE_ICONS.slate}<span>${card.name}${(card.charges ?? 1) > 1 ? ` ×${card.charges}` : ''}</span></strong>
+                      <div class="shop-price-row"><span class="ui-badge">${shortTag(card.description, 14)}</span><span>${statusTxt}</span></div>
                     </button>
                   `;
                 }
                 const fullHp = state.hp >= state.maxHp;
                 const disabled = item.purchased || fullHp || state.gold < item.price;
-                const statusTxt = item.purchased ? '✓ 已修復' : fullHp ? '生命已滿' : `購買 · ${item.price} G`;
+                const statusTxt = item.purchased ? ASTROLABE_ICONS.check : fullHp ? 'MAX' : `${item.price}G`;
                 return `
-                  <button class="draft-opt ${item.purchased ? 'sold' : ''}" data-buy-shop="${idx}" ${disabled ? 'disabled' : ''}>
-                    <strong style="color:#4ade80">❤️ 緊急修復（+${ECONOMY.shopHealAmount} HP）</strong>
-                    <span class="muted">目前生命 ${state.hp}/${state.maxHp}，額外補給穩過下張地圖</span>
-                    <div class="shop-price-row"><span>基地補給</span><span>${statusTxt}</span></div>
+                  <button class="draft-opt draft-opt-compact ${item.purchased ? 'sold' : ''}" data-buy-shop="${idx}" ${disabled ? 'disabled' : ''} title="修復 +${ECONOMY.shopHealAmount} HP">
+                    <strong class="ui-btn-inline" style="color:#4ade80">${ASTROLABE_ICONS.heart}<span>+${ECONOMY.shopHealAmount}</span></strong>
+                    <div class="shop-price-row"><span class="ui-badge">${state.hp}/${state.maxHp}</span><span>${statusTxt}</span></div>
                   </button>
                 `;
               })
@@ -191,24 +190,24 @@ export function renderRunModal(deps: RunModalDeps): void {
                   const rows = state.spire.terraformHand
                     .map(
                       (c) => `
-                        <div class="shop-service-row" style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;padding:6px 8px;border:1px solid rgba(196,154,75,0.28);border-radius:6px;background:rgba(15,23,42,0.45)">
-                          <span style="font-size:12px"><strong>${c.name}</strong>${(c.charges ?? 1) > 1 ? ` ×${c.charges}` : ''}</span>
-                          <span style="display:flex;gap:4px">
-                            <button class="btn-ctrl" data-market-copy="${c.uid}" ${state.gold < copyCost ? 'disabled' : ''}>複製 ${copyCost}G</button>
-                            <button class="btn-ctrl" data-market-upg="${c.uid}" ${state.gold < upgCost ? 'disabled' : ''}>強化 ${upgCost}G</button>
-                            <button class="btn-ctrl" data-market-rm="${c.uid}">移除 +${SPIRE2_MARKET_REMOVE_REFUND}G</button>
+                        <div class="shop-service-row">
+                          <span class="ui-btn-inline">${ASTROLABE_ICONS.slate}<strong>${c.name}</strong>${(c.charges ?? 1) > 1 ? `<span class="ui-badge">×${c.charges}</span>` : ''}</span>
+                          <span class="ui-chip-row">
+                            <button class="btn-ctrl ui-btn-inline" data-market-copy="${c.uid}" ${state.gold < copyCost ? 'disabled' : ''} title="複製">${ASTROLABE_ICONS.copy}<span>${copyCost}</span></button>
+                            <button class="btn-ctrl ui-btn-inline" data-market-upg="${c.uid}" ${state.gold < upgCost ? 'disabled' : ''} title="強化次數 +1">${ASTROLABE_ICONS.upgrade}<span>${upgCost}</span></button>
+                            <button class="btn-ctrl ui-btn-inline" data-market-rm="${c.uid}" title="移除退款">${ASTROLABE_ICONS.trash}<span>+${SPIRE2_MARKET_REMOVE_REFUND}</span></button>
                           </span>
                         </div>
                       `,
                     )
                     .join('');
-                  return `<div style="margin-top:10px"><div style="font-size:12px;font-weight:700;color:#fde047">⚒️ 黑市牌庫服務（複製／強化次數／移除退款）</div>${rows}</div>`;
+                  return `<div style="margin-top:10px">${rows}</div>`;
                 })()
               : ''
           }
           ${
             state.spire && d.pickedRelic
-              ? `<div class="action-row" style="margin-top:12px"><button id="btn-leave-spire-shop" class="btn-primary">🌌 離開黑市，返回尖塔星圖</button></div>`
+              ? `<div class="action-row" style="margin-top:12px"><button id="btn-leave-spire-shop" class="btn-primary ui-btn-inline">${ASTROLABE_ICONS.layer}<span>星圖</span></button></div>`
               : ''
           }
         </div>
@@ -219,18 +218,17 @@ export function renderRunModal(deps: RunModalDeps): void {
         ? ''
         : `
           <div class="draft-section">
-            <h3>選擇下一張地圖 ${d.pickedNextMapId ? '✅' : ''}</h3>
+            <h3 class="ui-btn-inline">${ASTROLABE_ICONS.mapFlat}<span>路線</span>${d.pickedNextMapId ? ASTROLABE_ICONS.check : ''}</h3>
             <div class="draft-grid">
               ${d.nextMapOptions
                 .map((mapId) => {
                   const m = MAPS_BY_ID[mapId]!;
                   const picked = d.pickedNextMapId === mapId;
-                  const modTag = m.modifier ? m.modifier.tag : '⚖️ 標準平衡（無額外負面詞條）';
+                  const modTag = m.modifier ? m.modifier.tag : '標準';
                   return `
-                    <button class="draft-opt ${picked ? 'picked' : ''}" data-pick-map="${mapId}" ${d.pickedNextMapId ? 'disabled' : ''}>
-                      <strong style="color:#38bdf8">🗺️ ${m.name}（${m.cols}×${m.rows}）</strong>
-                      <span style="color:#fde047;font-size:11px;font-weight:600">${modTag}</span>
-                      <span class="muted">${m.subtitle}</span>
+                    <button class="draft-opt draft-opt-compact ${picked ? 'picked' : ''}" data-pick-map="${mapId}" ${d.pickedNextMapId ? 'disabled' : ''} title="${escAttr(`${m.name}｜${m.subtitle}`)}">
+                      <strong class="ui-btn-inline" style="color:#38bdf8">${ASTROLABE_ICONS.mapFlat}<span>${m.name}</span></strong>
+                      <span class="ui-badge">${m.cols}×${m.rows} · ${modTag}</span>
                     </button>
                   `;
                 })
@@ -241,12 +239,11 @@ export function renderRunModal(deps: RunModalDeps): void {
 
     const rerollRow =
       d.rerollsLeft > 0 && (!d.pickedRuleCore || !d.pickedRelic)
-        ? `<div class="action-row" style="margin-bottom:10px"><button id="btn-reroll-reward" class="btn-gold">🎲 重骰戰利品（剩餘 ${d.rerollsLeft} 次）</button></div>`
+        ? `<div class="action-row" style="margin-bottom:10px"><button id="btn-reroll-reward" class="btn-gold ui-btn-inline" title="重骰戰利品">${ASTROLABE_ICONS.dice}<span>×${d.rerollsLeft}</span></button></div>`
         : '';
 
     modalContent.innerHTML = `
-      <h2>${title}</h2>
-      <p class="muted">${subtitle}</p>
+      <h2 class="ui-btn-inline">${titleIcon}<span>${titleLabel}</span></h2>
       ${rerollRow}
       ${coreSection}
       ${relicSection}

@@ -87,7 +87,7 @@ import {
   type EndlessSummaryInfo,
 } from './ui/screens';
 import { EXPANSION_BANNER_DURATION_MS, formatBoardExpansionBanner } from './ui/expansion-banner';
-import { renderFtueGuide, resolveFtueStep } from './ui/ftue-guide';
+import { resolveFtueStep } from './ui/ftue-guide';
 import { renderSpireMapOverlay } from './ui/spire-map';
 import { playIntroCinematic } from './ui/intro-cinematic';
 import { ASTROLABE_ICONS } from './ui/icons';
@@ -320,32 +320,17 @@ function applySettingsToRuntime(): void {
   syncFtueGuide();
 }
 
-let ftueGuideEl: HTMLElement | null = null;
-function ensureFtueGuideEl(): HTMLElement {
-  if (!ftueGuideEl) {
-    ftueGuideEl = document.getElementById('ftue-guide');
-    if (!ftueGuideEl) {
-      ftueGuideEl = document.createElement('div');
-      ftueGuideEl.id = 'ftue-guide';
-      ftueGuideEl.className = 'ftue-guide hidden';
-      document.body.appendChild(ftueGuideEl);
-    }
-  }
-  return ftueGuideEl;
-}
-
 function syncFtueGuide(): void {
-  const el = ensureFtueGuideEl();
   if (screen !== 'playing' || settingsOpen) {
-    renderFtueGuide(el, null, () => {});
+    delete document.body.dataset.ftueHint;
     return;
   }
   const step = resolveFtueStep(state, Boolean(userSettings.tutorialDismissed));
-  renderFtueGuide(el, step, () => {
-    userSettings = { ...userSettings, tutorialDismissed: true };
-    saveSettings(platform, userSettings);
-    syncFtueGuide();
-  });
+  if (step) {
+    document.body.dataset.ftueHint = step.id;
+  } else {
+    delete document.body.dataset.ftueHint;
+  }
 }
 
 function nextAutoSeed(): number {
@@ -1102,7 +1087,7 @@ function renderInventory(): void {
 
   const gemBagHtml =
     state.gemBag.length === 0
-      ? `<div class="muted">目前無備用輔助寶石（卸下或替換下來的輔助寶石會免費收進這裡，可隨時轉移給其他塔！）</div>`
+      ? `<div class="empty-bag-dash" title="卸下或替換下來的輔助寶石會免費收進這裡">—</div>`
       : state.gemBag
           .map((g, idx) => {
             const sp = GEM_SPECS[g.color];
@@ -1117,22 +1102,22 @@ function renderInventory(): void {
             );
             const disabled = !selectedTower || !canModifySockets || allLocked;
             const btnLabel = !selectedTower
-              ? '先選塔'
+              ? '選塔'
               : allLocked
-                ? '槽已鎖'
+                ? ASTROLABE_ICONS.lock
                 : hasSameColor
-                  ? '換同色'
+                  ? '換'
                   : isSame
-                    ? '★強化'
-                    : '鑲嵌';
+                    ? '★'
+                    : '+';
             const desc = isSame ? sp.sameColorSummary : sp.socketSummary;
             return `
-              <div class="bag-item" title="${desc}">
-                <div>
-                  <strong style="color:${sp.hexGlow}">💎 ${sp.name} T${g.tier}${ocTag}</strong>
-                  <div class="muted">${desc}</div>
-                </div>
-                <button data-bag-equip="${idx}" ${disabled ? 'disabled' : ''}>${btnLabel}</button>
+              <div class="bag-item bag-item-compact" title="${sp.name} T${g.tier}${ocTag}｜${desc}">
+                <span class="ui-chip-row">
+                  <i class="gem-dot-sm" style="background:${sp.hexFill}"></i>
+                  <strong style="color:${sp.hexGlow}">${sp.elementName} T${g.tier}${ocTag}</strong>
+                </span>
+                <button class="btn-mini ui-icon-btn" data-bag-equip="${idx}" ${disabled ? 'disabled' : ''}>${btnLabel}</button>
               </div>
             `;
           })
@@ -1140,31 +1125,27 @@ function renderInventory(): void {
 
   const relicHtml =
     state.relics.length === 0
-      ? `<div class="muted">尚未獲得遺物（擊敗第 5 波菁英／幕間首領或於稜鏡商行選購，全域永久生效！）</div>`
+      ? `<div class="empty-bag-dash" title="擊敗菁英／首領或於黑市取得遺物">—</div>`
       : state.relics
           .map((id) => {
             const def = RELICS[id] ?? SPIRE2_RELICS_BY_ID[id];
             if (!def) return '';
             return `
-              <div class="bag-item" title="${def.description}">
-                <div>
-                  <strong style="color:#fde047">🏺 ${def.name}</strong>
-                  <div class="muted">${def.description}</div>
-                </div>
+              <div class="bag-item bag-item-compact" title="${def.name}｜${def.description}">
+                <span class="ui-btn-inline" style="color:#fde047">${ASTROLABE_ICONS.relic}<strong>${def.name}</strong></span>
               </div>
             `;
           })
           .join('');
 
   panelInventory.innerHTML = `
-    <div class="card-title">
-      <span>💎 輔助寶石背包 (${state.gemBag.length})</span>
-      <span class="muted">免費拆裝 0G</span>
+    <div class="card-title" title="輔助寶石背包（免費拆裝 0G）">
+      <span class="ui-btn-inline">${ASTROLABE_ICONS.pool}<span>${state.gemBag.length}</span></span>
+      <span class="ui-badge">0G</span>
     </div>
     <div class="bag-list">${gemBagHtml}</div>
-    <div class="card-title" style="margin-top:10px">
-      <span>🏺 持有遺物 (${state.relics.length})</span>
-      <span class="muted">全域被動</span>
+    <div class="card-title" style="margin-top:10px" title="持有遺物（全域被動）">
+      <span class="ui-btn-inline">${ASTROLABE_ICONS.relic}<span>${state.relics.length}</span></span>
     </div>
     <div class="bag-list">${relicHtml}</div>
   `;
@@ -1194,7 +1175,7 @@ function renderWavePreview(): void {
       const cur = w.waveNumber === state.wave;
       const clearGold = Math.round(w.clearGold * goldMult);
       return `
-        <div class="wave-item ${cur ? 'current' : ''}">
+        <div class="wave-item ${cur ? 'current' : ''}" title="${w.title}｜${w.summaryTag}">
           <strong>W${w.waveNumber}</strong>
           <span style="flex:1;color:${w.isBoss ? '#fda4af' : w.isElite ? '#fde047' : '#cbd5e1'}">${w.summaryTag}</span>
           <span class="muted">+${clearGold}G</span>
@@ -1204,13 +1185,12 @@ function renderWavePreview(): void {
     .join('');
 
   const modBanner = state.map.modifier
-    ? `<div id="map-modifier-badge" class="info-box" style="margin-bottom:6px;border-color:rgba(250,204,21,0.45);color:#fde047;font-weight:600" title="${state.map.subtitle}">🗺️ 地形詞條：${state.map.modifier.tag}</div>`
+    ? `<div id="map-modifier-badge" class="ui-badge" style="margin-bottom:6px;border-color:rgba(250,204,21,0.45);color:#fde047" title="${state.map.subtitle}">${ASTROLABE_ICONS.mapFlat}${state.map.modifier.tag}</div>`
     : '';
 
   panelWaves.innerHTML = `
     <div class="card-title">
-      <span>🔭 ${state.endlessMode ? '無盡波次預告' : '未來波次預告'}</span>
-      <span class="muted">${state.endlessMode ? '♾️ 指數成長' : '無初見殺'}</span>
+      <span class="ui-btn-inline">${ASTROLABE_ICONS.waves}<span>${state.endlessMode ? '∞' : '波次'}</span></span>
     </div>
     ${modBanner}
     ${rows}
