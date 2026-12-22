@@ -30,24 +30,24 @@
       "range": [
         3,
         3,
+        3,
         4,
         4,
         4,
-        5,
         5
       ],
       "effectiveness": 1,
       "baseDamage": [
-        26,
-        48,
-        108,
-        200,
-        366,
-        668,
-        1218
+        42,
+        80,
+        175,
+        325,
+        595,
+        1085,
+        1980
       ],
-      "chassisSummary": "跨牆爆破：中心格 100%、外環 6 格 60%（不限人數）",
-      "socketSummary": "爆裂濺射：命中引爆 1 格烈焰環（30%+階×5%）＋灼燒",
+      "chassisSummary": "高傷慢速・跨牆爆破：中心格 100%、外環 6 格 60%（不限人數）",
+      "socketSummary": "爆裂濺射：命中引爆 1 格純傷衝擊環（30%+階×5%）",
       "sameColorSummary": "★本色強化【雙重餘震】：主爆後二次餘震（45%+階×5%）＋外環強化"
     },
     "blue": {
@@ -58,7 +58,7 @@
       "shape": "axis_pierce",
       "hexFill": "#38bdf8",
       "hexGlow": "#7dd3fc",
-      "attackSpeed": 1.05,
+      "attackSpeed": 0.9,
       "range": [
         4,
         5,
@@ -70,17 +70,17 @@
       ],
       "effectiveness": 1,
       "baseDamage": [
-        31,
-        62,
-        155,
-        290,
-        531,
-        969,
-        1767
+        28,
+        54,
+        128,
+        240,
+        440,
+        800,
+        1460
       ],
-      "chassisSummary": "遇牆停止：沿 60° 軸貫穿，每穿 -15%（保底 40%）；可釘選方向",
-      "socketSummary": "寒霜衝擊：命中凍結並對 1 格周圍擴散寒霜新星緩速",
-      "sameColorSummary": "★本色強化【極寒長貫】：射程 +1、取消穿透衰減（全段 100%）、凍結 +0.4s"
+      "chassisSummary": "中傷長射・遇牆停止：沿 60° 軸貫穿，每穿 -15%（保底 40%）；可釘選方向",
+      "socketSummary": "震盪脈衝：命中對 1 格周圍造成純傷脈衝（25%+階×4%）",
+      "sameColorSummary": "★本色強化【長貫穿】：射程 +1、取消穿透衰減（全段 100%）"
     },
     "yellow": {
       "color": "yellow",
@@ -90,7 +90,7 @@
       "shape": "cross_chain",
       "hexFill": "#facc15",
       "hexGlow": "#fde047",
-      "attackSpeed": 1,
+      "attackSpeed": 1.25,
       "range": [
         3,
         3,
@@ -102,16 +102,16 @@
       ],
       "effectiveness": 1,
       "baseDamage": [
-        18,
-        33,
-        82,
-        180,
-        342,
-        634,
-        1170
+        16,
+        30,
+        72,
+        145,
+        270,
+        495,
+        910
       ],
-      "chassisSummary": "跨牆彈射：2 格內跳躍 3～10 次，每跳 -15%",
-      "socketSummary": "連鎖電弧：命中彈射 1–4 條可見電弧（35%+階×5%）＋感電",
+      "chassisSummary": "低傷高頻・跨牆彈射：2 格內跳躍 3～10 次，每跳 -15%",
+      "socketSummary": "連鎖電弧：命中彈射 1–4 條純傷電弧（35%+階×5%）",
       "sameColorSummary": "★本色強化【高壓倍鏈】：彈射 +3 次、跳躍距離 2→3 格、衰減大幅減緩"
     },
     "green": {
