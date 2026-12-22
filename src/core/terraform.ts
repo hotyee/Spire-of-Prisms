@@ -255,6 +255,10 @@ export function canPlaceTerraformCard(
     return { valid: true };
   }
 
+  if (card.kind === 'slate' && isPathSlate(card.slateId) && tile === 'wall') {
+    return { valid: false, reason: '路徑石板只能鋪在空地上（如需拆牆請先拆除）' };
+  }
+
   // Non-altar cards support "點石成地貌" (empty or wall)
   if (tile !== 'empty' && tile !== 'wall') {
     return { valid: false, reason: '只能鋪設於空地或石牆上' };
@@ -382,9 +386,6 @@ export function applyTerraformCard(
     }
   } else if (card.kind === 'slate' && card.slateId) {
     if (!state.slates) state.slates = {};
-    if (isPathSlate(card.slateId) && state.tiles[k] === 'wall') {
-      state.tiles[k] = 'empty';
-    }
     state.slates[k] = card.slateId;
     if (state.relics.includes('S2R-C10')) {
       state.gold += 12;

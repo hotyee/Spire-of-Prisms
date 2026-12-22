@@ -702,19 +702,30 @@ function onEnemyKilled(
     }
   }
   if (state.slates) {
-    const nearAlchemy =
-      state.slates[hexKey(enemy.currentHex)] === 'slate_alchemy' ||
-      hexNeighbors(enemy.currentHex).some((n) => state.slates?.[hexKey(n)] === 'slate_alchemy');
-    if (nearAlchemy) {
+    const curKey = hexKey(enemy.currentHex);
+    const alchemyHex =
+      state.slates[curKey] === 'slate_alchemy'
+        ? enemy.currentHex
+        : hexNeighbors(enemy.currentHex).find((n) => state.slates?.[hexKey(n)] === 'slate_alchemy');
+    if (alchemyHex) {
       const bonus = 4;
       state.gold += bonus;
+      const slatePx = axialToUnitPixel(alchemyHex);
+      pushVisual(state, {
+        kind: 'ring',
+        color: '#fbbf24',
+        x1: slatePx.x,
+        y1: slatePx.y,
+        hexes: [alchemyHex],
+        duration: 0.45,
+      });
       pushVisual(state, {
         kind: 'float_text',
-        color: '#fbbf24',
+        color: '#fde047',
         x1: enemy.x,
         y1: enemy.y - 0.55,
-        text: `💰+${bonus}G`,
-        duration: 0.7,
+        text: `💰 煉金+${bonus}G`,
+        duration: 1.3,
       });
     }
   }

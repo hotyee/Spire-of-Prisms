@@ -1316,7 +1316,8 @@ export function stepCombatTick(state: GameState, dt: number): void {
       if (e.isBoss) {
         state.hp = 0;
       } else {
-        let dmg = e.leakCost;
+        const waveDef = getWaveDefForState(state);
+        let dmg = waveDef?.isBoss ? 1 : e.leakCost;
         if (state.tempShield > 0) {
           const absorbed = Math.min(state.tempShield, dmg);
           state.tempShield -= absorbed;
