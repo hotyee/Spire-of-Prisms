@@ -814,6 +814,7 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shape
     SPIRE2_FLOORS_PER_ACT,
   );
   applyTinkerActBonus(state, false);
+  state.spire.terraformHand.push(createTerraformCard(state, 'checkpoint'));
   if (state.relics.includes('S2R-T05')) {
     const eligible = state.towers
       .filter((t) => !t.isMirrorEcho && t.tier < 5)

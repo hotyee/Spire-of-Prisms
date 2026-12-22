@@ -41,8 +41,6 @@ import {
 } from './hex';
 import { SeededRNG } from './rng';
 import {
-  getMaxPoisonStacks,
-  getPoisonDuration,
   getTowerAttackSpeed,
   getTowerEffectiveness,
   hasFeature,
@@ -861,45 +859,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
       }
     }
 
-    // M3 Spire: Affix Checkpoints (trigger once per enemy per checkpoint)
-    const cpAffix = state.checkpointAffixes?.[curHexKey];
-    if (cpAffix && !(e.triggeredCheckpoints?.includes(curHexKey))) {
-      if (!e.triggeredCheckpoints) e.triggeredCheckpoints = [];
-      const cpIdx = e.triggeredCheckpoints.length;
-      e.triggeredCheckpoints.push(curHexKey);
-      const cpLvl = state.checkpointLevels?.[curHexKey] ?? 1;
-      const potency =
-        (1 + Math.max(0, cpLvl - 1) * 0.6) *
-        (state.relics.includes('S2R-B02') ? 1.25 : 1);
-      if (state.relics.includes('S2R-S03') && cpIdx >= 2) {
-        const extraDmg = Math.round(e.maxHp * 0.04);
-        if (extraDmg > 0) e.hp = Math.max(0, e.hp - extraDmg);
-      }
-      if (cpAffix === 'shred') {
-        const amt = Math.round(12 * potency);
-        e.baseArmor = Math.max(0, e.baseArmor - amt);
-        pushVisual(state, { kind: 'float_text', color: '#c084fc', x1: e.x, y1: e.y - 0.45, text: `★ 碎甲 -${amt}`, duration: 0.7 });
-      } else if (cpAffix === 'gold') {
-        const g = Math.max(2, Math.round(2 * potency));
-        state.gold += g;
-        pushVisual(state, { kind: 'float_text', color: '#fde047', x1: e.x, y1: e.y - 0.45, text: `★ +${g}G`, duration: 0.7 });
-      } else if (cpAffix === 'frost') {
-        const cap = e.archetype === 'UNSTOPPABLE' ? 0.25 : 0.4;
-        e.chillRatio = Math.max(e.chillRatio, cap);
-        e.chillRemaining = Math.max(e.chillRemaining, 3.0 * potency);
-      } else if (cpAffix === 'poison') {
-        const maxStacks = getMaxPoisonStacks(state);
-        const dur = getPoisonDuration(state);
-        const dps = Math.max(4, Math.round(e.maxHp * 0.012 * potency));
-        for (let ps = 0; ps < 3 && e.poisonStacks.length < maxStacks; ps++) {
-          e.poisonStacks.push({ dps, remaining: dur });
-        }
-      } else if (cpAffix === 'burn') {
-        const burnDps = Math.max(5, Math.round(e.maxHp * 0.015 * potency));
-        e.burnDps = Math.max(e.burnDps, burnDps);
-        e.burnRemaining = Math.max(e.burnRemaining, 4.0);
-      }
-    }
+    // M3/Spire 2.0: Checkpoints are pure maze-routing waypoints (extra affix effects removed).
 
     // M3 Spire: Runic Path Slates (vuln / shatter / catalyze)
     const curSlate = state.slates?.[curHexKey];

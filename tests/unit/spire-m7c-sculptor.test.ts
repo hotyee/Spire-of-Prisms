@@ -84,13 +84,13 @@ describe('Spire M7-C: Sculptor (萬象刻紋師 — zero-gem pure terrain/slate)
     assertInvariants(s);
   });
 
-  it('grants starting toolkit (lava + checkpoint + slate) and supports free 3-pick-1 card choice', () => {
+  it('grants starting toolkit (lava + slate + lava + mire) and supports free 3-pick-1 card choice', () => {
     const s = createSpireRunState(42);
     s.schoolId = 'sculptor';
     const initialCount = s.spire!.terraformHand.length;
     applySculptorRunStartKit(s);
     const addedKinds = s.spire!.terraformHand.slice(initialCount).map((c) => c.kind);
-    expect(addedKinds).toEqual(['lava', 'checkpoint', 'slate', 'lava', 'mire']);
+    expect(addedKinds).toEqual(['lava', 'slate', 'lava', 'mire']);
 
     // Draw 3 free terrain/slate choices and pick via command
     expect(drawSculptorCardChoices(s, 3)).toBe(true);

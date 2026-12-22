@@ -145,14 +145,15 @@ describe('Spire 2.0 M11 Live Integration', () => {
     expect(state.fusedTerrain?.[hexKey(a)]).toBe('magma_core');
     expect(state.fusedTerrain?.[hexKey(b)]).toBe('magma_core');
 
-    // Fill checkpoints to base cap (3) and verify overflow grants a terrain card for Sculptor
+    // Checkpoints are now unlimited and plain (no overflow conversion)
     for (let i = 0; i < 3; i++) {
       const cp = state.path[5 + i]!;
       state.tiles[hexKey(cp)] = 'checkpoint';
       state.map.checkpoints.push(cp);
     }
     const overflow = grantCheckpointOrOverflow(state);
-    expect(overflow.converted).toBe(true);
-    expect(overflow.card.kind).not.toBe('slate');
+    expect(overflow.converted).toBe(false);
+    expect(overflow.card.kind).toBe('checkpoint');
+    expect(overflow.card.checkpointAffix).toBeUndefined();
   });
 });

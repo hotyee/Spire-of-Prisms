@@ -3,8 +3,6 @@ import { axialToUnitPixel, findFullPath, hexDistance, hexEquals, hexKey } from '
 import {
   DUAL_SLATE_DEFS,
   type DualSlateId,
-  getCheckpointOverflowRewardKind,
-  getSpire2MaxCheckpoints,
   tryFuseAdjacentTerrain,
 } from './spire2-world';
 import { getActiveWarpPair, pushSound, pushVisual, recomputePath, withRng } from './state';
@@ -71,17 +69,12 @@ export function createTerraformCard(
 ): TerraformCard {
   const uid = `tf_${state.nextEntityId++}`;
   if (kind === 'checkpoint') {
-    const affix =
-      opts?.checkpointAffix ??
-      withRng(state, (r) => CHECKPOINT_AFFIX_IDS[Math.floor(r.next() * CHECKPOINT_AFFIX_IDS.length)]!);
-    const meta = CHECKPOINT_AFFIX_META[affix];
     return {
       uid,
       kind: 'checkpoint',
-      name: meta.name,
-      badge: meta.badge,
-      description: meta.description,
-      checkpointAffix: affix,
+      name: '★ 中繼點',
+      badge: '★',
+      description: '純路徑折返中繼點，可自由插入怪物行進順序，無數量上限。',
       charges: 1,
     };
   }
@@ -119,12 +112,11 @@ export function createTerraformCard(
   };
 }
 
-export const MAX_SPIRE_CHECKPOINTS = 3;
+export const MAX_SPIRE_CHECKPOINTS = Number.POSITIVE_INFINITY;
 export const CHECKPOINT_OVERFLOW_GOLD = 45;
 
-export function isSpireCheckpointCapReached(state: GameState): boolean {
-  const cap = getSpire2MaxCheckpoints(state);
-  return state.map.checkpoints.length >= cap;
+export function isSpireCheckpointCapReached(_state: GameState): boolean {
+  return false;
 }
 
 function createRandomAltarSlateCard(state: GameState): TerraformCard {
@@ -134,21 +126,10 @@ function createRandomAltarSlateCard(state: GameState): TerraformCard {
 }
 
 /**
- * Grants a checkpoint terraform card, or if the board is already at MAX_SPIRE_CHECKPOINTS,
- * converts it into a random altar slate (or terrain card for Sculptor in Spire 2.0)
- * + CHECKPOINT_OVERFLOW_GOLD so it is never a dead reward.
+ * Grants a plain checkpoint terraform card (cap removed: never overflows).
  */
 export function grantCheckpointOrOverflow(state: GameState): { converted: boolean; card: TerraformCard } {
   const sp = state.spire;
-  if (isSpireCheckpointCapReached(state)) {
-    const useTerrain = getCheckpointOverflowRewardKind(state) === 'terrain';
-    const card = useTerrain
-      ? generateTerraformChoices(state, 1, 'terrain')[0] ?? createRandomAltarSlateCard(state)
-      : createRandomAltarSlateCard(state);
-    if (sp) sp.terraformHand.push(card);
-    state.gold += CHECKPOINT_OVERFLOW_GOLD;
-    return { converted: true, card };
-  }
   const card = createTerraformCard(state, 'checkpoint');
   if (sp) sp.terraformHand.push(card);
   return { converted: false, card };
@@ -160,29 +141,24 @@ export function generateTerraformChoices(
   bias?: 'checkpoint' | 'terrain' | 'slate',
 ): TerraformCard[] {
   const out: TerraformCard[] = [];
-  const cpFull = isSpireCheckpointCapReached(state);
   const terrainPool: Array<Exclude<TerraformCardKind, 'checkpoint' | 'slate'>> =
     state.schoolId === 'sculptor'
       ? ['plateau', 'lava', 'mire', 'chasm', 'demolish_kit']
       : ['plateau', 'vein', 'lava', 'mire', 'chasm', 'ancient_prism', 'demolish_kit'];
 
-  // Guarantee variety in 3-card shrine draft: 1 checkpoint/terrain + 1 slate + 1 wild
+  // Draft offers terrain & slate variety (plain checkpoints are now fixed 1 per Act start)
   for (let i = 0; i < count; i++) {
     let kind: TerraformCardKind;
-    if (bias === 'checkpoint' && i === 0) {
-      kind = cpFull ? 'slate' : 'checkpoint';
-    } else if (bias === 'slate' && i === 0) {
+    if (bias === 'slate' && i === 0) {
       kind = 'slate';
-    } else if (bias === 'terrain' && i === 0) {
+    } else if (bias === 'terrain' || i === 0 || i === 2) {
       kind = withRng(state, (r) => terrainPool[Math.floor(r.next() * terrainPool.length)]!);
-    } else if (i === 0) {
-      kind = cpFull ? 'slate' : 'checkpoint';
     } else if (i === 1) {
       kind = 'slate';
     } else {
       kind = withRng(state, (r) => terrainPool[Math.floor(r.next() * terrainPool.length)]!);
     }
-    if (kind === 'slate' && cpFull && (bias === 'checkpoint' || i === 0)) {
+    if (kind === 'slate' && bias === 'checkpoint' && i === 0) {
       out.push(createRandomAltarSlateCard(state));
     } else {
       out.push(createTerraformCard(state, kind));

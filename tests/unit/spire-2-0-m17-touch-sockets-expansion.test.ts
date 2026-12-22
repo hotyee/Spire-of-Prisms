@@ -43,7 +43,7 @@ describe('Spire 2.0 M17 — 2-Socket Cap & Clean Expansion Rewards', () => {
     const goldBefore = s.gold;
 
     expect(expandSpireBoardToAct(s, 2, 'ring')).toBe(true);
-    expect(s.spire!.terraformHand.length).toBe(handBefore + 2);
+    expect(s.spire!.terraformHand.length).toBe(handBefore + 3);
     expect(s.gold).toBe(goldBefore + 30);
 
     // No random plateau or ancient_prism landmarks spawned on the expanded board

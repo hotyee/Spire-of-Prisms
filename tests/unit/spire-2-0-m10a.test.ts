@@ -52,7 +52,7 @@ describe('Spire 2.0 M10-A: End-to-end live cutover integration across all 4 scho
       expect(expandSpireBoardToAct(s, 2, 'ring')).toBe(true);
       expect(s.spire!.act).toBe(2);
       expect(s.spire!.orbitalChoices?.length).toBe(3);
-      expect(s.spire!.terraformHand.length).toBe(handBeforeExp + 2);
+      expect(s.spire!.terraformHand.length).toBe(handBeforeExp + 3);
       expect(s.gold).toBe(goldBeforeExp + 30);
 
       assertInvariants(s);

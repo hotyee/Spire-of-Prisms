@@ -100,7 +100,7 @@ const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
           s.spire?.terraformHand.push(
             createTerraformCard(s, s.schoolId === 'sculptor' ? 'plateau' : 'ancient_prism'),
           );
-          s.spire?.terraformHand.push(createTerraformCard(s, 'checkpoint'));
+          s.spire?.terraformHand.push(createTerraformCard(s, 'slate'));
         },
       },
       {
@@ -236,7 +236,7 @@ const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
         apply: (s) => {
           s.hp = Math.max(1, s.hp - 4);
           s.spire?.terraformHand.push(createTerraformCard(s, 'slate', { slateId: 'slate_alchemy' }));
-          s.spire?.terraformHand.push(createTerraformCard(s, 'checkpoint', { checkpointAffix: 'gold' }));
+          s.spire?.terraformHand.push(createTerraformCard(s, 'lava'));
         },
       },
       {

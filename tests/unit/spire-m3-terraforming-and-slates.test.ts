@@ -116,16 +116,13 @@ test('M3: Affix Checkpoint auto-longest-path insertion, spacing check, and all 5
     });
     const armorBefore = e.baseArmor;
     stepSimulation(s, FIXED_DT);
-    if (affix === 'shred') assert.equal(e.baseArmor, Math.max(0, armorBefore - 12));
-    if (affix === 'gold') assert.equal(s.gold, goldBefore + 2);
-    if (affix === 'frost') assert.ok(e.chillRatio >= 0.4 && e.chillRemaining > 2.5);
-    if (affix === 'poison') assert.equal(e.poisonStacks.length, 3);
-    if (affix === 'burn') assert.ok(e.burnRemaining > 3.5 && e.burnDps > 0);
-    // Stepping again on the same checkpoint must NOT trigger a second time
-    const goldAfterFirst = s.gold;
-    e.currentHex = coord;
-    stepSimulation(s, FIXED_DT);
-    if (affix === 'gold') assert.equal(s.gold, goldAfterFirst);
+    // Checkpoints are pure maze-routing waypoints (no extra affix effects)
+    assert.equal(c.checkpointAffix, undefined);
+    assert.equal(e.baseArmor, armorBefore);
+    assert.equal(s.gold, goldBefore);
+    assert.equal(e.chillRatio, 0);
+    assert.equal(e.poisonStacks.length, 0);
+    assert.equal(e.burnRemaining, 0);
   }
 });
 

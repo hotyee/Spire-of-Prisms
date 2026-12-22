@@ -41,7 +41,7 @@ describe('Spire M7-D1: End-to-end 4-school wiring', () => {
     const tinker = createSpireRunState(101, { schoolId: 'tinker' });
     expect(tinker.schoolId).toBe('tinker');
     expect(tinker.freeRerollsLeftThisMap).toBe(base.freeRerollsLeftThisMap + 1);
-    expect(tinker.spire!.terraformHand.length).toBe(base.spire!.terraformHand.length + 1);
+    expect(tinker.spire!.terraformHand.length).toBe(base.spire!.terraformHand.length);
 
     const beforeExp = tinker.freeRerollsLeftThisMap;
     expect(expandSpireBoardToAct(tinker, 2, 'ring')).toBe(true);

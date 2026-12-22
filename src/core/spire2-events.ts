@@ -142,7 +142,7 @@ export function resolveSpire2EventChoice(
     case 's2e_tinker_workshop': {
       if (choiceIndex === 0) {
         state.freeRerollsLeftThisMap += 1;
-        sp.terraformHand.push(createTerraformCard(state, 'checkpoint'));
+        sp.terraformHand.push(createTerraformCard(state, 'slate'));
       } else {
         state.gold += 60;
       }
