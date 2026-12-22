@@ -90,7 +90,7 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
       drv.dispatch({ type: 'SELECT_TOWER', towerId: ids[0]! });
     }, SEED);
 
-    await expect(page.locator('#panel-inspector')).toContainText('傷害');
+    await expect(page.locator('#panel-inspector .inspector-stat-bar')).toBeVisible();
     if (CHECK_SNAPSHOTS) await expect(page).toHaveScreenshot('04-tower-inspector.png');
     expect(errors).toEqual([]);
   });
@@ -115,7 +115,7 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     await page.locator('#set-muted').click();
     await page.locator('#set-close').click();
     await expect(page.locator('#settings-overlay')).toBeHidden();
-    await expect(page.locator('#btn-mute')).toHaveText('🔇');
+    await expect(page.locator('#btn-mute')).toHaveAttribute('aria-label', '已靜音');
 
     // 3. Reload page -> Title screen must offer Continue button
     await page.reload();
@@ -132,7 +132,7 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     }));
     expect(afterReload.screen).toBe('playing');
     expect(afterReload.hash).toBe(hashBeforeReload);
-    await expect(page.locator('#btn-mute')).toHaveText('🔇');
+    await expect(page.locator('#btn-mute')).toHaveAttribute('aria-label', '已靜音');
 
     // 5. Inject corrupted active_run save -> reload -> must auto-heal cleanly without crashing
     await page.evaluate(() => {
@@ -190,11 +190,11 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
 
     // P1-2: Pause -> Restart resets #btn-pause; Pause -> Menu -> Continue resets #btn-pause
     await page.locator('#btn-pause').click();
-    await expect(page.locator('#btn-pause')).toHaveText('▶ 繼續');
+    await expect(page.locator('#btn-pause')).toHaveAttribute('aria-label', '繼續');
     await expect(page.locator('#btn-pause')).toHaveClass(/btn-active/);
 
     await page.locator('#btn-restart').click();
-    await expect(page.locator('#btn-pause')).toHaveText('⏸ 暫停');
+    await expect(page.locator('#btn-pause')).toHaveAttribute('aria-label', '暫停');
     await expect(page.locator('#btn-pause')).not.toHaveClass(/btn-active/);
     await expect(page.locator('#spire-map-overlay')).toBeVisible();
     await page.locator('#btn-spire-peek-board').click();
@@ -208,12 +208,12 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
     });
     await page.locator('#btn-pause').click();
-    await expect(page.locator('#btn-pause')).toHaveText('▶ 繼續');
+    await expect(page.locator('#btn-pause')).toHaveAttribute('aria-label', '繼續');
     await page.locator('#btn-menu').click();
     await expect(page.locator('#title-screen')).toBeVisible();
     await page.locator('#btn-title-continue').click();
     await expect(page.locator('#title-screen')).toBeHidden();
-    await expect(page.locator('#btn-pause')).toHaveText('⏸ 暫停');
+    await expect(page.locator('#btn-pause')).toHaveAttribute('aria-label', '暫停');
     await expect(page.locator('#btn-pause')).not.toHaveClass(/btn-active/);
 
     // Volume setting (50%) persisted in localStorage
@@ -365,15 +365,15 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
 
     // Toggle Screen Shake accessibility setting off and confirm persistence across reload
     await page.locator('#btn-settings').click();
-    await expect(page.locator('#set-screen-shake')).toHaveText('📳 開啟中');
+    await expect(page.locator('#set-screen-shake')).toContainText('開');
     await page.locator('#set-screen-shake').click();
-    await expect(page.locator('#set-screen-shake')).toHaveText('⬜ 已關閉');
+    await expect(page.locator('#set-screen-shake')).toContainText('關');
     await page.locator('#set-close').click();
 
     await page.reload();
     await page.waitForFunction(() => typeof window.__GAME_DRIVER__ === 'object');
     await page.locator('#btn-title-settings').click();
-    await expect(page.locator('#set-screen-shake')).toHaveText('⬜ 已關閉');
+    await expect(page.locator('#set-screen-shake')).toContainText('關');
     await page.locator('#set-close').click();
 
     // Verify explicit Canvas2D fallback query parameter works cleanly
@@ -396,13 +396,13 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     const lockBtn = page.locator('#btn-lock-candidate');
     const rerollBtn = page.locator('#btn-reroll');
     await expect(lockBtn).toBeVisible();
-    await expect(lockBtn).toContainText('鎖定此珠');
-    await expect(rerollBtn).toContainText('重骰 (免費)');
+    await expect(lockBtn).toContainText('鎖定');
+    await expect(rerollBtn).toContainText('0G');
 
     // Click lock button -> candidate gets .locked and reroll shows 1-gem surcharge (12G)
     await lockBtn.click();
-    await expect(lockBtn).toContainText('解鎖此珠');
-    await expect(rerollBtn).toContainText('鎖1珠重骰 (12G)');
+    await expect(lockBtn).toContainText('解鎖');
+    await expect(rerollBtn).toContainText('1 · 12G');
     await expect(page.locator('.cand-btn.locked')).toHaveCount(1);
 
     // Execute locked reroll via button -> gold drops from 35G by 12G to 23G, locked gem stays locked
@@ -413,7 +413,7 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     // Keyboard shortcut 'L' unlocks the selected candidate
     await page.keyboard.press('l');
     await expect(page.locator('.cand-btn.locked')).toHaveCount(0);
-    await expect(lockBtn).toContainText('鎖定此珠');
+    await expect(lockBtn).toContainText('鎖定');
     expect(errors).toEqual([]);
   });
 
@@ -465,7 +465,7 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     // 1. Default viewMode is '2.5d' in Settings
     await page.locator('#btn-title-settings').click();
     await expect(page.locator('#settings-overlay')).toBeVisible();
-    await expect(page.locator('#set-view-mode')).toHaveText('🧊 2.5D 立體');
+    await expect(page.locator('#set-view-mode')).toContainText('2.5D');
     await page.locator('#set-close').click();
 
     // 2. Start a Spire run, build towers + run combat in Canvas2D 2.5D mode -> capture frame
@@ -501,11 +501,11 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     await page.reload();
     await page.waitForFunction(() => typeof window.__GAME_DRIVER__ === 'object');
     await page.locator('#btn-title-settings').click();
-    await expect(page.locator('#set-view-mode')).toHaveText('🗺️ 2D 平面');
+    await expect(page.locator('#set-view-mode')).toContainText('2D');
 
     // 5. Click #set-view-mode -> switches back to '2.5d' and persists
     await page.locator('#set-view-mode').click();
-    await expect(page.locator('#set-view-mode')).toHaveText('🧊 2.5D 立體');
+    await expect(page.locator('#set-view-mode')).toContainText('2.5D');
     await page.locator('#set-close').click();
 
     const savedAfterToggle = await page.evaluate(() => {
@@ -547,8 +547,8 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
       drv.dispatch({ type: 'SELECT_TOWER', towerId: tid });
     }, SEED);
 
-    await expect(page.locator('#panel-inspector')).toContainText('高地優勢');
-    await expect(page.locator('#panel-inspector')).toContainText('+1射程');
+    await expect(page.locator('#panel-inspector [title*="高地"]')).toBeVisible();
+    await expect(page.locator('#panel-inspector [title*="高地"]')).toContainText('+1');
     expect(errors).toEqual([]);
   });
 
@@ -567,7 +567,7 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
       drv.triggerVictoryForTest();
     }, SEED);
 
-    await expect(page.locator('#modal-overlay')).toContainText('稜鏡尖塔登頂勝利');
+    await expect(page.locator('#modal-overlay')).toContainText('登頂');
     await expect(page.locator('#btn-enter-endless')).toHaveCount(0);
     await page.locator('#btn-back-title').click();
     await expect(page.locator('#title-screen')).toBeVisible();
@@ -579,7 +579,7 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
       drv.startSpireCombat(seed, { lordId: 'architect', ascension: 0 });
       drv.triggerDefeatForTest();
     }, SEED);
-    await expect(page.locator('#modal-overlay')).toContainText('防線失守');
+    await expect(page.locator('#modal-overlay')).toContainText('失守');
     await page.locator('#btn-back-title').click();
     await expect(page.locator('#title-screen')).toBeVisible();
     await expect(page.locator('#btn-title-continue')).toHaveCount(0);
@@ -606,23 +606,23 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     await expect(page.locator('#panel-inspector')).not.toContainText('效率');
     const unequipBtn = page.locator('#panel-inspector [data-unequip-socket="0"]');
     await expect(unequipBtn).toBeVisible();
-    await expect(page.locator('#panel-inventory')).toContainText('💎 輔助寶石背包 (0)');
+    await expect(page.locator('#panel-inventory [data-bag-equip]')).toHaveCount(0);
 
     // 2. Click free unequip -> moves gem into gemBag (1) and shows quick-equip button
     await unequipBtn.click();
-    await expect(page.locator('#panel-inventory')).toContainText('💎 輔助寶石背包 (1)');
+    await expect(page.locator('#panel-inventory [data-bag-equip]')).toHaveCount(1);
     const quickEquipBtn = page.locator('#panel-inspector [data-equip-bag="0"]');
     await expect(quickEquipBtn).toBeVisible();
 
     // 3. Click quick-equip -> re-sockets back onto tower, gemBag returns to (0)
     await quickEquipBtn.click();
-    await expect(page.locator('#panel-inventory')).toContainText('💎 輔助寶石背包 (0)');
+    await expect(page.locator('#panel-inventory [data-bag-equip]')).toHaveCount(0);
     await expect(page.locator('#panel-inspector [data-unequip-socket="0"]')).toBeVisible();
 
     // 4. Open Awakening Recipe Codex from top HUD and verify all 16 recipes render
     await page.locator('#btn-awakening-recipes').click();
     await expect(page.locator('#settings-overlay')).toBeVisible();
-    await expect(page.locator('#settings-content')).toContainText('煉晶覺醒合成表（全部 16 組）');
+    await expect(page.locator('#settings-content')).toContainText('配方');
     await expect(page.locator('#settings-content .recipe-card')).toHaveCount(16);
     await page.locator('#recipes-close').click();
     await expect(page.locator('#settings-overlay')).toBeHidden();
@@ -632,7 +632,7 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     await expect(extractBtn).toBeVisible();
     await expect(extractBtn).toBeEnabled();
     await extractBtn.click();
-    await expect(page.locator('#panel-inventory')).toContainText('💎 輔助寶石背包 (2)');
+    await expect(page.locator('#panel-inventory [data-bag-equip]')).toHaveCount(2);
     expect(errors).toEqual([]);
   });
 

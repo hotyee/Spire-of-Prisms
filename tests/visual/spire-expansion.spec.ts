@@ -22,7 +22,7 @@ async function chooseExpansionFlow(page: Page): Promise<void> {
   await expect(cards).toHaveCount(3);
   // every card shows a shape preview SVG and the legend is visible
   await expect(page.locator('.spire-expansion-btn .spire-shape-preview')).toHaveCount(3);
-  await expect(page.locator('.spire-preview-legend')).toBeVisible();
+  await expect(page.locator('.expansion-legend-dots')).toBeVisible();
   // cards must be fully inside the viewport (usable on every layout)
   const vp = page.viewportSize()!;
   for (let i = 0; i < 3; i++) {

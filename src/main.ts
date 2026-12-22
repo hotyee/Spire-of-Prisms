@@ -460,7 +460,7 @@ function syncMobileTabBadges(): void {
   const invCount = state.gemBag.length + state.relics.length;
   for (const btn of mobileTabButtons) {
     if (btn.dataset.mobileTab === 'inventory') {
-      btn.textContent = invCount > 0 ? `🎒 背包(${invCount})` : '🎒 背包';
+      btn.textContent = invCount > 0 ? `遺物 ${invCount}` : '遺物';
     }
   }
 }
