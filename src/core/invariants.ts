@@ -18,7 +18,6 @@ import {
   SPIRE_ROWS,
 } from './spire';
 import { SPIRE2_RELICS_BY_ID } from './spire2-relics';
-import { getSpire2MaxCheckpoints } from './spire2-world';
 import {
   getActiveWarpPair,
   getAwakeningDef,
@@ -666,11 +665,7 @@ function checkSpireInvariants(state: GameState, errors: string[]): void {
     }
   }
 
-  // Checkpoints & checkpoint affixes
-  const maxCheckpoints = getSpire2MaxCheckpoints(state);
-  if (state.map.checkpoints.length > maxCheckpoints) {
-    errors.push(`Spire checkpoints (${state.map.checkpoints.length}) exceed cap (${maxCheckpoints})`);
-  }
+  // Checkpoints (unlimited count; pure routing waypoints)
   const seenCpKeys = new Set<string>();
   const startKey = hexKey(state.map.start);
   const goalKey = hexKey(state.map.goal);

@@ -202,12 +202,9 @@ export function applyPrismWeaverRunStartKit(state: GameState): void {
  * M7-A Tinker ('原典修補匠') Act bonus: +1 free reroll per Act, plus +1 starting checkpoint card
  * on a fresh Spire run.
  */
-export function applyTinkerActBonus(state: GameState, isRunStart = false): void {
+export function applyTinkerActBonus(state: GameState, _isRunStart = false): void {
   if (state.schoolId !== 'tinker') return;
   state.freeRerollsLeftThisMap += 1;
-  if (isRunStart && state.spire) {
-    state.spire.terraformHand.push(createTerraformCard(state, 'checkpoint'));
-  }
 }
 
 function isInGrid(state: GameState, h: HexCoord): boolean {
@@ -353,7 +350,6 @@ export function applySculptorRunStartKit(state: GameState): void {
   if (!isSculptorMode(state) || !state.spire) return;
   state.spire.terraformHand.push(
     createTerraformCard(state, 'lava'),
-    createTerraformCard(state, 'checkpoint'),
     createTerraformCard(state, 'slate'),
     createTerraformCard(state, 'lava'),
     createTerraformCard(state, 'mire'),
