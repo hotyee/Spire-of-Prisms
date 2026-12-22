@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-22（目前分支 `feat/sculptor-kill-pipeline-and-balance-pr-c`）
-- **main 最新合併**：`356b360 feat(core,data): 收斂地貌／石板／跨地形反應與 S2R-C04 為純 3 狀態（PR-B） (#96)`
-- **CONFIG_HASH**：`cb106267`
+- **快照時間**：2026-12-22（目前分支 `fix/balance-blue-and-mirror`）
+- **main 最新合併**：`392df38 fix(sculptor,bots): fix altar-slate bot blindness and tune Boss burn to 11.5% (13.5% S2R-S04) (#98)`
+- **CONFIG_HASH**：`e1500c79`
 - **L2 單元測試檔**：64 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#96 core,data、#95 core,data、#94 spec、#93 design、#91 core,data,tests、#90 render,ui
+- **最近合併 PR**：#98 sculptor,bots、#97 core,data、#96 core,data、#95 core,data、#94 spec、#93 design
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）

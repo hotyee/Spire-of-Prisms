@@ -1725,7 +1725,7 @@ export function triggerSupportGemProcs(
 
     // BLUE support: 1-hex pure-damage shockwave pulse (no chill/freeze)
     if (gem.color === 'blue') {
-      const pulseDmg = hitDmg * (0.25 + gem.tier * 0.04);
+      const pulseDmg = hitDmg * (0.3 + gem.tier * 0.05);
       const ringHexes = nonVoidHexDisk(state, enemy.currentHex, 1);
       const targets = state.enemies.filter(
         (other) => other.id !== enemy.id && other.hp > 0 && hexDistance(other.currentHex, enemy.currentHex) <= 1,

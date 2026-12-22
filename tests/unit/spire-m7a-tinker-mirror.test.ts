@@ -130,8 +130,8 @@ describe('Spire M7-A: Mirror Architect geometry & echo sync', () => {
     expect(echo).not.toBeNull();
     expect(echo!.isMirrorEcho).toBe(true);
     expect(echo!.mirrorOwnerId).toBe(owner.id);
-    expect(getSchoolTowerDamageMult(s, owner)).toBe(0.88);
-    expect(getSchoolTowerDamageMult(s, echo!)).toBe(0.62);
+    expect(getSchoolTowerDamageMult(s, owner)).toBe(0.95);
+    expect(getSchoolTowerDamageMult(s, echo!)).toBe(0.72);
     assertInvariants(s);
 
     // Upgrade owner -> echo updates in sync

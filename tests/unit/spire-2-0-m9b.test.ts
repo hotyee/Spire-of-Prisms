@@ -73,9 +73,9 @@ describe('Spire 2.0 M9-B: 20 school-specific relics (4 schools x 5)', () => {
   it('evaluates all 5 Mirror relics (S2R-M01..M05)', () => {
     const s = createSpireRunState(2, { spire2Mode: true, schoolId: 'mirror' });
     const c = getSpireCenter();
-    expect(getMirrorEchoDmgMultWithRelic(s)).toBe(0.62);
+    expect(getMirrorEchoDmgMultWithRelic(s)).toBe(0.72);
     s.relics.push('S2R-M01', 'S2R-M02', 'S2R-M03', 'S2R-M04', 'S2R-M05');
-    expect(getMirrorEchoDmgMultWithRelic(s)).toBe(0.8);
+    expect(getMirrorEchoDmgMultWithRelic(s)).toBe(0.9);
 
     const axisTower = makeTower(1, c.q, c.r, 'blue', 2);
     const sideTower = makeTower(2, c.q + 1, c.r, 'red', 2);

@@ -71,8 +71,8 @@ describe('Spire M7-D1: End-to-end 4-school wiring', () => {
     const e2 = spawnEnemy(s, 'GRUNT', 1000);
     const dOwner = dealDamageToEnemy(s, e1, 100, { sourceTower: owner, isTrueDamage: true, critChance: 0 });
     const dEcho = dealDamageToEnemy(s, e2, 100, { sourceTower: echo!, isTrueDamage: true, critChance: 0 });
-    expect(dOwner).toBe(88);
-    expect(dEcho).toBe(62);
+    expect(dOwner).toBe(95);
+    expect(dEcho).toBe(72);
 
     // Cannot independently extract echo tower; extracting owner removes echo
     s.gold = 999;
