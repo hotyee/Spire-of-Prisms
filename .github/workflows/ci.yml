@@ -45,7 +45,7 @@ jobs:
           files=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
           core=false; ui=false
           if echo "$files" | grep -Eq '^(src/(core|data)/|tests/(sim|bots)/|package(-lock)?\.json$)'; then core=true; fi
-          if echo "$files" | grep -Eq '^(index\.html$|src/(ui|render|platform)/|src/[^/]+\.(ts|css)$|public/|tests/visual/|playwright\.config\.ts$|vite\.config\.ts$|package(-lock)?\.json$)'; then ui=true; fi
+          if echo "$files" | grep -Eq '^(index\.html$|src/(ui|render|platform|assets)/|src/[^/]+\.(ts|css)$|public/|tests/visual/|playwright\.config\.ts$|vite\.config\.ts$|package(-lock)?\.json$)'; then ui=true; fi
           echo "core=$core" >> "$GITHUB_OUTPUT"
           echo "ui=$ui" >> "$GITHUB_OUTPUT"
 
