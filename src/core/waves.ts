@@ -1231,7 +1231,15 @@ export function stepCombatTick(state: GameState, dt: number): void {
           }
         }
 
-        applySculptorHexStepDamage(state, e, targetHex);
+        applySculptorHexStepDamage(state, e, targetHex, (target, amount) => {
+          if (amount > 0) {
+            dealDamageToEnemy(state, target, amount, {
+              sourceTower: null,
+              isTrueDamage: true,
+              fromDeathChain: true,
+            });
+          }
+        });
         const hk = hexKey(targetHex);
         const fused = state.fusedTerrain?.[hk];
         const terr = state.terrain?.[hk];

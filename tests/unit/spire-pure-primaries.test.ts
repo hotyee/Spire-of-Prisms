@@ -301,4 +301,32 @@ describe('Pure Primary Colors (Scheme A) & 3-Status Refraction (PR-A)', () => {
     expect(healClean).toBeGreaterThan(3);
     expect(healPoison).toBeLessThan(healClean * 0.4);
   });
+
+  it('routes Sculptor hex step kills through dealDamageToEnemy (increments totalKills & awards gold)', () => {
+    const state = createSpireRunState(1009, { schoolId: 'sculptor' });
+    state.phase = 'COMBAT';
+    state.wave = 1;
+    const h0 = { q: 0, r: 0 };
+    const h1 = { q: 1, r: 0 };
+    const h2 = { q: 2, r: 0 };
+    const p0 = axialToUnitPixel(h0);
+    state.terrain[hexKey(h1)] = 'lava';
+    const enemy = makeDummyEnemy(30, h0, 10);
+    enemy.baseSpeed = 2.0;
+    enemy.rewardGold = 12;
+    enemy.x = p0.x;
+    enemy.y = p0.y;
+    enemy.path = [h0, h1, h2];
+    enemy.pathIndex = 1;
+    const bystander = makeDummyEnemy(31, h2, 5000);
+    bystander.baseSpeed = 0;
+    state.enemies.push(enemy, bystander);
+
+    const killsBefore = state.totalKills;
+    const goldBefore = state.gold;
+    stepSimulation(state, 0.9);
+
+    expect(state.totalKills).toBe(killsBefore + 1);
+    expect(state.gold).toBeGreaterThanOrEqual(goldBefore + 12);
+  });
 });

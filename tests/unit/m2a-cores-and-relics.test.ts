@@ -412,10 +412,10 @@ describe('Track B M2-A Gate 4 QA Regressions (P1-1, P1-3, P2-1)', () => {
     farEnemy.baseArmor = 0;
 
     expect(fireTower(sr, red)).toBe(true);
-    // Red T1 baseDmg = 42, outer falloff = 0.6 -> outer base = 25.2; arc = 25.2 * 0.35 = 8.82
+    // Red T1 baseDmg = 35, outer falloff = 0.6 -> outer base = 21.0; arc = 21.0 * 0.35 = 7.35
     const farLost = 50000 - farEnemy.hp;
-    expect(farLost).toBeGreaterThan(7);
-    expect(farLost).toBeLessThan(12); // Without shapeFalloff it would be ~14.7
+    expect(farLost).toBeGreaterThan(6);
+    expect(farLost).toBeLessThan(10); // Without shapeFalloff it would be ~12.25
     assertInvariants(sr);
   });
 });
