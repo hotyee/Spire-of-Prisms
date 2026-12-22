@@ -154,7 +154,7 @@ export function spawnEnemy(
           : {}),
     ...(archetype === 'PHASER' ? { blinkCooldown: 3.5 } : {}),
     ...(archetype === 'HEALER' || archetype === 'BOSS_OBSERVER' ? { healCooldown: 2.8 } : {}),
-    ...(archetype === 'BERSERKER' ? { aliveTime: 0 } : {}),
+    ...(archetype === 'BERSERKER' || archetype === 'BOSS_SUNDIAL' ? { aliveTime: 0 } : {}),
     hitFlash: 0,
   };
   state.enemies.push(enemy);
@@ -306,8 +306,9 @@ export function dealDamageToEnemy(
   if (!options.isTrueDamage) {
     const armorFloor = hasRelic(state, 'RL-12') ? -30 : -15;
     const prismPhaseArmor = enemy.archetype === 'BOSS_PRISMDEVOURER' && enemy.bossPhase === 1 ? 35 : 0;
+    const sundialArmor = enemy.archetype === 'BOSS_SUNDIAL' && enemy.bossPhase === 2 ? 30 : 0;
     const voidPulseArmor = hasRelic(state, 'RL-28') ? 10 : 0;
-    const shreddedArmor = enemy.baseArmor + prismPhaseArmor - enemy.shatterAmount - voidPulseArmor;
+    const shreddedArmor = enemy.baseArmor + prismPhaseArmor + sundialArmor - enemy.shatterAmount - voidPulseArmor;
     let effArmor = options.forceNegArmor ? Math.min(-15, shreddedArmor) : shreddedArmor;
     if (options.ignoreArmorRatio && effArmor > 0) {
       effArmor *= 1 - options.ignoreArmorRatio;
@@ -602,6 +603,63 @@ export function dealDamageToEnemy(
         x1: enemy.x,
         y1: enemy.y - 0.65,
         text: '✦ 星骸護盾!',
+        duration: 1.3,
+      });
+      pushSound(state, 'boss_horn');
+    }
+  }
+
+  if (enemy.archetype === 'BOSS_SHARDMOTHER' && enemy.hp > 0) {
+    const lostRatio = 1 - enemy.hp / enemy.maxHp;
+    const expectedThresholds = Math.min(4, Math.floor(lostRatio / 0.2));
+    while (enemy.bossThresholdTriggered < expectedThresholds) {
+      enemy.bossThresholdTriggered++;
+      const miniHp = Math.max(40, Math.round(enemy.maxHp * 0.04));
+      for (let i = 0; i < 2; i++) {
+        spawnEnemy(state, 'SPLITTER_MINI', miniHp, {
+          x: enemy.x + (i === 0 ? -0.2 : 0.2),
+          y: enemy.y + (i === 0 ? -0.14 : 0.14),
+          path: enemy.path,
+          pathIndex: enemy.pathIndex,
+          progress: enemy.progress,
+          currentHex: enemy.currentHex,
+        });
+      }
+      const sh = Math.round(enemy.maxHp * 0.15);
+      enemy.shieldHp = Math.max(enemy.shieldHp ?? 0, sh);
+      enemy.shieldMax = Math.max(enemy.shieldMax ?? 0, sh);
+      enemy.shieldTimer = 6.0;
+      pushVisual(state, {
+        kind: 'float_text',
+        color: '#e879f9',
+        x1: enemy.x,
+        y1: enemy.y - 0.55,
+        text: '◈ 裂鏡殘影!',
+        duration: 1.0,
+      });
+    }
+  }
+
+  if (enemy.archetype === 'BOSS_KALEIDOSCOPE' && enemy.hp > 0) {
+    if (enemy.hp / enemy.maxHp <= 0.5 && enemy.bossPhase < 2) {
+      enemy.bossPhase = 2;
+      const phantomHp = Math.max(150, Math.round(enemy.maxHp * 0.08));
+      for (let i = 0; i < 2; i++) {
+        spawnEnemy(state, 'PHASER', phantomHp, {
+          x: enemy.x + (i === 0 ? -0.24 : 0.24),
+          y: enemy.y + (i === 0 ? -0.16 : 0.16),
+          path: enemy.path,
+          pathIndex: enemy.pathIndex,
+          progress: enemy.progress,
+          currentHex: enemy.currentHex,
+        });
+      }
+      pushVisual(state, {
+        kind: 'float_text',
+        color: '#22d3ee',
+        x1: enemy.x,
+        y1: enemy.y - 0.65,
+        text: '✦ 幻影折躍!',
         duration: 1.3,
       });
       pushSound(state, 'boss_horn');

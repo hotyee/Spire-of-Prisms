@@ -766,6 +766,34 @@ export const ENEMY_VISUAL_SPECS: Record<EnemyArchetype, EnemyVisualSpec> = {
     glowHex: '#fde047',
     radiusScale: 1.74,
   },
+  BOSS_SHARDMOTHER: {
+    archetype: 'BOSS_SHARDMOTHER',
+    silhouette: 'prism_weaver',
+    bodyHex: '#86198f',
+    rimHex: '#f5d0fe',
+    coreHex: '#e879f9',
+    glowHex: '#d946ef',
+    radiusScale: 1.6,
+  },
+  BOSS_SUNDIAL: {
+    archetype: 'BOSS_SUNDIAL',
+    silhouette: 'titan_colossus',
+    bodyHex: '#b45309',
+    rimHex: '#fde68a',
+    coreHex: '#f59e0b',
+    glowHex: '#fbbf24',
+    radiusScale: 1.68,
+  },
+  BOSS_KALEIDOSCOPE: {
+    archetype: 'BOSS_KALEIDOSCOPE',
+    silhouette: 'tri_phase_devourer',
+    bodyHex: '#0e7490',
+    rimHex: '#a5f3fc',
+    coreHex: '#f472b6',
+    glowHex: '#22d3ee',
+    radiusScale: 1.72,
+    isTranslucent: true,
+  },
 };
 
 export const VFX_PALETTE = {

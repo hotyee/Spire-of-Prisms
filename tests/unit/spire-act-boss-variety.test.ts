@@ -35,6 +35,9 @@ describe('Spire Act Boss variety (2 bosses per Act)', () => {
     expect(ENEMY_SPRITE_FRAMES.BOSS_SLAGCORE.y).toBe(704);
     expect(ENEMY_SPRITE_FRAMES.BOSS_OBSERVER.y).toBe(704);
     expect(ENEMY_SPRITE_FRAMES.BOSS_PALEASTRAL.y).toBe(704);
+    expect(ENEMY_SPRITE_FRAMES.BOSS_SHARDMOTHER.y).toBe(896);
+    expect(ENEMY_SPRITE_FRAMES.BOSS_SUNDIAL.y).toBe(896);
+    expect(ENEMY_SPRITE_FRAMES.BOSS_KALEIDOSCOPE.y).toBe(896);
   });
 
   it('BOSS_SLAGCORE triggers overheat surge and vulnerable on 25% HP loss and mildly regenerates', () => {
@@ -125,5 +128,49 @@ describe('Spire Act Boss variety (2 bosses per Act)', () => {
     expect(boss.bossPhase).toBe(2);
     expect(boss.shieldHp).toBe(300);
     expect(ally.rallyTimer).toBeGreaterThanOrEqual(3.5);
+  });
+
+  it('BOSS_SHARDMOTHER splits 2 SPLITTER_MINI and grants 15% thin shield every 20% HP lost', () => {
+    const state = createSpireRunState(104, { schoolId: 'tinker' });
+    state.phase = 'COMBAT';
+    const boss = spawnEnemy(state, 'BOSS_SHARDMOTHER', 1000);
+
+    dealDamageToEnemy(state, boss, 250, { sourceTower: null, isTrueDamage: true });
+    expect(boss.bossThresholdTriggered).toBe(1);
+    expect(boss.shieldHp).toBe(150);
+    expect(state.enemies.filter((e) => e.archetype === 'SPLITTER_MINI').length).toBe(2);
+  });
+
+  it('BOSS_SUNDIAL cycles between swift stance (phase 1) and armored stance (phase 2, +30 armor) every 4s', () => {
+    const state = createSpireRunState(105, { schoolId: 'tinker' });
+    state.phase = 'COMBAT';
+    const boss = spawnEnemy(state, 'BOSS_SUNDIAL', 2000);
+    expect(boss.bossPhase).toBe(1);
+
+    // Advance 4.1s to enter phase 2 (fortified stance)
+    boss.aliveTime = 4.0;
+    stepCombatTick(state, 0.1);
+    expect(boss.bossPhase).toBe(2);
+
+    // Compare damage taken in phase 2 vs phase 1 (phase 2 has +30 armor)
+    const hpBeforeP2 = boss.hp;
+    dealDamageToEnemy(state, boss, 100, { sourceTower: null });
+    const dmgP2 = hpBeforeP2 - boss.hp;
+
+    boss.bossPhase = 1;
+    const hpBeforeP1 = boss.hp;
+    dealDamageToEnemy(state, boss, 100, { sourceTower: null });
+    const dmgP1 = hpBeforeP1 - boss.hp;
+    expect(dmgP2).toBeLessThan(dmgP1);
+  });
+
+  it('BOSS_KALEIDOSCOPE spawns 2 PHASER phantoms and enters phase 2 overdrive at 50% HP', () => {
+    const state = createSpireRunState(106, { schoolId: 'tinker' });
+    state.phase = 'COMBAT';
+    const boss = spawnEnemy(state, 'BOSS_KALEIDOSCOPE', 2000);
+
+    dealDamageToEnemy(state, boss, 1100, { sourceTower: null, isTrueDamage: true });
+    expect(boss.bossPhase).toBe(2);
+    expect(state.enemies.filter((e) => e.archetype === 'PHASER').length).toBe(2);
   });
 });

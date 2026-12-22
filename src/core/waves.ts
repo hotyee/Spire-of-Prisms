@@ -928,6 +928,20 @@ export function stepCombatTick(state: GameState, dt: number): void {
     }
 
     e.aliveTime = (e.aliveTime ?? 0) + dt;
+    if (e.archetype === 'BOSS_SUNDIAL' && e.hp > 0) {
+      const nextStance = (Math.floor((e.aliveTime ?? 0) / 4.0) % 2 === 0 ? 1 : 2) as 1 | 2;
+      if (nextStance !== e.bossPhase) {
+        e.bossPhase = nextStance;
+        pushVisual(state, {
+          kind: 'float_text',
+          color: nextStance === 1 ? '#fbbf24' : '#94a3b8',
+          x1: e.x,
+          y1: e.y - 0.55,
+          text: nextStance === 1 ? '☀ 疾行態!' : '🛡 堅甲態!',
+          duration: 0.9,
+        });
+      }
+    }
 
     // AEGIS: periodic energy shield (30% maxHp for 2.5s every 4.5s)
     if (e.archetype === 'AEGIS' && e.hp > 0) {
@@ -1094,7 +1108,13 @@ export function stepCombatTick(state: GameState, dt: number): void {
           : e.bossPhase === 3
             ? 1.15
             : 1.0
-        : 1.0;
+        : e.archetype === 'BOSS_SUNDIAL'
+          ? e.bossPhase === 1
+            ? 1.35
+            : 1.0
+          : e.archetype === 'BOSS_KALEIDOSCOPE' && e.bossPhase >= 2
+            ? 1.25
+            : 1.0;
     const terrainSpeedMult = curTerrain === 'mire' ? 0.75 : curTerrain === 'ice_slide' ? 1.35 : 1.0;
     const activeAffixes = state.spire?.activeAffixes;
     const baseChill = e.archetype === 'UNSTOPPABLE' ? Math.min(0.25, e.chillRatio) : e.chillRatio;
