@@ -41,6 +41,9 @@ const EnemyArchetypeSchema = z.enum([
   'BOSS_STONEHIDE',
   'BOSS_PHASEWEAVER',
   'BOSS_PRISMDEVOURER',
+  'BOSS_SLAGCORE',
+  'BOSS_OBSERVER',
+  'BOSS_PALEASTRAL',
 ]);
 
 const BossMetaSchema = z.object({
@@ -63,9 +66,9 @@ const LegionTemplateSchema = z.object({
 export const SpireEncountersSchema = z.object({
   affixes: z.record(AffixIdSchema, AffixMetaSchema),
   bosses: z.object({
-    '1': BossMetaSchema,
-    '2': BossMetaSchema,
-    '3': BossMetaSchema,
+    '1': z.array(BossMetaSchema).min(1),
+    '2': z.array(BossMetaSchema).min(1),
+    '3': z.array(BossMetaSchema).min(1),
   }),
   legions: z.array(LegionTemplateSchema).min(1),
 });

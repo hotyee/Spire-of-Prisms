@@ -59,6 +59,9 @@ const EnemyArchetypeSchema = z.enum([
   'BOSS_STONEHIDE',
   'BOSS_PHASEWEAVER',
   'BOSS_PRISMDEVOURER',
+  'BOSS_SLAGCORE',
+  'BOSS_OBSERVER',
+  'BOSS_PALEASTRAL',
 ]);
 
 const Tuple7Number = z.tuple([
@@ -178,6 +181,9 @@ export const EnemiesDataSchema = z.object({
     BOSS_STONEHIDE: EnemyMetaEntrySchema,
     BOSS_PHASEWEAVER: EnemyMetaEntrySchema,
     BOSS_PRISMDEVOURER: EnemyMetaEntrySchema,
+    BOSS_SLAGCORE: EnemyMetaEntrySchema,
+    BOSS_OBSERVER: EnemyMetaEntrySchema,
+    BOSS_PALEASTRAL: EnemyMetaEntrySchema,
   }),
 });
 

@@ -139,15 +139,21 @@ export function spawnEnemy(
     hazardLingerDps: 0,
     ...(archetype === 'AEGIS'
       ? { shieldHp: 0, shieldMax: 0, shieldTimer: 0, shieldCooldown: 2.0 }
-      : !meta.isBoss && state.spire?.activeAffixes?.includes('shielded')
+      : archetype === 'BOSS_PALEASTRAL'
         ? {
-            shieldHp: Math.round(hp * 0.2),
-            shieldMax: Math.round(hp * 0.2),
-            shieldTimer: 99,
+            shieldHp: Math.round(hp * 0.3),
+            shieldMax: Math.round(hp * 0.3),
+            shieldTimer: 999,
           }
-        : {}),
+        : !meta.isBoss && state.spire?.activeAffixes?.includes('shielded')
+          ? {
+              shieldHp: Math.round(hp * 0.2),
+              shieldMax: Math.round(hp * 0.2),
+              shieldTimer: 99,
+            }
+          : {}),
     ...(archetype === 'PHASER' ? { blinkCooldown: 3.5 } : {}),
-    ...(archetype === 'HEALER' ? { healCooldown: 2.5 } : {}),
+    ...(archetype === 'HEALER' || archetype === 'BOSS_OBSERVER' ? { healCooldown: 2.8 } : {}),
     ...(archetype === 'BERSERKER' ? { aliveTime: 0 } : {}),
     hitFlash: 0,
   };
@@ -379,6 +385,18 @@ export function dealDamageToEnemy(
       enemy.shieldHp = 0;
       brokeShield = true;
       pushSound(state, 'shield_break');
+      if (enemy.archetype === 'BOSS_PALEASTRAL' && enemy.hp > 0) {
+        enemy.freezeRemaining = Math.max(enemy.freezeRemaining, 1.5);
+        enemy.vulnRemaining = Math.max(enemy.vulnRemaining ?? 0, 3.0);
+        pushVisual(state, {
+          kind: 'float_text',
+          color: '#fef08a',
+          x1: enemy.x,
+          y1: enemy.y - 0.6,
+          text: '✦ 破盾硬直!',
+          duration: 1.2,
+        });
+      }
     }
   }
   enemy.hp -= remainingDmg;
@@ -540,6 +558,51 @@ export function dealDamageToEnemy(
         y1: enemy.y - 0.65,
         text: '🌈 三階：稜鏡分裂!',
         duration: 1.4,
+      });
+      pushSound(state, 'boss_horn');
+    }
+  }
+
+  if (enemy.archetype === 'BOSS_SLAGCORE' && enemy.hp > 0) {
+    const lostRatio = 1 - enemy.hp / enemy.maxHp;
+    const expectedThresholds = Math.min(3, Math.floor(lostRatio / 0.25));
+    while (enemy.bossThresholdTriggered < expectedThresholds) {
+      enemy.bossThresholdTriggered++;
+      enemy.bossOverheatTimer = 4.0;
+      enemy.vulnRemaining = Math.max(enemy.vulnRemaining ?? 0, 4.0);
+      pushVisual(state, {
+        kind: 'float_text',
+        color: '#fb923c',
+        x1: enemy.x,
+        y1: enemy.y - 0.55,
+        text: '🔥 過熱衝刺!',
+        duration: 1.1,
+      });
+      pushSound(state, 'boss_horn');
+    }
+  }
+
+  if (enemy.archetype === 'BOSS_PALEASTRAL' && enemy.hp > 0) {
+    const hpRatio = enemy.hp / enemy.maxHp;
+    const nextPhase = hpRatio <= 1 / 3 ? 3 : hpRatio <= 2 / 3 ? 2 : 1;
+    if (nextPhase > enemy.bossPhase) {
+      enemy.bossPhase = nextPhase as 1 | 2 | 3;
+      const sh = Math.round(enemy.maxHp * 0.3);
+      enemy.shieldHp = sh;
+      enemy.shieldMax = sh;
+      enemy.shieldTimer = 999;
+      for (const ally of state.enemies) {
+        if (ally.id !== enemy.id && ally.hp > 0 && hexDistance(ally.currentHex, enemy.currentHex) <= 3) {
+          ally.rallyTimer = Math.max(ally.rallyTimer ?? 0, 3.5);
+        }
+      }
+      pushVisual(state, {
+        kind: 'float_text',
+        color: '#fef08a',
+        x1: enemy.x,
+        y1: enemy.y - 0.65,
+        text: '✦ 星骸護盾!',
+        duration: 1.3,
       });
       pushSound(state, 'boss_horn');
     }

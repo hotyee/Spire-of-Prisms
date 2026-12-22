@@ -43,7 +43,10 @@ export type EnemyArchetype =
   | 'JAMMER'
   | 'BOSS_STONEHIDE'
   | 'BOSS_PHASEWEAVER'
-  | 'BOSS_PRISMDEVOURER';
+  | 'BOSS_PRISMDEVOURER'
+  | 'BOSS_SLAGCORE'
+  | 'BOSS_OBSERVER'
+  | 'BOSS_PALEASTRAL';
 
 export type GamePhase = 'SPIRE_MAP' | 'PLACE_5' | 'PREP' | 'COMBAT' | 'REWARD' | 'VICTORY' | 'DEFEAT';
 
@@ -160,6 +163,7 @@ export interface Enemy {
   bossThresholdTriggered: number; // 0..3 for Stonehide 25% spawns
   bossStepCounter: number; // for Phaseweaver teleport/phase
   bossPhase: 1 | 2 | 3; // for Prism Devourer 3-phase transitions
+  bossOverheatTimer?: number; // >0 during Slagcore overheat surge (+32% speed)
   // Aura (applied each tick from nearby Herald)
   auraDamageReduction: number;
   auraSpeedBonus: number;

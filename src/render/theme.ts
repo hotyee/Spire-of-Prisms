@@ -738,6 +738,34 @@ export const ENEMY_VISUAL_SPECS: Record<EnemyArchetype, EnemyVisualSpec> = {
     radiusScale: 1.78,
     phaseColors: ['#e11d48', '#f59e0b', '#d946ef'],
   },
+  BOSS_SLAGCORE: {
+    archetype: 'BOSS_SLAGCORE',
+    silhouette: 'titan_colossus',
+    bodyHex: '#c2410c',
+    rimHex: '#fdba74',
+    coreHex: '#fde047',
+    glowHex: '#f97316',
+    radiusScale: 1.62,
+  },
+  BOSS_OBSERVER: {
+    archetype: 'BOSS_OBSERVER',
+    silhouette: 'prism_weaver',
+    bodyHex: '#0369a1',
+    rimHex: '#bae6fd',
+    coreHex: '#e0f2fe',
+    glowHex: '#38bdf8',
+    radiusScale: 1.66,
+    isTranslucent: true,
+  },
+  BOSS_PALEASTRAL: {
+    archetype: 'BOSS_PALEASTRAL',
+    silhouette: 'tri_phase_devourer',
+    bodyHex: '#475569',
+    rimHex: '#fef08a',
+    coreHex: '#ffffff',
+    glowHex: '#fde047',
+    radiusScale: 1.74,
+  },
 };
 
 export const VFX_PALETTE = {

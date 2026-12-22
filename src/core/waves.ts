@@ -786,6 +786,9 @@ export function stepCombatTick(state: GameState, dt: number): void {
     if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
     if (e.recentTurnTimer > 0) e.recentTurnTimer = Math.max(0, e.recentTurnTimer - dt);
     if (e.rallyTimer && e.rallyTimer > 0) e.rallyTimer = Math.max(0, e.rallyTimer - dt);
+    if (e.bossOverheatTimer && e.bossOverheatTimer > 0) {
+      e.bossOverheatTimer = Math.max(0, e.bossOverheatTimer - dt);
+    }
     if (e.detonateCooldown > 0) e.detonateCooldown = Math.max(0, e.detonateCooldown - dt);
     if (e.freezeImmunity > 0) e.freezeImmunity = Math.max(0, e.freezeImmunity - dt);
     if (e.pullImmunity && e.pullImmunity > 0) e.pullImmunity = Math.max(0, e.pullImmunity - dt);
@@ -954,11 +957,12 @@ export function stepCombatTick(state: GameState, dt: number): void {
       }
     }
 
-    // REGEN: 3.5% maxHp/s passive regeneration (-70% when burning; RL-22 extra -50% & refreshes burn)
-    if (e.archetype === 'REGEN' && e.hp > 0 && e.hp < e.maxHp) {
+    // REGEN: 3.5% maxHp/s passive regeneration (BOSS_SLAGCORE: 1.5%/s; -70% when burning; RL-22 extra -50% & refreshes burn)
+    if ((e.archetype === 'REGEN' || e.archetype === 'BOSS_SLAGCORE') && e.hp > 0 && e.hp < e.maxHp) {
       const hasRL22 = hasRelic(state, 'RL-22');
       const burnPenalty = e.burnRemaining > 0 ? (hasRL22 ? 0.15 : 0.3) : 1.0;
-      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.035 * burnPenalty * dt);
+      const regenPct = e.archetype === 'BOSS_SLAGCORE' ? 0.015 : 0.035;
+      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * regenPct * burnPenalty * dt);
       if (hasRL22 && e.burnRemaining > 0) {
         e.burnRemaining = Math.max(e.burnRemaining, 3.0);
       }
@@ -988,13 +992,15 @@ export function stepCombatTick(state: GameState, dt: number): void {
       continue;
     }
 
-    // HEALER: every 3.0s heal allies within 2 hexes by 8% maxHp (halved if burning; RL-22 extra -50% on burning allies & refreshes burn)
-    if (e.archetype === 'HEALER' && e.hp > 0) {
-      e.healCooldown = Math.max(0, (e.healCooldown ?? 2.5) - dt);
+    // HEALER / BOSS_OBSERVER: periodically heal allies within 2 hexes (halved if burning; RL-22 extra -50% on burning allies & refreshes burn)
+    if ((e.archetype === 'HEALER' || e.archetype === 'BOSS_OBSERVER') && e.hp > 0) {
+      const isObserver = e.archetype === 'BOSS_OBSERVER';
+      e.healCooldown = Math.max(0, (e.healCooldown ?? (isObserver ? 2.8 : 2.5)) - dt);
       if (e.healCooldown <= 0) {
-        e.healCooldown = 3.0;
+        e.healCooldown = isObserver ? 3.2 : 3.0;
         const hasRL22 = hasRelic(state, 'RL-22');
-        const baseHealPct = e.burnRemaining > 0 ? 0.04 : 0.08;
+        const fullPct = isObserver ? 0.06 : 0.08;
+        const baseHealPct = e.burnRemaining > 0 ? fullPct * 0.5 : fullPct;
         let healedAny = false;
         for (const ally of state.enemies) {
           if (ally.hp > 0 && ally.hp < ally.maxHp && hexDistance(ally.currentHex, e.currentHex) <= 2) {
@@ -1009,7 +1015,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
         if (healedAny) {
           pushVisual(state, {
             kind: 'ring',
-            color: '#4ade80',
+            color: isObserver ? '#38bdf8' : '#4ade80',
             x1: e.x,
             y1: e.y,
             hexes: [e.currentHex],
@@ -1017,7 +1023,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
           });
           pushVisual(state, {
             kind: 'float_text',
-            color: '#86efac',
+            color: isObserver ? '#bae6fd' : '#86efac',
             x1: e.x,
             y1: e.y - 0.45,
             text: e.burnRemaining > 0 ? '✚ 弱效治癒' : '✚ 群體治癒',
@@ -1096,9 +1102,11 @@ export function stepCombatTick(state: GameState, dt: number): void {
     const turnHasteMult =
       e.recentTurnTimer > 0.2 && activeAffixes?.includes('haste_turn') ? 1.25 : 1.0;
     const rallyHasteMult = e.rallyTimer && e.rallyTimer > 0 ? 1.25 : 1.0;
+    const overheatSpeedMult = e.bossOverheatTimer && e.bossOverheatTimer > 0 ? 1.32 : 1.0;
     const speedHexPerSec =
       e.baseSpeed *
       bossPhaseSpeedMult *
+      overheatSpeedMult *
       chargerMult *
       berserkerMult *
       terrainSpeedMult *

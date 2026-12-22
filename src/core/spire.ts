@@ -65,9 +65,9 @@ export const SPIRE_AFFIX_META: Record<
 
 const LEGION_TEMPLATES = SPIRE_ENCOUNTERS.legions;
 
-const ACT_BOSS_META: Record<
+const ACT_BOSS_POOLS: Record<
   SpireAct,
-  { archetype: EnemyArchetype; name: string; escort: EnemyArchetype; escorts: EnemyArchetype[]; phaseHint: string }
+  { archetype: EnemyArchetype; name: string; escort: EnemyArchetype; escorts: EnemyArchetype[]; phaseHint: string }[]
 > = {
   1: SPIRE_ENCOUNTERS.bosses['1'],
   2: SPIRE_ENCOUNTERS.bosses['2'],
@@ -380,7 +380,8 @@ function buildSpireWaveDef(
   const patternLabel = SPIRE_PACING_META[pattern].label;
 
   if (kind === 'boss') {
-    const bossMeta = ACT_BOSS_META[act];
+    const bossPool = ACT_BOSS_POOLS[act];
+    const bossMeta = bossPool.find((b) => b.archetype === archetypes[0]) ?? bossPool[0]!;
     const escortArch = archetypes[1] ?? bossMeta.escort;
     const bossHp = Math.round(baseHp * (act === 1 ? 15 : act === 2 ? 18 : 22));
     return {
@@ -578,7 +579,8 @@ export function generateSpireActGraph(
 
       if (kind === 'combat' || kind === 'elite' || kind === 'boss') {
         if (kind === 'boss') {
-          const bMeta = ACT_BOSS_META[act];
+          const bossPool = ACT_BOSS_POOLS[act];
+          const bMeta = bossPool[Math.floor(rng.next() * bossPool.length)] ?? bossPool[0]!;
           const chosenEscort = bMeta.escorts[Math.floor(rng.next() * bMeta.escorts.length)] ?? bMeta.escort;
           node.legionName = bMeta.name;
           node.enemyArchetypes = [bMeta.archetype, chosenEscort];
