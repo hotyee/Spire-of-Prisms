@@ -130,7 +130,7 @@ test.describe('Spire 2.0 Non-Combat Nodes, 4 Schools, Terraform & Meta E2E', () 
       }
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
     }, SEED);
-    await expect(page.locator('#panel-inventory')).toContainText('💎 輔助寶石背包 (1)');
+    await expect(page.locator('#panel-inventory [data-bag-equip]')).toHaveCount(1);
     const prismCardCount = await page.locator('[data-terraform-uid]', { hasText: '古代稜鏡' }).count();
     expect(prismCardCount).toBe(2);
 
@@ -144,11 +144,11 @@ test.describe('Spire 2.0 Non-Combat Nodes, 4 Schools, Terraform & Meta E2E', () 
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
       drv.dispatch({ type: 'SELECT_TOWER', towerId: drv.getTowerIds()[0]! });
     }, SEED);
-    await expect(page.locator('#panel-inventory')).toContainText('💎 輔助寶石背包 (2)');
+    await expect(page.locator('#panel-inventory [data-bag-equip]')).toHaveCount(2);
     const equipBtn = page.locator('#panel-inspector [data-equip-bag="0"]');
     await expect(equipBtn).toBeVisible();
     await equipBtn.click();
-    await expect(page.locator('#panel-inventory')).toContainText('💎 輔助寶石背包 (1)');
+    await expect(page.locator('#panel-inventory [data-bag-equip]')).toHaveCount(1);
 
     expect(errors).toEqual([]);
   });

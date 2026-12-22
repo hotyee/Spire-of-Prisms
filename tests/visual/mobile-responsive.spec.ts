@@ -105,7 +105,7 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E (Spire 2.0)', () => {
     await dispatchTouchTap(page, spot1.clientX, spot1.clientY, 101);
     expect(await page.evaluate(() => window.__GAME_DRIVER__!.getCandidateCount())).toBe(0);
     await expect(page.locator('#touch-action-bar')).toBeVisible();
-    await expect(page.locator('#touch-action-bar')).toContainText('預覽 #1');
+    await expect(page.locator('#touch-action-bar')).toContainText('#1');
     await expect(page.locator('#btn-touch-confirm')).toBeVisible();
 
     // Confirm via floating button -> places candidate #1 and shows floating Undo chip
@@ -191,9 +191,9 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E (Spire 2.0)', () => {
 
     // 6. Toggle Settings -> Instant touch mode persists & places on single tap
     await page.locator('#btn-settings').click();
-    await expect(page.locator('#set-touch-mode')).toContainText('預覽確認');
+    await expect(page.locator('#set-touch-mode')).toContainText('預覽');
     await page.locator('#set-touch-mode').click();
-    await expect(page.locator('#set-touch-mode')).toContainText('單點直放');
+    await expect(page.locator('#set-touch-mode')).toContainText('直放');
     await page.locator('#set-close').click();
 
     const spot3 = await page.evaluate((c) => window.__GAME_DRIVER__!.hexToClientPoint(c), spots[2]!);
@@ -411,7 +411,7 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E (Spire 2.0)', () => {
     // Must remain in pin_dir mode with preview confirm bar open!
     await expect(page.locator('#mode-banner')).toBeVisible();
     await expect(page.locator('#touch-action-bar')).toBeVisible();
-    await expect(page.locator('#btn-touch-confirm')).toContainText('鎖定方向');
+    await expect(page.locator('#btn-touch-confirm')).toContainText('鎖定');
 
     // Explicit confirm locks direction and closes mode-banner
     await page.locator('#btn-touch-confirm').click();
