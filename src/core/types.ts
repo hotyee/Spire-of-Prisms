@@ -470,6 +470,8 @@ export interface TerraformCard {
   charges?: number;
 }
 
+export type SpirePacingPattern = 'steady' | 'vanguard' | 'surge' | 'flank' | 'champion';
+
 export interface SpireNode {
   id: string;
   act: SpireAct;
@@ -480,6 +482,7 @@ export interface SpireNode {
   legionName?: string;
   enemyArchetypes?: EnemyArchetype[];
   affixes?: SpireAffixId[];
+  pacingPattern?: SpirePacingPattern;
   rewardKind?: SpireRewardKind;
   rewardLabel?: string;
   waveDef?: WaveDef;

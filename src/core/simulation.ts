@@ -221,6 +221,7 @@ export {
   getSpireCenter,
   spireRadiusForAct,
   SPIRE_BASE_RADIUS,
+  SPIRE_PACING_META,
   isOffsetActiveInAct,
   leaveSpireShop,
   resolveSpireCampfire,
