@@ -186,19 +186,18 @@ test('M3: All 4 Runic Path Slates (vuln, shatter, catalyze, alchemy) function ac
   s2.phase = 'COMBAT';
   const e2 = spawnEnemy(s2, 'JUGGER', 500, { x: 0, y: 0, path: [pHex, spireHex(7, 6)], pathIndex: 1, progress: 0, currentHex: pHex });
   stepSimulation(s2, FIXED_DT);
-  assert.ok(e2.chillRatio >= 0.35 && e2.shatterAmount >= 15);
+  assert.ok(e2.chillRatio >= 0.35 && (e2.vulnRemaining ?? 0) > 0);
 
-  // 3. slate_catalyze (detonates 25% of remaining burn + poison as true damage with 3s CD)
+  // 3. slate_catalyze (detonates 40% of remaining poison as true damage with 2.5s CD)
   const s3 = createSpireRunState(20260307);
   const catCard = createTerraformCard(s3, 'slate', { slateId: 'slate_catalyze' });
   s3.spire!.terraformHand.push(catCard);
   assert.equal(applyTerraformCard(s3, catCard.uid, pHex), true);
   s3.phase = 'COMBAT';
   const e3 = spawnEnemy(s3, 'GRUNT', 500, { x: 0, y: 0, path: [pHex, spireHex(7, 6)], pathIndex: 1, progress: 0, currentHex: pHex });
-  e3.burnDps = 40;
-  e3.burnRemaining = 4.0; // 160 remaining burn -> 25% = 40 burst!
+  e3.poisonStacks = [{ dps: 40, remaining: 4.0 }]; // 160 remaining poison -> 40% = 64 burst!
   stepSimulation(s3, FIXED_DT);
-  assert.ok(e3.hp <= 461, `Expected catalyze burst of ~40 true damage, hp=${e3.hp}`);
+  assert.ok(e3.hp <= 438, `Expected catalyze burst of ~64 true damage, hp=${e3.hp}`);
   assert.ok((e3.slateCatalyzeCd ?? 0) > 2.0);
 
   // 4. slate_alchemy (+3G when enemy dies on or adjacent to slate)

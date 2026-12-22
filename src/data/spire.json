@@ -14,7 +14,7 @@
       "name": "🔥 催化石板",
       "badge": "🔥",
       "color": "#f97316",
-      "description": "路徑石板：踩過時立即引爆 40% 剩餘毒／火總傷為真傷（每怪 CD 2.5s）"
+      "description": "路徑石板：踩過時立即引爆 40% 剩餘劇毒總傷為真傷（每怪 CD 2.5s）"
     },
     "slate_alchemy": {
       "id": "slate_alchemy",
@@ -27,10 +27,10 @@
     "slate_shatter": {
       "id": "slate_shatter",
       "category": "path",
-      "name": "🌀 碎甲緩速石板",
+      "name": "🌀 緩速易傷石板",
       "badge": "🌀",
       "color": "#38bdf8",
-      "description": "路徑石板：踩過時施加 2.5 秒 35% 緩速與 -15 破甲"
+      "description": "路徑石板：踩過時施加 2.5 秒 35% 緩速與易傷 +25%"
     },
     "slate_rift_amp": {
       "id": "slate_rift_amp",
@@ -97,13 +97,13 @@
     "lava": {
       "name": "🌋 熔岩裂隙",
       "badge": "🌋",
-      "description": "鋪設熔岩帶（敵人每秒承受 2.5% 最大生命火傷，可使用 2 次）",
+      "description": "鋪設熔岩帶（每秒 2.5% 最大生命火傷並施加易傷 +25%，可使用 2 次）",
       "charges": 2
     },
     "mire": {
       "name": "🟣 晶化泥沼",
       "badge": "🟣",
-      "description": "鋪設泥沼帶（敵人移動速度 -25%，可使用 2 次）",
+      "description": "鋪設泥沼帶（敵人緩速 -25% 並疊加劇毒，可使用 2 次）",
       "charges": 2
     },
     "chasm": {

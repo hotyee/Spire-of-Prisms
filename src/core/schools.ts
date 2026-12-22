@@ -532,32 +532,24 @@ export function applySculptorHexStepDamage(state: GameState, enemy: Enemy, coord
     enemy.antiHealRemaining = Math.max(enemy.antiHealRemaining ?? 0, 2.0);
   }
 
-  // Differentiate base & fused terrain roles
+  // Differentiate base & fused terrain roles (3-status model: Poison stacking, Chill, Vulnerable)
   let roleMult = 1.0;
   if (fused === 'magma_core') {
     roleMult = 1.5;
-    const burnDps = Math.max(10, Math.round(enemy.maxHp * 0.025));
-    enemy.burnDps = Math.max(enemy.burnDps, burnDps);
-    enemy.burnRemaining = Math.max(enemy.burnRemaining, 4.5);
-    enemy.shatterAmount = Math.max(enemy.shatterAmount, 10);
-    enemy.shatterRemaining = Math.max(enemy.shatterRemaining, 3.0);
+    enemy.vulnRemaining = Math.max(enemy.vulnRemaining ?? 0, 4.0);
   } else if (fused === 'stasis_bog') {
     roleMult = 0.85;
-    const poisonDps = Math.max(6, Math.round(enemy.maxHp * 0.02));
-    if (enemy.poisonStacks.length < 12) {
-      enemy.poisonStacks.push({ dps: poisonDps, remaining: 5.0 });
-    }
-    if (enemy.archetype !== 'UNSTOPPABLE' && enemy.freezeImmunity <= 0) {
-      enemy.freezeRemaining = Math.max(enemy.freezeRemaining, 0.6);
-      enemy.freezeImmunity = 2.5;
+    const poisonDps = Math.max(6, Math.round(enemy.maxHp * 0.015));
+    for (let ps = 0; ps < 2; ps++) {
+      if (enemy.poisonStacks.length < 12) {
+        enemy.poisonStacks.push({ dps: poisonDps, remaining: 5.0 });
+      }
     }
   } else if (fused === 'steam_vent') {
     roleMult = 1.15;
   } else if (terr === 'lava') {
     roleMult = 1.25;
-    const burnDps = Math.max(6, Math.round(enemy.maxHp * 0.015));
-    enemy.burnDps = Math.max(enemy.burnDps, burnDps);
-    enemy.burnRemaining = Math.max(enemy.burnRemaining, 3.5);
+    enemy.vulnRemaining = Math.max(enemy.vulnRemaining ?? 0, 3.0);
   } else if (terr === 'mire') {
     roleMult = 0.65;
     const poisonDps = Math.max(4, Math.round(enemy.maxHp * 0.015));

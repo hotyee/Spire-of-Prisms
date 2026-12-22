@@ -38,7 +38,7 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
     category: 'path',
     name: '🔥 催化石板',
     towerEffect: null,
-    terrainEffect: '引爆 40% 毒／火餘傷＋地紋共振層數（CD 2.5s）',
+    terrainEffect: '引爆 40% 剩餘劇毒總傷＋地紋共振層數（CD 2.5s）',
     sculptorAllowed: true,
   },
   slate2_alchemy: {
@@ -52,9 +52,9 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
   slate2_shatter: {
     id: 'slate2_shatter',
     category: 'path',
-    name: '🌀 碎甲石板',
+    name: '🌀 緩速易傷板',
     towerEffect: null,
-    terrainEffect: '施加 2.5s 緩速 35% 與 -15 破甲',
+    terrainEffect: '施加 2.5s 緩速 35% 與易傷 +25%',
     sculptorAllowed: true,
   },
   slate2_rift_amp: {
@@ -136,10 +136,11 @@ export function resolveTerrainReaction(params: {
   hasPlateau: boolean;
   hasPrismOrAxis: boolean;
   isChilled: boolean;
-  isFrozen: boolean;
+  isFrozen?: boolean;
   isPoisoned: boolean;
-  isBurning: boolean;
-  isShocked: boolean;
+  isBurning?: boolean;
+  isShocked?: boolean;
+  isVuln?: boolean;
   maxHp: number;
   isBoss: boolean;
 }): TerrainReactionResult | null {
@@ -150,10 +151,11 @@ export function resolveTerrainReaction(params: {
     hasPlateau,
     hasPrismOrAxis,
     isChilled,
-    isFrozen,
+    isFrozen = false,
     isPoisoned,
-    isBurning,
-    isShocked,
+    isBurning = false,
+    isShocked = false,
+    isVuln = false,
     maxHp,
     isBoss,
   } = params;
@@ -162,7 +164,7 @@ export function resolveTerrainReaction(params: {
     return {
       id: 'thermal_shock',
       bonusTrueDamage: Math.round(Math.min(isBoss ? 1200 : 400, Math.max(24, maxHp * 0.04))),
-      armorShred: 12,
+      armorShred: 0,
       splashRadius: 0,
       chainTargets: 0,
     };
@@ -176,7 +178,7 @@ export function resolveTerrainReaction(params: {
       chainTargets: 0,
     };
   }
-  if (isFrozen && (hasPlateau || hasSteamVent)) {
+  if ((isChilled || isFrozen) && (hasPlateau || hasSteamVent)) {
     return {
       id: 'cryo_shatter',
       bonusTrueDamage: Math.round(Math.min(isBoss ? 1500 : maxHp, Math.max(30, maxHp * 0.05))),
@@ -185,7 +187,7 @@ export function resolveTerrainReaction(params: {
       chainTargets: 0,
     };
   }
-  if (isShocked && hasPrismOrAxis) {
+  if ((isVuln || isShocked) && hasPrismOrAxis) {
     return {
       id: 'astral_chain',
       bonusTrueDamage: Math.round(Math.min(isBoss ? 800 : 280, Math.max(18, maxHp * 0.03))),
@@ -202,9 +204,9 @@ export function resolveTerrainReaction(params: {
 export type FusedTerrainKind = 'magma_core' | 'stasis_bog' | 'steam_vent';
 
 export const FUSED_TERRAIN_META: Record<FusedTerrainKind, { name: string; summary: string }> = {
-  magma_core: { name: '🌋 星核岩漿', summary: '1.5× 地形傷＋強灼燒＋融甲 -10' },
-  stasis_bog: { name: '🟣 時滯沼澤', summary: '0.85× 地形傷＋緩速 40%＋強毒＋微定身 0.6s' },
-  steam_vent: { name: '💨 蒸汽裂口', summary: '1.15× 地形傷＋鄰格 60% 濺射真傷＋熱震破甲' },
+  magma_core: { name: '🌋 星核岩漿', summary: '1.5× 地形傷＋強易傷 4s' },
+  stasis_bog: { name: '🟣 時滯沼澤', summary: '0.85× 地形傷＋緩速 40%＋多層劇毒' },
+  steam_vent: { name: '💨 蒸汽裂口', summary: '1.15× 地形傷＋鄰格 60% 濺射真傷＋熱震易傷' },
 };
 
 /** Marks all 1-ring adjacent hexes around a merged tower as charged (+30% next wave). */
