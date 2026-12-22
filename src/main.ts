@@ -23,6 +23,7 @@ import {
   type SeedSharePayload,
   getSpireShapeMeta,
   handleSpireWaveClear,
+  SCHOOL_DEFS,
   SPIRE2_POOL_LEVELS,
   SPIRE2_RELICS_BY_ID,
 } from './core/simulation';
@@ -63,6 +64,7 @@ import {
   type RendererKind,
 } from './render/renderer';
 import { renderActionPanelView, renderModeBannerPanel } from './ui/action-panel';
+import { getSchoolPortraitUrl } from './ui/school-portraits';
 import {
   executeBoardClickAction,
   handleBoardTouchTap,
@@ -1232,7 +1234,18 @@ function renderModal(): void {
   });
 }
 
+const hudSchoolAvatar = document.getElementById('hud-school-avatar');
+let lastRenderedHudSchool: string | null = null;
+
 function updateHud(): void {
+  const activeSchoolId = normalizeSchoolId(state.schoolId ?? state.runConfig.lordId);
+  if (hudSchoolAvatar && lastRenderedHudSchool !== activeSchoolId) {
+    lastRenderedHudSchool = activeSchoolId;
+    const school = SCHOOL_DEFS[activeSchoolId];
+    hudSchoolAvatar.style.setProperty('--lord-accent', school.accent);
+    hudSchoolAvatar.title = `${school.name} — ${school.shortRule}`;
+    hudSchoolAvatar.innerHTML = `<img src="${getSchoolPortraitUrl(activeSchoolId)}" alt="${school.name}" loading="eager" decoding="async" />`;
+  }
   const stagePrefix = `Stage ${state.map.stageNumber} · ${state.map.name}`;
   if (state.map.modifier) {
     mapSubtitle.textContent = `${stagePrefix} · ${state.map.modifier.tag}`;
