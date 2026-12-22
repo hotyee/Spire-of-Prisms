@@ -459,103 +459,103 @@ export function validateGameConfig(raw: {
 
   const full30Waves: import('../core/types').WaveDef[] = [
     // Act I (W1-W10): Pure introductory waves + W5 Elite + W10 Stonehide Boss
-    mkPureWave(1, '礦道先遣', '純波：礦道步兵（均衡入門）', 22, [
+    mkPureWave(1, '裂隙先遣', '純波：蝕影行者（均衡入門）', 22, [
       { archetype: 'GRUNT', count: 14, hpPerUnit: 155, interval: 0.72, delay: 0.3 },
     ]),
-    mkPureWave(2, '蟲群湧動', '純波：結晶蟲群（高速量多，怕範圍）', 24, [
+    mkPureWave(2, '碎光湧動', '純波：碎光蟲群（高速量多，怕範圍）', 24, [
       { archetype: 'SWARM', count: 28, hpPerUnit: 95, interval: 0.36, delay: 0.3 },
     ]),
-    mkPureWave(3, '直線衝鋒', '純波：直線衝鋒者（直線加速，靠轉角克制）', 26, [
+    mkPureWave(3, '裂隙衝鋒', '純波：裂隙疾影（直線加速，靠轉角克制）', 26, [
       { archetype: 'CHARGER', count: 16, hpPerUnit: 280, interval: 0.65, delay: 0.3 },
     ]),
-    mkPureWave(4, '重甲進逼', '純波：重甲巨像（80 高甲，怕破甲／劇毒）', 30, [
+    mkPureWave(4, '石基進逼', '純波：石基重裝體（80 高甲，怕折光破甲／碎甲）', 30, [
       { archetype: 'JUGGER', count: 9, hpPerUnit: 760, interval: 1.05, delay: 0.3 },
     ]),
-    mkPureWave(5, '★ 菁英：光環領主', '菁英：光環領主＋步兵（周圍減傷加速）', 42, [
+    mkPureWave(5, '★ 菁英：蝕光領主', '菁英：蝕光領主＋蝕影行者（周圍減傷加速）', 42, [
       { archetype: 'HERALD', count: 2, hpPerUnit: 1350, interval: 2.2, delay: 0.4 },
       { archetype: 'GRUNT', count: 12, hpPerUnit: 420, interval: 0.65, delay: 1.0 },
     ], { isElite: true }),
-    mkPureWave(6, '分裂增殖', '純波：分裂史萊姆（死亡分裂 3 小怪）', 32, [
+    mkPureWave(6, '裂影增殖', '純波：裂影核（死亡分裂 3 枚殘影微粒）', 32, [
       { archetype: 'SPLITTER', count: 12, hpPerUnit: 620, interval: 0.85, delay: 0.3 },
     ]),
-    mkPureWave(7, '相位閃現', '純波：相位瞬移怪（沿路瞬移 2 格，凍結打斷）', 34, [
+    mkPureWave(7, '相位閃現', '純波：相位蝕影（沿路瞬移 2 格，凍結打斷）', 34, [
       { archetype: 'PHASER', count: 14, hpPerUnit: 680, interval: 0.78, delay: 0.3 },
     ]),
-    mkPureWave(8, '再生魔像', '純波：再生魔像（每秒回血，火灼燒 -70%）', 36, [
+    mkPureWave(8, '癒影石傀', '純波：癒影石傀（每秒回血，火灼燒 -70%）', 36, [
       { archetype: 'REGEN', count: 12, hpPerUnit: 920, interval: 0.9, delay: 0.3 },
     ]),
-    mkPureWave(9, '週期護盾', '純波：週期護盾兵（定時開盾，考驗破盾爆發）', 38, [
+    mkPureWave(9, '稜鏡盾陣', '純波：稜鏡盾衛（定時開盾，考驗破盾爆發）', 38, [
       { archetype: 'AEGIS', count: 12, hpPerUnit: 1050, interval: 0.9, delay: 0.3 },
     ]),
-    mkPureWave(10, '👑 幕間首領：岩甲巨獸', 'Boss：岩甲巨獸＋蟲群（高甲喚蟲）', 75, [
+    mkPureWave(10, '👑 幕間首領：岩甲巨獸', 'Boss：岩甲巨獸＋碎光蟲群（高甲喚蟲）', 75, [
       { archetype: 'BOSS_STONEHIDE', count: 1, hpPerUnit: 11500, interval: 1.0, delay: 0.5 },
       { archetype: 'SWARM', count: 14, hpPerUnit: 260, interval: 0.45, delay: 2.2 },
     ], { isElite: true, isBoss: true }),
 
     // Act II (W11-W20): Steep 1.75x scaling + Berserker, Jammer, Healer, Unstoppable
-    mkPureWave(11, '時間狂暴', '純波：時間狂暴者（越拖越快，反純長迷宮）', 42, [
+    mkPureWave(11, '過載狂奔', '純波：過載蝕獸（越拖越快，反純長迷宮）', 42, [
       { archetype: 'BERSERKER', count: 16, hpPerUnit: 2100, interval: 0.7, delay: 0.3 },
     ]),
-    mkPureWave(12, '力場干擾', '純波：干擾工兵（2 格內塔攻速 -30%，靠遠程點殺）', 44, [
+    mkPureWave(12, '靜默干擾', '純波：靜默擾頻體（2 格內塔攻速 -30%，靠遠程點殺）', 44, [
       { archetype: 'JAMMER', count: 14, hpPerUnit: 2400, interval: 0.78, delay: 0.3 },
     ]),
-    mkPureWave(13, '聖光治癒', '純波：治癒祭司（2 格群補，優先狙擊／灼燒）', 46, [
+    mkPureWave(13, '逆光織補', '純波：逆光織補者（2 格群補，優先狙擊／灼燒）', 46, [
       { archetype: 'HEALER', count: 12, hpPerUnit: 2750, interval: 0.88, delay: 0.3 },
     ]),
-    mkPureWave(14, '霸體衝陣', '純波：霸體巨獸（免凍免拉，靠純 DPS 硬吃）', 48, [
+    mkPureWave(14, '無相衝陣', '純波：無相巨偶（免凍免拉，靠純 DPS 硬吃）', 48, [
       { archetype: 'UNSTOPPABLE', count: 10, hpPerUnit: 4200, interval: 1.0, delay: 0.3 },
     ]),
-    mkPureWave(15, '★ 菁英：再生領主', '菁英：光環領主＋再生魔像（雙重續戰）', 62, [
+    mkPureWave(15, '★ 菁英：癒影領主', '菁英：蝕光領主＋癒影石傀（雙重續戰）', 62, [
       { archetype: 'HERALD', count: 3, hpPerUnit: 5600, interval: 1.8, delay: 0.4 },
       { archetype: 'REGEN', count: 10, hpPerUnit: 3900, interval: 0.85, delay: 1.2 },
     ], { isElite: true }),
-    mkPureWave(16, '高階瞬移', '純波：相位瞬移怪（高血沿路閃現，凍結克制）', 52, [
+    mkPureWave(16, '高階瞬移', '純波：相位蝕影（高血沿路閃現，凍結克制）', 52, [
       { archetype: 'PHASER', count: 16, hpPerUnit: 4400, interval: 0.72, delay: 0.3 },
     ]),
-    mkPureWave(17, '重盾推進', '純波：週期護盾兵（厚盾交替開啟）', 54, [
+    mkPureWave(17, '重盾推進', '純波：稜鏡盾衛（厚盾交替開啟）', 54, [
       { archetype: 'AEGIS', count: 14, hpPerUnit: 5200, interval: 0.82, delay: 0.3 },
     ]),
-    mkPureWave(18, '狂暴洪流', '純波：時間狂暴者（高壓時間競速）', 56, [
+    mkPureWave(18, '過載洪流', '純波：過載蝕獸（高壓時間競速）', 56, [
       { archetype: 'BERSERKER', count: 18, hpPerUnit: 5600, interval: 0.65, delay: 0.3 },
     ]),
-    mkPureWave(19, '電磁封鎖', '純波：干擾工兵（大範圍降攻速封鎖）', 58, [
+    mkPureWave(19, '靜默封鎖', '純波：靜默擾頻體（大範圍降攻速封鎖）', 58, [
       { archetype: 'JAMMER', count: 16, hpPerUnit: 6200, interval: 0.74, delay: 0.3 },
     ]),
-    mkPureWave(20, '👑 幕間首領：相位編織者', 'Boss：相位編織者＋瞬移護衛', 95, [
+    mkPureWave(20, '👑 幕間首領：相位編織者', 'Boss：相位編織者＋相位蝕影', 95, [
       { archetype: 'BOSS_PHASEWEAVER', count: 1, hpPerUnit: 48000, interval: 1.0, delay: 0.5 },
       { archetype: 'PHASER', count: 8, hpPerUnit: 4200, interval: 0.9, delay: 2.0 },
     ], { isElite: true, isBoss: true }),
 
     // Act III (W21-W30): Steep 3.4x endgame scaling for epic multi-entry mazes
-    mkPureWave(21, '終局霸體', '純波：霸體巨獸（免控重壓測試純輸出）', 64, [
+    mkPureWave(21, '終局無相', '純波：無相巨偶（免控重壓測試純輸出）', 64, [
       { archetype: 'UNSTOPPABLE', count: 12, hpPerUnit: 11800, interval: 0.95, delay: 0.3 },
     ]),
-    mkPureWave(22, '聖殿祭司團', '純波：治癒祭司（高頻群補，考驗點殺與灼燒）', 66, [
+    mkPureWave(22, '逆光織陣', '純波：逆光織補者（高頻群補，考驗點殺與灼燒）', 66, [
       { archetype: 'HEALER', count: 14, hpPerUnit: 10500, interval: 0.82, delay: 0.3 },
     ]),
-    mkPureWave(23, '深淵狂暴', '純波：時間狂暴者（終局高速壓迫）', 68, [
+    mkPureWave(23, '裂隙過載', '純波：過載蝕獸（終局高速壓迫）', 68, [
       { archetype: 'BERSERKER', count: 20, hpPerUnit: 12400, interval: 0.62, delay: 0.3 },
     ]),
-    mkPureWave(24, '虛空干擾陣', '純波：干擾工兵（考驗全圖狙擊覆蓋）', 70, [
+    mkPureWave(24, '靜默亂頻陣', '純波：靜默擾頻體（考驗全圖狙擊覆蓋）', 70, [
       { archetype: 'JAMMER', count: 16, hpPerUnit: 13600, interval: 0.72, delay: 0.3 },
     ]),
-    mkPureWave(25, '★ 菁英：霸體領主', '菁英：光環領主＋霸體巨獸（終局雙壓）', 88, [
+    mkPureWave(25, '★ 菁英：無相領主', '菁英：蝕光領主＋無相巨偶（終局雙壓）', 88, [
       { archetype: 'HERALD', count: 4, hpPerUnit: 19500, interval: 1.6, delay: 0.4 },
       { archetype: 'UNSTOPPABLE', count: 10, hpPerUnit: 16800, interval: 0.9, delay: 1.2 },
     ], { isElite: true }),
-    mkPureWave(26, '極光護盾', '純波：週期護盾兵（極厚護盾檢驗爆發）', 74, [
+    mkPureWave(26, '折射盾壁', '純波：稜鏡盾衛（極厚護盾檢驗爆發）', 74, [
       { archetype: 'AEGIS', count: 16, hpPerUnit: 18500, interval: 0.78, delay: 0.3 },
     ]),
-    mkPureWave(27, '不死魔像', '純波：再生魔像（高額回血，無灼燒極難擊殺）', 76, [
+    mkPureWave(27, '不滅石傀', '純波：癒影石傀（高額回血，無灼燒極難擊殺）', 76, [
       { archetype: 'REGEN', count: 16, hpPerUnit: 21000, interval: 0.8, delay: 0.3 },
     ]),
-    mkPureWave(28, '相位奇襲', '純波：相位瞬移怪（終局連續閃現）', 78, [
+    mkPureWave(28, '相位奇襲', '純波：相位蝕影（終局連續閃現）', 78, [
       { archetype: 'PHASER', count: 18, hpPerUnit: 22500, interval: 0.68, delay: 0.3 },
     ]),
-    mkPureWave(29, '終焉狂潮', '純波：時間狂暴者（關底前最終極限檢驗）', 82, [
+    mkPureWave(29, '終焉過載', '純波：過載蝕獸（關底前最終極限檢驗）', 82, [
       { archetype: 'BERSERKER', count: 22, hpPerUnit: 25000, interval: 0.58, delay: 0.3 },
     ]),
-    mkPureWave(30, '👑 終局首領：稜鏡吞噬者', 'Boss：稜鏡吞噬者＋光環領主（三階段終戰）', 150, [
+    mkPureWave(30, '👑 終局首領：稜鏡吞噬者', 'Boss：稜鏡吞噬者＋蝕光領主（三階段終戰）', 150, [
       { archetype: 'BOSS_PRISMDEVOURER', count: 1, hpPerUnit: 215000, interval: 1.0, delay: 0.5 },
       { archetype: 'HERALD', count: 3, hpPerUnit: 26000, interval: 2.0, delay: 2.5 },
     ], { isElite: true, isBoss: true }),

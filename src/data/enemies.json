@@ -178,7 +178,7 @@
       "isBoss": true,
       "color": "#e11d48",
       "badge": "王",
-      "tip": "Map 1 Boss：高護甲，每損失 25% 血召喚 4 隻結晶蟲群"
+      "tip": "Act 1 Boss：高護甲，每損失 25% 血召喚 4 隻碎光蟲群"
     },
     "BOSS_PHASEWEAVER": {
       "name": "相位編織者",
@@ -190,7 +190,7 @@
       "isBoss": true,
       "color": "#06b6d4",
       "badge": "王",
-      "tip": "Map 2 Boss：每隔數格相位穿牆前躍，但穿過實心牆承受 1.5x 真傷"
+      "tip": "Act 2 Boss：每隔數格相位穿牆前躍，但穿過實心牆承受 1.5x 真傷"
     },
     "BOSS_PRISMDEVOURER": {
       "name": "稜鏡吞噬者",
@@ -202,7 +202,7 @@
       "isBoss": true,
       "color": "#d946ef",
       "badge": "噬",
-      "tip": "Map 3 終局 Boss：三階段切換（高甲重裝 → 高速衝鋒 → 召喚分裂護衛＋韌性強化）"
+      "tip": "Act 3 終局 Boss：三階段切換（高甲重裝 → 高速衝鋒 → 召喚分裂護衛＋韌性強化）"
     }
   }
 }

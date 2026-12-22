@@ -162,7 +162,7 @@
       "waves": [
         {
           "waveNumber": 1,
-          "title": "礦道偵察",
+          "title": "裂隙偵察",
           "clearGold": 16,
           "groups": [
             {
@@ -274,7 +274,7 @@
         },
         {
           "waveNumber": 7,
-          "title": "史萊姆分裂",
+          "title": "裂影核分裂",
           "clearGold": 27,
           "groups": [
             {
@@ -1125,10 +1125,10 @@
     {
       "id": "map_3_phantom_mine",
       "index": 2,
-      "name": "Map 3 · 幽靈礦坑",
+      "name": "Map 3 · 裂影深井",
       "subtitle": "地底深井礦陣 · 三座可開採晶礦與深淵坑道，進圖立即回血 +4",
       "modifier": {
-        "tag": "👻 相位瞬移怪 +30% · ❤️ 進圖回血 +4",
+        "tag": "👻 相位蝕影 +30% · ❤️ 進圖回血 +4",
         "phaserCountMult": 1.3,
         "bonusEntryHeal": 4
       },
