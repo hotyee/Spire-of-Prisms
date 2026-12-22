@@ -1,28 +1,76 @@
+import { castHexRay, hexKey } from '../../../src/core/hex';
 import { dispatchCommand, getMaxElementSockets } from '../../../src/core/simulation';
+import type { GameState, HexCoord } from '../../../src/core/types';
 import { applyTerraformCardsFromHand, type SchoolBotStrategy } from './base';
 
+function parseHexKey(key: string): HexCoord {
+  const [q, r] = key.split(',').map(Number);
+  return { q: q!, r: r! };
+}
+
+/** Rotate each restored ancient_prism to maximize path hits + prism chaining along its 60° outgoing ray. */
+function optimizePrismOrientations(state: GameState): void {
+  if (state.restoredPrisms.length === 0) return;
+  const pathSet = new Set(state.path.map(hexKey));
+  for (const pk of state.restoredPrisms) {
+    if (state.tiles[pk] !== 'ancient_prism') continue;
+    const coord = parseHexKey(pk);
+    let bestDir = state.prismDirs?.[pk] ?? 0;
+    let bestScore = -1;
+    for (let dir = 0; dir < 6; dir++) {
+      const ray = castHexRay(coord, dir, 6, state.tiles, state.map.cols, state.map.rows, true);
+      let pathHits = 0;
+      for (const h of ray.hexes) {
+        if (pathSet.has(hexKey(h))) pathHits++;
+      }
+      const chainsPrism =
+        ray.hitPrismHex !== null && state.restoredPrisms.includes(hexKey(ray.hitPrismHex)) ? 1 : 0;
+      const chasmBonus = ray.piercedChasm ? 1.5 : 0;
+      const score = pathHits * 10 + chainsPrism * 18 + chasmBonus;
+      if (score > bestScore) {
+        bestScore = score;
+        bestDir = dir;
+      }
+    }
+    if (state.prismDirs?.[pk] !== bestDir) {
+      dispatchCommand(state, { type: 'ROTATE_PRISM', coord, dir: bestDir });
+    }
+  }
+}
+
+/** Returns true if `coord` shares a 60° axial line with any restored ancient_prism. */
+function alignsWithPrism(state: GameState, coord: HexCoord): boolean {
+  for (const pk of state.restoredPrisms) {
+    const p = parseHexKey(pk);
+    if (coord.q === p.q || coord.r === p.r || coord.q + coord.r === p.q + p.r) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
- * 折光稜鏡師 (Prism Lens) initial bot strategy (PR-A compile-safe + functional baseline;
- * PR-C will add full beam-bounce rotation search and N=200 tuning).
+ * 折光稜鏡師 (Prism Lens) bot strategy (PR-C):
+ * - Strongly prefers blue primary towers and eagerly sockets red/yellow into blue towers.
+ * - Aligns builds along 60° axes of restored ancient prisms.
+ * - Rotates every restored prism during PREP to maximize path coverage & multi-bounce chains.
  */
 export const prismLensStrategy: SchoolBotStrategy = {
   schoolId: 'prism_lens',
 
-  scoreCandidateHex(_state, _coord, baseScore) {
-    return baseScore;
+  scoreCandidateHex(state, coord, baseScore) {
+    return alignsWithPrism(state, coord) ? baseScore + 4 : baseScore;
   },
 
   scoreBuildCandidate(state, candidateIndex, baseScore) {
     const c = state.candidates[candidateIndex];
     if (!c) return baseScore;
-    // Prefer blue primaries to avoid the 75% non-blue main-tower tradeoff
-    return c.color === 'blue' ? baseScore + 45 : baseScore;
+    return c.color === 'blue' ? baseScore + 55 : baseScore;
   },
 
   shouldSocket(state, candidateIndex, socketTarget, mergedTier, overcharge) {
     const c = state.candidates[candidateIndex];
     if (!socketTarget || state.towers.length < 2) return false;
-    // Socket non-blue gems eagerly into blue towers (no penalty + unlocks refraction)
     if (c && c.color !== 'blue' && socketTarget.color === 'blue') {
       return socketTarget.elementSockets.length < getMaxElementSockets(socketTarget.tier);
     }
@@ -52,7 +100,6 @@ export const prismLensStrategy: SchoolBotStrategy = {
 
   runPrepActions(ctx) {
     const res = applyTerraformCardsFromHand(ctx, false);
-    // Equip spare gems from bag onto blue towers first
     const { state } = ctx;
     for (let bagIdx = state.gemBag.length - 1; bagIdx >= 0; bagIdx--) {
       const gem = state.gemBag[bagIdx];
@@ -70,6 +117,7 @@ export const prismLensStrategy: SchoolBotStrategy = {
         });
       }
     }
+    optimizePrismOrientations(state);
     return res;
   },
 };

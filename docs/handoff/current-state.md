@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-22（目前分支 `fix/balance-blue-and-mirror`）
-- **main 最新合併**：`392df38 fix(sculptor,bots): fix altar-slate bot blindness and tune Boss burn to 11.5% (13.5% S2R-S04) (#98)`
+- **快照時間**：2026-12-22（目前分支 `feat/prism-lens-bot-balance`）
+- **main 最新合併**：`f082985 feat(render,ui): add prism_lens arrows, multi-bounce coverage preview & desktop/mobile rotate (#102)`
 - **CONFIG_HASH**：`e1500c79`
-- **L2 單元測試檔**：64 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#98 sculptor,bots、#97 core,data、#96 core,data、#95 core,data、#94 spec、#93 design
+- **L2 單元測試檔**：65 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#102 render,ui、#101 core,data、#100 spec、#99 balance、#98 sculptor,bots、#97 core,data
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
