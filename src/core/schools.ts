@@ -73,8 +73,8 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
   },
 };
 
-export const MIRROR_OWNER_DAMAGE_MULT = 0.75;
-export const MIRROR_ECHO_DAMAGE_MULT = 0.45;
+export const MIRROR_OWNER_DAMAGE_MULT = 0.88;
+export const MIRROR_ECHO_DAMAGE_MULT = 0.62;
 
 /**
  * Exact integer reflection across the NW->SE entry-to-exit axis (dq = 0 in pointy-top axial coords).
@@ -335,7 +335,7 @@ export function removeMirrorTowerForOwner(state: GameState, ownerTowerId: number
 export const SCULPTOR_RESONANCE_PER_STACK = 0.25;
 export const SCULPTOR_RESONANCE_MAX_STACKS = 20;
 export const SCULPTOR_BASE_TRAP_DAMAGE = 28;
-export const SCULPTOR_BOSS_BURN_PCT = 0.03;
+export const SCULPTOR_BOSS_BURN_PCT = 0.05;
 
 /**
  * M7-C: true when the active run is playing the zero-gem Sculptor ('萬象刻紋師') school.
@@ -477,7 +477,12 @@ export function pickSculptorCard(state: GameState, choiceIndex: number): boolean
  * and deals trap true damage scaled by resonance, Act scaling (Spire 2.0), Terrain Core level,
  * pulsed hex bonus (+30%), plus % max-HP true damage against Bosses (3%, or 5% with S2R-S04).
  */
-export function applySculptorHexStepDamage(state: GameState, enemy: Enemy, coord: HexCoord): number {
+export function applySculptorHexStepDamage(
+  state: GameState,
+  enemy: Enemy,
+  coord: HexCoord,
+  dealDmgFn?: (target: Enemy, amount: number) => void,
+): number {
   if (!isSculptorMode(state) || !isModifiedTerrainHex(state, coord)) return 0;
   const hk = hexKey(coord);
   const terr = state.terrain[hk];
@@ -490,7 +495,7 @@ export function applySculptorHexStepDamage(state: GameState, enemy: Enemy, coord
 
   const cap = state.relics.includes('S2R-S01') ? 35 : SCULPTOR_RESONANCE_MAX_STACKS;
   const perStack = state.relics.includes('S2R-S01') ? 0.3 : SCULPTOR_RESONANCE_PER_STACK;
-  const bossPct = state.relics.includes('S2R-S04') ? 0.05 : SCULPTOR_BOSS_BURN_PCT;
+  const bossPct = state.relics.includes('S2R-S04') ? 0.07 : SCULPTOR_BOSS_BURN_PCT;
   const nextStacks = Math.min(cap, (enemy.terrainResonanceStacks ?? 0) + 1);
   enemy.terrainResonanceStacks = nextStacks;
   const mult = 1 + nextStacks * perStack;
@@ -572,14 +577,18 @@ export function applySculptorHexStepDamage(state: GameState, enemy: Enemy, coord
         roleMult,
     ),
   );
-  enemy.hp = Math.max(0, enemy.hp - dmg);
+  const applyTrueDmg = (target: Enemy, amount: number): void => {
+    if (dealDmgFn) dealDmgFn(target, amount);
+    else target.hp = Math.max(0, target.hp - amount);
+  };
+  applyTrueDmg(enemy, dmg);
 
   // Steam vent splashes adjacent enemies (60% trap dmg)
   if (fused === 'steam_vent' && dmg > 0) {
     const splashDmg = Math.round(dmg * 0.6);
     for (const other of state.enemies) {
       if (other.id !== enemy.id && other.hp > 0 && hexDistance(other.currentHex, coord) <= 1) {
-        other.hp = Math.max(0, other.hp - splashDmg);
+        applyTrueDmg(other, splashDmg);
       }
     }
   }
@@ -597,7 +606,7 @@ export function applySculptorHexStepDamage(state: GameState, enemy: Enemy, coord
       }
     }
     if (bestTarget) {
-      bestTarget.hp = Math.max(0, bestTarget.hp - Math.round(dmg * 0.4));
+      applyTrueDmg(bestTarget, Math.round(dmg * 0.4));
     }
   }
 

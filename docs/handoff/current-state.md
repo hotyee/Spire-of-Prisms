@@ -1,31 +1,36 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-21（目前分支 `docs/learn-and-handoff-update`）
-- **main 最新合併**：`d0bb300 fix(sculptor): block tower-only slates/cards and add free PREP maze walls (#71)`
-- **CONFIG_HASH**：`3e4b4752`
-- **L2 單元測試檔**：52 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#71 sculptor、#70 bots、#69 ui、#68 visual、#67 e2e、#66 ui
+- **快照時間**：2026-12-22（目前分支 `feat/sculptor-kill-pipeline-and-balance-pr-c`）
+- **main 最新合併**：`356b360 feat(core,data): 收斂地貌／石板／跨地形反應與 S2R-C04 為純 3 狀態（PR-B） (#96)`
+- **CONFIG_HASH**：`cb106267`
+- **L2 單元測試檔**：64 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#96 core,data、#95 core,data、#94 spec、#93 design、#91 core,data,tests、#90 render,ui
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
-- **專案**：Spire of Prisms（稜鏡尖塔），Track B。單一 Spire 2.0 運行態，4 大活躍流派：`tinker` / `mirror` / `prism_weaver` / `sculptor`（`resonance` 已退役清除）。
-- **已合併至 `main`（`d0bb300`）**：
-  - **PR #63–#64**：Refactor R5 共用折光染色 helper、清除 `LEGACY_LORD_TO_SCHOOL` 與 `'resonance'` 型別。
-  - **PR #65–#69**：移除 `startNewRun` 並重寫全 E2E 為 Spire 2.0（49/49 green）、CI 啟用 `CHECK_VISUAL_SNAPSHOTS=1`（9 張黃金截圖）、修正 390px 手機直向 `.ftue-guide` 遮擋與 `.hud-pills` 截斷。
-  - **PR #70**：拆分四流派 Bot 策略至 `tests/bots/strategies/` 並加入機制指標（`echoTowers`、`mixedColorTowers`、`refractionTowers`、`fusedTerrainCount`）；順手修補 L3 200 場（`seed=411830`）抓到的 `tower-on-mire` 地形不變量。
-  - **PR #71**：封堵 Sculptor 抽到純塔石板／地貌卡／事件全部漏口（含 `spire.ts` 開局 `schoolId` 賦值順序 bug），並新增每波 `PREP` 4 格免費建牆造迷宮（`PLACE_SCULPTOR_WALL`）。
-- **本 PR**：新增 `.agents/rules/spire-dev-lessons.md` 沉澱 PR #55–#71 實戰護欄，並同步更新 `docs/handoff/`。
+- **專案**：Spire of Prisms（稜鏡尖塔・斷光紀），Track B。單一 Spire 2.0 運行態，4 大活躍流派：`tinker` / `mirror` / `prism_weaver` / `sculptor`（`resonance` 已退役清除）。
+- **權威設計總表**：[`docs/design/spire-2-pillars.md`](../design/spire-2-pillars.md)（PR #93 合併；舊版 `02-gdd.md`、`04-balance-and-tuning.md`、`spire-of-prisms-blueprint.md`、`spire-2-0-master-spec.md` 已標記封存）。
+- **已合併至 `main`（`356b360`，PR #96）**：
+  - **PR #79–#82**：《斷光紀》風格美術與文案統一、擴充至 9 位章節 Boss（每 Act 3 位，23 格圖集）。
+  - **PR #83–#91**：純路徑中繼點改制（無上限／每 Act 固定 1 個／零詞綴／零殘留存根）、禁地貌覆蓋石牆、補齊 10 張雙態石板、融合地形與反應全量接線、Canvas2D／PixiJS 融合渲染。
+  - **PR #93–#96**：建立 P1–P8 八大支柱總表（#93）、純原色零異常方案 A × 3 核心異常 Spec（#94）、純原色塔剝離異常＋四折光型態對齊（#95）、地貌／融合／石板／跨地形反應與 `S2R-C04` 收斂為 **純 3 狀態（劇毒疊層／緩速／易傷，無凍結／短定身）**（#96）。
+- **本 PR（PR-C）**：
+  - 修復 [`applySculptorHexStepDamage`](../../src/core/schools.ts) 繞過 `dealDamageToEnemy` 的 Bug（透過可選 `dealDmgFn` 回呼，避免循環匯入），讓 `sculptor` 地形擊殺完整計入 `totalKills`、擊殺金幣、`slate_alchemy` 與 `S2R-S02`。
+  - 對齊 `MIRROR_OWNER_DAMAGE_MULT`（`0.88`）／`MIRROR_ECHO_DAMAGE_MULT`（`0.62`）與 `S2R-M01`（`62% → 80%`）。
+  - 調高 `SCULPTOR_BOSS_BURN_PCT`（`3% → 5%`，`S2R-S04` `5% → 7%`）並微調 `gems.json`（紅 T1 `42 → 35`、黃 T1 `16 → 19`，保持紅＞藍＞黃單發、藍最長射程、黃最快攻速）。
+  - 同步 `docs/design/spire-2-pillars.md` 與 `docs/handoff/current-state.md`（取代已關閉的舊 PR #92）。
 
 ## 下一步唯一行動（Next Single Action）
-- 開啟四流派平衡調校 PR：優先強化 `sculptor` 前期零寶石傷害（讓 `A1-F7` 穩定過關），並同步檢視 `S2R-B02`（200 場樣本勝率 `96%`）與 `tinker` / `mirror` / `prism_weaver` 的 `A3-F7` 尾王壓線比例。
+- **專題解開 `sculptor` 的 `A1-F7` 卡關（18/20）**：目前 `sculptor` 前 6 層可穩定全清、過 `A1-F7` 即 `100%` 通關（2/2）；合併 PR-C 後，專注調整 Act 1 `sculptor` 對王手段或跑 `N=200` 驗證 `tinker` / `mirror` / `prism_weaver` 的三色平衡（特別是 `yellow`）。
 
-## 已知風險
-- **最新四流派 A0 基線（`N=20, seed=42, --spire2`，`tests/bots/strategies/`）**：
-  - `tinker`：`60%` (12/20) · `20.60F` · kills `300.3` · mixed `4.0` / refr `4.0` · 主要死因 `A3-F7: 8`
-  - `mirror`：`65%` (13/20) · `19.60F` · kills `281.4` · echo `7.3` / mixed `1.95` · 主要死因 `A3-F7: 5`
-  - `prism_weaver`：`55%` (11/20) · `20.55F` · kills `301.5` · mixed `7.05` / refr `6.9` · 主要死因 `A3-F7: 9`
-  - `sculptor`：PR #70 基線 `0%` (`7.05F`, kills `3.2`, `A1-F7: 17`) → PR #71 補免費建牆後 **`10%` (2/20)** (`10.45F`, kills `7.0`, tf `26.0`, fused `3.5`, `A1-F7: 9`)
-- **預設 200 場 L3（`npm run test:balance`，`architect` A0）**：`winRatePct: 85%`、`monkeyWinRatePct: 0%`、0 不變量違規；但 `S2R-B02` 樣本勝率達 `96%`，後續調平衡須檢視。
+## 已知風險與基線
+- **PR-C 四流派 A0 基線（`N=20, seed=42, --spire2`, `CONFIG_HASH: cb106267`）**：
+  - `tinker`：**`65%` (13/20)** · `18.2F` · `red 86% / blue 75% / yellow 20%` · 死因 `A1-F7: 3, A2-F7: 1, A3-F7: 3`
+  - `prism_weaver`：**`75%` (15/20)** · `20.75F` · `red 100% / blue 43% / yellow 89%` · 死因 `A3-F7: 5`
+  - `mirror`：**`45%` (9/20)** · `19.05F` · `red 100% / blue 40% / yellow 27%` · 死因 `A3-F7: 9, A1-F7: 2`
+  - `sculptor`：**`10%` (2/20)** · `7.5F` · `avgKills: 146.5`（修復前 `1.9`）· 死因 `A1-F7: 18`
+- **PR-C 驗證狀態**：`verify:l1` ✅、L2 **`64/64` 檔 `310/310` 測試** ✅、L4 Fuzz `0` 崩潰／`0` 違規、Heuristic **`9/10` 勝 `0` 軟鎖** ✅。
+- **人類試玩待驗**：融合地形視覺辨識度、10 張石板手感、純原色零異常＋3 核心異常（毒疊層／緩／易傷）戰鬥節奏。
 - **L5 黃金截圖**：CI 已啟用 `CHECK_VISUAL_SNAPSHOTS=1`（9 張基線）；未經人類核准禁止 `--update-snapshots`。
-- **歷史債**：Spire M2–M4（PR #5–#7）沒有經 Gate 2 Spec 即合併，後續可補寫事後 Spec。
+- **歷史債**：Spire M2–M4（PR #5–#7）未經 Gate 2 Spec 即合併；`docs/handoff/milestone-tracker.md` 可於里程碑收尾時同步補登。

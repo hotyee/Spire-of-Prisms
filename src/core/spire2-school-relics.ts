@@ -67,9 +67,9 @@ export function upgradeLowestTierTower(state: GameState): Tower | null {
 // 🪞 Mirror (鏡像對稱師) — S2R-M01 .. S2R-M05
 // =========================================================================
 
-/** S2R-M01 銀汞底塗: Echo tower damage mult 45% -> 65%. */
+/** S2R-M01 銀汞底塗: Echo tower damage mult 62% -> 80%. */
 export function getMirrorEchoDmgMultWithRelic(state: GameState): number {
-  return hasS2Relic(state, 'S2R-M01') ? 0.65 : MIRROR_ECHO_DAMAGE_MULT;
+  return hasS2Relic(state, 'S2R-M01') ? 0.8 : MIRROR_ECHO_DAMAGE_MULT;
 }
 
 /** S2R-M02 雙生稜鏡: Axis tower (q === center.q) becomes self-mirror (135% dmg, +1 range). */
@@ -131,9 +131,9 @@ export function getExtraCheckpointTrueDmgPct(_state: GameState, _checkpointIndex
   return 0;
 }
 
-/** S2R-S04 泰坦熔爐: raises Boss %HP trap burn 3% -> 5%. */
+/** S2R-S04 泰坦熔爐: raises Boss %HP trap burn 5% -> 7%. */
 export function getSculptorBossBurnPctWithRelic(state: GameState): number {
-  return hasS2Relic(state, 'S2R-S04') ? 0.05 : SCULPTOR_BOSS_BURN_PCT;
+  return hasS2Relic(state, 'S2R-S04') ? 0.07 : SCULPTOR_BOSS_BURN_PCT;
 }
 
 /** S2R-S04 泰坦熔爐: 2s anti-heal duration on Boss/Elite stepped on modified hex. */
