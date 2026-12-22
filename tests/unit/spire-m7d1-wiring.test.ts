@@ -55,7 +55,7 @@ describe('Spire M7-D1: End-to-end 4-school wiring', () => {
   it('wires prism_lens run-start kit, 75% non-blue tradeoff, and Act expansion prism card', () => {
     const s = createSpireRunState(202, { schoolId: 'prism_lens', spire2Mode: true });
     expect(s.spire!.terraformHand.filter((c) => c.kind === 'ancient_prism').length).toBe(2);
-    expect(s.gemBag.some((g) => g.color === 'blue' && g.tier === 1)).toBe(true);
+    expect(s.gemBag).toHaveLength(0);
 
     const c = getSpireCenter();
     const blue = makeTower(s, c.q, c.r, 'blue');

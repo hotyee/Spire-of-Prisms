@@ -49,7 +49,7 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     name: '折光稜鏡師',
     icon: '🔷',
     accent: '#38bdf8',
-    shortRule: '藍光束撞上稜鏡折轉 60° 軸、重置射程並逐段 +25% 增傷（可穿友塔）',
+    shortRule: '藍光束撞上稜鏡折轉 60° 軸、重置射程並逐段 +25% 增傷（可穿友塔；藍珠權重 ×2）',
     tradeoff: '非藍主體塔（紅／黃）傷害降為 75%（藍塔輔助插槽無懲罰）',
     description: '專精光路折返的幾何學者：在星盤佈置與免費旋轉古代稜鏡，將單發藍光編織成貫穿迷宮的多段雷射迴路。',
   },
@@ -74,6 +74,7 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
 };
 
 export const PRISM_LENS_NON_BLUE_MULT = 0.75;
+export const PRISM_LENS_BLUE_WEIGHT_MULT = 2.0;
 export const PRISM_LENS_BOUNCE_BONUS = 0.25;
 export const PRISM_LENS_MAX_BOUNCES = 4;
 export const PRISM_LENS_MAX_HITS_PER_ENEMY = 3;
@@ -193,7 +194,7 @@ function isInGrid(state: GameState, h: HexCoord): boolean {
   return col >= 0 && col < state.map.cols && row >= 0 && row < state.map.rows;
 }
 
-/** Grants 2 ancient_prism cards + 1 blue T1 gem into gemBag at run start for prism_lens. */
+/** Grants 2 ancient_prism cards at run start for prism_lens (blue spawn rate is boosted in candidate draws). */
 export function applyPrismLensRunStartKit(state: GameState): void {
   if (state.schoolId !== 'prism_lens') return;
   if (state.spire) {
@@ -202,7 +203,6 @@ export function applyPrismLensRunStartKit(state: GameState): void {
       createTerraformCard(state, 'ancient_prism'),
     );
   }
-  state.gemBag.push({ color: 'blue', tier: 1 });
 }
 
 /** Grants +1 ancient_prism card on Act expansion for prism_lens (plus +1 if holding S2R-L05). */

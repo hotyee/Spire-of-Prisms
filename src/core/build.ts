@@ -16,6 +16,7 @@ import {
 } from './hex';
 import {
   isSculptorMode,
+  PRISM_LENS_BLUE_WEIGHT_MULT,
 } from './schools';
 import {
   getAvailablePoolColors,
@@ -117,6 +118,9 @@ function rollSingleGem(
     const activeColors = getAvailablePoolColors(state);
     const colorWeights = activeColors.map((c) => {
       let w = state.colorDryStreak[c] >= 2 ? 1.35 : 1.0;
+      if (state.schoolId === 'prism_lens' && c === 'blue') {
+        w *= PRISM_LENS_BLUE_WEIGHT_MULT;
+      }
       if (lord?.colorWeightBonus && lord.colorWeightBonus.color === c) {
         w *= lord.colorWeightBonus.mult;
       }
