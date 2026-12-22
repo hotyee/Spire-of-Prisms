@@ -33,7 +33,6 @@ import {
   removeTerraformCardInMarket,
   upgradeTerraformCardInMarket,
 } from './spire2-events';
-import { upgradeCheckpointAffix } from './spire2-world';
 import { applyTerraformCard, pickSpireShrineCard } from './terraform';
 import type { GameState, HexCoord, RunConfigInput, SpireCampfireChoice, SpireShapeId, TargetingMode } from './types';
 import {
@@ -142,11 +141,8 @@ export function dispatchCommand(state: GameState, cmd: GameCommand): boolean {
       if (state.phase !== 'REWARD' || !state.rewardDraft?.shop) return false;
       return removeTerraformCardInMarket(state, cmd.cardUid);
     case 'UPGRADE_CHECKPOINT': {
-      if (state.phase === 'COMBAT' || state.gold < 35) return false;
-      const lvl = upgradeCheckpointAffix(state, cmd.coord);
-      if (lvl === null) return false;
-      state.gold -= 35;
-      return true;
+      // Checkpoints are pure maze-routing waypoints and can no longer be upgraded.
+      return false;
     }
     case 'APPLY_TERRAFORM_CARD':
       return applyTerraformCard(state, cmd.cardUid, cmd.coord, cmd.insertIndex);

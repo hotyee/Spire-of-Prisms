@@ -35,24 +35,15 @@ describe('Spire 2.0 M12 Polish — Market Services, Checkpoint Upgrade, Pool Cap
     assertInvariants(state);
   });
 
-  it('supports UPGRADE_CHECKPOINT (1 -> 2 -> 3) for 35G each and rejects beyond level 3', () => {
+  it('rejects UPGRADE_CHECKPOINT since checkpoints are pure routing waypoints', () => {
     const state = createSpireRunState(20261202, { spire2Mode: true, schoolId: 'tinker' });
     const cp = state.path[3]!;
     state.tiles[hexKey(cp)] = 'checkpoint';
     state.map.checkpoints.push(cp);
     state.gold = 100;
 
-    expect(dispatchCommand(state, { type: 'UPGRADE_CHECKPOINT', coord: cp })).toBe(true);
-    expect(state.checkpointLevels?.[hexKey(cp)]).toBe(2);
-    expect(state.gold).toBe(65);
-
-    expect(dispatchCommand(state, { type: 'UPGRADE_CHECKPOINT', coord: cp })).toBe(true);
-    expect(state.checkpointLevels?.[hexKey(cp)]).toBe(3);
-    expect(state.gold).toBe(30);
-
-    // Already maxed -> rejected
-    state.gold = 100;
     expect(dispatchCommand(state, { type: 'UPGRADE_CHECKPOINT', coord: cp })).toBe(false);
+    expect(state.checkpointLevels?.[hexKey(cp)]).toBeUndefined();
     expect(state.gold).toBe(100);
   });
 
