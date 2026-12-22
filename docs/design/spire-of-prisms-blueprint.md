@@ -1,5 +1,7 @@
 # 《稜鏡尖塔 / Spire of Prisms》完整設計藍圖與開發路線圖
 
+> ⚠️ **已封存／被取代（2026-12-22）**：本檔為 Spire 1.0 早期藍圖（矩形星盤、8 張石板、舊中繼點），僅供歷史查閱。現行 **Spire of Prisms 2.0** 唯一權威設計總表請見 [`docs/design/spire-2-pillars.md`](./spire-2-pillars.md)。
+
 > **一句話定位**：《殺戮尖塔（Slay the Spire）》的風險／回報路線抉擇 × 動態向外擴張的六角寶石迷宮 × 由玩家親手雕塑地形與中繼點的 **Roguelike 地貌構築塔防（Terraforming Spire TD）**。
 
 ---

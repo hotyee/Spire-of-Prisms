@@ -1,5 +1,7 @@
 # 04. 數值公式、內容池與平衡基準表（Balance & Tuning v1.0）
 
+> ⚠️ **已封存／被取代（2026-12-22）**：本檔為舊版 *Hex Gem TD* 數值基準，僅供歷史查閱。現行 **Spire of Prisms 2.0** 規則與基線請見 [`docs/design/spire-2-pillars.md`](./design/spire-2-pillars.md) 與 `src/data/*.json`。
+
 > **用途**：本文件為《稜鏡迷宮（Hex Gem TD）》的數值單一真相來源（Single Source of Truth）。所有基礎數值、18 個規則核心、16 個遺物與 3 張圖 30 波配置皆可直譯為 JSON 資料檔，並供未來的 L3 Headless 蒙地卡羅模擬器驗證。
 
 ---
