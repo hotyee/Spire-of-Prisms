@@ -1,7 +1,18 @@
 import { z } from 'zod';
 import rawEncounters from './spire-encounters.json';
 
-const AffixIdSchema = z.enum(['armored', 'swift', 'bulky', 'rich']);
+const AffixIdSchema = z.enum([
+  'armored',
+  'swift',
+  'bulky',
+  'rich',
+  'shielded',
+  'haste_turn',
+  'toxic_wake',
+  'rally',
+  'fortified_boss',
+  'cursed_path',
+]);
 
 const AffixMetaSchema = z.object({
   id: AffixIdSchema,

@@ -3,7 +3,13 @@
     "armored": { "id": "armored", "label": "堅甲 +18", "hpMult": 1.0, "armorBonus": 18, "speedMult": 1.0, "goldMult": 1.15 },
     "swift": { "id": "swift", "label": "疾行 +15%", "hpMult": 1.0, "armorBonus": 0, "speedMult": 1.15, "goldMult": 1.15 },
     "bulky": { "id": "bulky", "label": "巨化 +25%血", "hpMult": 1.25, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.2 },
-    "rich": { "id": "rich", "label": "金脈 +40%金", "hpMult": 1.1, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.4 }
+    "rich": { "id": "rich", "label": "金脈 +40%金", "hpMult": 1.1, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.4 },
+    "shielded": { "id": "shielded", "label": "稜鏡護盾 20%", "hpMult": 1.0, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.2 },
+    "haste_turn": { "id": "haste_turn", "label": "滑步轉向", "hpMult": 1.0, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.15 },
+    "toxic_wake": { "id": "toxic_wake", "label": "微分裂", "hpMult": 0.95, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.2 },
+    "rally": { "id": "rally", "label": "振奮光環", "hpMult": 1.0, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.2 },
+    "fortified_boss": { "id": "fortified_boss", "label": "鐵壁指揮", "hpMult": 1.0, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.3 },
+    "cursed_path": { "id": "cursed_path", "label": "抗控堅毅", "hpMult": 1.0, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.2 }
   },
   "bosses": {
     "1": { "archetype": "BOSS_STONEHIDE", "name": "👑 石膚泰坦", "escort": "JUGGER" },

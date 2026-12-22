@@ -482,6 +482,15 @@ function buildSpireWaveDef(
       });
     }
   }
+  if (affixes.includes('fortified_boss')) {
+    groups.push({
+      archetype: 'HERALD',
+      count: 1,
+      interval: 1.0,
+      delay: 1.2,
+      hpPerUnit: Math.round(baseHp * 1.45),
+    });
+  }
   return {
     waveNumber: globalFloor,
     title: `Act ${act} F${floor + 1} · ${kind === 'elite' ? '菁英戰' : '普通戰'}`,
@@ -507,7 +516,15 @@ export function generateSpireActGraph(
   const rng = new SeededRNG((seed ^ (act * 0x9e3779b1)) >>> 0);
   const floors: SpireNode[][] = [];
   const availableLegions = LEGION_TEMPLATES.filter((l) => l.minAct <= act);
-  const affixPool: SpireAffixId[] = ['armored', 'swift', 'bulky', 'rich'];
+  const baseAffixPool: SpireAffixId[] = ['armored', 'swift', 'bulky', 'rich'];
+  const behaviorAffixPool: SpireAffixId[] = [
+    'shielded',
+    'haste_turn',
+    'toxic_wake',
+    'rally',
+    'fortified_boss',
+    'cursed_path',
+  ];
 
   const pickNodeKind = (floor: number, col: number): SpireNodeKind => {
     if (floor === 0) return 'combat';
@@ -565,7 +582,24 @@ export function generateSpireActGraph(
           const pool = freshPool.length > 0 ? freshPool : noPrevPool.length > 0 ? noPrevPool : rawPool;
           const legion = pool[Math.floor(rng.next() * pool.length)]!;
           curFloorLegionNames.add(legion.name);
-          const affixCount = kind === 'elite' ? (act >= 2 ? 2 : 1) : rng.next() < 0.45 ? 1 : 0;
+          const affixPool =
+            act === 1 && f < 3 ? baseAffixPool : [...baseAffixPool, ...behaviorAffixPool];
+          const affixCount =
+            kind === 'elite'
+              ? act >= 2
+                ? 2
+                : 1
+              : act >= 2
+                ? rng.next() < 0.8
+                  ? 1
+                  : 0
+                : f >= 3
+                  ? rng.next() < 0.65
+                    ? 1
+                    : 0
+                  : rng.next() < 0.4
+                    ? 1
+                    : 0;
           const affixes: SpireAffixId[] = [];
           for (let ai = 0; ai < affixCount; ai++) {
             const candidate = affixPool[Math.floor(rng.next() * affixPool.length)]!;

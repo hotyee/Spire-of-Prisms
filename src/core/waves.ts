@@ -785,6 +785,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
 
     if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
     if (e.recentTurnTimer > 0) e.recentTurnTimer = Math.max(0, e.recentTurnTimer - dt);
+    if (e.rallyTimer && e.rallyTimer > 0) e.rallyTimer = Math.max(0, e.rallyTimer - dt);
     if (e.detonateCooldown > 0) e.detonateCooldown = Math.max(0, e.detonateCooldown - dt);
     if (e.freezeImmunity > 0) e.freezeImmunity = Math.max(0, e.freezeImmunity - dt);
     if (e.pullImmunity && e.pullImmunity > 0) e.pullImmunity = Math.max(0, e.pullImmunity - dt);
@@ -1089,13 +1090,20 @@ export function stepCombatTick(state: GameState, dt: number): void {
             : 1.0
         : 1.0;
     const terrainSpeedMult = curTerrain === 'mire' ? 0.75 : curTerrain === 'ice_slide' ? 1.35 : 1.0;
-    const effectiveChill = e.archetype === 'UNSTOPPABLE' ? Math.min(0.25, e.chillRatio) : e.chillRatio;
+    const activeAffixes = state.spire?.activeAffixes;
+    const baseChill = e.archetype === 'UNSTOPPABLE' ? Math.min(0.25, e.chillRatio) : e.chillRatio;
+    const effectiveChill = activeAffixes?.includes('cursed_path') ? baseChill * 0.75 : baseChill;
+    const turnHasteMult =
+      e.recentTurnTimer > 0.2 && activeAffixes?.includes('haste_turn') ? 1.25 : 1.0;
+    const rallyHasteMult = e.rallyTimer && e.rallyTimer > 0 ? 1.25 : 1.0;
     const speedHexPerSec =
       e.baseSpeed *
       bossPhaseSpeedMult *
       chargerMult *
       berserkerMult *
       terrainSpeedMult *
+      turnHasteMult *
+      rallyHasteMult *
       (1 + e.auraSpeedBonus) *
       (1 - effectiveChill);
     let moveDist = speedHexPerSec * Math.sqrt(3) * dt;

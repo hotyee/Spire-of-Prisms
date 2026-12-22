@@ -154,6 +154,7 @@ export interface Enemy {
   lastMoveDir: number; // 0..5 or -1
   straightSteps: number; // Charger acceleration
   recentTurnTimer: number; // >0 within 1.0s of 60°/120° turn (for RC-15)
+  rallyTimer?: number; // >0 briefly after a nearby elite dies under 'rally' affix
   phasedWallKeys: string[]; // Phaser tracks obstacles already damaged by
   // Boss behaviors
   bossThresholdTriggered: number; // 0..3 for Stonehide 25% spawns
@@ -414,7 +415,17 @@ export interface RunConfigInput {
 
 export type SpireAct = 1 | 2 | 3;
 export type SpireNodeKind = 'combat' | 'elite' | 'shrine' | 'shop' | 'event' | 'campfire' | 'boss';
-export type SpireAffixId = 'armored' | 'swift' | 'bulky' | 'rich';
+export type SpireAffixId =
+  | 'armored'
+  | 'swift'
+  | 'bulky'
+  | 'rich'
+  | 'shielded'
+  | 'haste_turn'
+  | 'toxic_wake'
+  | 'rally'
+  | 'fortified_boss'
+  | 'cursed_path';
 export type SpireRewardKind = 'gold' | 'relic' | 'gem' | 'checkpoint' | 'terrain' | 'slate';
 export type SpireShapeId =
   | 'ring'
