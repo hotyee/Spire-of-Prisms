@@ -1,5 +1,6 @@
 import {
   SPIRE_AFFIX_META,
+  SPIRE_PACING_META,
   SPIRE_EVENTS_BY_ID,
   SPIRE2_EVENTS_BY_ID,
   SPIRE2_FLOORS_PER_ACT,
@@ -310,9 +311,11 @@ export function renderSpireMapOverlay(
       const isVisited = visited.has(n.id);
       const isCurrent = sp.currentNodeId === n.id;
       const affixesText = (n.affixes ?? []).map((a) => SPIRE_AFFIX_META[a].label).join(' · ');
+      const patternText = n.pacingPattern ? SPIRE_PACING_META[n.pacingPattern].label : '';
       const tooltipParts = [
         `F${n.floor + 1} · ${NODE_KIND_TITLE[n.kind]}`,
         n.legionName ?? '',
+        patternText,
         affixesText,
         n.rewardLabel ?? '',
       ].filter(Boolean);

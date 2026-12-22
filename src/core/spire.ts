@@ -40,6 +40,7 @@ import type {
   SpireCampfireChoice,
   SpireNode,
   SpireNodeKind,
+  SpirePacingPattern,
   SpireRewardKind,
   SpireShapeId,
   WaveDef,
@@ -346,6 +347,14 @@ export function createSpireMapForAct(act: SpireAct): MapDef {
   return createSpireMapForShape(getSpireActiveCells(act), act);
 }
 
+export const SPIRE_PACING_META: Record<SpirePacingPattern, { id: SpirePacingPattern; label: string }> = {
+  steady: { id: 'steady', label: '穩定推進' },
+  vanguard: { id: 'vanguard', label: '盾陣護衛' },
+  surge: { id: 'surge', label: '雙脈衝洪流' },
+  flank: { id: 'flank', label: '快慢夾擊' },
+  champion: { id: 'champion', label: '領隊突襲' },
+};
+
 function buildSpireWaveDef(
   act: SpireAct,
   floor: number,
@@ -353,6 +362,7 @@ function buildSpireWaveDef(
   archetypes: EnemyArchetype[],
   affixes: SpireAffixId[],
   ascension: number,
+  pattern: SpirePacingPattern = 'steady',
 ): WaveDef {
   const globalFloor = (act - 1) * SPIRE_FLOORS_PER_ACT + floor + 1; // 1..27
   const ascHpMult = 1 + ascension * 0.08;
@@ -364,6 +374,7 @@ function buildSpireWaveDef(
     (18 + globalFloor * 2 + (kind === 'elite' ? 24 : kind === 'boss' ? 45 : 0)) * affixGoldMult,
   );
   const affixSummary = affixes.map((a) => SPIRE_AFFIX_META[a].label).join(' · ');
+  const patternLabel = SPIRE_PACING_META[pattern].label;
 
   if (kind === 'boss') {
     const bossMeta = ACT_BOSS_META[act];
@@ -385,26 +396,88 @@ function buildSpireWaveDef(
   const primary = archetypes[0] ?? 'GRUNT';
   const secondaries = archetypes.slice(1);
   const baseCount = kind === 'elite' ? 10 + act * 2 : 12 + Math.floor(floor * 0.7);
+  const primaryTotal = primary === 'SWARM' ? baseCount + 6 : baseCount;
   const unitHp = Math.round(baseHp * (kind === 'elite' ? 1.58 : 1.0));
-  const groups: WaveDef['groups'] = [
-    {
+  const primaryHp = primary === 'SWARM' ? Math.round(unitHp * 0.55) : unitHp;
+  const groups: WaveDef['groups'] = [];
+
+  if (pattern === 'surge') {
+    const burstA = Math.max(2, Math.ceil(primaryTotal / 2));
+    const burstB = Math.max(1, primaryTotal - burstA);
+    const interval = primary === 'SWARM' ? 0.38 : 0.58;
+    groups.push(
+      { archetype: primary, count: burstA, interval, delay: 0.3, hpPerUnit: Math.round(primaryHp * 0.95) },
+      {
+        archetype: primary,
+        count: burstB,
+        interval,
+        delay: Math.round((0.3 + burstA * interval + 3.4) * 10) / 10,
+        hpPerUnit: Math.round(primaryHp * 1.05),
+      },
+    );
+  } else if (pattern === 'champion') {
+    groups.push(
+      { archetype: primary, count: 1, interval: 0.6, delay: 0.3, hpPerUnit: Math.round(primaryHp * 1.6) },
+      {
+        archetype: primary,
+        count: Math.max(2, primaryTotal - 1),
+        interval: primary === 'SWARM' ? 0.5 : 0.82,
+        delay: 1.5,
+        hpPerUnit: Math.round(primaryHp * 0.92),
+      },
+    );
+  } else if (pattern === 'vanguard') {
+    groups.push({
       archetype: primary,
-      count: primary === 'SWARM' ? baseCount + 6 : baseCount,
+      count: primaryTotal,
+      interval: primary === 'SWARM' ? 0.55 : 0.92,
+      delay: 0.3,
+      hpPerUnit: Math.round(primaryHp * 1.06),
+    });
+  } else if (pattern === 'flank') {
+    groups.push({
+      archetype: primary,
+      count: primaryTotal,
+      interval: primary === 'SWARM' ? 0.6 : 0.98,
+      delay: 0.3,
+      hpPerUnit: primaryHp,
+    });
+  } else {
+    groups.push({
+      archetype: primary,
+      count: primaryTotal,
       interval: primary === 'SWARM' ? 0.55 : 0.9,
       delay: 0.3,
-      hpPerUnit: primary === 'SWARM' ? Math.round(unitHp * 0.55) : unitHp,
-    },
-  ];
+      hpPerUnit: primaryHp,
+    });
+  }
+
   if (secondaries.length > 0) {
     const totalSecondary = kind === 'elite' ? 5 + act : 4;
     const perGroup = Math.max(2, Math.ceil(totalSecondary / secondaries.length));
     for (let si = 0; si < secondaries.length; si++) {
       const sec = secondaries[si]!;
+      const secDelay =
+        pattern === 'vanguard'
+          ? 2.8 + si * 1.5
+          : pattern === 'flank'
+            ? 3.8 + si * 1.3
+            : pattern === 'surge'
+              ? 2.0 + si * 1.4
+              : 2.2 + si * 1.4;
+      const secInterval =
+        pattern === 'flank'
+          ? sec === 'SWARM'
+            ? 0.45
+            : 0.72
+          : sec === 'SWARM'
+            ? 0.75
+            : 1.15;
       groups.push({
         archetype: sec,
         count: sec === 'SWARM' ? perGroup + 2 : perGroup,
-        interval: sec === 'SWARM' ? 0.75 : 1.15,
-        delay: 2.2 + si * 1.4,
+        interval: secInterval,
+        delay: secDelay,
         hpPerUnit: Math.round(unitHp * (sec === 'SWARM' ? 0.75 : 1.15)),
       });
     }
@@ -412,7 +485,7 @@ function buildSpireWaveDef(
   return {
     waveNumber: globalFloor,
     title: `Act ${act} F${floor + 1} · ${kind === 'elite' ? '菁英戰' : '普通戰'}`,
-    summaryTag: affixSummary || (kind === 'elite' ? '菁英軍團' : '尖塔遭遇戰'),
+    summaryTag: affixSummary ? `${patternLabel} · ${affixSummary}` : `${patternLabel} · ${kind === 'elite' ? '菁英軍團' : '尖塔遭遇戰'}`,
     isElite: kind === 'elite',
     isBoss: false,
     clearGold,
@@ -503,12 +576,20 @@ export function generateSpireActGraph(
               ? ['relic', 'checkpoint', 'slate', 'terrain']
               : ['gold', 'gold', 'gold', 'gem', 'gem', 'gem', 'terrain', 'slate'];
           const rewardKind = rewardPool[Math.floor(rng.next() * rewardPool.length)]!;
+          const patternPool: SpirePacingPattern[] =
+            kind === 'elite'
+              ? ['vanguard', 'champion', 'flank', 'surge']
+              : f === 0 && act === 1
+                ? ['steady', 'surge']
+                : ['steady', 'vanguard', 'surge', 'flank', 'champion'];
+          const pacingPattern = patternPool[Math.floor(rng.next() * patternPool.length)]!;
           node.legionName = legion.name;
           node.enemyArchetypes = [...legion.archetypes];
           node.affixes = affixes;
+          node.pacingPattern = pacingPattern;
           node.rewardKind = rewardKind;
           node.rewardLabel = REWARD_LABELS[rewardKind];
-          node.waveDef = buildSpireWaveDef(act, f, kind, legion.archetypes, affixes, ascension);
+          node.waveDef = buildSpireWaveDef(act, f, kind, legion.archetypes, affixes, ascension, pacingPattern);
         }
       } else if (kind === 'shrine') {
         node.rewardLabel = '⛰ 免費地貌／石板雕塑';
