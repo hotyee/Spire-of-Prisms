@@ -116,24 +116,30 @@ test.describe('Spire 2.0 Non-Combat Nodes, 4 Schools, Terraform & Meta E2E', () 
     expect(errors).toEqual([]);
   });
 
-  test('School: mirror (geometer) projects echo tower & prism_weaver (gambler) starts with 2 support gems & equips cross-color gem', async ({
+  test('School: prism_lens (geometer) starts with 2 ancient prisms + blue gem & prism_weaver (gambler) starts with 2 support gems & equips cross-color gem', async ({
     page,
   }) => {
     const errors = await openTestMode(page, '&renderer=canvas2d');
 
-    // 1. Mirror school: building 1 off-axis owner tower produces an echo mirror tower on the opposite cell
-    const mirrorTowerCount = await page.evaluate((seed) => {
+    // 1. Prism Lens school: starts with 2 ancient_prism cards and 1 blue T1 gem in gemBag
+    const lensKit = await page.evaluate((seed) => {
       const drv = window.__GAME_DRIVER__!;
       drv.startSpireCombat(seed, { lordId: 'geometer', ascension: 0 });
-      const offAxis = drv.getOpenBuildHexes(5).find((h) => h.q !== 5)!;
-      drv.dispatch({ type: 'PLACE_CANDIDATE', coord: offAxis });
-      for (let i = 1; i < 5; i++) {
-        drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
-      }
-      drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
-      return drv.getTowerIds().length;
+      const snap = drv.getStateSnapshot();
+      const st = snap as unknown as {
+        schoolId?: string;
+        gemBag?: Array<{ color: string; tier: number }>;
+        spire?: { terraformHand?: Array<{ kind: string }> };
+      };
+      return {
+        schoolId: st.schoolId,
+        blueBag: (st.gemBag ?? []).filter((g) => g.color === 'blue' && g.tier === 1).length,
+        prismCards: (st.spire?.terraformHand ?? []).filter((c) => c.kind === 'ancient_prism').length,
+      };
     }, SEED);
-    expect(mirrorTowerCount).toBe(2);
+    expect(lensKit.schoolId).toBe('prism_lens');
+    expect(lensKit.blueBag).toBeGreaterThanOrEqual(1);
+    expect(lensKit.prismCards).toBe(2);
 
     // 2. Prism Weaver school: starts with 2 distinct primary support gems in gemBag
     await page.evaluate((seed) => {
