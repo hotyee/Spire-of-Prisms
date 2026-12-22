@@ -67,9 +67,9 @@ export function upgradeLowestTierTower(state: GameState): Tower | null {
 // 🪞 Mirror (鏡像對稱師) — S2R-M01 .. S2R-M05
 // =========================================================================
 
-/** S2R-M01 銀汞底塗: Echo tower damage mult 62% -> 80%. */
+/** S2R-M01 銀汞底塗: Echo tower damage mult 72% -> 90%. */
 export function getMirrorEchoDmgMultWithRelic(state: GameState): number {
-  return hasS2Relic(state, 'S2R-M01') ? 0.8 : MIRROR_ECHO_DAMAGE_MULT;
+  return hasS2Relic(state, 'S2R-M01') ? 0.9 : MIRROR_ECHO_DAMAGE_MULT;
 }
 
 /** S2R-M02 雙生稜鏡: Axis tower (q === center.q) becomes self-mirror (135% dmg, +1 range). */

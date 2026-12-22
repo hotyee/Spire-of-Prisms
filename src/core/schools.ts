@@ -73,8 +73,8 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
   },
 };
 
-export const MIRROR_OWNER_DAMAGE_MULT = 0.88;
-export const MIRROR_ECHO_DAMAGE_MULT = 0.62;
+export const MIRROR_OWNER_DAMAGE_MULT = 0.95;
+export const MIRROR_ECHO_DAMAGE_MULT = 0.72;
 
 /**
  * Exact integer reflection across the NW->SE entry-to-exit axis (dq = 0 in pointy-top axial coords).
@@ -100,12 +100,11 @@ export function getSchoolTowerDamageMult(state: GameState, tower: Tower): number
   let mult = 1;
   if (state.schoolId === 'mirror') {
     if (tower.isMirrorEcho) {
-      mult = state.relics.includes('S2R-M01') ? 0.8 : 0.62;
+      mult = state.relics.includes('S2R-M01') ? 0.9 : MIRROR_ECHO_DAMAGE_MULT;
     } else {
-      const baseOwner = 0.88;
       const axisBonus =
         state.relics.includes('S2R-M02') && tower.coord.q === getSpireCenter().q ? 1.35 : 1;
-      mult = baseOwner * axisBonus;
+      mult = MIRROR_OWNER_DAMAGE_MULT * axisBonus;
     }
   }
   if (state.relics.includes('S2R-T01') && state.map.checkpoints.length > 0) {
@@ -273,7 +272,7 @@ export function removeMirrorWallForDemolish(state: GameState, ownerCoord: HexCoo
 
 /**
  * Creates or updates the Mirror Echo Tower linked to `ownerTower`.
- * Echo inherits color & tier (45% dmg via `getSchoolTowerDamageMult`), cannot be independently upgraded/socketed.
+ * Echo inherits color & tier (72% dmg via `getSchoolTowerDamageMult`), cannot be independently upgraded/socketed.
  */
 export function syncMirrorTowerForOwner(state: GameState, ownerTower: Tower): Tower | null {
   if (state.schoolId !== 'mirror' || ownerTower.isMirrorEcho) return null;
