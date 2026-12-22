@@ -90,6 +90,7 @@ import { EXPANSION_BANNER_DURATION_MS, formatBoardExpansionBanner } from './ui/e
 import { renderFtueGuide, resolveFtueStep } from './ui/ftue-guide';
 import { renderSpireMapOverlay } from './ui/spire-map';
 import { playIntroCinematic } from './ui/intro-cinematic';
+import { ASTROLABE_ICONS } from './ui/icons';
 
 let canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const spireMapOverlay = document.getElementById('spire-map-overlay')!;
@@ -114,6 +115,11 @@ const modeBanner = document.getElementById('mode-banner')!;
 const bossBanner = document.getElementById('boss-banner')!;
 const boardFloatControls = document.getElementById('board-float-controls')!;
 const btnBoardUndo = document.getElementById('btn-board-undo') as HTMLButtonElement;
+btnAwakeningRecipes.innerHTML = ASTROLABE_ICONS.recipe;
+btnSettings.innerHTML = ASTROLABE_ICONS.settings;
+btnMenu.innerHTML = ASTROLABE_ICONS.menu;
+btnRestart.innerHTML = ASTROLABE_ICONS.restart;
+btnBoardUndo.innerHTML = ASTROLABE_ICONS.undo;
 const btnZoomIn = document.getElementById('btn-zoom-in') as HTMLButtonElement;
 const btnZoomOut = document.getElementById('btn-zoom-out') as HTMLButtonElement;
 const btnZoomReset = document.getElementById('btn-zoom-reset') as HTMLButtonElement;
@@ -203,7 +209,9 @@ let renderer: GameRenderer | null = null;
 let transform: BoardTransform = computeBoardTransform(state, 800, 600, userSettings.viewMode);
 
 function syncPauseButton(): void {
-  btnPause.textContent = paused ? '▶ 繼續' : '⏸ 暫停';
+  btnPause.innerHTML = paused ? ASTROLABE_ICONS.play : ASTROLABE_ICONS.pause;
+  btnPause.title = paused ? '繼續' : '暫停';
+  btnPause.setAttribute('aria-label', btnPause.title);
   btnPause.classList.toggle('btn-active', paused);
 }
 
@@ -299,7 +307,9 @@ function applySettingsToRuntime(): void {
   sound.syncBusGains();
   syncBgmMood();
   document.body.dataset.colorblind = userSettings.colorblindMode ? '1' : '0';
-  btnMute.textContent = sound.muted ? '🔇' : '🔊';
+  btnMute.innerHTML = sound.muted ? ASTROLABE_ICONS.soundOff : ASTROLABE_ICONS.soundOn;
+  btnMute.title = sound.muted ? '已靜音' : '音效開啟';
+  btnMute.setAttribute('aria-label', btnMute.title);
   btnSpeed.textContent = `${speedMult}x`;
   if (renderer) {
     renderer.setScreenShakeEnabled(userSettings.screenShake);
@@ -1246,22 +1256,20 @@ function updateHud(): void {
     hudSchoolAvatar.title = `${school.name} — ${school.shortRule}`;
     hudSchoolAvatar.innerHTML = `<img src="${getSchoolPortraitUrl(activeSchoolId)}" alt="${school.name}" loading="eager" decoding="async" />`;
   }
-  const stagePrefix = `Stage ${state.map.stageNumber} · ${state.map.name}`;
-  if (state.map.modifier) {
-    mapSubtitle.textContent = `${stagePrefix} · ${state.map.modifier.tag}`;
-    mapSubtitle.title = `${stagePrefix} — ${state.map.subtitle} ｜ ${state.map.modifier.tag}`;
-  } else {
-    mapSubtitle.textContent = `${stagePrefix} — ${state.map.subtitle}`;
-    mapSubtitle.title = mapSubtitle.textContent;
-  }
-  hudWave.textContent = state.endlessMode ? `♾️ 無盡 W${state.wave}` : `${state.wave} / ${state.map.waves.length}`;
+  const stagePrefix = state.spire ? `A${state.spire.act}` : `S${state.map.stageNumber}`;
+  const fullSub = state.map.modifier
+    ? `Stage ${state.map.stageNumber} · ${state.map.name} — ${state.map.subtitle} ｜ ${state.map.modifier.tag}`
+    : `Stage ${state.map.stageNumber} · ${state.map.name} — ${state.map.subtitle}`;
+  mapSubtitle.textContent = stagePrefix;
+  mapSubtitle.title = fullSub;
+  hudWave.textContent = state.endlessMode ? `∞ W${state.wave}` : `${state.wave} / ${state.map.waves.length}`;
   hudHp.textContent =
     state.tempShield > 0
       ? `${state.hp}/${state.maxHp} +${state.tempShield}`
       : `${state.hp}/${state.maxHp}`;
   hudGold.textContent = `${state.gold}`;
   const steps = Math.max(0, state.path.length - 1);
-  hudPath.textContent = `${steps} 格 · ${state.baselinePathSeconds.toFixed(1)}s`;
+  hudPath.textContent = `${steps} · ${state.baselinePathSeconds.toFixed(1)}s`;
 
   const poolTable = SPIRE2_POOL_LEVELS;
   const poolDef = poolTable[state.poolLevel - 1] ?? poolTable[poolTable.length - 1]!;
@@ -1269,10 +1277,12 @@ function updateHud(): void {
   hudPool.title = `T1:${poolDef.odds[0]}% / T2:${poolDef.odds[1]}% / T3:${poolDef.odds[2]}% / T4:${poolDef.odds[3]}% / T5:${poolDef.odds[4]}%（2=+1, 3=+2, 4=+3, 5=+4；超T7轉★超載+1/+2）`;
   const nextCost = getNextPoolUpgradeCost(state);
   if (nextCost === null) {
-    btnUpgradePool.textContent = `已滿級 (Lv.${state.poolLevel})`;
+    btnUpgradePool.textContent = 'MAX';
+    btnUpgradePool.title = `已滿級 (Lv.${state.poolLevel})`;
     btnUpgradePool.disabled = true;
   } else {
-    btnUpgradePool.textContent = `升 Lv.${state.poolLevel + 1} (${nextCost}G)`;
+    btnUpgradePool.textContent = `↑${state.poolLevel + 1} · ${nextCost}G`;
+    btnUpgradePool.title = `升至 Lv.${state.poolLevel + 1}（${nextCost}G）`;
     btnUpgradePool.disabled = state.gold < nextCost;
   }
 

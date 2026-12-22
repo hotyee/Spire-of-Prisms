@@ -3578,3 +3578,108 @@ body[data-colorblind="1"] .gem-dot {
   height: 13px;
 }
 
+/* PR-2: compact HUD, candidate pips & terraform hand chips */
+.cand-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cand-pip {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid rgba(230, 214, 184, 0.42);
+  background: transparent;
+  display: inline-block;
+}
+
+.cand-pip.filled {
+  background: #f4d58d;
+  border-color: #f4d58d;
+  box-shadow: 0 0 6px rgba(244, 213, 141, 0.55);
+}
+
+.cand-sub-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+}
+
+.cand-sub-tag .astrolabe-icon {
+  width: 9px;
+  height: 9px;
+}
+
+.compact-gem-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+}
+
+.gem-dot-sm {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.compact-gem-shape {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.compact-hand-box {
+  margin-top: 8px;
+  padding: 6px 8px;
+}
+
+.compact-hand-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #e6c87a;
+  margin-bottom: 5px;
+}
+
+.compact-hand-head .astrolabe-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.compact-hand-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.hand-card-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  font-size: 11.5px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+
+.hand-card-chip .astrolabe-icon {
+  width: 12px;
+  height: 12px;
+  color: #e6c87a;
+}
+
+.touch-action-text .astrolabe-icon,
+.touch-action-btns button .astrolabe-icon {
+  width: 14px;
+  height: 14px;
+}
+
+
