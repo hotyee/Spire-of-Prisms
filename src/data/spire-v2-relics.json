@@ -28,7 +28,7 @@
     { "id": "S2R-S01", "name": "地脈裂紋", "pool": "school", "schoolId": "sculptor", "description": "「地紋共振」疊層上限 20 → 35，每層增傷 25% → 30%" },
     { "id": "S2R-S02", "name": "熔岩蔓延", "pool": "school", "schoolId": "sculptor", "description": "敵人死於熔岩／泥沼／蒸汽裂口時，鄰近 1 個空格化為同類地形 1 波" },
     { "id": "S2R-S03", "name": "共振刻痕", "pool": "school", "schoolId": "sculptor", "description": "場上每有 1 格熔合地形，全場地貌與跨地形反應傷 +20%（上限 +80%）" },
-    { "id": "S2R-S04", "name": "泰坦熔爐", "pool": "school", "schoolId": "sculptor", "description": "Boss 與菁英踏上改造格的真傷 5% → 7% maxHp 並禁療 2s" },
+    { "id": "S2R-S04", "name": "泰坦熔爐", "pool": "school", "schoolId": "sculptor", "description": "Boss 與菁英踏上改造格的真傷 11.5% → 13.5% maxHp 並禁療 2s" },
     { "id": "S2R-S05", "name": "匠心重鑄", "pool": "school", "schoolId": "sculptor", "description": "每層免費 3 選 1 地貌卡升級為 4 選 1，熔合 Tier II 機率額外提升" },
 
     { "id": "S2R-P01", "name": "調色盤稜鏡", "pool": "school", "schoolId": "prism_weaver", "description": "混色塔周圍 1 環折射光環提升至 +28% 傷害與 +16% 攻速" },

@@ -92,7 +92,7 @@ describe('Spire 2.0 M9-B: 20 school-specific relics (4 schools x 5)', () => {
     const s = createSpireRunState(4, { spire2Mode: true, schoolId: 'sculptor' });
     expect(getSculptorResonanceCapWithRelic(s)).toBe(20);
     expect(getSculptorResonancePerStackWithRelic(s)).toBe(0.25);
-    expect(getSculptorBossBurnPctWithRelic(s)).toBe(0.05);
+    expect(getSculptorBossBurnPctWithRelic(s)).toBe(0.115);
     expect(getSculptorDraftChoiceCountWithRelic(s)).toBe(3);
 
     s.relics.push('S2R-S01', 'S2R-S02', 'S2R-S03', 'S2R-S04', 'S2R-S05');
@@ -101,7 +101,7 @@ describe('Spire 2.0 M9-B: 20 school-specific relics (4 schools x 5)', () => {
     expect(hasTerrainSpreadRelic(s)).toBe(true);
     expect(getExtraCheckpointTrueDmgPct(s, 1)).toBe(0);
     expect(getExtraCheckpointTrueDmgPct(s, 2)).toBe(0);
-    expect(getSculptorBossBurnPctWithRelic(s)).toBe(0.07);
+    expect(getSculptorBossBurnPctWithRelic(s)).toBe(0.135);
     expect(getTitanForgeAntiHealSec(s)).toBe(2);
     expect(getSculptorDraftChoiceCountWithRelic(s)).toBe(4);
     assertInvariants(s);
