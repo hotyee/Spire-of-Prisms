@@ -1164,21 +1164,6 @@ export function renderGame(
     ctx.restore();
   }
 
-  // 3.5 Mirror School symmetry axis (NW->SE entry to exit)
-  if (state.schoolId === 'mirror') {
-    const pStart = hexToScreen(state.map.start, tr);
-    const pGoal = hexToScreen(state.map.goal, tr);
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(pStart.x, pStart.y);
-    ctx.lineTo(pGoal.x, pGoal.y);
-    ctx.strokeStyle = 'rgba(230, 200, 122, 0.52)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([7, 7]);
-    ctx.stroke();
-    ctx.restore();
-  }
-
   // 4. Draw Towers (Y-sorted in 2.5D)
   const orderedTowers = oblique
     ? [...state.towers].sort((a, b) => hexToScreen(a.coord, tr).y - hexToScreen(b.coord, tr).y)

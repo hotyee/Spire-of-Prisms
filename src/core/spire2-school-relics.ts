@@ -1,10 +1,10 @@
-import { getSpireCenter } from './spire';
 import {
-  MIRROR_ECHO_DAMAGE_MULT,
+  PRISM_LENS_BOUNCE_BONUS,
+  PRISM_LENS_MAX_BOUNCES,
+  PRISM_LENS_MAX_HITS_PER_ENEMY,
   SCULPTOR_BOSS_BURN_PCT,
   SCULPTOR_RESONANCE_MAX_STACKS,
   SCULPTOR_RESONANCE_PER_STACK,
-  syncMirrorTowerForOwner,
 } from './schools';
 import type { GameState, GemTier, Tower } from './types';
 
@@ -50,54 +50,50 @@ export function getPrimaryIndexBonuses(state: GameState): { haste: number; damag
   return { haste: 0.18, damage: 0.12 };
 }
 
-/** S2R-T05 黃金準線: upgrades the lowest-tier non-echo tower by +1 tier (max 5). */
+/** S2R-T05 黃金準線: upgrades the lowest-tier tower by +1 tier (max 5). */
 export function upgradeLowestTierTower(state: GameState): Tower | null {
   if (!hasS2Relic(state, 'S2R-T05')) return null;
   const eligible = state.towers
-    .filter((t) => !t.isMirrorEcho && t.tier < 5)
+    .filter((t) => t.tier < 5)
     .sort((a, b) => a.tier - b.tier || a.id - b.id);
   const target = eligible[0];
   if (!target) return null;
   target.tier = (target.tier + 1) as GemTier;
-  syncMirrorTowerForOwner(state, target);
   return target;
 }
 
 // =========================================================================
-// 🪞 Mirror (鏡像對稱師) — S2R-M01 .. S2R-M05
+// 🔷 Prism Lens (折光稜鏡師) — S2R-L01 .. S2R-L05
 // =========================================================================
 
-/** S2R-M01 銀汞底塗: Echo tower damage mult 72% -> 90%. */
-export function getMirrorEchoDmgMultWithRelic(state: GameState): number {
-  return hasS2Relic(state, 'S2R-M01') ? 0.9 : MIRROR_ECHO_DAMAGE_MULT;
+/** S2R-L01 高透光晶體: bounce damage bonus +25% -> +40% per refraction. */
+export function getPrismLensBounceBonus(state: GameState): number {
+  return hasS2Relic(state, 'S2R-L01') ? 0.4 : PRISM_LENS_BOUNCE_BONUS;
 }
 
-/** S2R-M02 雙生稜鏡: Axis tower (q === center.q) becomes self-mirror (135% dmg, +1 range). */
-export function isSelfMirrorAxisTower(state: GameState, tower: Tower): boolean {
-  if (!hasS2Relic(state, 'S2R-M02') || tower.isMirrorEcho) return false;
-  return tower.coord.q === getSpireCenter().q;
+/** S2R-L02 環形折光鏡: max bounces 4 -> 6. */
+export function getPrismLensMaxBounces(state: GameState): number {
+  return hasS2Relic(state, 'S2R-L02') ? 6 : PRISM_LENS_MAX_BOUNCES;
 }
 
-export function getSelfMirrorBonuses(state: GameState, tower: Tower): { dmgMult: number; rangeBonus: number } {
-  if (!isSelfMirrorAxisTower(state, tower)) return { dmgMult: 1, rangeBonus: 0 };
-  return { dmgMult: 1.35, rangeBonus: 1 };
+/** S2R-L02 環形折光鏡: max distinct segment hits per enemy per shot 3 -> 5. */
+export function getPrismLensMaxHitsPerEnemy(state: GameState): number {
+  return hasS2Relic(state, 'S2R-L02') ? 5 : PRISM_LENS_MAX_HITS_PER_ENEMY;
 }
 
-/** S2R-M03 碎影共振: dual-hit by owner + echo deals +30% true damage burst. */
-export function getMirrorDualHitTrueDmg(state: GameState, rawDmg: number): number {
-  if (!hasS2Relic(state, 'S2R-M03') || rawDmg <= 0) return 0;
-  return Math.round(rawDmg * 0.3);
+/** S2R-L03 焦距脈衝: beam endpoint triggers a 1-hex pure-damage pulse (45% segment dmg). */
+export function hasPrismLensEndpointPulse(state: GameState): boolean {
+  return hasS2Relic(state, 'S2R-L03');
 }
 
-/** S2R-M04 倒影迴廊: +10% vulnerability per adjacent mirror wall (cap 3 stacks). */
-export function getMirrorWallVulnBonus(state: GameState, adjacentMirrorWalls: number): number {
-  if (!hasS2Relic(state, 'S2R-M04') || adjacentMirrorWalls <= 0) return 0;
-  return Math.min(3, adjacentMirrorWalls) * 0.1;
+/** S2R-L04 雙向光軸: bounced segments (bounceIndex >= 1) apply 2s Vulnerable to elites/bosses. */
+export function hasPrismLensBounceVuln(state: GameState): boolean {
+  return hasS2Relic(state, 'S2R-L04');
 }
 
-/** S2R-M05 玻璃換位: Echo towers inherit 50% of owner slate/status effects. */
-export function getMirrorEchoInheritRatio(state: GameState): number {
-  return hasS2Relic(state, 'S2R-M05') ? 0.5 : 0;
+/** S2R-L05 稜鏡工坊: grants +1 extra ancient_prism card on each Act expansion. */
+export function hasPrismLensWorkshopRelic(state: GameState): boolean {
+  return hasS2Relic(state, 'S2R-L05');
 }
 
 // =========================================================================

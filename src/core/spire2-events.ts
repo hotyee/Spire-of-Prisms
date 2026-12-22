@@ -155,15 +155,18 @@ export function resolveSpire2EventChoice(
       }
       break;
     }
-    case 's2e_shattered_silver_mirror': {
+    case 's2e_prism_lens_observatory': {
       if (choiceIndex === 0) {
         if (state.maxHp <= 6) return false;
         state.maxHp = Math.max(4, state.maxHp - 2);
         state.hp = Math.min(state.hp, state.maxHp);
-        if (!state.relics.includes('S2R-M01')) state.relics.push('S2R-M01');
+        if (!state.relics.includes('S2R-L01')) state.relics.push('S2R-L01');
         else state.gold += 65;
       } else {
-        state.gold += 45;
+        sp.terraformHand.push(
+          createTerraformCard(state, 'ancient_prism'),
+          createTerraformCard(state, 'ancient_prism'),
+        );
       }
       break;
     }
@@ -187,7 +190,7 @@ export function resolveSpire2EventChoice(
         state.gemBag.push({ color: 'red', tier: 2 }, { color: 'yellow', tier: 2 });
       } else {
         const upgradeable = [...state.towers]
-          .filter((t) => !t.isMirrorEcho && t.tier < 5)
+          .filter((t) => t.tier < 5)
           .sort((a, b) => a.tier - b.tier);
         if (upgradeable.length > 0) {
           upgradeable[0]!.tier = (upgradeable[0]!.tier + 1) as import('./types').GemTier;

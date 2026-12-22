@@ -26,7 +26,7 @@ import {
 } from './build';
 import { chooseSpireExpansion, leaveSpireShop, resolveSpireCampfire, selectSpireNode } from './spire';
 import { resolveSpireEvent } from './spire-events';
-import { pickSculptorCard, placeSculptorWall } from './schools';
+import { pickSculptorCard, placeSculptorWall, rotatePrism } from './schools';
 import { upgradeTerrainCore } from './spire2';
 import {
   copyTerraformCardInMarket,
@@ -55,6 +55,7 @@ export type GameCommand =
   | { type: 'PICK_SPIRE_SHRINE_CARD'; choiceIndex: number }
   | { type: 'PICK_SCULPTOR_CARD'; choiceIndex: number }
   | { type: 'PLACE_SCULPTOR_WALL'; coord: HexCoord }
+  | { type: 'ROTATE_PRISM'; coord: HexCoord; dir?: number }
   | { type: 'UPGRADE_TERRAIN_CORE' }
   | { type: 'RESOLVE_SPIRE_EVENT'; choiceIndex: number }
   | { type: 'LEAVE_SPIRE_SHOP' }
@@ -124,6 +125,8 @@ export function dispatchCommand(state: GameState, cmd: GameCommand): boolean {
       return pickSculptorCard(state, cmd.choiceIndex);
     case 'PLACE_SCULPTOR_WALL':
       return placeSculptorWall(state, cmd.coord);
+    case 'ROTATE_PRISM':
+      return rotatePrism(state, cmd.coord, cmd.dir);
     case 'UPGRADE_TERRAIN_CORE':
       return upgradeTerrainCore(state);
     case 'RESOLVE_SPIRE_EVENT':

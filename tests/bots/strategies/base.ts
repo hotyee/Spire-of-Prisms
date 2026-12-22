@@ -4,9 +4,6 @@ import {
   dispatchCommand,
   isAltarSlate,
   isPathSlate,
-  mirrorSpireCoord,
-  getSpireCenter,
-  getValidMirrorTarget,
 } from '../../../src/core/simulation';
 import type { GameState, HexCoord, SchoolId, SpireCampfireChoice, TerraformCard, Tower } from '../../../src/core/types';
 
@@ -40,21 +37,13 @@ export interface SchoolBotStrategy {
   runPrepActions(ctx: BotDecisionContext): { cardsApplied: number; slatesPlaced: number; checkpointsPlaced: number };
 }
 
-/** Shared helper: count existing non-echo towers within 1 hex ring of `coord`. */
+/** Shared helper: count existing towers within 1 hex ring of `coord`. */
 export function countAdjacentTowers(state: GameState, coord: HexCoord): number {
   let count = 0;
   for (const t of state.towers) {
     if (hexDistance(t.coord, coord) === 1) count++;
   }
   return count;
-}
-
-/** Shared helper: check if `coord` lies off the Mirror symmetry axis and can legally project an echo. */
-export function canProjectMirrorEcho(state: GameState, coord: HexCoord): boolean {
-  const center = getSpireCenter();
-  if (coord.q === center.q) return false;
-  const reflected = mirrorSpireCoord(coord, center);
-  return getValidMirrorTarget(state, reflected) !== null;
 }
 
 /** Shared helper: check if `coord` touches a complementary elemental terrain (enables terrain fusion). */

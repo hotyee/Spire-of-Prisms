@@ -1,6 +1,6 @@
 import type { SchoolId } from '../../../src/core/types';
 import type { SchoolBotStrategy } from './base';
-import { mirrorStrategy } from './mirror';
+import { prismLensStrategy } from './prism-lens';
 import { prismWeaverStrategy } from './prism-weaver';
 import { sculptorStrategy } from './sculptor';
 import { tinkerStrategy } from './tinker';
@@ -10,7 +10,7 @@ export { applyTerraformCardsFromHand, chooseBestTerraformCoord } from './base';
 
 const STRATEGIES: Record<SchoolId, SchoolBotStrategy> = {
   tinker: tinkerStrategy,
-  mirror: mirrorStrategy,
+  prism_lens: prismLensStrategy,
   prism_weaver: prismWeaverStrategy,
   sculptor: sculptorStrategy,
 };

@@ -101,15 +101,15 @@
       ]
     },
     {
-      "id": "s2e_shattered_silver_mirror",
-      "icon": "🔮",
-      "title": "破碎的銀鏡",
+      "id": "s2e_prism_lens_observatory",
+      "icon": "🔷",
+      "title": "折射觀星台",
       "pool": "school",
-      "schoolId": "mirror",
-      "description": "銀鏡碎片映出對稱軸上的虛影，能以生命上限換取更銳利的鏡像力量。",
+      "schoolId": "prism_lens",
+      "description": "懸空的藍晶稜鏡能將一道光束反覆折返，編織成貫穿星盤的幾何雷射迴路。",
       "choices": [
-        { "label": "強化鏡軸（maxHp -2）", "detail": "獲得「S2R-M01 銀汞底塗」或 +65G" },
-        { "label": "收下碎片", "detail": "獲得 +45G" }
+        { "label": "調整光路（maxHp -2）", "detail": "獲得「S2R-L01 高透光晶體」或 +65G" },
+        { "label": "拓印稜鏡", "detail": "獲得 2 張古代稜鏡地形卡" }
       ]
     },
     {

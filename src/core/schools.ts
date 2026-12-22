@@ -1,5 +1,4 @@
 import { axialToOffset, findFullPath, hexDistance, hexKey, hexNeighbors } from './hex';
-import { getSpireCenter } from './spire';
 import { getTerrainCoreMult } from './spire2';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
 import { getActiveWarpPair, isHexOnOuterRing, pushSound, recomputePath } from './state';
@@ -15,15 +14,16 @@ export interface SchoolDef {
   description: string;
 }
 
-export const SCHOOL_IDS: readonly SchoolId[] = ['tinker', 'mirror', 'prism_weaver', 'sculptor'];
+export const SCHOOL_IDS: readonly SchoolId[] = ['tinker', 'prism_lens', 'prism_weaver', 'sculptor'];
 
 export const LORD_TO_SCHOOL: Record<string, SchoolId> = {
   architect: 'tinker',
-  geometer: 'mirror',
+  geometer: 'prism_lens',
   gambler: 'prism_weaver',
   alchemist: 'sculptor',
   tinker: 'tinker',
-  mirror: 'mirror',
+  mirror: 'prism_lens',
+  prism_lens: 'prism_lens',
   prism_weaver: 'prism_weaver',
   sculptor: 'sculptor',
 };
@@ -44,14 +44,14 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     tradeoff: '無負面代價（基準教學）',
     description: '依循古塔原典的修補匠，擁有完整標準規則與親切輔助，最適合初入折光塔與種子碼基準挑戰。',
   },
-  mirror: {
-    id: 'mirror',
-    name: '鏡像對稱師',
-    icon: '🪞',
-    accent: '#6bb8f5',
-    shortRule: '沿入口→出口鏡軸，放牆／塔免費投影虛影（62% 傷害）',
-    tradeoff: '本體塔傷害降為 88%（對稱成功 = 150%）',
-    description: '以對稱美學構築星盤：每次築牆或立塔時，對側可用且不堵路的格位將自動浮現虛影倒影，隨本體同步升級或消散。',
+  prism_lens: {
+    id: 'prism_lens',
+    name: '折光稜鏡師',
+    icon: '🔷',
+    accent: '#38bdf8',
+    shortRule: '藍光束撞上稜鏡折轉 60° 軸、重置射程並逐段 +25% 增傷（可穿友塔）',
+    tradeoff: '非藍主體塔（紅／黃）傷害降為 75%（藍塔輔助插槽無懲罰）',
+    description: '專精光路折返的幾何學者：在星盤佈置與免費旋轉古代稜鏡，將單發藍光編織成貫穿迷宮的多段雷射迴路。',
   },
   prism_weaver: {
     id: 'prism_weaver',
@@ -73,39 +73,21 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
   },
 };
 
-export const MIRROR_OWNER_DAMAGE_MULT = 0.95;
-export const MIRROR_ECHO_DAMAGE_MULT = 0.72;
-
-/**
- * Exact integer reflection across the NW->SE entry-to-exit axis (dq = 0 in pointy-top axial coords).
- * Cube coords reflection: (x, y, z) -> (-x, -z, -y), i.e. (dq, dr) -> (-dq, dr + dq).
- * Double application always returns the exact original coord; axis cells (q = center.q) stay fixed.
- */
-export function mirrorSpireCoord(coord: HexCoord, center: HexCoord = getSpireCenter()): HexCoord {
-  const dq = coord.q - center.q;
-  const dr = coord.r - center.r;
-  return {
-    q: center.q - dq,
-    r: center.r + dr + dq,
-  };
-}
+export const PRISM_LENS_NON_BLUE_MULT = 0.75;
+export const PRISM_LENS_BOUNCE_BONUS = 0.25;
+export const PRISM_LENS_MAX_BOUNCES = 4;
+export const PRISM_LENS_MAX_HITS_PER_ENEMY = 3;
 
 /** Returns the active SchoolId for a run state (falls back to legacy runConfig.lordId mapping). */
 export function getActiveSchoolId(state: GameState): SchoolId {
   return state.schoolId ? normalizeSchoolId(state.schoolId) : normalizeSchoolId(state.runConfig.lordId);
 }
 
-/** Damage multiplier for a tower based on active SchoolId, Mirror Echo status, and Spire 2.0 relics. */
+/** Damage multiplier for a tower based on active SchoolId and Spire 2.0 relics. */
 export function getSchoolTowerDamageMult(state: GameState, tower: Tower): number {
   let mult = 1;
-  if (state.schoolId === 'mirror') {
-    if (tower.isMirrorEcho) {
-      mult = state.relics.includes('S2R-M01') ? 0.9 : MIRROR_ECHO_DAMAGE_MULT;
-    } else {
-      const axisBonus =
-        state.relics.includes('S2R-M02') && tower.coord.q === getSpireCenter().q ? 1.35 : 1;
-      mult = MIRROR_OWNER_DAMAGE_MULT * axisBonus;
-    }
+  if (state.schoolId === 'prism_lens' && tower.color !== 'blue') {
+    mult = PRISM_LENS_NON_BLUE_MULT;
   }
   if (state.relics.includes('S2R-T01') && state.map.checkpoints.length > 0) {
     mult *= 1 + state.map.checkpoints.length * 0.08;
@@ -211,123 +193,47 @@ function isInGrid(state: GameState, h: HexCoord): boolean {
   return col >= 0 && col < state.map.cols && row >= 0 && row < state.map.rows;
 }
 
-/**
- * Checks whether placing a mirror echo at the reflected coord of `ownerCoord` is legal
- * (inside grid, currently 'empty', not the owner itself, not start/goal/checkpoint, and does not block path).
- */
-export function getValidMirrorTarget(state: GameState, ownerCoord: HexCoord): HexCoord | null {
-  if (state.schoolId !== 'mirror') return null;
-  const m = mirrorSpireCoord(ownerCoord);
-  const ownerKey = hexKey(ownerCoord);
-  const mKey = hexKey(m);
-  if (mKey === ownerKey) return null; // lies on mirror axis
-  if (!isInGrid(state, m)) return null;
-  if (state.tiles[mKey] !== 'empty') return null;
-  if (state.terrain[mKey] && state.terrain[mKey] !== 'vein') return null;
-  if (mKey === hexKey(state.map.start) || mKey === hexKey(state.map.goal)) return null;
-  if (state.map.checkpoints.some((c) => hexKey(c) === mKey)) return null;
-
-  // Verify placing an obstacle at `m` does not block the path
-  const prev = state.tiles[mKey];
-  state.tiles[mKey] = 'wall';
-  const path = findFullPath(
-    state.map.start,
-    state.map.checkpoints,
-    state.map.goal,
-    state.tiles,
-    state.map.cols,
-    state.map.rows,
-  );
-  state.tiles[mKey] = prev!;
-  return path && path.length > 0 ? m : null;
-}
-
-/** Projects a free Mirror Echo Wall for a newly placed owner wall, if legal. */
-export function syncMirrorWallForPlacement(state: GameState, ownerCoord: HexCoord): HexCoord | null {
-  const target = getValidMirrorTarget(state, ownerCoord);
-  if (!target) return null;
-  const mKey = hexKey(target);
-  state.tiles[mKey] = 'wall';
-  if (!state.mirrorWalls) state.mirrorWalls = {};
-  state.mirrorWalls[mKey] = hexKey(ownerCoord);
-  recomputePath(state);
-  return target;
-}
-
-/** Removes any Mirror Echo Wall linked to a demolished owner wall. */
-export function removeMirrorWallForDemolish(state: GameState, ownerCoord: HexCoord): HexCoord | null {
-  if (!state.mirrorWalls) return null;
-  const ownerKey = hexKey(ownerCoord);
-  const entry = Object.entries(state.mirrorWalls).find(([, oKey]) => oKey === ownerKey);
-  if (!entry) return null;
-  const [echoKey] = entry;
-  delete state.mirrorWalls[echoKey];
-  if (state.tiles[echoKey] === 'wall') {
-    state.tiles[echoKey] = 'empty';
-    recomputePath(state);
+/** Grants 2 ancient_prism cards + 1 blue T1 gem into gemBag at run start for prism_lens. */
+export function applyPrismLensRunStartKit(state: GameState): void {
+  if (state.schoolId !== 'prism_lens') return;
+  if (state.spire) {
+    state.spire.terraformHand.push(
+      createTerraformCard(state, 'ancient_prism'),
+      createTerraformCard(state, 'ancient_prism'),
+    );
   }
-  const [q, r] = echoKey.split(',').map(Number);
-  return { q: q!, r: r! };
+  state.gemBag.push({ color: 'blue', tier: 1 });
 }
 
-/**
- * Creates or updates the Mirror Echo Tower linked to `ownerTower`.
- * Echo inherits color & tier (72% dmg via `getSchoolTowerDamageMult`), cannot be independently upgraded/socketed.
- */
-export function syncMirrorTowerForOwner(state: GameState, ownerTower: Tower): Tower | null {
-  if (state.schoolId !== 'mirror' || ownerTower.isMirrorEcho) return null;
-  const existing = state.towers.find((t) => t.isMirrorEcho && t.mirrorOwnerId === ownerTower.id);
-  if (existing) {
-    existing.color = ownerTower.color;
-    existing.tier = ownerTower.tier;
-    existing.overcharge = ownerTower.overcharge;
-    existing.awakeningId = ownerTower.awakeningId;
-    existing.masteryLevel = ownerTower.masteryLevel;
-    return existing;
+/** Grants +1 ancient_prism card on Act expansion for prism_lens (plus +1 if holding S2R-L05). */
+export function applyPrismLensActBonus(state: GameState): void {
+  if (!state.spire) return;
+  if (state.schoolId === 'prism_lens') {
+    state.spire.terraformHand.push(createTerraformCard(state, 'ancient_prism'));
   }
-
-  const target = getValidMirrorTarget(state, ownerTower.coord);
-  if (!target) return null;
-
-  const echoId = state.nextEntityId++;
-  const echo: Tower = {
-    id: echoId,
-    coord: { q: target.q, r: target.r },
-    color: ownerTower.color,
-    tier: ownerTower.tier,
-    overcharge: ownerTower.overcharge,
-    elementSockets: [],
-    awakeningId: ownerTower.awakeningId,
-    masteryLevel: ownerTower.masteryLevel,
-    ruleCoreIds: [],
-    targeting: ownerTower.targeting,
-    pinnedDir: ownerTower.pinnedDir,
-    pinnedHex: ownerTower.pinnedHex,
-    cooldown: 0,
-    mergeHasteBonus: 0,
-    totalDamage: 0,
-    kills: 0,
-    lastFireAngle: 0,
-    lastFireTime: -99,
-    isMirrorEcho: true,
-    mirrorOwnerId: ownerTower.id,
-  };
-  state.towers.push(echo);
-  state.tiles[hexKey(target)] = 'tower';
-  recomputePath(state);
-  return echo;
+  if (state.relics.includes('S2R-L05')) {
+    state.spire.terraformHand.push(createTerraformCard(state, 'ancient_prism'));
+  }
 }
 
-/** Removes any Mirror Echo Tower linked to `ownerTowerId` and frees its tile. */
-export function removeMirrorTowerForOwner(state: GameState, ownerTowerId: number): boolean {
-  const idx = state.towers.findIndex((t) => t.isMirrorEcho && t.mirrorOwnerId === ownerTowerId);
-  if (idx < 0) return false;
-  const [removed] = state.towers.splice(idx, 1);
-  if (removed) {
-    const k = hexKey(removed.coord);
-    if (state.tiles[k] === 'tower') state.tiles[k] = 'empty';
-    recomputePath(state);
-  }
+/** Returns the configured outgoing dirIdx (0..5) for a restored ancient prism, or null if auto. */
+export function getPrismDir(state: GameState, coord: HexCoord): number | null {
+  const d = state.prismDirs?.[hexKey(coord)];
+  return d !== undefined && Number.isInteger(d) && d >= 0 && d <= 5 ? d : null;
+}
+
+/** Rotates a restored ancient_prism during PREP (free, unlimited). Defaults to stepping +1 clockwise. */
+export function rotatePrism(state: GameState, coord: HexCoord, dir?: number): boolean {
+  if (state.phase !== 'PREP' && state.phase !== 'PLACE_5') return false;
+  const k = hexKey(coord);
+  if (state.tiles[k] !== 'ancient_prism' || !state.restoredPrisms.includes(k)) return false;
+  if (!state.prismDirs) state.prismDirs = {};
+  const nextDir =
+    dir !== undefined && Number.isInteger(dir)
+      ? ((dir % 6) + 6) % 6
+      : (((state.prismDirs[k] ?? 0) + 1) % 6);
+  state.prismDirs[k] = nextDir;
+  pushSound(state, 'place');
   return true;
 }
 

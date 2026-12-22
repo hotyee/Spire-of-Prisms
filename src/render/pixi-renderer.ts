@@ -1489,23 +1489,6 @@ export class PixiRenderer implements GameRenderer {
     shadowG.clear();
     eg.clear();
 
-    if (state.schoolId === 'mirror') {
-      const pStart = hexToScreen(state.map.start, tr);
-      const pGoal = hexToScreen(state.map.goal, tr);
-      const dx = pGoal.x - pStart.x;
-      const dy = pGoal.y - pStart.y;
-      const len = Math.hypot(dx, dy);
-      const steps = Math.max(1, Math.floor(len / 14));
-      for (let i = 0; i < steps; i += 2) {
-        const t0 = i / steps;
-        const t1 = Math.min(1, (i + 1) / steps);
-        shadowG
-          .moveTo(pStart.x + dx * t0, pStart.y + dy * t0)
-          .lineTo(pStart.x + dx * t1, pStart.y + dy * t1)
-          .stroke({ width: 2, color: 0xe6c87a, alpha: 0.52 });
-      }
-    }
-
     const sortedTowers = oblique
       ? [...state.towers].sort((a, b) => hexToScreen(a.coord, tr).y - hexToScreen(b.coord, tr).y)
       : state.towers;

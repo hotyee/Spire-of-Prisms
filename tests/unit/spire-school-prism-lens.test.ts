@@ -1,0 +1,191 @@
+import { describe, expect, it } from 'vitest';
+import { fireTower, spawnEnemy } from '../../src/core/combat';
+import { castHexRay, castHexRayChain, hexKey } from '../../src/core/hex';
+import {
+  PRISM_LENS_BOUNCE_BONUS,
+  PRISM_LENS_NON_BLUE_MULT,
+  assertInvariants,
+  createSpireRunState,
+  deserializeState,
+  dispatchCommand,
+  expandSpireBoardToAct,
+  getPrismDir,
+  getSchoolTowerDamageMult,
+  hashState,
+  pickRewardRelic,
+  resolveSpire2EventChoice,
+  serializeState,
+} from '../../src/core/simulation';
+import type { HexCoord, Tower } from '../../src/core/types';
+
+function makeBlueTower(state: ReturnType<typeof createSpireRunState>, coord: HexCoord): Tower {
+  const t: Tower = {
+    id: state.nextEntityId++,
+    coord: { ...coord },
+    color: 'blue',
+    tier: 2,
+    overcharge: 0,
+    elementSockets: [],
+    ruleCoreIds: [],
+    targeting: 'first',
+    pinnedDir: 0,
+    pinnedHex: null,
+    cooldown: 0,
+    mergeHasteBonus: 0,
+    totalDamage: 0,
+    kills: 0,
+    lastFireAngle: 0,
+    lastFireTime: -99,
+  };
+  state.towers.push(t);
+  state.tiles[hexKey(coord)] = 'tower';
+  return t;
+}
+
+describe('Spire School: prism_lens (折光稜鏡師)', () => {
+  it('supports free ROTATE_PRISM during PREP and rejects invalid targets/phases', () => {
+    const s = createSpireRunState(777, { spire2Mode: true, schoolId: 'prism_lens' });
+    s.phase = 'PREP';
+    const p: HexCoord = { q: 7, r: 5 };
+    const pk = hexKey(p);
+
+    // Not a prism yet
+    expect(dispatchCommand(s, { type: 'ROTATE_PRISM', coord: p })).toBe(false);
+
+    // Unrestored prism
+    s.tiles[pk] = 'ancient_prism';
+    expect(dispatchCommand(s, { type: 'ROTATE_PRISM', coord: p })).toBe(false);
+
+    // Restored prism rotates freely & deterministically
+    s.restoredPrisms.push(pk);
+    expect(dispatchCommand(s, { type: 'ROTATE_PRISM', coord: p, dir: 2 })).toBe(true);
+    expect(getPrismDir(s, p)).toBe(2);
+    expect(dispatchCommand(s, { type: 'ROTATE_PRISM', coord: p })).toBe(true);
+    expect(getPrismDir(s, p)).toBe(3);
+
+    // Combat phase blocks rotation
+    s.phase = 'COMBAT';
+    expect(dispatchCommand(s, { type: 'ROTATE_PRISM', coord: p })).toBe(false);
+
+    s.phase = 'PREP';
+    const restored = deserializeState(serializeState(s));
+    expect(hashState(restored)).toBe(hashState(s));
+    expect(getPrismDir(restored, p)).toBe(3);
+    assertInvariants(restored);
+  });
+
+  it('bounces rays across restored prisms, resets range, passes friendly towers, stops on walls, and prevents loops', () => {
+    const s = createSpireRunState(888, { spire2Mode: true, schoolId: 'prism_lens' });
+    // Clear central area away from start/goal
+    for (let q = 3; q <= 9; q++) {
+      for (let r = 3; r <= 8; r++) {
+        s.tiles[hexKey({ q, r })] = 'empty';
+      }
+    }
+    const tower = { q: 4, r: 5 };
+    const friendly = { q: 5, r: 5 };
+    const p1 = { q: 6, r: 5 };
+    const p2 = { q: 6, r: 7 }; // HEX_DIRS[5] = (0, +1), HEX_DIRS[2] = (0, -1)
+    s.tiles[hexKey(tower)] = 'tower';
+    s.tiles[hexKey(friendly)] = 'tower';
+    s.tiles[hexKey(p1)] = 'ancient_prism';
+    s.tiles[hexKey(p2)] = 'ancient_prism';
+    s.restoredPrisms.push(hexKey(p1), hexKey(p2));
+
+    // Infinite 2-prism bounce loop (p1 -> dir 5 SE -> p2 -> dir 2 NW -> p1)
+    s.prismDirs = {
+      [hexKey(p1)]: 5, // (0, +1) -> reaches p2 at (6, 7)
+      [hexKey(p2)]: 2, // (0, -1) -> back to p1 at (6, 5)
+    };
+    const chain = castHexRayChain(tower, 0, 4, s.tiles, s.map.cols, s.map.rows, s.restoredPrisms, s.prismDirs, 4, true);
+    expect(chain.length).toBeGreaterThanOrEqual(3);
+    expect(chain[0]!.hexes.some((h) => hexKey(h) === hexKey(friendly))).toBe(true);
+    expect(chain[0]!.hitPrismHex).toEqual(p1);
+    expect(chain[1]!.hitPrismHex).toEqual(p2);
+    // Terminates cleanly despite 2-prism loop
+    expect(chain.length).toBeLessThanOrEqual(5);
+
+    // Wall still stops ray in prism_lens
+    s.tiles[hexKey(friendly)] = 'wall';
+    const blocked = castHexRayChain(tower, 0, 4, s.tiles, s.map.cols, s.map.rows, s.restoredPrisms, s.prismDirs, 4, true);
+    expect(blocked.length).toBe(1);
+    expect(blocked[0]!.hitPrismHex).toBeNull();
+
+    // Cross-school isolation: tinker's default castHexRay stops at friendly towers
+    s.tiles[hexKey(friendly)] = 'tower';
+    const tinkerRay = castHexRay(tower, 0, 4, s.tiles, s.map.cols, s.map.rows);
+    expect(tinkerRay.hitPrismHex).toBeNull();
+    expect(tinkerRay.hexes.length).toBe(0);
+  });
+
+  it('wires S2R-L01..L05 in live combat/events and preserves blue-only purity', () => {
+    const s = createSpireRunState(999, { spire2Mode: true, schoolId: 'prism_lens' });
+    s.phase = 'COMBAT';
+    for (let q = 3; q <= 9; q++) {
+      for (let r = 3; r <= 8; r++) {
+        s.tiles[hexKey({ q, r })] = 'empty';
+      }
+    }
+    const blue = makeBlueTower(s, { q: 4, r: 5 });
+    const p1 = { q: 6, r: 5 };
+    s.tiles[hexKey(p1)] = 'ancient_prism';
+    s.restoredPrisms.push(hexKey(p1));
+    s.prismDirs = { [hexKey(p1)]: 5 }; // SE (0, +1) -> (6,6), (6,7)...
+
+    // Elite sitting on bounced segment
+    const elite = spawnEnemy(s, 'GRUNT', 2000);
+    elite.isElite = true;
+    elite.currentHex = { q: 6, r: 6 };
+    s.enemies.push(elite);
+
+    // Without S2R-L04: pure blue bounce deals damage with ZERO status (Scheme A)
+    expect(fireTower(s, blue)).toBe(true);
+    expect(elite.hp).toBeLessThan(2000);
+    expect(elite.vulnRemaining ?? 0).toBe(0);
+    expect(elite.chillRemaining).toBe(0);
+    expect(elite.poisonStacks.length).toBe(0);
+
+    // With S2R-L01 (+40%), S2R-L03 (endpoint pulse), S2R-L04 (2s Vuln on bounced elite/boss)
+    s.relics.push('S2R-L01', 'S2R-L03', 'S2R-L04');
+    const hpBefore = elite.hp;
+    const visualBefore = s.visualEvents.length;
+    expect(fireTower(s, blue)).toBe(true);
+    expect(elite.hp).toBeLessThan(hpBefore);
+    expect(elite.vulnRemaining).toBeGreaterThanOrEqual(2);
+    expect(s.visualEvents.slice(visualBefore).some((v) => v.kind === 'ring')).toBe(true);
+
+    // S2R-L05 immediate grant via pickRewardRelic + Act expansion bonus
+    s.rewardDraft = {
+      source: 'elite',
+      relicOptions: ['S2R-L05'],
+      ruleCoreOptions: [],
+      pickedRelic: false,
+      pickedRuleCore: true,
+      needsRestChoice: false,
+      pickedRest: true,
+      nextMapOptions: [],
+      pickedNextMapId: null,
+      rerollsLeft: 0,
+    };
+    const countBefore = s.spire!.terraformHand.filter((c) => c.kind === 'ancient_prism').length;
+    expect(pickRewardRelic(s, 'S2R-L05')).toBe(true);
+    expect(s.spire!.terraformHand.filter((c) => c.kind === 'ancient_prism').length).toBe(countBefore + 1);
+    expect(expandSpireBoardToAct(s, 2, 'ring')).toBe(true);
+    expect(s.spire!.terraformHand.filter((c) => c.kind === 'ancient_prism').length).toBe(countBefore + 3); // +1 school +1 S2R-L05
+
+    // Non-blue tradeoff constant check
+    expect(PRISM_LENS_BOUNCE_BONUS).toBe(0.25);
+    expect(PRISM_LENS_NON_BLUE_MULT).toBe(0.75);
+    const red = { ...blue, color: 'red' as const };
+    expect(getSchoolTowerDamageMult(s, red)).toBe(0.75);
+
+    // Event s2e_prism_lens_observatory both choices
+    s.maxHp = 15;
+    s.hp = 15;
+    expect(resolveSpire2EventChoice(s, 's2e_prism_lens_observatory', 0)).toBe(true);
+    expect(s.relics).toContain('S2R-L01');
+    const c2 = s.spire!.terraformHand.filter((c) => c.kind === 'ancient_prism').length;
+    expect(resolveSpire2EventChoice(s, 's2e_prism_lens_observatory', 1)).toBe(true);
+    expect(s.spire!.terraformHand.filter((c) => c.kind === 'ancient_prism').length).toBe(c2 + 2);
+  });
+});

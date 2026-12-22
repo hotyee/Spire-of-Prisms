@@ -74,7 +74,6 @@ export const prismWeaverStrategy: SchoolBotStrategy = {
         if (!gem) continue;
         const pureCrossTarget = state.towers.find(
           (t) =>
-            !t.isMirrorEcho &&
             t.color !== gem.color &&
             t.elementSockets.length < getMaxElementSockets(t.tier) &&
             t.elementSockets.every((s) => s.color === t.color),
@@ -83,7 +82,6 @@ export const prismWeaverStrategy: SchoolBotStrategy = {
           pureCrossTarget ??
           state.towers.find(
             (t) =>
-              !t.isMirrorEcho &&
               t.color !== gem.color &&
               t.elementSockets.length < getMaxElementSockets(t.tier) &&
               !t.elementSockets.some((s) => s.color === gem.color),

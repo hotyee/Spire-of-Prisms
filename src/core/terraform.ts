@@ -349,17 +349,9 @@ export function applyTerraformCard(
     }
   }
 
-  // Prevent orphan Mirror echo walls if terraform overwrote/cleared an owner OR echo wall
-  if (prevTile === 'wall' && state.tiles[k] !== 'wall' && state.mirrorWalls) {
-    if (state.mirrorWalls[k]) {
-      delete state.mirrorWalls[k];
-    }
-    for (const [echoKey, ownerKey] of Object.entries(state.mirrorWalls)) {
-      if (ownerKey === k) {
-        delete state.mirrorWalls[echoKey];
-        if (state.tiles[echoKey] === 'wall') state.tiles[echoKey] = 'empty';
-      }
-    }
+  // Prevent orphan prismDirs entry if terraform replaced an ancient_prism tile
+  if (prevTile === 'ancient_prism' && state.tiles[k] !== 'ancient_prism' && state.prismDirs?.[k] !== undefined) {
+    delete state.prismDirs[k];
   }
 
   recomputePath(state);

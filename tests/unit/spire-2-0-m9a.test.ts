@@ -62,8 +62,8 @@ describe('Spire 2.0 M9-A: 36 zero-dead-slot relic pool, 12 shared relics & 4 Bos
   });
 
   it('draws relic choices deterministically', () => {
-    const s1 = createSpireRunState(333, { spire2Mode: true, schoolId: 'mirror' });
-    const s2 = createSpireRunState(333, { spire2Mode: true, schoolId: 'mirror' });
+    const s1 = createSpireRunState(333, { spire2Mode: true, schoolId: 'prism_lens' });
+    const s2 = createSpireRunState(333, { spire2Mode: true, schoolId: 'prism_lens' });
     expect(drawSpire2RelicChoices(s1, 3)).toEqual(drawSpire2RelicChoices(s2, 3));
     expect(hashState(JSON.parse(JSON.stringify(s1)))).toBe(hashState(s1));
   });
