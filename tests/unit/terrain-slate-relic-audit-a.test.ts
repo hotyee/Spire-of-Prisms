@@ -189,7 +189,7 @@ describe('Terrain, Slate, Checkpoint & Relic Audit (PR-A)', () => {
       progress: 1.5,
       currentHex: hPrev,
     });
-    a1.shockRemaining = 5;
+    a1.vulnRemaining = 5;
     const a2 = spawnEnemy(s2, 'GRUNT', 2000, {
       x: pTarget.x,
       y: pTarget.y,

@@ -3,7 +3,7 @@
     { "id": "S2R-C01", "name": "折角日晷", "pool": "shared", "description": "路徑每有 1 個 120° 急轉彎，經過敵人易傷 +18%（最多 5 層）" },
     { "id": "S2R-C02", "name": "裂隙測量儀", "pool": "shared", "description": "在距入口或出口 2 格內放置牆／塔／地貌，每層首次退 15G" },
     { "id": "S2R-C03", "name": "拓荒羅盤", "pool": "shared", "description": "Act 擴張 3 → 4 選 1；迷宮路徑每滿 15 格，全場塔傷害 +6%（上限 +24%）" },
-    { "id": "S2R-C04", "name": "迴路沙漏", "pool": "shared", "description": "敵人每走滿 10 格停滯 0.35s（每敵每波最多 3 次）" },
+    { "id": "S2R-C04", "name": "迴路沙漏", "pool": "shared", "description": "敵人每走滿 10 格強緩速 50% 持續 1.0s（每敵每波最多 3 次）" },
     { "id": "S2R-C05", "name": "黃金砝碼", "pool": "shared", "description": "戰鬥結束持有 ≥ 60G 獲利息 +12G；每持有 50G 全場塔傷 +4%（上限 +16%）" },
     { "id": "S2R-C06", "name": "星火灰燼", "pool": "shared", "description": "每次營地額外贈 1 張隨機地形卡；場上每有 1 張石板，全場塔攻速 +4%（上限 +20%）" },
     { "id": "S2R-C07", "name": "碎鏡稅吏", "pool": "shared", "description": "每層首次拆牆／拔晶免費；原格留下 1 波緩速裂痕（-25%）" },

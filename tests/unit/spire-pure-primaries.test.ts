@@ -244,4 +244,61 @@ describe('Pure Primary Colors (Scheme A) & 3-Status Refraction (PR-A)', () => {
     expect(enemy.freezeRemaining).toBe(0);
     expect(enemy.shatterRemaining).toBe(0);
   });
+
+  it('wires S2R-C04 as pure 50% Chill at steps 10/20/30 (no freeze/root, capped at 3 triggers)', () => {
+    const state = createSpireRunState(1007, { schoolId: 'tinker' });
+    state.phase = 'COMBAT';
+    state.relics.push('S2R-C04');
+    const h0 = { q: 0, r: 0 };
+    const h1 = { q: 1, r: 0 };
+    const h2 = { q: 2, r: 0 };
+    const h3 = { q: 3, r: 0 };
+    const p0 = axialToUnitPixel(h0);
+    const enemy = makeDummyEnemy(10, h0, 5000);
+    enemy.baseSpeed = 2.0;
+    enemy.x = p0.x;
+    enemy.y = p0.y;
+    enemy.path = [h0, h1, h2, h3];
+    enemy.pathIndex = 1;
+    enemy.progress = 9;
+    state.enemies.push(enemy);
+    state.wave = 1;
+
+    stepSimulation(state, 0.9);
+
+    expect(enemy.progress).toBeGreaterThanOrEqual(10);
+    expect(enemy.chillRatio).toBeCloseTo(0.5, 2);
+    expect(enemy.chillRemaining).toBeGreaterThan(0.8);
+    expect(enemy.freezeRemaining).toBe(0);
+
+    // At progress 39 -> 40 (4th crossing) S2R-C04 must not re-trigger
+    enemy.chillRatio = 0;
+    enemy.chillRemaining = 0;
+    enemy.x = p0.x;
+    enemy.y = p0.y;
+    enemy.pathIndex = 1;
+    enemy.progress = 39;
+    stepSimulation(state, 0.9);
+    expect(enemy.chillRemaining).toBe(0);
+  });
+
+  it('suppresses REGEN healing by 70% when enemy has Poison stacks', () => {
+    const state = createSpireRunState(1008, { schoolId: 'tinker' });
+    state.phase = 'COMBAT';
+    const eClean = makeDummyEnemy(20, state.map.start, 1000);
+    eClean.archetype = 'REGEN';
+    eClean.hp = 500;
+    const ePoison = makeDummyEnemy(21, state.map.start, 1000);
+    ePoison.archetype = 'REGEN';
+    ePoison.hp = 500;
+    ePoison.poisonStacks = [{ dps: 1, remaining: 5 }];
+    state.enemies.push(eClean, ePoison);
+
+    stepSimulation(state, 0.1);
+
+    const healClean = eClean.hp - 500;
+    const healPoison = ePoison.hp - 500 + 0.1; // offset tiny poison tick
+    expect(healClean).toBeGreaterThan(3);
+    expect(healPoison).toBeLessThan(healClean * 0.4);
+  });
 });

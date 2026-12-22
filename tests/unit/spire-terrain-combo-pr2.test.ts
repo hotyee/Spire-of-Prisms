@@ -15,13 +15,13 @@ describe('Spire PR-2: Terrain roles, fused combos, amplifiers, and catalyze deto
     expect(applySculptorHexStepDamage(s, e, cp)).toBe(0);
   });
 
-  it('differentiates lava (burst + burn), mire (control + poison), and vein (0 dmg + +30% neighbor amp)', () => {
+  it('differentiates lava (burst + vuln), mire (control + poison), and vein (0 dmg + +30% neighbor amp)', () => {
     const s = createSpireRunState(202, { schoolId: 'sculptor' });
     const h = { q: 5, r: 5 };
     const eLava = spawnEnemy(s, 'GRUNT', 1000);
     s.terrain[hexKey(h)] = 'lava';
     const lavaDmg = applySculptorHexStepDamage(s, eLava, h);
-    expect(eLava.burnRemaining).toBeGreaterThan(0);
+    expect(eLava.vulnRemaining ?? 0).toBeGreaterThan(0);
 
     const eMire = spawnEnemy(s, 'GRUNT', 1000);
     s.terrain[hexKey(h)] = 'mire';
@@ -42,20 +42,21 @@ describe('Spire PR-2: Terrain roles, fused combos, amplifiers, and catalyze deto
     expect(ampedLavaDmg).toBeGreaterThan(lavaDmg);
   });
 
-  it('applies fused terrain effects: magma_core shreds armor, stasis_bog micro-roots, steam_vent splashes', () => {
+  it('applies fused terrain effects: magma_core vuln, stasis_bog double poison (no root), steam_vent splashes', () => {
     const s = createSpireRunState(203, { schoolId: 'sculptor' });
     const h = { q: 5, r: 5 };
     s.terrain[hexKey(h)] = 'lava';
     s.fusedTerrain = { [hexKey(h)]: 'magma_core' };
     const e1 = spawnEnemy(s, 'JUGGER', 1000);
     applySculptorHexStepDamage(s, e1, h);
-    expect(e1.shatterAmount).toBeGreaterThanOrEqual(10);
+    expect(e1.vulnRemaining ?? 0).toBeGreaterThanOrEqual(4.0);
 
     s.terrain[hexKey(h)] = 'mire';
     s.fusedTerrain = { [hexKey(h)]: 'stasis_bog' };
     const e2 = spawnEnemy(s, 'GRUNT', 1000);
     applySculptorHexStepDamage(s, e2, h);
-    expect(e2.freezeRemaining).toBeCloseTo(0.6, 2);
+    expect(e2.poisonStacks.length).toBe(2);
+    expect(e2.freezeRemaining).toBe(0);
 
     s.terrain[hexKey(h)] = 'lava';
     s.fusedTerrain = { [hexKey(h)]: 'steam_vent' };
@@ -67,7 +68,7 @@ describe('Spire PR-2: Terrain roles, fused combos, amplifiers, and catalyze deto
     expect(adj.hp).toBeLessThan(1000);
   });
 
-  it('slate_catalyze detonates 40% burn+poison with 2.5s CD, echo amp, and ring visual', () => {
+  it('slate_catalyze detonates 40% poison with 2.5s CD, echo amp, and ring visual', () => {
     const s = createSpireRunState(204, { schoolId: 'sculptor' });
     s.phase = 'COMBAT';
     const e = spawnEnemy(s, 'GRUNT', 2000);
@@ -76,9 +77,10 @@ describe('Spire PR-2: Terrain roles, fused combos, amplifiers, and catalyze deto
       [hexKey(e.currentHex)]: 'slate_catalyze',
       [hexKey(echoHex)]: 'slate_echo',
     };
-    e.burnDps = 100;
-    e.burnRemaining = 2.0; // 200
-    e.poisonStacks = [{ dps: 100, remaining: 3.0 }]; // 300 -> total 500
+    e.poisonStacks = [
+      { dps: 100, remaining: 2.0 }, // 200
+      { dps: 100, remaining: 3.0 }, // 300 -> total 500
+    ];
 
     const hpBefore = e.hp;
     stepCombatTick(s, 0.05);

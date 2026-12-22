@@ -882,12 +882,10 @@ export function stepCombatTick(state: GameState, dt: number): void {
       const cap = e.archetype === 'UNSTOPPABLE' ? 0.25 : 0.35;
       e.chillRatio = Math.max(e.chillRatio, cap);
       e.chillRemaining = Math.max(e.chillRemaining, 2.5);
-      e.shatterAmount = Math.max(e.shatterAmount, 15);
-      e.shatterRemaining = Math.max(e.shatterRemaining, 2.5);
+      e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 2.5);
     } else if (curSlate === 'slate_catalyze' && (e.slateCatalyzeCd ?? 0) <= 0) {
-      const remBurn = e.burnRemaining > 0 ? e.burnDps * e.burnRemaining : 0;
       const remPoison = e.poisonStacks.reduce((acc, s) => acc + s.dps * s.remaining, 0);
-      const totalRem = remBurn + remPoison;
+      const totalRem = remPoison;
       if (totalRem > 0) {
         e.slateCatalyzeCd = 2.5;
         const neighbors = hexNeighbors(e.currentHex);
@@ -977,7 +975,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
       }
     }
 
-    // REGEN: 3.5% maxHp/s passive regeneration (BOSS_SLAGCORE: 1.5%/s; -70% when burning; RL-22 extra -50% & refreshes burn)
+    // REGEN: 3.5% maxHp/s passive regeneration (BOSS_SLAGCORE: 1.5%/s; -70% when poisoned/burning; RL-22 extra -50%)
     if (
       (e.archetype === 'REGEN' || e.archetype === 'BOSS_SLAGCORE') &&
       e.hp > 0 &&
@@ -985,9 +983,10 @@ export function stepCombatTick(state: GameState, dt: number): void {
       (e.antiHealRemaining ?? 0) <= 0
     ) {
       const hasRL22 = hasRelic(state, 'RL-22');
-      const burnPenalty = e.burnRemaining > 0 ? (hasRL22 ? 0.15 : 0.3) : 1.0;
+      const antiHealActive = e.poisonStacks.length > 0 || e.burnRemaining > 0;
+      const regenPenalty = antiHealActive ? (hasRL22 ? 0.15 : 0.3) : 1.0;
       const regenPct = e.archetype === 'BOSS_SLAGCORE' ? 0.015 : 0.035;
-      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * regenPct * burnPenalty * dt);
+      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * regenPct * regenPenalty * dt);
       if (hasRL22 && e.burnRemaining > 0) {
         e.burnRemaining = Math.max(e.burnRemaining, 3.0);
       }
@@ -1020,7 +1019,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
       continue;
     }
 
-    // HEALER / BOSS_OBSERVER: periodically heal allies within 2 hexes (halved if burning; RL-22 extra -50% on burning allies & refreshes burn)
+    // HEALER / BOSS_OBSERVER: periodically heal allies within 2 hexes (halved if poisoned/burning; RL-22 extra -50%)
     if ((e.archetype === 'HEALER' || e.archetype === 'BOSS_OBSERVER') && e.hp > 0) {
       const isObserver = e.archetype === 'BOSS_OBSERVER';
       e.healCooldown = Math.max(0, (e.healCooldown ?? (isObserver ? 2.8 : 2.5)) - dt);
@@ -1028,7 +1027,8 @@ export function stepCombatTick(state: GameState, dt: number): void {
         e.healCooldown = isObserver ? 3.2 : 3.0;
         const hasRL22 = hasRelic(state, 'RL-22');
         const fullPct = isObserver ? 0.06 : 0.08;
-        const baseHealPct = e.burnRemaining > 0 ? fullPct * 0.5 : fullPct;
+        const casterSuppressed = e.poisonStacks.length > 0 || e.burnRemaining > 0;
+        const baseHealPct = casterSuppressed ? fullPct * 0.5 : fullPct;
         let healedAny = false;
         for (const ally of state.enemies) {
           if (
@@ -1037,7 +1037,8 @@ export function stepCombatTick(state: GameState, dt: number): void {
             (ally.antiHealRemaining ?? 0) <= 0 &&
             hexDistance(ally.currentHex, e.currentHex) <= 2
           ) {
-            const allyHealPct = hasRL22 && ally.burnRemaining > 0 ? baseHealPct * 0.5 : baseHealPct;
+            const allySuppressed = ally.poisonStacks.length > 0 || ally.burnRemaining > 0;
+            const allyHealPct = hasRL22 && allySuppressed ? baseHealPct * 0.5 : baseHealPct;
             ally.hp = Math.min(ally.maxHp, ally.hp + ally.maxHp * allyHealPct);
             if (hasRL22 && ally.burnRemaining > 0) {
               ally.burnRemaining = Math.max(ally.burnRemaining, 3.0);
@@ -1059,7 +1060,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
             color: isObserver ? '#bae6fd' : '#86efac',
             x1: e.x,
             y1: e.y - 0.45,
-            text: e.burnRemaining > 0 ? '✚ 弱效治癒' : '✚ 群體治癒',
+            text: casterSuppressed ? '✚ 弱效治癒' : '✚ 群體治癒',
             duration: 0.75,
           });
           pushSound(state, 'heal_pulse');
@@ -1203,20 +1204,52 @@ export function stepCombatTick(state: GameState, dt: number): void {
 
       if (dist <= moveDist) {
         const prevHex = e.currentHex;
+        const prevProgress = e.progress;
         e.x = targetPx.x;
         e.y = targetPx.y;
         e.currentHex = targetHex;
         e.pathIndex++;
         e.progress += 1;
         moveDist -= dist;
+
+        // S2R-C04 迴路沙漏: every 10 hex steps apply 50% Chill for 1.0s (no short root, max 3x per enemy per wave)
+        if (state.relics.includes('S2R-C04') && e.hp > 0) {
+          const prevTier = Math.floor(prevProgress / 10);
+          const curTier = Math.floor(e.progress / 10);
+          if (curTier > prevTier && curTier <= 3) {
+            const cap = e.archetype === 'UNSTOPPABLE' ? 0.25 : 0.5;
+            e.chillRatio = Math.max(e.chillRatio, cap);
+            e.chillRemaining = Math.max(e.chillRemaining, 1.0);
+            pushVisual(state, {
+              kind: 'float_text',
+              color: '#7dd3fc',
+              x1: e.x,
+              y1: e.y - 0.5,
+              text: '⏳ 緩速',
+              duration: 0.7,
+            });
+          }
+        }
+
         applySculptorHexStepDamage(state, e, targetHex);
         const hk = hexKey(targetHex);
         const fused = state.fusedTerrain?.[hk];
         const terr = state.terrain?.[hk];
         const tile = state.tiles[hk];
 
-        // Track riftAmpStacks & trigger slate_rift_amp for non-Sculptor schools (Sculptor handles inside applySculptorHexStepDamage)
+        // Track riftAmpStacks & non-Sculptor terrain status effects (3-status model)
         if (e.hp > 0 && state.schoolId !== 'sculptor') {
+          if (terr === 'lava' || fused === 'magma_core') {
+            e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, fused === 'magma_core' ? 4.0 : 2.5);
+          } else if (terr === 'mire' || fused === 'stasis_bog') {
+            const pDps = Math.max(4, Math.round(e.maxHp * 0.015));
+            const stacksToAdd = fused === 'stasis_bog' ? 2 : 1;
+            for (let ps = 0; ps < stacksToAdd; ps++) {
+              if (e.poisonStacks.length < 12) {
+                e.poisonStacks.push({ dps: pDps, remaining: 4.5 });
+              }
+            }
+          }
           if (terr === 'lava' || terr === 'mire' || Boolean(fused)) {
             e.riftAmpStacks = Math.min(6, (e.riftAmpStacks ?? 0) + 1);
           }
@@ -1246,10 +1279,8 @@ export function stepCombatTick(state: GameState, dt: number): void {
             hasPlateau: tile === 'plateau',
             hasPrismOrAxis: tile === 'ancient_prism' || state.slates?.[hk] === 'slate_axis',
             isChilled: e.chillRemaining > 0,
-            isFrozen: e.freezeRemaining > 0,
             isPoisoned: e.poisonStacks.length > 0,
-            isBurning: e.burnRemaining > 0,
-            isShocked: e.shockRemaining > 0,
+            isVuln: (e.vulnRemaining ?? 0) > 0,
             maxHp: e.maxHp,
             isBoss: e.isBoss,
           });
@@ -1285,9 +1316,8 @@ export function stepCombatTick(state: GameState, dt: number): void {
                 fromDeathChain: true,
               });
             }
-            if (reaction.armorShred > 0) {
-              e.shatterAmount = Math.max(e.shatterAmount, reaction.armorShred);
-              e.shatterRemaining = Math.max(e.shatterRemaining, 3);
+            if (reaction.id === 'thermal_shock') {
+              e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 3.0);
             }
             if (reaction.splashRadius > 0 && bonus > 0) {
               const splashDmg = Math.round(bonus * 0.65);
