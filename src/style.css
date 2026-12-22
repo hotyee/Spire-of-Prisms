@@ -2329,99 +2329,109 @@ button:disabled {
   }
 }
 
-/* Spire M5-D1: Non-intrusive FTUE Guide Banner & Colorblind Mode */
-.ftue-guide {
-  position: fixed;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%);
-  z-index: 65;
-  width: min(640px, calc(100vw - 24px));
-  pointer-events: auto;
-  border-radius: 12px;
-  border: 1px solid rgba(253, 224, 71, 0.55);
-  background: rgba(15, 23, 42, 0.92);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(8px);
+/* Zero-text FTUE: non-intrusive golden breathing pulse cues (no text banner) */
+@keyframes ftue-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(244, 213, 141, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(244, 213, 141, 0);
+  }
 }
 
-.ftue-guide.hidden {
-  display: none;
+body[data-ftue-hint='pick_node'] .constellation-node.selectable .cnode-ring,
+body[data-ftue-hint='place_5'] #panel-action .cand-pips,
+body[data-ftue-hint='start_wave'] #btn-start-wave,
+body[data-ftue-hint='use_terraform'] [data-terraform-uid]:first-child {
+  animation: ftue-pulse 1.8s ease-in-out infinite;
+  border-color: #f4d58d;
 }
 
-.ftue-inner {
+.empty-icon-sm {
+  padding: 14px 8px;
+}
+
+.inspector-stat-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 8px;
+  margin-bottom: 6px;
+  border-radius: 6px;
+  background: rgba(14, 18, 26, 0.58);
+  border: 1px solid rgba(230, 214, 184, 0.14);
+}
+
+.slot-chip-empty {
+  border-style: dashed;
+  opacity: 0.55;
+  padding: 2px 7px;
+}
+
+.slot-chip-empty .astrolabe-icon {
+  width: 11px;
+  height: 11px;
+}
+
+.socket-lock-icon,
+.socket-eject-btn {
+  margin-left: 2px;
+  padding: 1px 4px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.socket-lock-icon .astrolabe-icon,
+.socket-eject-btn .astrolabe-icon {
+  width: 11px;
+  height: 11px;
+}
+
+.compact-bag-row {
+  margin-top: 4px;
+}
+
+.draft-opt-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: flex-start;
+}
+
+.shop-service-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 9px 12px;
-  font-size: 12.5px;
-  color: #f8fafc;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 1px solid rgba(196, 154, 75, 0.28);
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.45);
+  font-size: 12px;
 }
 
-.ftue-copy {
+.bag-item-compact {
+  padding: 5px 8px;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
-  line-height: 1.4;
+  justify-content: space-between;
+  gap: 6px;
 }
 
-.ftue-badge {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(250, 204, 21, 0.22);
-  color: #fde047;
-  white-space: nowrap;
+.bag-item-compact .astrolabe-icon {
+  width: 13px;
+  height: 13px;
+  color: #e6c87a;
 }
 
-.ftue-body {
-  color: #cbd5e1;
+.empty-bag-dash {
+  font-size: 12px;
+  color: var(--muted);
+  opacity: 0.6;
+  padding: 4px 2px;
 }
 
-.ftue-dismiss {
-  flex-shrink: 0;
-  padding: 5px 10px;
-  border-radius: 7px;
-  border: 1px solid rgba(148, 163, 184, 0.4);
-  background: rgba(30, 41, 59, 0.85);
-  color: #cbd5e1;
-  font-size: 11.5px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.ftue-dismiss:hover {
-  border-color: #fde047;
-  color: #f8fafc;
-}
-
-@media (max-width: 720px) {
-  .ftue-guide {
-    top: calc(env(safe-area-inset-top, 0px) + 120px);
-    left: 8px;
-    bottom: auto;
-    transform: none;
-    width: calc(100vw - 16px);
-    pointer-events: none;
-  }
-  .ftue-inner {
-    padding: 5px 8px;
-    gap: 6px;
-    font-size: 10.5px;
-  }
-  .ftue-copy {
-    gap: 2px 5px;
-    line-height: 1.25;
-  }
-  .ftue-dismiss {
-    padding: 3px 7px;
-    font-size: 10px;
-    pointer-events: auto;
-  }
-}
 
 /* Colorblind helper: stronger contrast badges when enabled */
 body[data-colorblind="1"] .gem-dot {

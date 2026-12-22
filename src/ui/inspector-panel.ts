@@ -21,15 +21,12 @@ import {
   resolveRefractionForm,
   type GameCommand,
 } from '../core/simulation';
-import type { GameState, GemColor, TargetingMode } from '../core/types';
+import type { GameState, TargetingMode } from '../core/types';
+import { ASTROLABE_ICONS, statChip } from './icons';
 
-const SUPPORT_SHORT_TAGS: Record<GemColor, string> = {
-  red: '爆裂濺射',
-  blue: '寒霜衝擊',
-  yellow: '連鎖電弧',
-  green: '腐蝕毒沼',
-  purple: '虛空斬殺',
-};
+function escAttr(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+}
 
 export interface InspectorPanelDeps {
   panelInspector: HTMLElement;
@@ -45,10 +42,10 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
   if (!tower) {
     panelInspector.innerHTML = `
       <div class="card-title">
-        <span>🔍 寶石塔檢視器</span>
-        ${onOpenAwakeningRecipes ? `<button id="btn-open-recipes" class="btn-mini" title="查看全部 7 組煉晶覺醒配方與門檻">📖 覺醒表</button>` : ''}
+        <span class="ui-btn-inline">${ASTROLABE_ICONS.inspect}<span>塔訊</span></span>
+        ${onOpenAwakeningRecipes ? `<button id="btn-open-recipes" class="btn-mini ui-icon-btn" title="覺醒配方 (16)" aria-label="覺醒配方">${ASTROLABE_ICONS.recipe}</button>` : ''}
       </div>
-      <div class="muted">點擊地圖上任一座寶石塔，可查看射程幾何、免費拆裝輔助寶石、煉晶覺醒與鎖敵優先序。</div>
+      <div class="empty-icon-state empty-icon-sm" title="點擊地圖上的寶石塔查看詳情">${ASTROLABE_ICONS.inspect}</div>
     `;
     document.getElementById('btn-open-recipes')?.addEventListener('click', () => {
       onOpenAwakeningRecipes?.();
@@ -69,32 +66,30 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
   const canExpand = canExpandTowerSlot(tower, state);
   const isActionablePhase = state.phase !== 'REWARD' && state.phase !== 'VICTORY' && state.phase !== 'DEFEAT';
 
-  const elemChips = [];
+  const elemChips: string[] = [];
   for (let i = 0; i < maxSlots; i++) {
     const s = tower.elementSockets[i];
     if (s) {
       const sp = GEM_SPECS[s.color];
       const isSame = s.color === tower.color;
       const locked = isSocketColorLockedByAwakening(tower, s.color, state);
-      const roleTag = isSame ? '★本色強化' : SUPPORT_SHORT_TAGS[s.color];
       const ocTag = s.overcharge ? `+${s.overcharge}` : '';
-      const tip = isSame ? sp.sameColorSummary : sp.socketSummary;
+      const tip = escAttr(`${sp.elementName} T${s.tier}${ocTag}｜${isSame ? sp.sameColorSummary : sp.socketSummary}`);
       const actionCtrl = locked
-        ? `<span style="margin-left:4px;color:#fde047;font-size:10px" title="煉晶覺醒配方核心寶石不可拆下（可同色高階升級）">🔒覺醒</span>`
-        : `<button data-unequip-socket="${i}" class="btn-mini" style="margin-left:4px" ${isActionablePhase ? '' : 'disabled'} title="免費卸下回輔助背包（0G）">卸下</button>`;
+        ? `<span class="socket-lock-icon" title="覺醒鎖定">${ASTROLABE_ICONS.lock}</span>`
+        : `<button data-unequip-socket="${i}" class="btn-mini socket-eject-btn" ${isActionablePhase ? '' : 'disabled'} title="免費卸下 (0G)" aria-label="卸下">${ASTROLABE_ICONS.extract}</button>`;
       elemChips.push(
-        `<span class="slot-chip" style="border-color:${sp.hexFill}" title="${tip}"><i style="width:8px;height:8px;border-radius:50%;background:${sp.hexFill};display:inline-block"></i>${sp.elementName} T${s.tier}${ocTag} · ${roleTag}${actionCtrl}</span>`,
+        `<span class="slot-chip ui-btn-inline" style="border-color:${sp.hexFill}" title="${tip}"><i class="gem-dot-sm" style="background:${sp.hexFill}"></i><strong>T${s.tier}${ocTag}</strong>${isSame ? '★' : ''}${actionCtrl}</span>`,
       );
     } else {
-      elemChips.push(`<span class="slot-chip muted">空輔助槽（五選一或從背包鑲入）</span>`);
+      elemChips.push(`<span class="slot-chip slot-chip-empty" title="空輔助槽">${ASTROLABE_ICONS.plus}</span>`);
     }
   }
 
   const quickBagHtml =
     state.gemBag.length > 0 && isActionablePhase
       ? `
-        <div class="slot-row" style="margin-top:4px">
-          <span class="muted" style="font-size:11px;width:100%">💎 一鍵從背包鑲嵌（免費 0G，同色限 1 顆）：</span>
+        <div class="slot-row compact-bag-row" title="免費鑲嵌 (0G)">
           ${state.gemBag
             .map((g, bi) => {
               const sp = GEM_SPECS[g.color];
@@ -104,55 +99,54 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
                 !hasSameColor &&
                 tower.elementSockets.length >= maxSlots &&
                 tower.elementSockets.every((s) => isSocketColorLockedByAwakening(tower, s.color, state));
-              const tag = hasSameColor ? '換同色' : isSame ? '★本色' : SUPPORT_SHORT_TAGS[g.color];
               const ocTag = g.overcharge ? `+${g.overcharge}` : '';
-              return `<button class="btn-mini" data-equip-bag="${bi}" style="border-color:${sp.hexFill}" ${allLocked ? 'disabled' : ''} title="${isSame ? sp.sameColorSummary : sp.socketSummary}">+${sp.elementName}T${g.tier}${ocTag} (${tag})</button>`;
+              const tip = escAttr(`+${sp.name} T${g.tier}${ocTag}｜${isSame ? sp.sameColorSummary : sp.socketSummary}`);
+              return `<button class="btn-mini ui-btn-inline" data-equip-bag="${bi}" style="border-color:${sp.hexFill}" ${allLocked ? 'disabled' : ''} title="${tip}"><i class="gem-dot-sm" style="background:${sp.hexFill}"></i>+${g.tier}${ocTag}</button>`;
             })
             .join('')}
         </div>
       `
       : '';
 
-  const targets: Array<{ id: TargetingMode; label: string }> = [
-    { id: 'first', label: '最前' },
-    { id: 'strongest', label: '最高血' },
-    { id: 'elite', label: '菁英' },
-    { id: 'smart_spread', label: '擴散' },
+  const targets: Array<{ id: TargetingMode; label: string; tip: string }> = [
+    { id: 'first', label: '最前', tip: '優先最接近終點' },
+    { id: 'strongest', label: '高血', tip: '優先最高生命' },
+    { id: 'elite', label: '菁英', tip: '優先菁英與首領' },
+    { id: 'smart_spread', label: '擴散', tip: '分散施加狀態' },
   ];
   const targetBtns = targets
     .map(
       (t) =>
-        `<button class="${tower.targeting === t.id ? 'btn-active' : ''}" data-target="${t.id}">${t.label}</button>`,
+        `<button class="${tower.targeting === t.id ? 'btn-active' : ''}" data-target="${t.id}" title="${t.tip}">${t.label}</button>`,
     )
     .join('');
 
   let pinRow = '';
   if (tower.color === 'blue') {
-    const dirTxt = tower.pinnedDir !== null ? HEX_DIR_LABELS[tower.pinnedDir] : '自動瞄準';
+    const dirTxt = tower.pinnedDir !== null ? HEX_DIR_LABELS[tower.pinnedDir] : '自動';
     pinRow = `
       <div class="action-row">
-        <button id="btn-pin-dir">📌 60° 方向：${dirTxt}</button>
-        ${tower.pinnedDir !== null ? `<button id="btn-clear-pin">恢復自動</button>` : ''}
+        <button id="btn-pin-dir" class="ui-btn-inline" title="釘選 60° 射線方向">${ASTROLABE_ICONS.ray}<span>${dirTxt}</span></button>
+        ${tower.pinnedDir !== null ? `<button id="btn-clear-pin" class="ui-icon-btn" title="恢復自動" aria-label="恢復自動">${ASTROLABE_ICONS.close}</button>` : ''}
       </div>
     `;
   } else if (tower.color === 'green') {
-    const hexTxt = tower.pinnedHex ? getOffsetLabel(tower.pinnedHex) : '自動落點';
+    const hexTxt = tower.pinnedHex ? getOffsetLabel(tower.pinnedHex) : '自動';
     pinRow = `
       <div class="action-row">
-        <button id="btn-pin-hex">📌 毒池格：${hexTxt}</button>
-        ${tower.pinnedHex ? `<button id="btn-clear-pin">恢復自動</button>` : ''}
+        <button id="btn-pin-hex" class="ui-btn-inline" title="釘選毒池格">${ASTROLABE_ICONS.poison}<span>${hexTxt}</span></button>
+        ${tower.pinnedHex ? `<button id="btn-clear-pin" class="ui-icon-btn" title="恢復自動" aria-label="恢復自動">${ASTROLABE_ICONS.close}</button>` : ''}
       </div>
     `;
   }
 
   const awakeningBanner = activeAwakening
     ? `
-      <div class="awakening-banner" style="border-color:${activeAwakening.primaryColor}">
+      <div class="awakening-banner" style="border-color:${activeAwakening.primaryColor}" title="${escAttr(activeAwakening.description)}">
         <div class="awakening-banner-head" style="color:${activeAwakening.secondaryColor}">
-          <span>${activeAwakening.badge} 已覺醒：${activeAwakening.name}</span>
+          <span>${activeAwakening.badge} ${activeAwakening.name}</span>
           <span class="awakening-tag">${activeAwakening.shortTag}</span>
         </div>
-        <div class="muted">${activeAwakening.description}</div>
       </div>
     `
     : '';
@@ -160,8 +154,8 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
   const expandSlotRow = canExpand
     ? `
       <div class="action-row">
-        <button id="btn-expand-slot" class="btn-gold" ${!isActionablePhase || state.gold < ECONOMY.slotExpandCost ? 'disabled' : ''} title="破限解鎖第 4 元素槽，可鑲滿 4 顆異色寶石湊齊 5 色原初稜鏡">
-          🔓 破限解鎖 4 元素槽 (${ECONOMY.slotExpandCost}G)
+        <button id="btn-expand-slot" class="btn-gold ui-btn-inline" ${!isActionablePhase || state.gold < ECONOMY.slotExpandCost ? 'disabled' : ''} title="解鎖第 4 元素槽">
+          ${ASTROLABE_ICONS.unlock}<span>+1槽 · ${ECONOMY.slotExpandCost}G</span>
         </button>
       </div>
     `
@@ -174,17 +168,13 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
           ${eligibleAwakenings
             .map(({ def, cost }) => {
               const dots = def.colors
-                .map(
-                  (c) =>
-                    `<i style="width:7px;height:7px;border-radius:50%;background:${GEM_SPECS[c].hexFill};display:inline-block"></i>`,
-                )
+                .map((c) => `<i class="gem-dot-sm" style="background:${GEM_SPECS[c].hexFill}"></i>`)
                 .join('');
-              const verb = activeAwakening ? '進階覺醒' : '煉晶覺醒';
               return `
-                <button class="awakening-btn" data-awaken-id="${def.id}" style="border-color:${def.primaryColor}" ${!isActionablePhase || state.gold < cost ? 'disabled' : ''} title="${def.description}">
+                <button class="awakening-btn" data-awaken-id="${def.id}" style="border-color:${def.primaryColor}" ${!isActionablePhase || state.gold < cost ? 'disabled' : ''} title="${escAttr(def.description)}">
                   <span class="awakening-btn-top">
-                    <strong style="color:${def.secondaryColor}">${def.badge} ${verb}：${def.name}</strong>
-                    <span class="awakening-cost">${cost}G</span>
+                    <strong style="color:${def.secondaryColor}">${def.badge} ${def.name}</strong>
+                    <span class="awakening-cost ui-btn-inline">${ASTROLABE_ICONS.coin}${cost}</span>
                   </span>
                   <span class="awakening-btn-sub">
                     <span class="awakening-dots">${dots}</span>
@@ -198,38 +188,26 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
       `
       : '';
 
-  const ocTitle =
+  const ocBadge =
     tower.overcharge >= 2
-      ? ` <span style="color:#f0abfc">🌈超載+${tower.overcharge}</span>`
+      ? `<span class="ui-badge" style="color:#f0abfc" title="五晶稜鏡化：命中附帶全狀態">✦+${tower.overcharge}</span>`
       : tower.overcharge === 1
-        ? ` <span style="color:#fde047">★超載+1</span>`
+        ? `<span class="ui-badge" style="color:#fde047" title="超載 +1">★+1</span>`
         : '';
-  const prismaticBanner =
-    tower.overcharge >= 2
-      ? `<div style="color:#f0abfc;font-size:11px;font-weight:700;margin-top:4px">🌈 五晶稜鏡化：每次命中自動附帶全 5 種基礎元素狀態！</div>`
-      : '';
+
   const purity = getTowerSameColorPurityBonus(tower, state);
   const refractionForm = resolveRefractionForm(getTowerDistinctColors(tower), tower.tier);
-  const purityIdentity =
-    tower.color === 'red'
-      ? ' · 餘震強化'
-      : tower.color === 'yellow'
-        ? ' · 連鎖+3跳'
-        : tower.color === 'blue' || tower.color === 'purple'
-          ? ' · +1射程'
-          : '';
   const masteryLvl = tower.masteryLevel ?? 0;
   const masteryCost = getAwakeningMasteryCost(tower, state);
   const masteryRow =
     masteryCost !== null
       ? `
       <div class="action-row">
-        <button id="btn-master-awakening" class="awakening-btn" style="border-color:#fde047;width:100%" ${!isActionablePhase || state.gold < masteryCost ? 'disabled' : ''} title="深化本 2/3 色覺醒：+22% 基礎傷害、+14% 攻速、+35% 覺醒特效倍率（鎖定為本專精路線，不再升四／五色）">
+        <button id="btn-master-awakening" class="awakening-btn" style="border-color:#fde047;width:100%" ${!isActionablePhase || state.gold < masteryCost ? 'disabled' : ''} title="專精深化：+22%傷 / +14%速 / +35%覺醒技威（鎖定本專精路線）">
           <span class="awakening-btn-top">
-            <strong style="color:#fde047">🔥 專精深化 Lv.${masteryLvl + 1} (${'★'.repeat(masteryLvl + 1)})</strong>
+            <strong style="color:#fde047" class="ui-btn-inline">${ASTROLABE_ICONS.upgrade}<span>Lv.${masteryLvl + 1} ${'★'.repeat(masteryLvl + 1)}</span></strong>
             <span class="awakening-cost">${masteryCost}G</span>
           </span>
-          <span class="awakening-btn-sub"><span>+22%傷 / +14%速 / +35%覺醒技威</span></span>
         </button>
       </div>
     `
@@ -238,43 +216,54 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
   const terrainAuraChips: string[] = [];
   if (refractionForm) {
     terrainAuraChips.push(
-      `<span class="slot-chip" style="border-color:${refractionForm.colorHex};color:${refractionForm.colorHex}">✦ ${refractionForm.name}</span>`,
+      `<span class="slot-chip" style="border-color:${refractionForm.colorHex};color:${refractionForm.colorHex}" title="${refractionForm.name}">✦ ${refractionForm.name}</span>`,
     );
   }
   if (masteryLvl > 0) {
     terrainAuraChips.push(
-      `<span class="slot-chip" style="border-color:#fde047;color:#fde047">🔥 專精深化 ${'★'.repeat(masteryLvl)} (+${masteryLvl * 22}%傷/+${masteryLvl * 14}%速/+${masteryLvl * 35}%技威)</span>`,
+      `<span class="slot-chip" style="border-color:#fde047;color:#fde047" title="專精深化 +${masteryLvl * 22}%傷 / +${masteryLvl * 14}%速 / +${masteryLvl * 35}%技威">${'★'.repeat(masteryLvl)}</span>`,
     );
   }
   if (purity.count > 0) {
     terrainAuraChips.push(
-      `<span class="slot-chip" style="border-color:${spec.hexGlow};color:${spec.hexGlow}">💎 本色純度×${purity.count} (+${Math.round(purity.damageBonus * 100)}%傷/+${Math.round(purity.hasteBonus * 100)}%速${purityIdentity})</span>`,
+      `<span class="slot-chip ui-btn-inline" style="border-color:${spec.hexGlow};color:${spec.hexGlow}" title="本色純度 ×${purity.count}：+${Math.round(purity.damageBonus * 100)}%傷 / +${Math.round(purity.hasteBonus * 100)}%速">${ASTROLABE_ICONS.merge}×${purity.count}</span>`,
     );
   }
   if (onPlateau) {
     const dmgPct = Math.round((ECONOMY.plateauDamageMult - 1) * 100);
     terrainAuraChips.push(
-      `<span class="slot-chip" style="border-color:#f59e0b;color:#fcd34d">⛰ 高地優勢 +${ECONOMY.plateauRangeBonus}射程/+${dmgPct}%傷</span>`,
+      `<span class="slot-chip ui-btn-inline" style="border-color:#f59e0b;color:#fcd34d" title="高地 +${ECONOMY.plateauRangeBonus}射程 / +${dmgPct}%傷">${ASTROLABE_ICONS.elevation}+${ECONOMY.plateauRangeBonus}</span>`,
     );
   }
   if (onVein) {
-    terrainAuraChips.push(`<span class="slot-chip" style="border-color:#10b981;color:#6ee7b7">✨ 靈脈共振 +8%攻速/+5%效應</span>`);
+    terrainAuraChips.push(
+      `<span class="slot-chip ui-btn-inline" style="border-color:#10b981;color:#6ee7b7" title="靈脈 +8%攻速 / +5%效應">${ASTROLABE_ICONS.sparkles}+8%</span>`,
+    );
   }
   if (nearPrism) {
-    terrainAuraChips.push(`<span class="slot-chip" style="border-color:#e879f9;color:#f0abfc">✦ 古代稜鏡光環 +15%傷/+1射程</span>`);
+    terrainAuraChips.push(
+      `<span class="slot-chip ui-btn-inline" style="border-color:#e879f9;color:#f0abfc" title="古代稜鏡光環 +15%傷 / +1射程">${ASTROLABE_ICONS.prism}+15%</span>`,
+    );
   }
   const terrainAuraRow = terrainAuraChips.length > 0 ? `<div class="slot-row">${terrainAuraChips.join('')}</div>` : '';
+  const dmgStr = Number.isInteger(baseDmg) ? baseDmg : Number(baseDmg.toFixed(1));
 
   panelInspector.innerHTML = `
-    <div class="card-title">
-      <span style="color:${spec.hexGlow}">${spec.name} · ${TIER_NAMES[tower.tier]}${ocTitle}</span>
-      <span class="muted">累積傷害 ${Math.round(tower.totalDamage).toLocaleString()}</span>
+    <div class="card-title" title="${escAttr(`${spec.name} · ${TIER_NAMES[tower.tier]} · ${spec.shapeName}`)}">
+      <span class="ui-chip-row">
+        <i class="gem-dot-sm" style="background:${spec.hexFill}"></i>
+        <strong style="color:${spec.hexGlow}">${spec.name}</strong>
+        <span class="ui-badge">T${tower.tier}</span>
+        ${ocBadge}
+      </span>
+      ${statChip('sword', Math.round(tower.totalDamage).toLocaleString(), '累積傷害')}
     </div>
-    <div class="muted">
-      ${spec.shapeName} ｜ 傷害 <strong>${Number.isInteger(baseDmg) ? baseDmg : Number(baseDmg.toFixed(1))}</strong> ｜ 攻速 <strong>${spd.toFixed(2)}/s</strong> ｜ 射程 <strong>${range}格</strong>
+    <div class="inspector-stat-bar">
+      ${statChip('dmg', dmgStr, '單發傷害')}
+      ${statChip('rate', `${spd.toFixed(2)}/s`, '攻速')}
+      ${statChip('range', range, '射程')}
     </div>
     ${terrainAuraRow}
-    ${prismaticBanner}
     ${awakeningBanner}
     <div class="slot-row">${elemChips.join('')}</div>
     ${quickBagHtml}
@@ -283,10 +272,10 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
     ${awakeningActions}
     ${
       !tower.awakeningId && tower.tier <= 3
-        ? `<div class="action-row"><button id="btn-extract-tower" ${canExtractTowerGem(state, tower) ? '' : 'disabled'} title="將 T1–T3 未覺醒基底寶石（含已鑲嵌輔助寶石）回收至輔助寶石背包，原地保留石牆不破壞迷宮（僅限非戰鬥期）">💎 拔晶回收 (${getExtractTowerCost(state)}G)</button></div>`
+        ? `<div class="action-row"><button id="btn-extract-tower" class="ui-btn-inline" ${canExtractTowerGem(state, tower) ? '' : 'disabled'} title="拔晶回收至背包（原地留牆）">${ASTROLABE_ICONS.extract}<span>拔晶 · ${getExtractTowerCost(state)}G</span></button></div>`
         : ''
     }
-    <div class="action-row">${targetBtns}${onOpenAwakeningRecipes ? `<button id="btn-open-recipes" title="查看全部 16 組煉晶覺醒配方與門檻">📖 覺醒表</button>` : ''}</div>
+    <div class="action-row">${targetBtns}${onOpenAwakeningRecipes ? `<button id="btn-open-recipes" class="ui-icon-btn" title="覺醒配方 (16)" aria-label="覺醒配方">${ASTROLABE_ICONS.recipe}</button>` : ''}</div>
     ${pinRow}
   `;
 
