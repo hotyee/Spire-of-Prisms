@@ -8,7 +8,6 @@ import {
 } from './spire2-world';
 import { getActiveWarpPair, pushSound, pushVisual, recomputePath, withRng } from './state';
 import type {
-  CheckpointAffixId,
   GameState,
   HexCoord,
   RunicSlateId,
@@ -28,15 +27,6 @@ export interface RunicSlateMeta {
 export const RUNIC_SLATE_META: Record<RunicSlateId, RunicSlateMeta> = SPIRE_DATA.runicSlates;
 
 export const RUNIC_SLATE_IDS: readonly RunicSlateId[] = Object.keys(RUNIC_SLATE_META) as RunicSlateId[];
-
-export const CHECKPOINT_AFFIX_META: Record<
-  CheckpointAffixId,
-  { id: CheckpointAffixId; name: string; badge: string; color: string; description: string }
-> = SPIRE_DATA.checkpointAffixes;
-
-export const CHECKPOINT_AFFIX_IDS: readonly CheckpointAffixId[] = Object.keys(
-  CHECKPOINT_AFFIX_META,
-) as CheckpointAffixId[];
 
 export function isAltarSlate(slateId: RunicSlateId | undefined): boolean {
   return Boolean(slateId && RUNIC_SLATE_META[slateId]?.category === 'altar');
@@ -68,7 +58,7 @@ export function isSlateAllowedForState(state: GameState, slateId: RunicSlateId):
 export function createTerraformCard(
   state: GameState,
   kind: TerraformCardKind,
-  opts?: { checkpointAffix?: CheckpointAffixId; slateId?: RunicSlateId },
+  opts?: { slateId?: RunicSlateId },
 ): TerraformCard {
   const uid = `tf_${state.nextEntityId++}`;
   if (kind === 'checkpoint') {
@@ -115,27 +105,10 @@ export function createTerraformCard(
   };
 }
 
-export const MAX_SPIRE_CHECKPOINTS = Number.POSITIVE_INFINITY;
-export const CHECKPOINT_OVERFLOW_GOLD = 45;
-
-export function isSpireCheckpointCapReached(_state: GameState): boolean {
-  return false;
-}
-
 function createRandomAltarSlateCard(state: GameState): TerraformCard {
   const altarIds = RUNIC_SLATE_IDS.filter((id) => isAltarSlate(id) && isSlateAllowedForState(state, id));
   const slateId = withRng(state, (r) => altarIds[Math.floor(r.next() * altarIds.length)]!);
   return createTerraformCard(state, 'slate', { slateId });
-}
-
-/**
- * Grants a plain checkpoint terraform card (cap removed: never overflows).
- */
-export function grantCheckpointOrOverflow(state: GameState): { converted: boolean; card: TerraformCard } {
-  const sp = state.spire;
-  const card = createTerraformCard(state, 'checkpoint');
-  if (sp) sp.terraformHand.push(card);
-  return { converted: false, card };
 }
 
 export function generateTerraformChoices(
@@ -338,10 +311,6 @@ export function applyTerraformCard(
         ...state.map.checkpoints.slice(ins),
       ],
     };
-    if (card.checkpointAffix) {
-      if (!state.checkpointAffixes) state.checkpointAffixes = {};
-      state.checkpointAffixes[k] = card.checkpointAffix;
-    }
   } else if (card.kind === 'plateau') {
     state.tiles[k] = 'plateau';
     state.elevation[k] = 1;

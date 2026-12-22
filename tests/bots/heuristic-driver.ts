@@ -712,11 +712,6 @@ export function runHeuristicGame(
       spireCounters.slatesPlaced += prepStats.slatesPlaced;
       spireCounters.checkpointsPlaced += prepStats.checkpointsPlaced;
 
-      if (state.gold >= 100 && state.map.checkpoints.length > 0 && state.schoolId !== 'sculptor') {
-        const targetCp = state.map.checkpoints.find((c) => (state.checkpointLevels?.[`${c.q},${c.r}`] ?? 1) < 3);
-        if (targetCp) dispatchCommand(state, { type: 'UPGRADE_CHECKPOINT', coord: targetCp });
-      }
-
       // If holding RL-16 and no overload tower is designated yet, designate strongest T3+ tower
       if (state.relics.includes('RL-16') && state.overloadTowerId === null) {
         const bestT3 = state.towers

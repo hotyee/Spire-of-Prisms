@@ -4,7 +4,6 @@ import { dealDamageToEnemy, spawnEnemy } from '../../src/core/combat';
 import { hexKey, hexNeighbors } from '../../src/core/hex';
 import { spireHex } from '../helpers/spire-coords';
 import {
-  CHECKPOINT_AFFIX_IDS,
   RUNIC_SLATE_IDS,
   applyTerraformCard,
   assertInvariants,
@@ -97,33 +96,29 @@ test('M3: Affix Checkpoint auto-longest-path insertion, spacing check, and all 5
   assert.ok(state.path.length > startLen, 'Checkpoint should lengthen the path');
   assertInvariants(state);
 
-  // Test all 5 checkpoint affixes trigger once per enemy
-  for (const affix of CHECKPOINT_AFFIX_IDS) {
-    const s = createSpireRunState(20260303);
-    const c = createTerraformCard(s, 'checkpoint', { checkpointAffix: affix });
-    s.spire!.terraformHand.push(c);
-    const coord = spireHex(7, 6);
-    assert.equal(applyTerraformCard(s, c.uid, coord), true);
-    s.phase = 'COMBAT';
-    const goldBefore = s.gold;
-    const e = spawnEnemy(s, 'JUGGER', 500, {
-      x: 0,
-      y: 0,
-      path: [coord, spireHex(8, 6)],
-      pathIndex: 1,
-      progress: 0,
-      currentHex: coord,
-    });
-    const armorBefore = e.baseArmor;
-    stepSimulation(s, FIXED_DT);
-    // Checkpoints are pure maze-routing waypoints (no extra affix effects)
-    assert.equal(c.checkpointAffix, undefined);
-    assert.equal(e.baseArmor, armorBefore);
-    assert.equal(s.gold, goldBefore);
-    assert.equal(e.chillRatio, 0);
-    assert.equal(e.poisonStacks.length, 0);
-    assert.equal(e.burnRemaining, 0);
-  }
+  // Checkpoints are pure maze-routing waypoints (no extra affix effects)
+  const s = createSpireRunState(20260303);
+  const c = createTerraformCard(s, 'checkpoint');
+  s.spire!.terraformHand.push(c);
+  const coord = spireHex(7, 6);
+  assert.equal(applyTerraformCard(s, c.uid, coord), true);
+  s.phase = 'COMBAT';
+  const goldBefore = s.gold;
+  const e = spawnEnemy(s, 'JUGGER', 500, {
+    x: 0,
+    y: 0,
+    path: [coord, spireHex(8, 6)],
+    pathIndex: 1,
+    progress: 0,
+    currentHex: coord,
+  });
+  const armorBefore = e.baseArmor;
+  stepSimulation(s, FIXED_DT);
+  assert.equal(e.baseArmor, armorBefore);
+  assert.equal(s.gold, goldBefore);
+  assert.equal(e.chillRatio, 0);
+  assert.equal(e.poisonStacks.length, 0);
+  assert.equal(e.burnRemaining, 0);
 });
 
 test('M3: All 4 Runic Altar Slates work and can be placed directly under an existing tower', () => {
@@ -240,7 +235,7 @@ test('M3: Terrain cards support 點石成地貌, multi-charge consumption, and S
   assert.equal(state.tiles[hexKey(prismCoord)], 'ancient_prism');
   assert.ok(state.restoredPrisms.includes(hexKey(prismCoord)));
 
-  // Save/Load round-trip preserves slates, checkpointAffixes, and terraformHand
+  // Save/Load round-trip preserves slates and terraformHand
   const slateCard = createTerraformCard(state, 'slate', { slateId: RUNIC_SLATE_IDS[0]! });
   state.spire!.terraformHand.push(slateCard);
   const slateCoord = spireHex(6, 6);

@@ -705,7 +705,6 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
   base.terrain = {};
   base.elevation = {};
   base.slates = {};
-  base.checkpointAffixes = {};
   base.restoredPrisms = [];
   for (let row = 0; row < SPIRE_ROWS; row++) {
     for (let col = 0; col < SPIRE_COLS; col++) {

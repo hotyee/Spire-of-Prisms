@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dealDamageToEnemy, spawnEnemy } from '../../src/core/combat';
 import { hexKey } from '../../src/core/hex';
-import { createSpireRunState, dispatchCommand } from '../../src/core/simulation';
+import { createSpireRunState } from '../../src/core/simulation';
 import { canPlaceTerraformCard, createTerraformCard } from '../../src/core/terraform';
 import { stepCombatTick } from '../../src/core/waves';
 
@@ -37,16 +37,6 @@ describe('Sculptor playtest bugfixes (PR-A)', () => {
     const altarCheck = canPlaceTerraformCard(state, altarCard.uid, wallCoord);
     expect(altarCheck.valid).toBe(false);
     expect(altarCheck.reason).toContain('石牆');
-  });
-
-  it('rejects UPGRADE_CHECKPOINT command since checkpoints are pure waypoints', () => {
-    const state = createSpireRunState(45, { schoolId: 'sculptor' });
-    state.gold = 200;
-    const cp = { q: 5, r: 5 };
-    state.tiles[hexKey(cp)] = 'checkpoint';
-    state.map.checkpoints.push(cp);
-    expect(dispatchCommand(state, { type: 'UPGRADE_CHECKPOINT', coord: cp })).toBe(false);
-    expect(state.gold).toBe(200);
   });
 
   it('caps non-boss escort leak damage to 1 HP on Boss waves', () => {
