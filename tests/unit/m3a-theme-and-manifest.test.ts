@@ -74,9 +74,9 @@ describe('M3-A: Art Bible Theme Tokens, Asset Manifest & PixiJS v8 Foundation', 
     }
   });
 
-  it('covers all 17 enemy & boss archetypes with distinct palettes and Boss 3 phase palette', () => {
+  it('covers all 20 enemy & boss archetypes with distinct palettes and Boss 3 phase palette', () => {
     const archetypes = Object.keys(ENEMY_META) as EnemyArchetype[];
-    expect(archetypes.length).toBe(17);
+    expect(archetypes.length).toBe(20);
     const silhouettes = new Set<string>();
     for (const arch of archetypes) {
       const spec = ENEMY_VISUAL_SPECS[arch];

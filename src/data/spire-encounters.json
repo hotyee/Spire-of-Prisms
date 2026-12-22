@@ -12,27 +12,54 @@
     "cursed_path": { "id": "cursed_path", "label": "抗控堅毅", "hpMult": 1.0, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.2 }
   },
   "bosses": {
-    "1": {
-      "archetype": "BOSS_STONEHIDE",
-      "name": "👑 石膚泰坦",
-      "escort": "JUGGER",
-      "escorts": ["JUGGER", "SWARM", "HEALER"],
-      "phaseHint": "每損 25% 血召喚蟲群"
-    },
-    "2": {
-      "archetype": "BOSS_PHASEWEAVER",
-      "name": "👑 相位織者",
-      "escort": "PHASER",
-      "escorts": ["PHASER", "AEGIS", "CHARGER"],
-      "phaseHint": "穿牆前躍（穿牆受 1.5x 真傷）"
-    },
-    "3": {
-      "archetype": "BOSS_PRISMDEVOURER",
-      "name": "👑 稜鏡吞噬者",
-      "escort": "HERALD",
-      "escorts": ["HERALD", "JAMMER", "SPLITTER"],
-      "phaseHint": "三階段切換：重裝→衝鋒→分裂護衛"
-    }
+    "1": [
+      {
+        "archetype": "BOSS_STONEHIDE",
+        "name": "👑 岩甲巨獸",
+        "escort": "JUGGER",
+        "escorts": ["JUGGER", "SWARM", "HEALER"],
+        "phaseHint": "每損 25% 血召喚碎光蟲群"
+      },
+      {
+        "archetype": "BOSS_SLAGCORE",
+        "name": "👑 爐芯巨蛹",
+        "escort": "SWARM",
+        "escorts": ["SWARM", "CHARGER", "REGEN"],
+        "phaseHint": "微再生＋每損 25% 血過熱衝刺並易傷"
+      }
+    ],
+    "2": [
+      {
+        "archetype": "BOSS_PHASEWEAVER",
+        "name": "👑 相位編織者",
+        "escort": "PHASER",
+        "escorts": ["PHASER", "AEGIS", "CHARGER"],
+        "phaseHint": "穿牆前躍（穿牆受 1.5x 真傷）"
+      },
+      {
+        "archetype": "BOSS_OBSERVER",
+        "name": "👑 靜默觀測者",
+        "escort": "AEGIS",
+        "escorts": ["AEGIS", "JUGGER", "BERSERKER"],
+        "phaseHint": "干擾 2 格塔攻速＋定時群補"
+      }
+    ],
+    "3": [
+      {
+        "archetype": "BOSS_PRISMDEVOURER",
+        "name": "👑 稜鏡吞噬者",
+        "escort": "HERALD",
+        "escorts": ["HERALD", "JAMMER", "SPLITTER"],
+        "phaseHint": "三階段切換：重裝→衝鋒→分裂護衛"
+      },
+      {
+        "archetype": "BOSS_PALEASTRAL",
+        "name": "👑 蒼白星骸",
+        "escort": "AEGIS",
+        "escorts": ["AEGIS", "HERALD", "HEALER"],
+        "phaseHint": "週期厚盾振奮護衛（破盾暈眩 1.5s＋易傷）"
+      }
+    ]
   },
   "legions": [
     { "id": "swarm_pack", "name": "🐜 蟲群突襲", "minAct": 1, "minFloor": 0, "archetypes": ["SWARM", "GRUNT"] },

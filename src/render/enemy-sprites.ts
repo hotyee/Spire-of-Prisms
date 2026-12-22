@@ -31,6 +31,9 @@ export const ENEMY_SPRITE_FRAMES: Record<EnemyArchetype, EnemySpriteFrame> = {
   BOSS_STONEHIDE: { x: 0, y: 512, w: 192, h: 192, scaleHex: 2.65, anchorY: 0.88 },
   BOSS_PHASEWEAVER: { x: 192, y: 512, w: 192, h: 192, scaleHex: 2.7, anchorY: 0.82 },
   BOSS_PRISMDEVOURER: { x: 384, y: 512, w: 192, h: 192, scaleHex: 2.9, anchorY: 0.84 },
+  BOSS_SLAGCORE: { x: 0, y: 704, w: 192, h: 192, scaleHex: 2.7, anchorY: 0.86 },
+  BOSS_OBSERVER: { x: 192, y: 704, w: 192, h: 192, scaleHex: 2.75, anchorY: 0.82 },
+  BOSS_PALEASTRAL: { x: 384, y: 704, w: 192, h: 192, scaleHex: 2.85, anchorY: 0.86 },
 };
 
 let cachedImage: HTMLImageElement | null = null;

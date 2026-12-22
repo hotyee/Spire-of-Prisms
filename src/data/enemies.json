@@ -203,6 +203,42 @@
       "color": "#d946ef",
       "badge": "噬",
       "tip": "Act 3 終局 Boss：三階段切換（高甲重裝 → 高速衝鋒 → 召喚分裂護衛＋韌性強化）"
+    },
+    "BOSS_SLAGCORE": {
+      "name": "爐芯巨蛹",
+      "baseSpeed": 0.78,
+      "baseArmor": 38,
+      "leakCost": 99,
+      "rewardGold": 30,
+      "isElite": true,
+      "isBoss": true,
+      "color": "#f97316",
+      "badge": "王",
+      "tip": "Act 1 Boss：持續微再生（火灼燒 -70%）；每損失 25% 血過熱衝刺 4s 且期間易傷"
+    },
+    "BOSS_OBSERVER": {
+      "name": "靜默觀測者",
+      "baseSpeed": 0.74,
+      "baseArmor": 45,
+      "leakCost": 99,
+      "rewardGold": 40,
+      "isElite": true,
+      "isBoss": true,
+      "color": "#38bdf8",
+      "badge": "王",
+      "tip": "Act 2 Boss：2 格內塔攻速 -30% 並每 3.2s 群體治癒友軍（火灼燒減半）"
+    },
+    "BOSS_PALEASTRAL": {
+      "name": "蒼白星骸",
+      "baseSpeed": 0.84,
+      "baseArmor": 50,
+      "leakCost": 99,
+      "rewardGold": 100,
+      "isElite": true,
+      "isBoss": true,
+      "color": "#fef08a",
+      "badge": "星",
+      "tip": "Act 3 終局 Boss：每損 33% 血開啟 30% 厚盾並振奮護衛；破盾暈眩 1.5s 且易傷"
     }
   }
 }

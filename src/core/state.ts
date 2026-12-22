@@ -481,7 +481,10 @@ export function getTowerAttackSpeed(tower: Tower, state?: GameState): number {
     !immuneToJammer &&
     state &&
     state.enemies.some(
-      (e) => e.hp > 0 && e.archetype === 'JAMMER' && hexDistance(tower.coord, e.currentHex) <= 2,
+      (e) =>
+        e.hp > 0 &&
+        (e.archetype === 'JAMMER' || e.archetype === 'BOSS_OBSERVER') &&
+        hexDistance(tower.coord, e.currentHex) <= 2,
     )
       ? 0.7
       : 1.0;

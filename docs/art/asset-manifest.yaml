@@ -1,7 +1,7 @@
 # Spire of Prisms (稜鏡尖塔・斷光紀) — Asset Manifest & Provenance Registry
 # Style: Brass Astrolabe × Stained Glass × Matte Slate ("斷光紀 / Broken Light")
 # Includes original procedural textures, geometry palettes, WebAudio synths,
-# and bespoke AI-illustrated 17-archetype 2.5D enemy atlas (src/assets/enemies-atlas.webp, 576x704 RGBA).
+# and bespoke AI-illustrated 20-archetype 2.5D enemy atlas (src/assets/enemies-atlas.webp, 576x896 RGBA).
 
 schemaVersion: 1
 milestone: Spire-2.0-Art-Unification
@@ -188,6 +188,12 @@ enemies:
     - id: BOSS_PHASEWEAVER
       silhouette: prism_weaver
     - id: BOSS_PRISMDEVOURER
+      silhouette: tri_phase_devourer
+    - id: BOSS_SLAGCORE
+      silhouette: titan_colossus
+    - id: BOSS_OBSERVER
+      silhouette: prism_weaver
+    - id: BOSS_PALEASTRAL
       silhouette: tri_phase_devourer
 
 audio:
