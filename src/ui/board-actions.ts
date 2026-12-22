@@ -124,9 +124,16 @@ export function executeBoardClickAction(
       dispatch({ type: 'EXCAVATE_MINE', coord: h });
       return;
     }
-    if (state.tiles[hk] === 'ancient_prism' && !state.restoredPrisms.includes(hk)) {
-      dispatch({ type: 'RESTORE_PRISM', coord: h });
-      return;
+    if (state.tiles[hk] === 'ancient_prism') {
+      if (!state.restoredPrisms.includes(hk)) {
+        dispatch({ type: 'RESTORE_PRISM', coord: h });
+        return;
+      }
+      if (state.schoolId === 'prism_lens') {
+        dispatch({ type: 'ROTATE_PRISM', coord: h });
+        sound.play('click');
+        return;
+      }
     }
   }
 

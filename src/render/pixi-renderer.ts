@@ -1,6 +1,6 @@
 import { Application, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { AWAKENINGS_BY_ID, GEM_SPECS } from '../core/data';
-import { axialToUnitPixel, hexDisk, hexDistance, hexKey, SQRT3 } from '../core/hex';
+import { axialToUnitPixel, HEX_DIRS, hexDisk, hexDistance, hexKey, SQRT3 } from '../core/hex';
 import {
   EXCAVATE_MINE_COST,
   getMergeOutcome,
@@ -1169,6 +1169,26 @@ export class PixiRenderer implements GameRenderer {
         const textVal = restored ? '✦' : `◇${RESTORE_PRISM_COST}`;
         if (lbl.text !== textVal) lbl.text = textVal;
         lbl.position.set(x, y);
+        if (restored && state.schoolId === 'prism_lens') {
+          const dIdx = state.prismDirs?.[k];
+          const isExplicit = dIdx !== undefined;
+          const dirVec = HEX_DIRS[isExplicit ? dIdx : 0]!;
+          const target = hexToScreen({ q: h.q + dirVec.q, r: h.r + dirVec.r }, tr);
+          const angle = Math.atan2(target.y - y, target.x - x);
+          const tipDist = hexSize * 0.86;
+          const baseDist = hexSize * 0.56;
+          const side = hexSize * 0.2;
+          const tx = x + Math.cos(angle) * tipDist;
+          const ty = y + Math.sin(angle) * tipDist;
+          const bx = x + Math.cos(angle) * baseDist;
+          const by = y + Math.sin(angle) * baseDist;
+          const nx = -Math.sin(angle);
+          const ny = Math.cos(angle);
+          bgOverlay
+            .poly([tx, ty, bx + nx * side, by + ny * side, bx - nx * side, by - ny * side], true)
+            .fill({ color: isExplicit ? 0x38bdf8 : 0x7dd3fc, alpha: isExplicit ? 0.95 : 0.45 })
+            .stroke({ width: 1.1, color: 0xe0f2fe, alpha: isExplicit ? 0.95 : 0.45 });
+        }
       }
 
       // Interactive Ground Terrains (restrained matte ground textures so towers & enemies stand out)

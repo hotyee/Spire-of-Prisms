@@ -2526,7 +2526,40 @@ export function getTowerCoveragePreview(
   if (color === 'blue') {
     const dirs = pinnedDir !== null ? [pinnedDir] : [0, 1, 2, 3, 4, 5];
     const all: HexCoord[] = [];
+    const accent: HexCoord[] = [];
     const seen = new Set<string>();
+    const seenAccent = new Set<string>();
+    if (state.schoolId === 'prism_lens') {
+      const maxBounces = getPrismLensMaxBounces(state);
+      for (const d of dirs) {
+        const chain = castHexRayChain(
+          coord,
+          d,
+          range,
+          state.tiles,
+          state.map.cols,
+          state.map.rows,
+          state.restoredPrisms,
+          state.prismDirs,
+          maxBounces,
+          true,
+        );
+        for (const seg of chain) {
+          for (const h of seg.hexes) {
+            const k = hexKey(h);
+            if (!seen.has(k)) {
+              seen.add(k);
+              all.push(h);
+            }
+            if (seg.bounceIndex >= 1 && !seenAccent.has(k)) {
+              seenAccent.add(k);
+              accent.push(h);
+            }
+          }
+        }
+      }
+      return accent.length > 0 ? { hexes: all, accentHexes: accent } : { hexes: all };
+    }
     for (const d of dirs) {
       const ray = castHexRay(coord, d, range, state.tiles, state.map.cols, state.map.rows);
       for (const h of ray.hexes) {

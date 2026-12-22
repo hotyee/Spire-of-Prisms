@@ -1,6 +1,7 @@
 import { AWAKENINGS_BY_ID, ENEMY_META, GEM_SPECS } from '../core/data';
 import {
   axialToUnitPixel,
+  HEX_DIRS,
   hexDisk,
   hexDistance,
   hexKey,
@@ -922,6 +923,34 @@ export function renderGame(
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(restored ? '✦' : `◇${RESTORE_PRISM_COST}`, x, y);
+      if (restored && state.schoolId === 'prism_lens') {
+        const dIdx = state.prismDirs?.[k];
+        const isExplicit = dIdx !== undefined;
+        const dirVec = HEX_DIRS[isExplicit ? dIdx : 0]!;
+        const target = hexToScreen({ q: h.q + dirVec.q, r: h.r + dirVec.r }, tr);
+        const angle = Math.atan2(target.y - y, target.x - x);
+        const tipDist = hexSize * 0.86;
+        const baseDist = hexSize * 0.56;
+        const side = hexSize * 0.2;
+        const tx = x + Math.cos(angle) * tipDist;
+        const ty = y + Math.sin(angle) * tipDist;
+        const bx = x + Math.cos(angle) * baseDist;
+        const by = y + Math.sin(angle) * baseDist;
+        const nx = -Math.sin(angle);
+        const ny = Math.cos(angle);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(bx + nx * side, by + ny * side);
+        ctx.lineTo(bx - nx * side, by - ny * side);
+        ctx.closePath();
+        ctx.fillStyle = isExplicit ? '#38bdf8' : 'rgba(125, 211, 252, 0.45)';
+        ctx.fill();
+        ctx.strokeStyle = isExplicit ? '#e0f2fe' : 'rgba(224, 242, 254, 0.45)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // Terrain ground overlays (restrained so towers & enemies stay foreground)

@@ -194,18 +194,32 @@ export function resolveTouchActionForHex(
       }
       return { text: `⛏ 封印晶礦（需 ${ECONOMY.excavateMineCost}G 可開採 → 靈脈 +1重抽 +1變色）` };
     }
-    if (state.tiles[hk] === 'ancient_prism' && !state.restoredPrisms.includes(hk)) {
-      if (state.gold >= ECONOMY.restorePrismCost) {
+    if (state.tiles[hk] === 'ancient_prism') {
+      if (!state.restoredPrisms.includes(hk)) {
+        if (state.gold >= ECONOMY.restorePrismCost) {
+          return {
+            text: `◇ 古代稜鏡 (${ECONOMY.restorePrismCost}G) → 2格 +15%傷/+1射程`,
+            confirmLabel: `◇ 修復 (${ECONOMY.restorePrismCost}G)`,
+            confirmClass: 'btn-primary',
+            onConfirm: () => {
+              dispatch({ type: 'RESTORE_PRISM', coord: h });
+            },
+          };
+        }
+        return { text: `◇ 古代稜鏡（需 ${ECONOMY.restorePrismCost}G 可修復 → 2格 +15%傷/+1射程）` };
+      }
+      if (state.schoolId === 'prism_lens') {
+        const curDir = state.prismDirs?.[hk];
+        const dirLabel = curDir !== undefined ? `${curDir * 60}°` : '自動順轉 +60°';
         return {
-          text: `◇ 古代稜鏡 (${ECONOMY.restorePrismCost}G) → 2格 +15%傷/+1射程`,
-          confirmLabel: `◇ 修復 (${ECONOMY.restorePrismCost}G)`,
+          text: `🔷 折光稜鏡（出射：${dirLabel}）`,
+          confirmLabel: '↻ 旋轉方向（免費）',
           confirmClass: 'btn-primary',
           onConfirm: () => {
-            dispatch({ type: 'RESTORE_PRISM', coord: h });
+            dispatch({ type: 'ROTATE_PRISM', coord: h });
           },
         };
       }
-      return { text: `◇ 古代稜鏡（需 ${ECONOMY.restorePrismCost}G 可修復 → 2格 +15%傷/+1射程）` };
     }
   }
 
