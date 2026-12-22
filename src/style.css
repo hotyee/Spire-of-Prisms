@@ -3773,5 +3773,24 @@ body[data-colorblind="1"] .gem-dot {
   padding: 10px 8px;
 }
 
+.inspector-target-row {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.inspector-target-row button {
+  white-space: nowrap;
+  padding: 5px 4px;
+  font-size: 11px;
+  min-width: 0;
+}
+
+.inspector-target-row .ui-icon-btn {
+  flex: 0 0 30px;
+  min-width: 30px;
+  padding: 4px;
+}
+
+
 
 
