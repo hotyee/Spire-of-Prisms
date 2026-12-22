@@ -224,9 +224,9 @@ export function canPlaceTerraformCard(
   }
 
   if (card.kind === 'slate' && isAltarSlate(card.slateId)) {
-    // Altar slates can be placed on empty, wall, plateau, or directly under an existing tower!
-    if (tile !== 'empty' && tile !== 'wall' && tile !== 'plateau' && tile !== 'tower') {
-      return { valid: false, reason: '祭壇石板只能鋪在空地、石牆、高台或既有塔下' };
+    // Altar slates can be placed on empty, plateau, or directly under an existing tower (never on walls)
+    if (tile !== 'empty' && tile !== 'plateau' && tile !== 'tower') {
+      return { valid: false, reason: '祭壇石板只能鋪在空地、高台或既有塔下（不可蓋在石牆上）' };
     }
     return { valid: true };
   }
