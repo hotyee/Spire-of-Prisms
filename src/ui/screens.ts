@@ -171,7 +171,7 @@ export function renderTitleScreen(
           ${continueHtml}
           <button id="btn-title-spire" class="btn-primary title-menu-primary">
             <span>踏入折光塔</span>
-            <span id="title-asc-pill" class="title-menu-badge">${selectedSchool.name} · A${selectedAsc}</span>
+            <span id="title-asc-pill" class="title-menu-badge">${renderSchoolAvatarHtml(normalizeSchoolId(selectedLord.id), 20, 'title-menu-avatar')}<span>${selectedSchool.name} · A${selectedAsc}</span></span>
           </button>
           <button id="btn-open-lord-select" class="title-menu-btn">
             <span>選擇學派與難度</span>
