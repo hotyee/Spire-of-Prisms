@@ -137,7 +137,15 @@ export function spawnEnemy(
     detonateCooldown: 0,
     hazardLingerTimer: 0,
     hazardLingerDps: 0,
-    ...(archetype === 'AEGIS' ? { shieldHp: 0, shieldMax: 0, shieldTimer: 0, shieldCooldown: 2.0 } : {}),
+    ...(archetype === 'AEGIS'
+      ? { shieldHp: 0, shieldMax: 0, shieldTimer: 0, shieldCooldown: 2.0 }
+      : !meta.isBoss && state.spire?.activeAffixes?.includes('shielded')
+        ? {
+            shieldHp: Math.round(hp * 0.2),
+            shieldMax: Math.round(hp * 0.2),
+            shieldTimer: 99,
+          }
+        : {}),
     ...(archetype === 'PHASER' ? { blinkCooldown: 3.5 } : {}),
     ...(archetype === 'HEALER' ? { healCooldown: 2.5 } : {}),
     ...(archetype === 'BERSERKER' ? { aliveTime: 0 } : {}),
@@ -194,7 +202,8 @@ export function applyElementalPayloads(
       const isUnstoppable = enemy.archetype === 'UNSTOPPABLE';
       const maxSlow = isUnstoppable ? 0.25 : hasRelic(state, 'RL-09') ? 0.72 : 0.6;
       enemy.chillRatio = Math.min(maxSlow, Math.max(enemy.chillRatio, chill));
-      enemy.chillRemaining = 2.5;
+      const cursedMult = state.spire?.activeAffixes?.includes('cursed_path') ? 0.75 : 1;
+      enemy.chillRemaining = 2.5 * cursedMult;
 
       if (!isUnstoppable && enemy.freezeRemaining <= 0 && enemy.freezeImmunity <= 0) {
         const awFrostMult =
@@ -603,6 +612,27 @@ function onEnemyKilled(
         progress: enemy.progress,
         currentHex: enemy.currentHex,
       });
+    }
+  } else if (
+    state.spire?.activeAffixes?.includes('toxic_wake') &&
+    !enemy.isElite &&
+    enemy.archetype !== 'SPLITTER_MINI'
+  ) {
+    const miniHp = Math.max(12, Math.round(enemy.maxHp * 0.18));
+    spawnEnemy(state, 'SPLITTER_MINI', miniHp, {
+      x: enemy.x,
+      y: enemy.y,
+      path: enemy.path,
+      pathIndex: enemy.pathIndex,
+      progress: enemy.progress,
+      currentHex: enemy.currentHex,
+    });
+  }
+  if (state.spire?.activeAffixes?.includes('rally') && enemy.isElite) {
+    for (const ally of state.enemies) {
+      if (ally.hp > 0 && ally.id !== enemy.id && hexDistance(enemy.currentHex, ally.currentHex) <= 2) {
+        ally.rallyTimer = Math.max(ally.rallyTimer ?? 0, 1.2);
+      }
     }
   }
 
