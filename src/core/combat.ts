@@ -188,15 +188,12 @@ export function applyElementalPayloads(
   let directDmgBonus = 0;
   let extraCritChance = 0;
   let triggerDetonate = false;
-  const sameColorRed = tower.color === 'red' && getTowerSameColorCount(tower, state) > 0;
-  const sameColorBlue = tower.color === 'blue' && getTowerSameColorCount(tower, state) > 0;
-
   for (const el of elements) {
     const tIdx = el.tier - 1;
     const ocMult = Math.pow(2, el.overcharge ?? 0);
 
     if (el.color === 'red') {
-      const burnTotal = SOCKET_VALUES.red.burnTotal[tIdx]! * effectiveness * ocMult * (sameColorRed ? 1.4 : 1.0);
+      const burnTotal = SOCKET_VALUES.red.burnTotal[tIdx]! * effectiveness * ocMult;
       const burnDps = burnTotal / 3.0;
       if (burnDps >= enemy.burnDps || enemy.burnRemaining <= 0) {
         enemy.burnDps = burnDps;
@@ -228,7 +225,7 @@ export function applyElementalPayloads(
         enemy.frostAccum += frostGain;
         if (enemy.frostAccum >= enemy.bossTenacityMax) {
           enemy.frostAccum = 0;
-          enemy.freezeRemaining = 1.0 + (sameColorBlue ? 0.4 : 0);
+          enemy.freezeRemaining = 1.0;
           enemy.freezeImmunity = enemy.isBoss ? 5.0 : 4.0;
           if (enemy.isBoss) enemy.bossTenacityMax *= 1.4;
           pushVisual(state, {
@@ -1108,8 +1105,9 @@ function triggerSpire2RefractionOnAttack(
     const affected = state.enemies.filter((e) => e.hp > 0 && hexDistance(e.currentHex, centerHex) <= 1);
     for (const e of affected) {
       if (e.hp <= 0) continue;
-      const synergy = e.chillRemaining > 0 || e.poisonStacks.length > 0 || e.burnRemaining > 0 ? 1.35 : 1;
-      applyElementalPayloads(state, e, tower, eff, [{ color: 'red', tier: tower.tier }]);
+      const synergy =
+        e.chillRemaining > 0 || e.poisonStacks.length > 0 || (e.vulnRemaining ?? 0) > 0 ? 1.35 : 1;
+      e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 3.0);
       dealDamageToEnemy(state, e, rawBaseDmg * 0.32 * synergy, {
         sourceTower: tower,
         isFireDamage: true,
@@ -1128,8 +1126,6 @@ function triggerSpire2RefractionOnAttack(
     const targets = next ? [primary, next] : [primary];
     for (const e of targets) {
       if (e.hp <= 0) continue;
-      e.shatterAmount = Math.max(e.shatterAmount, 8);
-      e.shatterRemaining = Math.max(e.shatterRemaining, 3.0);
       applyElementalPayloads(state, e, tower, eff, [{ color: 'green', tier: tower.tier }]);
       if (e.id !== primary.id) {
         dealDamageToEnemy(state, e, rawBaseDmg * 0.38, {
@@ -1153,8 +1149,12 @@ function triggerSpire2RefractionOnAttack(
 
   if (form.id === 'purple_shatter') {
     if (primary.hp <= 0) return;
-    primary.shatterAmount = Math.max(primary.shatterAmount, 14);
-    primary.shatterRemaining = Math.max(primary.shatterRemaining, 3.5);
+    const isUnstoppable = primary.archetype === 'UNSTOPPABLE';
+    const maxSlow = isUnstoppable ? 0.25 : hasRelic(state, 'RL-09') ? 0.72 : 0.6;
+    const slowAmt = Math.min(maxSlow, 0.3);
+    primary.chillRatio = Math.max(primary.chillRatio, slowAmt);
+    const cursedMult = state.spire?.activeAffixes?.includes('cursed_path') ? 0.75 : 1;
+    primary.chillRemaining = Math.max(primary.chillRemaining, 2.5 * cursedMult);
     const chilledOrBoss = primary.chillRemaining > 0 || primary.isBoss ? 1.35 : 1;
     dealDamageToEnemy(state, primary, rawBaseDmg * 0.2 * chilledOrBoss, {
       sourceTower: tower,
@@ -1168,14 +1168,15 @@ function triggerSpire2RefractionOnAttack(
     const extraTargets = state.enemies
       .filter((e) => e.hp > 0 && e.id !== primary.id && hexDistance(primary.currentHex, e.currentHex) <= 3)
       .slice(0, 2);
-    const prismPayloads: ElementalPayloadEntry[] = [
-      { color: 'red', tier: tower.tier },
-      { color: 'yellow', tier: tower.tier },
-      { color: 'blue', tier: tower.tier },
-    ];
+    const cursedMult = state.spire?.activeAffixes?.includes('cursed_path') ? 0.75 : 1;
     for (const e of [primary, ...extraTargets]) {
       if (e.hp <= 0) continue;
-      applyElementalPayloads(state, e, tower, eff, prismPayloads);
+      applyElementalPayloads(state, e, tower, eff, [{ color: 'green', tier: tower.tier }]);
+      const isUnstoppable = e.archetype === 'UNSTOPPABLE';
+      const maxSlow = isUnstoppable ? 0.25 : hasRelic(state, 'RL-09') ? 0.72 : 0.6;
+      e.chillRatio = Math.max(e.chillRatio, Math.min(maxSlow, 0.32));
+      e.chillRemaining = Math.max(e.chillRemaining, 2.5 * cursedMult);
+      e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 3.5);
       dealDamageToEnemy(state, e, rawBaseDmg * (e.id === primary.id ? 0.22 : 0.34), {
         sourceTower: tower,
         isTrueDamage: true,
@@ -1692,15 +1693,13 @@ export function triggerSupportGemProcs(
   sockets: readonly SocketedGem[] = tower.elementSockets,
 ): void {
   if (sockets.length === 0 || !Number.isFinite(hitDmg) || hitDmg <= 0) return;
-  const maxSlow = hasRelic(state, 'RL-09') ? 0.72 : 0.6;
 
   for (const gem of sockets) {
     if (gem.color === tower.color) continue;
 
-    // RED support: 1-hex fiery splash ring + burn
+    // RED support: 1-hex pure-damage splash ring (no status)
     if (gem.color === 'red') {
       const splashDmg = hitDmg * (0.3 + gem.tier * 0.05);
-      const burnDps = SOCKET_VALUES.red.burnTotal[gem.tier - 1]! / 3.0;
       const ringHexes = nonVoidHexDisk(state, enemy.currentHex, 1);
       const targets = state.enemies.filter(
         (other) => other.id !== enemy.id && other.hp > 0 && hexDistance(other.currentHex, enemy.currentHex) <= 1,
@@ -1715,8 +1714,6 @@ export function triggerSupportGemProcs(
       });
       for (const other of targets) {
         if (other.hp <= 0) continue;
-        other.burnDps = Math.max(other.burnDps, burnDps);
-        other.burnRemaining = Math.max(other.burnRemaining, 3.0);
         dealDamageToEnemy(state, other, splashDmg, {
           sourceTower: tower,
           isFireDamage: true,
@@ -1726,10 +1723,9 @@ export function triggerSupportGemProcs(
       continue;
     }
 
-    // BLUE support: 1-hex frost nova chilling & accumulating freeze on neighbors
+    // BLUE support: 1-hex pure-damage shockwave pulse (no chill/freeze)
     if (gem.color === 'blue') {
-      const chillAmt = Math.min(maxSlow, 0.18 + gem.tier * 0.04);
-      const frostAdd = 25 + gem.tier * 6;
+      const pulseDmg = hitDmg * (0.25 + gem.tier * 0.04);
       const ringHexes = nonVoidHexDisk(state, enemy.currentHex, 1);
       const targets = state.enemies.filter(
         (other) => other.id !== enemy.id && other.hp > 0 && hexDistance(other.currentHex, enemy.currentHex) <= 1,
@@ -1744,29 +1740,20 @@ export function triggerSupportGemProcs(
           duration: 0.22,
         });
         for (const other of targets) {
-          const otherUnstoppable = other.archetype === 'UNSTOPPABLE';
-          const cappedChill = otherUnstoppable ? Math.min(0.25, chillAmt) : chillAmt;
-          other.chillRatio = Math.max(other.chillRatio, cappedChill);
-          other.chillRemaining = Math.max(other.chillRemaining, 2.2);
-          if (!otherUnstoppable && other.freezeImmunity <= 0 && other.freezeRemaining <= 0) {
-            other.frostAccum += frostAdd;
-            const threshold = other.isBoss ? other.bossTenacityMax : 100;
-            if (other.frostAccum >= threshold) {
-              other.frostAccum = 0;
-              other.freezeRemaining = other.isBoss ? 0.55 : 0.9 + gem.tier * 0.08;
-              other.freezeImmunity = other.isBoss ? 4.5 : 2.8;
-            }
-          }
+          if (other.hp <= 0) continue;
+          dealDamageToEnemy(state, other, pulseDmg, {
+            sourceTower: tower,
+            fromDeathChain: true,
+          });
         }
       }
       continue;
     }
 
-    // YELLOW support: visible lightning chain arc to 1..4 nearby enemies + shock
+    // YELLOW support: visible pure-damage lightning chain arc to 1..4 nearby enemies (no shock)
     if (gem.color === 'yellow') {
       const maxArcs = 1 + Math.floor(gem.tier / 2);
       const arcDmg = hitDmg * (0.35 + gem.tier * 0.05);
-      const shockAmt = 0.14 + gem.tier * 0.02;
       const targets = state.enemies
         .filter(
           (other) => other.id !== enemy.id && other.hp > 0 && hexDistance(other.currentHex, enemy.currentHex) <= 2,
@@ -1785,8 +1772,6 @@ export function triggerSupportGemProcs(
         });
         for (const other of targets) {
           if (other.hp <= 0) continue;
-          other.shockBonus = Math.max(other.shockBonus, shockAmt);
-          other.shockRemaining = Math.max(other.shockRemaining, 2.5);
           dealDamageToEnemy(state, other, arcDmg, {
             sourceTower: tower,
             fromDeathChain: true,
@@ -1835,9 +1820,13 @@ function executeHit(
   const eff = getTowerEffectiveness(tower, state);
   const socketEntries: ElementalPayloadEntry[] = tower.elementSockets.map((s) => ({ ...s }));
   const infuseAllFive = tower.overcharge >= 2 || tower.awakeningId === 'AW-PRISM';
+  const isPurePrimary = (c: GemColor) => c === 'red' || c === 'yellow' || c === 'blue';
+  const keepPrimaryPayloads = infuseAllFive || Boolean(tower.awakeningId);
   const elements: ElementalPayloadEntry[] = infuseAllFive
     ? [...GEM_COLORS.map((c) => ({ color: c, tier: tower.tier })), ...socketEntries]
-    : [{ color: tower.color, tier: tower.tier }, ...socketEntries];
+    : [{ color: tower.color, tier: tower.tier }, ...socketEntries].filter(
+        (el) => keepPrimaryPayloads || !isPurePrimary(el.color),
+      );
   const payload = applyElementalPayloads(state, enemy, tower, eff, elements);
 
   const sameColorPurple = tower.color === 'purple' && getTowerSameColorCount(tower) > 0;

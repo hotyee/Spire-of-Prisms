@@ -99,8 +99,8 @@ describe('Spire 2.0 M18: Refraction Combat Wiring, Purity Floor & Unlocked Socke
     state.spawnQueue = [];
 
     stepSimulation(state, FIXED_DT);
-    // Orange flare applies burn and triggers visual ring
-    expect(enemy.burnRemaining).toBeGreaterThan(0);
+    // Orange flare applies vulnerable and triggers visual ring
+    expect(enemy.vulnRemaining ?? 0).toBeGreaterThan(0);
     expect(state.visualEvents.some((v) => v.kind === 'ring' && v.color === '#fb923c')).toBe(true);
 
     // Switch sockets to red + blue -> purple_shatter
@@ -108,7 +108,8 @@ describe('Spire 2.0 M18: Refraction Combat Wiring, Purity Floor & Unlocked Socke
     tower.cooldown = 0;
     expect(resolveRefractionForm(getTowerDistinctColors(tower), tower.tier)?.id).toBe('purple_shatter');
     stepSimulation(state, FIXED_DT);
-    expect(enemy.shatterAmount).toBeGreaterThanOrEqual(14);
+    expect(enemy.chillRemaining).toBeGreaterThan(0);
+    expect(enemy.chillRatio).toBeGreaterThanOrEqual(0.3);
 
     // Tier 4 + red + yellow + blue -> white_prism
     tower.tier = 4;

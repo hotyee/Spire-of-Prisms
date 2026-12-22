@@ -53,27 +53,27 @@ export interface RefractionRecipe {
 export const REFRACTION_RECIPES: readonly RefractionRecipe[] = [
   {
     id: 'orange_flare',
-    name: '橙晶 · 烈焰爆燃',
+    name: '橙晶 · 爆裂易傷',
     requiredPrimaries: ['red', 'yellow'],
     minTier: 3,
     colorHex: '#fb923c',
-    summary: '範圍灼燒＋觸發毒爆／熱震傷害 +35%',
+    summary: '1 環範圍爆裂＋易傷（對帶狀態目標 +35% 爆發）',
   },
   {
     id: 'green_blight',
-    name: '綠晶 · 雷毒侵蝕',
+    name: '綠晶 · 毒蝕連鎖',
     requiredPrimaries: ['blue', 'yellow'],
     minTier: 3,
     colorHex: '#4ade80',
-    summary: '感電連鎖附帶腐蝕毒蝕與護甲剝離',
+    summary: '連鎖 1 鄰敵＋疊層劇毒',
   },
   {
     id: 'purple_shatter',
-    name: '紫晶 · 寒晶碎甲',
+    name: '紫晶 · 寒霜折光',
     requiredPrimaries: ['red', 'blue'],
     minTier: 3,
     colorHex: '#c084fc',
-    summary: '凍結碎裂＋對高甲與 Boss 額外真傷',
+    summary: '緩速 30%＋對緩速與 Boss 額外真傷',
   },
   {
     id: 'white_prism',
@@ -81,7 +81,7 @@ export const REFRACTION_RECIPES: readonly RefractionRecipe[] = [
     requiredPrimaries: ['red', 'yellow', 'blue'],
     minTier: 4,
     colorHex: '#f8fafc',
-    summary: '全方向折光連鎖＋強化周圍 1 環地貌與石板',
+    summary: '毒＋緩速＋易傷三全＋全方向折光連鎖真傷',
   },
 ];
 
