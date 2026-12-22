@@ -270,6 +270,7 @@ export {
   SCULPTOR_RESONANCE_PER_STACK,
   applyPrismLensActBonus,
   applyPrismLensRunStartKit,
+  PRISM_LENS_BLUE_WEIGHT_MULT,
   applySculptorHexStepDamage,
   applySculptorRunStartKit,
   applyTinkerActBonus,

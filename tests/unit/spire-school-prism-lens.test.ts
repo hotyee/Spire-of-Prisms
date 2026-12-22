@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fireTower, spawnEnemy } from '../../src/core/combat';
 import { castHexRay, castHexRayChain, hexKey } from '../../src/core/hex';
 import {
+  PRISM_LENS_BLUE_WEIGHT_MULT,
   PRISM_LENS_BOUNCE_BONUS,
   PRISM_LENS_NON_BLUE_MULT,
   assertInvariants,
@@ -215,5 +216,39 @@ describe('Spire School: prism_lens (折光稜鏡師)', () => {
     s.schoolId = 'tinker';
     const tinkerCov = getTowerCoveragePreview(s, { q: 4, r: 5 }, 'blue', 2, 0, null, [], 0);
     expect(tinkerCov.accentHexes).toBeUndefined();
+  });
+
+  it('boosts blue candidate draw rate (×2 weight) instead of gifting a socket-only T1 blue gem in gemBag', async () => {
+    const { rerollCandidates } = await import('../../src/core/build');
+    const lensState = createSpireRunState(2026, { spire2Mode: true, schoolId: 'prism_lens' });
+    expect(PRISM_LENS_BLUE_WEIGHT_MULT).toBe(2.0);
+    expect(lensState.gemBag).toHaveLength(0);
+    expect(lensState.spire!.terraformHand.filter((c) => c.kind === 'ancient_prism')).toHaveLength(2);
+
+    const tinkerState = createSpireRunState(2026, { spire2Mode: true, schoolId: 'tinker' });
+    const seedCandidates = (st: typeof lensState) => {
+      st.phase = 'PLACE_5';
+      st.gold = 99999;
+      st.candidates = Array.from({ length: 5 }, (_, idx) => ({
+        index: idx,
+        coord: { q: 3 + idx, r: 4 },
+        color: 'red' as const,
+        tier: 1 as const,
+      }));
+    };
+    seedCandidates(lensState);
+    seedCandidates(tinkerState);
+
+    const rounds = 60; // 300 draws each via real rerollCandidates pipeline
+    let lensBlue = 0;
+    let tinkerBlue = 0;
+    for (let i = 0; i < rounds; i++) {
+      expect(rerollCandidates(lensState)).toBe(true);
+      expect(rerollCandidates(tinkerState)).toBe(true);
+      lensBlue += lensState.candidates.filter((c) => c.color === 'blue').length;
+      tinkerBlue += tinkerState.candidates.filter((c) => c.color === 'blue').length;
+    }
+    expect(lensBlue / (rounds * 5)).toBeGreaterThan(0.42);
+    expect(lensBlue).toBeGreaterThan(tinkerBlue + 20);
   });
 });
