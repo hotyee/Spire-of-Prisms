@@ -47,6 +47,8 @@ const BossMetaSchema = z.object({
   archetype: EnemyArchetypeSchema,
   name: z.string().min(1),
   escort: EnemyArchetypeSchema,
+  escorts: z.array(EnemyArchetypeSchema).min(1),
+  phaseHint: z.string().min(1),
 });
 
 const LegionTemplateSchema = z.object({

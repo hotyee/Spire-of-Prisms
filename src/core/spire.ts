@@ -65,7 +65,10 @@ export const SPIRE_AFFIX_META: Record<
 
 const LEGION_TEMPLATES = SPIRE_ENCOUNTERS.legions;
 
-const ACT_BOSS_META: Record<SpireAct, { archetype: EnemyArchetype; name: string; escort: EnemyArchetype }> = {
+const ACT_BOSS_META: Record<
+  SpireAct,
+  { archetype: EnemyArchetype; name: string; escort: EnemyArchetype; escorts: EnemyArchetype[]; phaseHint: string }
+> = {
   1: SPIRE_ENCOUNTERS.bosses['1'],
   2: SPIRE_ENCOUNTERS.bosses['2'],
   3: SPIRE_ENCOUNTERS.bosses['3'],
@@ -378,16 +381,23 @@ function buildSpireWaveDef(
 
   if (kind === 'boss') {
     const bossMeta = ACT_BOSS_META[act];
+    const escortArch = archetypes[1] ?? bossMeta.escort;
     const bossHp = Math.round(baseHp * (act === 1 ? 15 : act === 2 ? 18 : 22));
     return {
       waveNumber: globalFloor,
       title: `Act ${act} Boss · ${bossMeta.name}`,
-      summaryTag: `Act ${act} 守關首領`,
+      summaryTag: `Act ${act} 首領 · ${bossMeta.phaseHint}`,
       isElite: true,
       isBoss: true,
       clearGold,
       groups: [
-        { archetype: bossMeta.escort, count: 4 + act * 2, interval: 1.0, delay: 0.4, hpPerUnit: Math.round(baseHp * 1.1) },
+        {
+          archetype: escortArch,
+          count: escortArch === 'SWARM' ? 8 + act * 2 : 4 + act * 2,
+          interval: escortArch === 'SWARM' ? 0.55 : 1.0,
+          delay: 0.4,
+          hpPerUnit: Math.round(baseHp * (escortArch === 'SWARM' ? 0.6 : 1.1)),
+        },
         { archetype: bossMeta.archetype, count: 1, interval: 1.0, delay: 2.5, hpPerUnit: bossHp },
       ],
     };
@@ -569,8 +579,9 @@ export function generateSpireActGraph(
       if (kind === 'combat' || kind === 'elite' || kind === 'boss') {
         if (kind === 'boss') {
           const bMeta = ACT_BOSS_META[act];
+          const chosenEscort = bMeta.escorts[Math.floor(rng.next() * bMeta.escorts.length)] ?? bMeta.escort;
           node.legionName = bMeta.name;
-          node.enemyArchetypes = [bMeta.archetype, bMeta.escort];
+          node.enemyArchetypes = [bMeta.archetype, chosenEscort];
           node.affixes = [];
           node.rewardKind = 'relic';
           node.rewardLabel = act < 3 ? '🌌 外環擴張＋Boss遺物' : '🏆 登頂勝利';
