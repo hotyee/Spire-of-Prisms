@@ -8,7 +8,6 @@ import {
   unitPixelToAxial,
 } from '../core/hex';
 import {
-  CHECKPOINT_AFFIX_META,
   EXCAVATE_MINE_COST,
   getMergeOutcome,
   getTowerCoveragePreview,
@@ -757,6 +756,7 @@ export function renderGame(
     const k = hexKey(h);
     const kind = state.tiles[k] ?? 'empty';
     const tKind = state.terrain[k];
+    const fusedKind = state.fusedTerrain?.[k];
     const { x, y } = hexToScreen(h, tr);
     const isPlateau = (state.elevation?.[k] ?? 0) >= 1;
 
@@ -829,6 +829,15 @@ export function renderGame(
     } else if (kind === 'tower') {
       ctx.fillStyle = isAstrolabe ? biome.hexBevelDark : '#172554';
       ctx.strokeStyle = isAstrolabe ? biome.hexBorderGold : '#3b82f6';
+    } else if (fusedKind === 'magma_core') {
+      ctx.fillStyle = '#5c1206';
+      ctx.strokeStyle = '#fbbf24';
+    } else if (fusedKind === 'stasis_bog') {
+      ctx.fillStyle = '#3b0764';
+      ctx.strokeStyle = '#e879f9';
+    } else if (fusedKind === 'steam_vent') {
+      ctx.fillStyle = '#134e4a';
+      ctx.strokeStyle = '#67e8f9';
     } else if (tKind === 'lava') {
       ctx.fillStyle = '#451a03';
       ctx.strokeStyle = '#f97316';
@@ -852,8 +861,13 @@ export function renderGame(
       ctx.strokeStyle = isAstrolabe ? `${biome.hexBorderGold}4d` : '#1e293b';
     }
     ctx.lineWidth =
-      kind === 'start' || kind === 'checkpoint' || kind === 'goal' || kind === 'mine' || kind === 'ancient_prism'
-        ? 2
+      kind === 'start' ||
+      kind === 'checkpoint' ||
+      kind === 'goal' ||
+      kind === 'mine' ||
+      kind === 'ancient_prism' ||
+      Boolean(fusedKind)
+        ? 2.1
         : tKind
           ? 1.5
           : 1.1;
@@ -911,7 +925,39 @@ export function renderGame(
     }
 
     // Terrain ground overlays (restrained so towers & enemies stay foreground)
-    if (tKind === 'vein') {
+    if (fusedKind === 'magma_core') {
+      const glow = 0.55 + 0.25 * Math.sin(state.simTime * 5 + h.q);
+      drawHexPolygon(ctx, x, y, hexSize * 0.58, ys);
+      ctx.fillStyle = `rgba(249, 115, 22, ${0.42 + glow * 0.22})`;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.78)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    } else if (fusedKind === 'stasis_bog') {
+      ctx.beginPath();
+      ctx.ellipse(x, y, hexSize * 0.52, hexSize * 0.52 * ys, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.8)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(x, y, hexSize * 0.26, hexSize * 0.26 * ys, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(232, 121, 249, 0.35)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.78)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    } else if (fusedKind === 'steam_vent') {
+      drawHexPolygon(ctx, x, y, hexSize * 0.54, ys);
+      ctx.fillStyle = 'rgba(153, 246, 228, 0.28)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(253, 186, 116, 0.78)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(x, y, hexSize * 0.22, hexSize * 0.22 * ys, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(236, 254, 255, 0.48)';
+      ctx.fill();
+    } else if (tKind === 'vein') {
       drawHexPolygon(ctx, x, y, hexSize * 0.86, ys);
       ctx.strokeStyle = 'rgba(52, 211, 153, 0.42)';
       ctx.lineWidth = 1.1;
@@ -1019,15 +1065,13 @@ export function renderGame(
 
     // Portal labels
     if (kind === 'start' || kind === 'checkpoint' || kind === 'goal') {
-      const cpAffix = state.checkpointAffixes?.[k];
-      const cpText = cpAffix ? CHECKPOINT_AFFIX_META[cpAffix].badge : '★點';
       ctx.fillStyle = '#f8fafc';
       ctx.font = `700 ${Math.max(10, Math.round(hexSize * 0.42))}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       const spireGates = Boolean(state.spire);
       ctx.fillText(
-        kind === 'start' ? (spireGates ? '↘入口' : '起點') : kind === 'goal' ? (spireGates ? '出口↘' : '終點') : cpText,
+        kind === 'start' ? (spireGates ? '↘入口' : '起點') : kind === 'goal' ? (spireGates ? '出口↘' : '終點') : '★點',
         x,
         y,
       );
