@@ -246,9 +246,6 @@ export function canPlaceTerraformCard(
   const warp = getActiveWarpPair(state);
 
   if (card.kind === 'checkpoint') {
-    if (isSpireCheckpointCapReached(state)) {
-      return { valid: false, reason: `中繼點已達上限（最多 ${MAX_SPIRE_CHECKPOINTS} 個）` };
-    }
     if (
       hexDistance(coord, state.map.start) < 2 ||
       hexDistance(coord, state.map.goal) < 2 ||

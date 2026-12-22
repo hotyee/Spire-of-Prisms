@@ -100,7 +100,7 @@ describe('Spire 2.0 M9-B: 20 school-specific relics (4 schools x 5)', () => {
     expect(getSculptorResonancePerStackWithRelic(s)).toBe(0.3);
     expect(hasTerrainSpreadRelic(s)).toBe(true);
     expect(getExtraCheckpointTrueDmgPct(s, 1)).toBe(0);
-    expect(getExtraCheckpointTrueDmgPct(s, 2)).toBe(0.04);
+    expect(getExtraCheckpointTrueDmgPct(s, 2)).toBe(0);
     expect(getSculptorBossBurnPctWithRelic(s)).toBe(0.05);
     expect(getTitanForgeAntiHealSec(s)).toBe(2);
     expect(getSculptorDraftChoiceCountWithRelic(s)).toBe(4);

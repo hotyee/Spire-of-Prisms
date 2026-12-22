@@ -119,10 +119,16 @@ export function hasTerrainSpreadRelic(state: GameState): boolean {
   return hasS2Relic(state, 'S2R-S02');
 }
 
-/** S2R-S03 無限刻痕: 3rd+ checkpoint deals extra 4% maxHp true damage. */
-export function getExtraCheckpointTrueDmgPct(state: GameState, checkpointIndex: number): number {
-  if (!hasS2Relic(state, 'S2R-S03') || checkpointIndex < 2) return 0;
-  return 0.04;
+/** S2R-S03 共振刻痕: +20% terrain & cross-terrain reaction damage per fused terrain hex (cap +80%). */
+export function getFusedTerrainDamageMult(state: GameState): number {
+  if (!hasS2Relic(state, 'S2R-S03') || !state.fusedTerrain) return 1;
+  const count = Object.keys(state.fusedTerrain).length;
+  return 1 + Math.min(0.8, count * 0.2);
+}
+
+/** Legacy export retained for compatibility; returns 0 now that checkpoints are pure waypoints. */
+export function getExtraCheckpointTrueDmgPct(_state: GameState, _checkpointIndex: number): number {
+  return 0;
 }
 
 /** S2R-S04 泰坦熔爐: raises Boss %HP trap burn 3% -> 5%. */

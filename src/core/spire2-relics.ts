@@ -123,13 +123,13 @@ export function isCampfireHealBlocked(state: GameState): boolean {
   return hasS2Relic(state, 'S2R-B01');
 }
 
-/** S2R-B02 無盡日晷: +25% terrain & slate potency; +20% enemy speed. */
+/** S2R-B02 無盡日晷: +35% terrain, fusion & reaction potency; +18% enemy speed. */
 export function getSundialTerrainMult(state: GameState): number {
-  return hasS2Relic(state, 'S2R-B02') ? 1.25 : 1;
+  return hasS2Relic(state, 'S2R-B02') ? 1.35 : 1;
 }
 
 export function getSundialEnemySpeedMult(state: GameState): number {
-  return hasS2Relic(state, 'S2R-B02') ? 1.2 : 1;
+  return hasS2Relic(state, 'S2R-B02') ? 1.18 : 1;
 }
 
 /** S2R-B03 碎塔者誓約: -3 maxHp immediately; +2 HP after each combat floor. */

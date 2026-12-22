@@ -105,8 +105,8 @@ describe('Spire 2.0 M9-A: 36 zero-dead-slot relic pool, 12 shared relics & 4 Bos
     s.relics.push('S2R-B01', 'S2R-B02', 'S2R-B03', 'S2R-B04');
     expect(getCrownFloorStartGold(s)).toBe(35);
     expect(isCampfireHealBlocked(s)).toBe(true);
-    expect(getSundialTerrainMult(s)).toBeCloseTo(1.25);
-    expect(getSundialEnemySpeedMult(s)).toBeCloseTo(1.2);
+    expect(getSundialTerrainMult(s)).toBeCloseTo(1.35);
+    expect(getSundialEnemySpeedMult(s)).toBeCloseTo(1.18);
     expect(hasOmniprismSigil(s)).toBe(true);
     expect(getOmniprismEnemyArmorBonus(s)).toBe(12);
 

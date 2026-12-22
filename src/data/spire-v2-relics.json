@@ -27,7 +27,7 @@
 
     { "id": "S2R-S01", "name": "地脈裂紋", "pool": "school", "schoolId": "sculptor", "description": "「地紋共振」疊層上限 20 → 35，每層增傷 25% → 30%" },
     { "id": "S2R-S02", "name": "熔岩蔓延", "pool": "school", "schoolId": "sculptor", "description": "敵人死於熔岩／泥沼／蒸汽裂口時，鄰近 1 個空格化為同類地形 1 波" },
-    { "id": "S2R-S03", "name": "無限刻痕", "pool": "school", "schoolId": "sculptor", "description": "中繼點上限 3 → 5，第 3 顆以上中繼點額外造成 4% maxHp 真傷" },
+    { "id": "S2R-S03", "name": "共振刻痕", "pool": "school", "schoolId": "sculptor", "description": "場上每有 1 格熔合地形，全場地貌與跨地形反應傷 +20%（上限 +80%）" },
     { "id": "S2R-S04", "name": "泰坦熔爐", "pool": "school", "schoolId": "sculptor", "description": "Boss 與菁英踏上改造格的真傷 3% → 5% maxHp 並禁療 2s" },
     { "id": "S2R-S05", "name": "匠心重鑄", "pool": "school", "schoolId": "sculptor", "description": "每層免費 3 選 1 地貌卡升級為 4 選 1，熔合 Tier II 機率額外提升" },
 
@@ -38,7 +38,7 @@
     { "id": "S2R-P05", "name": "萬華鏡碎晶", "pool": "school", "schoolId": "prism_weaver", "description": "每次跨色鑲嵌變色獲得 +10G（每層上限 3 次）" },
 
     { "id": "S2R-B01", "name": "裂光王冠", "pool": "boss", "description": "每層開局 +35G；禁用星火營地回血" },
-    { "id": "S2R-B02", "name": "無盡日晷", "pool": "boss", "description": "中繼點上限 +2、地貌與石板效果 +25%；敵速 +20%" },
+    { "id": "S2R-B02", "name": "無盡日晷", "pool": "boss", "description": "所有地貌、融合地形與跨地形反應效果 +35%；敵速 +18%" },
     { "id": "S2R-B03", "name": "碎塔者誓約", "pool": "boss", "description": "每層戰鬥結束自動修復 +2 HP；maxHp 永久 -3" },
     { "id": "S2R-B04", "name": "萬象折光體", "pool": "boss", "description": "全場塔射程 +1 且傷害 +20%；敵人護甲 +12" }
   ]

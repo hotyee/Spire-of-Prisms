@@ -44,13 +44,13 @@ describe('Spire 2.0 M13 Live Relic & Checkpoint Potency Wiring', () => {
     const boosted = createSpireRunState(20261301, { spire2Mode: true, schoolId: 'sculptor' });
     boosted.relics.push('S2R-B02', 'S2R-B04');
     const eBoost = spawnEnemy(boosted, 'SWARM', 1000);
-    expect(eBoost.baseSpeed).toBeCloseTo(eBase.baseSpeed * 1.2, 5);
+    expect(eBoost.baseSpeed).toBeCloseTo(eBase.baseSpeed * 1.18, 5);
     expect(eBoost.baseArmor).toBe(eBase.baseArmor + 12);
 
     boosted.terrain[hexKey(hex)] = 'lava';
     const boostedTrap = applySculptorHexStepDamage(boosted, eBoost, hex);
     expect(boostedTrap).toBeGreaterThan(baseTrap);
-    expect(boostedTrap).toBe(Math.round(baseTrap * 1.25));
+    expect(boostedTrap).toBe(Math.round(baseTrap * 1.35));
   });
 
   it('applies S2R-C03 (4 expansion options), S2R-C09 (+15G extra flawless), and S2R-T05 (upgrade lowest tier)', () => {
