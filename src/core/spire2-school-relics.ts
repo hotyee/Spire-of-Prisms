@@ -131,9 +131,9 @@ export function getExtraCheckpointTrueDmgPct(_state: GameState, _checkpointIndex
   return 0;
 }
 
-/** S2R-S04 泰坦熔爐: raises Boss %HP trap burn 5% -> 7%. */
+/** S2R-S04 泰坦熔爐: raises Boss %HP trap burn 11.5% -> 13.5%. */
 export function getSculptorBossBurnPctWithRelic(state: GameState): number {
-  return hasS2Relic(state, 'S2R-S04') ? 0.07 : SCULPTOR_BOSS_BURN_PCT;
+  return hasS2Relic(state, 'S2R-S04') ? 0.135 : SCULPTOR_BOSS_BURN_PCT;
 }
 
 /** S2R-S04 泰坦熔爐: 2s anti-heal duration on Boss/Elite stepped on modified hex. */

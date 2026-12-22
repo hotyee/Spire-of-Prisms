@@ -335,7 +335,7 @@ export function removeMirrorTowerForOwner(state: GameState, ownerTowerId: number
 export const SCULPTOR_RESONANCE_PER_STACK = 0.25;
 export const SCULPTOR_RESONANCE_MAX_STACKS = 20;
 export const SCULPTOR_BASE_TRAP_DAMAGE = 28;
-export const SCULPTOR_BOSS_BURN_PCT = 0.05;
+export const SCULPTOR_BOSS_BURN_PCT = 0.115;
 
 /**
  * M7-C: true when the active run is playing the zero-gem Sculptor ('萬象刻紋師') school.
@@ -495,7 +495,7 @@ export function applySculptorHexStepDamage(
 
   const cap = state.relics.includes('S2R-S01') ? 35 : SCULPTOR_RESONANCE_MAX_STACKS;
   const perStack = state.relics.includes('S2R-S01') ? 0.3 : SCULPTOR_RESONANCE_PER_STACK;
-  const bossPct = state.relics.includes('S2R-S04') ? 0.07 : SCULPTOR_BOSS_BURN_PCT;
+  const bossPct = state.relics.includes('S2R-S04') ? 0.135 : SCULPTOR_BOSS_BURN_PCT;
   const nextStacks = Math.min(cap, (enemy.terrainResonanceStacks ?? 0) + 1);
   enemy.terrainResonanceStacks = nextStacks;
   const mult = 1 + nextStacks * perStack;

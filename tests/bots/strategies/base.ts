@@ -96,6 +96,28 @@ export function chooseBestTerraformCoord(
   }
 
   if (card.kind === 'slate' && card.slateId && isAltarSlate(card.slateId)) {
+    if (state.schoolId === 'sculptor' || state.towers.length === 0) {
+      let bestHex: HexCoord | null = null;
+      let bestScore = -1;
+      for (const [k, tile] of Object.entries(state.tiles)) {
+        if (tile !== 'empty' || state.terrain[k] || state.slates?.[k]) continue;
+        const [qStr, rStr] = k.split(',');
+        const h = { q: Number(qStr), r: Number(rStr) };
+        if (!canPlaceTerraformCard(state, card.uid, h).valid) continue;
+        let score = 0;
+        for (const n of hexNeighbors(h)) {
+          const nk = hexKey(n);
+          if (state.fusedTerrain?.[nk]) score += 4;
+          else if (state.terrain[nk] === 'lava' || state.terrain[nk] === 'mire') score += 3;
+          else if (state.slates?.[nk]) score += 2;
+        }
+        if (score > bestScore) {
+          bestScore = score;
+          bestHex = h;
+        }
+      }
+      return bestScore > 0 ? bestHex : null;
+    }
     for (const t of state.towers) {
       if (canPlaceTerraformCard(state, card.uid, t.coord).valid) return t.coord;
     }
