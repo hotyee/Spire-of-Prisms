@@ -3302,3 +3302,279 @@ body[data-colorblind="1"] .gem-dot {
 .orbital-gate-btn:hover {
   border-color: rgba(230, 200, 122, 0.92);
 }
+
+/* Zero-text / Icon+Number minimal UI primitives */
+.ui-btn-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.ui-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 32px;
+  padding: 5px 7px;
+}
+
+.ui-chip-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ui-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(240, 234, 220, 0.9);
+  white-space: nowrap;
+}
+
+.ui-stat-chip .astrolabe-icon {
+  width: 13px;
+  height: 13px;
+  color: var(--gold, #e6c87a);
+  opacity: 0.9;
+}
+
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: rgba(14, 18, 26, 0.72);
+  border: 1px solid rgba(230, 214, 184, 0.22);
+  color: rgba(240, 234, 220, 0.88);
+  white-space: nowrap;
+}
+
+.ui-badge .astrolabe-icon {
+  width: 11px;
+  height: 11px;
+}
+
+.ui-badge-lg {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 200, 122, 0.45);
+  color: #f4d58d;
+  background: rgba(16, 20, 30, 0.8);
+}
+
+.ui-num-muted {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.school-stat-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 8px;
+}
+
+.school-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(14, 18, 26, 0.78);
+  border: 1px solid rgba(230, 214, 184, 0.22);
+  color: rgba(248, 242, 228, 0.9);
+}
+
+.school-badge .astrolabe-icon {
+  width: 11px;
+  height: 11px;
+  color: var(--lord-accent);
+}
+
+.school-badge-cost {
+  color: var(--lord-accent);
+  border-color: color-mix(in srgb, var(--lord-accent) 45%, transparent);
+}
+
+.lord-showcase-crest .astrolabe-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--lord-accent);
+}
+
+.settings-list-compact .settings-row {
+  padding: 8px 10px;
+  align-items: center;
+}
+
+.settings-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+
+.settings-label .astrolabe-icon {
+  width: 15px;
+  height: 15px;
+  color: #e6c87a;
+}
+
+.summary-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.summary-stat-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 8px;
+  background: rgba(14, 18, 26, 0.65);
+  border: 1px solid rgba(230, 214, 184, 0.16);
+}
+
+.summary-stat-tile .astrolabe-icon {
+  width: 16px;
+  height: 16px;
+  color: #e6c87a;
+}
+
+.summary-stat-tile strong {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-stars-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  background: rgba(24, 20, 14, 0.55);
+  color: #fde047;
+}
+
+.summary-stars {
+  font-size: 18px;
+  letter-spacing: 3px;
+}
+
+.empty-icon-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 28px 12px;
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+.empty-icon-state .astrolabe-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.spire-choice-compact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  min-height: 88px;
+  padding: 14px 12px;
+}
+
+.spire-choice-glyph .astrolabe-icon {
+  width: 22px;
+  height: 22px;
+  color: #e6c87a;
+}
+
+.expansion-legend-dots {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--muted);
+  margin: 4px 0 8px;
+}
+
+.expansion-legend-dots span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.expansion-legend-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.cnode-glyph .astrolabe-icon {
+  width: 19px;
+  height: 19px;
+  color: #f4e6c2;
+}
+
+.cnode-boss .cnode-glyph .astrolabe-icon {
+  width: 25px;
+  height: 25px;
+  color: #f4d58d;
+}
+
+.cnode-check .astrolabe-icon {
+  width: 10px;
+  height: 10px;
+  color: #16181e;
+}
+
+.orbital-gate-btn .astrolabe-icon {
+  width: 14px;
+  height: 14px;
+  color: #f4d58d;
+}
+
+.recipe-short-tag {
+  font-size: 11px;
+  color: rgba(240, 234, 220, 0.72);
+  margin-top: 2px;
+}
+
+.title-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.title-link-btn .astrolabe-icon {
+  width: 13px;
+  height: 13px;
+}
+
