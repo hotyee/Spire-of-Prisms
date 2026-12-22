@@ -1,24 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   DUAL_SLATE_IDS,
-  SPIRE2_BASE_MAX_CHECKPOINTS,
-  SPIRE2_HARD_MAX_CHECKPOINTS,
   applyMergeRefractionPulse,
   assertInvariants,
   createSpireRunState,
   getAvailableDualSlatesForSchool,
-  getCheckpointOverflowRewardKind,
-  getCheckpointPotencyMult,
-  getSpire2MaxCheckpoints,
   hashState,
   resolveTerrainReaction,
   tryFuseAdjacentTerrain,
-  upgradeCheckpointAffix,
 } from '../../src/core/simulation';
 import { getSpireCenter } from '../../src/core/spire';
 import { hexKey, hexNeighbors } from '../../src/core/hex';
 
-describe('Spire 2.0 M8-C: Dual-mode slates, terrain reactions, checkpoints 3->6, pulse & fusion', () => {
+describe('Spire 2.0 M8-C: Dual-mode slates, terrain reactions, pulse & fusion', () => {
   it('defines 10 dual-mode slates and excludes tower-only slates from Sculptor pool', () => {
     expect(DUAL_SLATE_IDS.length).toBe(10);
     const tinkerSlates = getAvailableDualSlatesForSchool('tinker');
@@ -51,31 +45,6 @@ describe('Spire 2.0 M8-C: Dual-mode slates, terrain reactions, checkpoints 3->6,
     expect(resolveTerrainReaction({ ...base, isFrozen: true, hasPlateau: true })?.id).toBe('cryo_shatter');
     expect(resolveTerrainReaction({ ...base, isShocked: true, hasPrismOrAxis: true })?.id).toBe('astral_chain');
     expect(resolveTerrainReaction(base)).toBeNull();
-  });
-
-  it('supports dynamic checkpoint cap 3->6, upgrades (*->*+->**), and school-aware overflow', () => {
-    const s = createSpireRunState(909, { spire2Mode: true, schoolId: 'sculptor' });
-    expect(getSpire2MaxCheckpoints(s)).toBe(SPIRE2_BASE_MAX_CHECKPOINTS);
-    expect(getCheckpointOverflowRewardKind(s)).toBe('terrain');
-
-    s.relics.push('S2R-S03');
-    expect(getSpire2MaxCheckpoints(s)).toBe(5);
-    s.relics.push('S2R-B02');
-    expect(getSpire2MaxCheckpoints(s)).toBe(SPIRE2_HARD_MAX_CHECKPOINTS);
-
-    const cp = getSpireCenter();
-    s.map.checkpoints.push(cp);
-    s.tiles[hexKey(cp)] = 'checkpoint';
-    expect(getCheckpointPotencyMult(s, cp)).toBe(1);
-    expect(upgradeCheckpointAffix(s, cp)).toBe(2);
-    expect(getCheckpointPotencyMult(s, cp)).toBeCloseTo(1.6);
-    expect(upgradeCheckpointAffix(s, cp)).toBe(3);
-    expect(getCheckpointPotencyMult(s, cp)).toBeCloseTo(2.2);
-    expect(upgradeCheckpointAffix(s, cp)).toBeNull(); // capped at **
-    assertInvariants(s);
-
-    const tinker = createSpireRunState(910, { spire2Mode: true, schoolId: 'tinker' });
-    expect(getCheckpointOverflowRewardKind(tinker)).toBe('altar_slate');
   });
 
   it('applies merge refraction pulse to 1-ring neighbors and fuses adjacent Sculptor terrain into Tier II', () => {

@@ -53,17 +53,15 @@ describe('Spire M5-A: Spire core invariants & board expansion preservation', () 
     expect(checkInvariants(state)).toEqual([]);
   });
 
-  it('detects sealed outer hex corruption, orphan checkpoint affixes, and invalid slates', () => {
+  it('detects sealed outer hex corruption and invalid slates', () => {
     const state = createSpireRunState(20260503);
     // Corrupt an Act 1 sealed outer ring hex (col=0, row=0)
     const outerKey = hexKey(spireHex(0, 0));
     state.tiles[outerKey] = 'empty';
-    state.checkpointAffixes = { [hexKey(spireHex(5, 5))]: 'frost' };
     state.slates = { [outerKey]: 'slate_sniper' };
 
     const errs = checkInvariants(state, { verifyPath: false });
     expect(errs.some((e) => e.includes('sealed outer hex'))).toBe(true);
-    expect(errs.some((e) => e.includes('Orphan checkpointAffix'))).toBe(true);
     expect(errs.some((e) => e.includes('sits on invalid tile'))).toBe(true);
   });
 

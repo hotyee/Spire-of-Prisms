@@ -61,7 +61,6 @@ export type GameCommand =
   | { type: 'MARKET_COPY_CARD'; cardUid: string }
   | { type: 'MARKET_UPGRADE_CARD'; cardUid: string }
   | { type: 'MARKET_REMOVE_CARD'; cardUid: string }
-  | { type: 'UPGRADE_CHECKPOINT'; coord: HexCoord }
   | { type: 'APPLY_TERRAFORM_CARD'; cardUid: string; coord: HexCoord; insertIndex?: number }
   | { type: 'PLACE_CANDIDATE'; coord: HexCoord }
   | { type: 'UNDO_LAST_CANDIDATE' }
@@ -140,10 +139,6 @@ export function dispatchCommand(state: GameState, cmd: GameCommand): boolean {
     case 'MARKET_REMOVE_CARD':
       if (state.phase !== 'REWARD' || !state.rewardDraft?.shop) return false;
       return removeTerraformCardInMarket(state, cmd.cardUid);
-    case 'UPGRADE_CHECKPOINT': {
-      // Checkpoints are pure maze-routing waypoints and can no longer be upgraded.
-      return false;
-    }
     case 'APPLY_TERRAFORM_CARD':
       return applyTerraformCard(state, cmd.cardUid, cmd.coord, cmd.insertIndex);
     case 'PLACE_CANDIDATE':

@@ -1,4 +1,4 @@
-import { hexKey, hexNeighbors } from '../../../src/core/hex';
+import { hexKey } from '../../../src/core/hex';
 import { dispatchCommand, previewSculptorWall } from '../../../src/core/simulation';
 import { applyTerraformCardsFromHand, type SchoolBotStrategy } from './base';
 
@@ -92,20 +92,6 @@ export const sculptorStrategy: SchoolBotStrategy = {
 
     // 3. Upgrade Terrain Core whenever affordable
     dispatchCommand(state, { type: 'UPGRADE_TERRAIN_CORE' });
-
-    // 4. Upgrade checkpoints that sit on high-traffic segments
-    if (state.gold >= 60 && state.map.checkpoints.length > 0) {
-      for (const cp of state.map.checkpoints) {
-        const lvl = state.checkpointLevels?.[hexKey(cp)] ?? 1;
-        if (lvl < 3) {
-          const nearHaz = hexNeighbors(cp).some((n) => Boolean(state.terrain?.[hexKey(n)]));
-          if (nearHaz || state.gold >= 90) {
-            dispatchCommand(state, { type: 'UPGRADE_CHECKPOINT', coord: cp });
-            break;
-          }
-        }
-      }
-    }
 
     return applied;
   },

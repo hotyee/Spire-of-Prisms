@@ -456,8 +456,6 @@ export type SpireCampfireChoice =
   | 'copy'
   | 'salvage';
 
-export type CheckpointAffixId = 'shred' | 'gold' | 'frost' | 'poison' | 'burn';
-
 export type RunicSlateId =
   | 'slate_vuln'
   | 'slate_catalyze'
@@ -487,7 +485,6 @@ export interface TerraformCard {
   name: string;
   badge: string;
   description: string;
-  checkpointAffix?: CheckpointAffixId;
   slateId?: RunicSlateId;
   charges?: number;
 }
@@ -586,8 +583,6 @@ export interface GameState {
   terrainCoreLevel?: number;
   /** Spire 2.0 M8-B: HP snapshot at wave start for flawless wave-clear bonus (+15G). */
   waveStartHp?: number;
-  /** Spire 2.0 M8-C: checkpoint affix levels by hexKey (1 = *, 2 = *+, 3 = **). */
-  checkpointLevels?: Record<string, number>;
   /** Spire 2.0 M8-C: hexKeys charged by a merge Refraction Pulse (+30% next wave). */
   pulsedHexes?: string[];
   /** Spire 2.0 M8-C: Sculptor Tier II fused terrain by hexKey. */
@@ -612,7 +607,6 @@ export interface GameState {
   terrain: Record<string, TerrainKind>;
   elevation: Record<string, number>; // 1 for plateau hexes, 0/absent for ground level
   slates?: Record<string, RunicSlateId>; // M3 Runic Floor Slates keyed by "q,r"
-  checkpointAffixes?: Record<string, CheckpointAffixId>; // M3 Checkpoint affixes keyed by "q,r"
   restoredPrisms: string[]; // hexKeys of restored ancient_prism landmarks
   towers: Tower[];
   candidates: CandidateGem[];

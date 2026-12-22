@@ -7,8 +7,6 @@ import {
   dispatchCommand,
   drawSculptorCardChoices,
   generateTerraformChoices,
-  grantCheckpointOrOverflow,
-  MAX_SPIRE_CHECKPOINTS,
   previewSculptorWall,
   SCULPTOR_FREE_WALLS_PER_FLOOR,
 } from '../../src/core/simulation';
@@ -42,16 +40,6 @@ describe('Sculptor slate filtering & free maze walls', () => {
       const purity = createTerraformCard(state, 'slate', { slateId: 'slate_purity' });
       expect(sniper.slateId).not.toBe('slate_sniper');
       expect(purity.slateId).not.toBe('slate_purity');
-    }
-
-    // Checkpoint overflow reward must also never leak tower-only slates
-    state.map.checkpoints = state.path.slice(2, 2 + MAX_SPIRE_CHECKPOINTS);
-    for (let i = 0; i < 20; i++) {
-      const { card } = grantCheckpointOrOverflow(state);
-      expect(card.kind).not.toBe('vein');
-      expect(card.kind).not.toBe('ancient_prism');
-      expect(card.slateId).not.toBe('slate_sniper');
-      expect(card.slateId).not.toBe('slate_purity');
     }
   });
 

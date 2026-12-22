@@ -9,11 +9,10 @@ import {
   dispatchCommand,
   expandSpireBoardToAct,
   generateTerraformChoices,
-  grantCheckpointOrOverflow,
 } from '../../src/core/simulation';
 
 describe('Spire Checkpoints: unlimited, plain (no affix), 1 per Act start', () => {
-  it('allows placing 4+ checkpoints with no cap and no extra affix attached', () => {
+  it('allows placing 4+ checkpoints with no cap', () => {
     const state = createSpireRunState(20260521);
     const coords = [
       spireHex(4, 3),
@@ -24,7 +23,6 @@ describe('Spire Checkpoints: unlimited, plain (no affix), 1 per Act start', () =
 
     for (let i = 0; i < coords.length; i++) {
       const card = createTerraformCard(state, 'checkpoint');
-      expect(card.checkpointAffix).toBeUndefined();
       state.spire!.terraformHand.push(card);
       expect(
         dispatchCommand(state, {
@@ -35,17 +33,11 @@ describe('Spire Checkpoints: unlimited, plain (no affix), 1 per Act start', () =
       ).toBe(true);
     }
     expect(state.map.checkpoints).toHaveLength(4);
-    expect(Object.keys(state.checkpointAffixes ?? {})).toHaveLength(0);
     assertInvariants(state);
   });
 
-  it('never overflows grantCheckpointOrOverflow and excludes checkpoints from random drafts', () => {
+  it('excludes checkpoints from random drafts', () => {
     const state = createSpireRunState(20260522);
-    const res = grantCheckpointOrOverflow(state);
-    expect(res.converted).toBe(false);
-    expect(res.card.kind).toBe('checkpoint');
-    expect(res.card.checkpointAffix).toBeUndefined();
-
     const shrineChoices = generateTerraformChoices(state, 3);
     expect(shrineChoices.some((c) => c.kind === 'checkpoint')).toBe(false);
   });

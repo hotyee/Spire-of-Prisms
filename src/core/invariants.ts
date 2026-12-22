@@ -547,13 +547,6 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
       errors.push(`Invalid terrainCoreLevel=${String(state.terrainCoreLevel)}`);
     }
   }
-  if (state.checkpointLevels) {
-    for (const [k, lvl] of Object.entries(state.checkpointLevels)) {
-      if (!Number.isInteger(lvl) || lvl < 1 || lvl > 3) {
-        errors.push(`Invalid checkpointLevel=${String(lvl)} at ${k}`);
-      }
-    }
-  }
 
   return errors;
 }
@@ -569,7 +562,6 @@ const VALID_TERRAFORM_KINDS = new Set([
   'demolish_kit',
   'slate',
 ]);
-const VALID_CHECKPOINT_AFFIXES = new Set(['shred', 'gold', 'frost', 'poison', 'burn']);
 const VALID_SLATE_IDS = new Set([
   'slate_vuln',
   'slate_catalyze',
@@ -705,16 +697,6 @@ function checkSpireInvariants(state: GameState, errors: string[]): void {
     }
     if (state.tiles[cpKey] !== 'checkpoint') {
       errors.push(`Spire checkpoint at ${cpKey} has mismatched tile=${String(state.tiles[cpKey])}`);
-    }
-  }
-  if (state.checkpointAffixes) {
-    for (const [k, affix] of Object.entries(state.checkpointAffixes)) {
-      if (!seenCpKeys.has(k)) {
-        errors.push(`Orphan checkpointAffix at ${k} with no checkpoint`);
-      }
-      if (!VALID_CHECKPOINT_AFFIXES.has(affix)) {
-        errors.push(`Invalid checkpointAffix=${String(affix)} at ${k}`);
-      }
     }
   }
 

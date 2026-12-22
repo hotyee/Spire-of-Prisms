@@ -197,45 +197,7 @@ export function resolveTerrainReaction(params: {
   return null;
 }
 
-// --- 3. Dynamic Checkpoints (3 -> 6), Upgrades (* -> *+ -> **), and School-Aware Overflow ---
-
-export const SPIRE2_BASE_MAX_CHECKPOINTS = 3;
-export const SPIRE2_HARD_MAX_CHECKPOINTS = 6;
-export const SPIRE2_MAX_CHECKPOINT_LEVEL = 3; // 1 = *, 2 = *+, 3 = **
-
-/** Effective checkpoint cap for Spire 2.0 (3 base, expandable up to 6 via relics/sigils). */
-export function getSpire2MaxCheckpoints(state: GameState): number {
-  let cap = SPIRE2_BASE_MAX_CHECKPOINTS;
-  if (state.relics.includes('S2R-S03')) cap += 2; // 無限刻痕
-  if (state.relics.includes('S2R-B02')) cap += 2; // 無盡日晷
-  return Math.min(SPIRE2_HARD_MAX_CHECKPOINTS, cap);
-}
-
-/** Upgrades a placed checkpoint's affix level (1 -> 2 -> 3). Returns new level or null if invalid. */
-export function upgradeCheckpointAffix(state: GameState, coord: HexCoord): number | null {
-  const k = hexKey(coord);
-  const exists = state.map.checkpoints.some((c) => hexKey(c) === k);
-  if (!exists) return null;
-  if (!state.checkpointLevels) state.checkpointLevels = {};
-  const cur = state.checkpointLevels[k] ?? 1;
-  if (cur >= SPIRE2_MAX_CHECKPOINT_LEVEL) return null;
-  const next = cur + 1;
-  state.checkpointLevels[k] = next;
-  return next;
-}
-
-/** Potency multiplier for checkpoint level (1 = 1.0, 2 = 1.6, 3 = 2.2). */
-export function getCheckpointPotencyMult(state: GameState, coord: HexCoord): number {
-  const lvl = state.checkpointLevels?.[hexKey(coord)] ?? 1;
-  return 1 + Math.max(0, lvl - 1) * 0.6;
-}
-
-/** Overflow reward kind when checkpoint cap is reached: Sculptor gets terrain, others get dual altar slate. */
-export function getCheckpointOverflowRewardKind(state: GameState): 'terrain' | 'altar_slate' {
-  return state.schoolId === 'sculptor' ? 'terrain' : 'altar_slate';
-}
-
-// --- 4. Merge Refraction Pulse & Sculptor Tier II Terrain Fusion ---
+// --- 3. Merge Refraction Pulse & Sculptor Tier II Terrain Fusion ---
 
 export type FusedTerrainKind = 'magma_core' | 'stasis_bog' | 'steam_vent';
 

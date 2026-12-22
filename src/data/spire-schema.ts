@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import rawSpireData from './spire.json';
-import type { CheckpointAffixId, RunicSlateId, SpireEventId, TerraformCardKind } from '../core/types';
+import type { RunicSlateId, SpireEventId, TerraformCardKind } from '../core/types';
 
 export const RunicSlateMetaSchema = z.object({
   id: z.enum([
@@ -16,14 +16,6 @@ export const RunicSlateMetaSchema = z.object({
     'slate_axis',
   ]),
   category: z.enum(['path', 'altar']),
-  name: z.string().min(1),
-  badge: z.string().min(1),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-  description: z.string().min(1),
-});
-
-export const CheckpointAffixMetaSchema = z.object({
-  id: z.enum(['shred', 'gold', 'frost', 'poison', 'burn']),
   name: z.string().min(1),
   badge: z.string().min(1),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
@@ -65,21 +57,18 @@ export const SpireExpansionShapeSchema = z.object({
 export const SpireDataSchema = z.object({
   expansionShapes: z.array(SpireExpansionShapeSchema).length(9),
   runicSlates: z.record(z.string(), RunicSlateMetaSchema),
-  checkpointAffixes: z.record(z.string(), CheckpointAffixMetaSchema),
   terrainCards: z.record(z.string(), TerrainCardMetaSchema),
   events: z.record(z.string(), SpireEventTextSchema),
 });
 
 export type SpireExpansionShapeData = z.infer<typeof SpireExpansionShapeSchema>;
 export type RunicSlateMetaData = z.infer<typeof RunicSlateMetaSchema>;
-export type CheckpointAffixMetaData = z.infer<typeof CheckpointAffixMetaSchema>;
 export type TerrainCardMetaData = z.infer<typeof TerrainCardMetaSchema>;
 export type SpireEventTextData = z.infer<typeof SpireEventTextSchema>;
 
 export interface ValidatedSpireData {
   expansionShapes: SpireExpansionShapeData[];
   runicSlates: Record<RunicSlateId, RunicSlateMetaData>;
-  checkpointAffixes: Record<CheckpointAffixId, CheckpointAffixMetaData>;
   terrainCards: Record<Exclude<TerraformCardKind, 'checkpoint' | 'slate'>, TerrainCardMetaData>;
   events: Record<SpireEventId, SpireEventTextData>;
 }
@@ -89,7 +78,6 @@ const parsed = SpireDataSchema.parse(rawSpireData);
 export const SPIRE_DATA: ValidatedSpireData = {
   expansionShapes: parsed.expansionShapes,
   runicSlates: parsed.runicSlates as Record<RunicSlateId, RunicSlateMetaData>,
-  checkpointAffixes: parsed.checkpointAffixes as Record<CheckpointAffixId, CheckpointAffixMetaData>,
   terrainCards: parsed.terrainCards as Record<
     Exclude<TerraformCardKind, 'checkpoint' | 'slate'>,
     TerrainCardMetaData

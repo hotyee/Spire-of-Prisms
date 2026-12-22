@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { hexKey } from '../../src/core/hex';
 import {
   assertInvariants,
   createSpireRunState,
@@ -33,18 +32,6 @@ describe('Spire 2.0 M12 Polish — Market Services, Checkpoint Upgrade, Pool Cap
     expect(state.gold).toBe(goldBeforeRm + SPIRE2_MARKET_REMOVE_REFUND);
     expect(state.spire!.terraformHand.length).toBe(initialLen);
     assertInvariants(state);
-  });
-
-  it('rejects UPGRADE_CHECKPOINT since checkpoints are pure routing waypoints', () => {
-    const state = createSpireRunState(20261202, { spire2Mode: true, schoolId: 'tinker' });
-    const cp = state.path[3]!;
-    state.tiles[hexKey(cp)] = 'checkpoint';
-    state.map.checkpoints.push(cp);
-    state.gold = 100;
-
-    expect(dispatchCommand(state, { type: 'UPGRADE_CHECKPOINT', coord: cp })).toBe(false);
-    expect(state.checkpointLevels?.[hexKey(cp)]).toBeUndefined();
-    expect(state.gold).toBe(100);
   });
 
   it('caps poolLevel at 4 in Spire 2.0 campfire upgrade_pool and grants +50G overflow', () => {

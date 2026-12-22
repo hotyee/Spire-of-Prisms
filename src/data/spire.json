@@ -81,43 +81,6 @@
       "description": "祭壇石板（可鋪於空地或塔下）：塔跨鏡軸／中軸 +25% 傷；鄰環地貌 +20% 並折射 1 鄰敵"
     }
   },
-  "checkpointAffixes": {
-    "shred": {
-      "id": "shred",
-      "name": "★ 碎甲中繼點",
-      "badge": "★甲",
-      "color": "#c084fc",
-      "description": "新增必經中繼點（自動插在最長路徑區間）；怪物經過時護甲永久 -12"
-    },
-    "gold": {
-      "id": "gold",
-      "name": "★ 黃金中繼點",
-      "badge": "★金",
-      "color": "#fde047",
-      "description": "新增必經中繼點（自動插在最長路徑區間）；每隻怪物經過掉落 +2G"
-    },
-    "frost": {
-      "id": "frost",
-      "name": "★ 寒霜中繼點",
-      "badge": "★霜",
-      "color": "#38bdf8",
-      "description": "新增必經中繼點（自動插在最長路徑區間）；怪物經過時施加 3 秒 40% 緩速"
-    },
-    "poison": {
-      "id": "poison",
-      "name": "★ 劇毒中繼點",
-      "badge": "★毒",
-      "color": "#4ade80",
-      "description": "新增必經中繼點（自動插在最長路徑區間）；怪物經過時施加 3 層劇毒"
-    },
-    "burn": {
-      "id": "burn",
-      "name": "★ 燃燼中繼點",
-      "badge": "★焰",
-      "color": "#fb923c",
-      "description": "新增必經中繼點（自動插在最長路徑區間）；怪物經過時施加 4 秒灼燒（反治療）"
-    }
-  },
   "terrainCards": {
     "plateau": {
       "name": "⛰ 隆起高台",
