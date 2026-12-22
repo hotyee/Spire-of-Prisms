@@ -204,7 +204,7 @@ test('M3: All 4 Runic Path Slates (vuln, shatter, catalyze, alchemy) function ac
   e3.burnRemaining = 4.0; // 160 remaining burn -> 25% = 40 burst!
   stepSimulation(s3, FIXED_DT);
   assert.ok(e3.hp <= 461, `Expected catalyze burst of ~40 true damage, hp=${e3.hp}`);
-  assert.ok((e3.slateCatalyzeCd ?? 0) > 2.5);
+  assert.ok((e3.slateCatalyzeCd ?? 0) > 2.0);
 
   // 4. slate_alchemy (+3G when enemy dies on or adjacent to slate)
   const s4 = createSpireRunState(20260308);

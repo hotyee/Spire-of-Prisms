@@ -1,4 +1,4 @@
-import { axialToOffset, findFullPath, hexKey } from './hex';
+import { axialToOffset, findFullPath, hexDistance, hexKey, hexNeighbors } from './hex';
 import { getSpireCenter } from './spire';
 import { getTerrainCoreMult } from './spire2';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
@@ -362,7 +362,6 @@ export function isModifiedTerrainHex(state: GameState, coord: HexCoord): boolean
   if (state.terrain[k]) return true;
   if (state.slates?.[k]) return true;
   if ((state.elevation?.[k] ?? 0) >= 1) return true;
-  if (state.tiles[k] === 'checkpoint') return true;
   return false;
 }
 
@@ -475,6 +474,15 @@ export function pickSculptorCard(state: GameState, choiceIndex: number): boolean
  */
 export function applySculptorHexStepDamage(state: GameState, enemy: Enemy, coord: HexCoord): number {
   if (!isSculptorMode(state) || !isModifiedTerrainHex(state, coord)) return 0;
+  const hk = hexKey(coord);
+  const terr = state.terrain[hk];
+  const fused = state.fusedTerrain?.[hk];
+
+  // Vein is a pure amplifier support hex (no direct trap damage)
+  if (terr === 'vein' && !fused && !state.slates?.[hk]) {
+    return 0;
+  }
+
   const cap = state.relics.includes('S2R-S01') ? 35 : SCULPTOR_RESONANCE_MAX_STACKS;
   const perStack = state.relics.includes('S2R-S01') ? 0.3 : SCULPTOR_RESONANCE_PER_STACK;
   const bossPct = state.relics.includes('S2R-S04') ? 0.05 : SCULPTOR_BOSS_BURN_PCT;
@@ -484,10 +492,51 @@ export function applySculptorHexStepDamage(state: GameState, enemy: Enemy, coord
   const act = state.spire?.act ?? 1;
   const s2BaseMult = 3.6 * (1 + (act - 1) * 0.55);
   const coreMult = getTerrainCoreMult(state);
-  const pulseMult = state.pulsedHexes?.includes(hexKey(coord)) ? 1.3 : 1;
+  const pulseMult = state.pulsedHexes?.includes(hk) ? 1.3 : 1;
   const sundialMult = state.relics.includes('S2R-B02') ? 1.35 : 1;
   const fusedCount = state.fusedTerrain ? Object.keys(state.fusedTerrain).length : 0;
   const notchMult = state.relics.includes('S2R-S03') ? 1 + Math.min(0.8, fusedCount * 0.2) : 1;
+
+  // Adjacent amplifiers: vein (+30%) and slate_echo (+35%)
+  const neighbors = hexNeighbors(coord);
+  const hasAdjVein = neighbors.some((n) => state.terrain[hexKey(n)] === 'vein');
+  const hasAdjEcho = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_echo');
+  const ampMult = (hasAdjVein ? 1.3 : 1) * (hasAdjEcho ? 1.35 : 1);
+
+  // Differentiate base & fused terrain roles
+  let roleMult = 1.0;
+  if (fused === 'magma_core') {
+    roleMult = 1.5;
+    const burnDps = Math.max(10, Math.round(enemy.maxHp * 0.025));
+    enemy.burnDps = Math.max(enemy.burnDps, burnDps);
+    enemy.burnRemaining = Math.max(enemy.burnRemaining, 4.5);
+    enemy.shatterAmount = Math.max(enemy.shatterAmount, 10);
+    enemy.shatterRemaining = Math.max(enemy.shatterRemaining, 3.0);
+  } else if (fused === 'stasis_bog') {
+    roleMult = 0.85;
+    const poisonDps = Math.max(6, Math.round(enemy.maxHp * 0.02));
+    if (enemy.poisonStacks.length < 12) {
+      enemy.poisonStacks.push({ dps: poisonDps, remaining: 5.0 });
+    }
+    if (enemy.archetype !== 'UNSTOPPABLE' && enemy.freezeImmunity <= 0) {
+      enemy.freezeRemaining = Math.max(enemy.freezeRemaining, 0.6);
+      enemy.freezeImmunity = 2.5;
+    }
+  } else if (fused === 'steam_vent') {
+    roleMult = 1.15;
+  } else if (terr === 'lava') {
+    roleMult = 1.25;
+    const burnDps = Math.max(6, Math.round(enemy.maxHp * 0.015));
+    enemy.burnDps = Math.max(enemy.burnDps, burnDps);
+    enemy.burnRemaining = Math.max(enemy.burnRemaining, 3.5);
+  } else if (terr === 'mire') {
+    roleMult = 0.65;
+    const poisonDps = Math.max(4, Math.round(enemy.maxHp * 0.015));
+    if (enemy.poisonStacks.length < 12) {
+      enemy.poisonStacks.push({ dps: poisonDps, remaining: 4.5 });
+    }
+  }
+
   const hpBurnPct = enemy.isBoss ? bossPct : 0.045;
   const bossBonus = enemy.maxHp * hpBurnPct;
   const dmg = Math.max(
@@ -497,9 +546,22 @@ export function applySculptorHexStepDamage(state: GameState, enemy: Enemy, coord
         coreMult *
         pulseMult *
         sundialMult *
-        notchMult,
+        notchMult *
+        ampMult *
+        roleMult,
     ),
   );
   enemy.hp = Math.max(0, enemy.hp - dmg);
+
+  // Steam vent splashes adjacent enemies (60% trap dmg)
+  if (fused === 'steam_vent' && dmg > 0) {
+    const splashDmg = Math.round(dmg * 0.6);
+    for (const other of state.enemies) {
+      if (other.id !== enemy.id && other.hp > 0 && hexDistance(other.currentHex, coord) <= 1) {
+        other.hp = Math.max(0, other.hp - splashDmg);
+      }
+    }
+  }
+
   return dmg;
 }

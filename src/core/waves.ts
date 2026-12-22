@@ -38,6 +38,7 @@ import {
   hexEquals,
   hexKey,
   hexLineBetween,
+  hexNeighbors,
 } from './hex';
 import { SeededRNG } from './rng';
 import {
@@ -876,9 +877,28 @@ export function stepCombatTick(state: GameState, dt: number): void {
       const remPoison = e.poisonStacks.reduce((acc, s) => acc + s.dps * s.remaining, 0);
       const totalRem = remBurn + remPoison;
       if (totalRem > 0) {
-        e.slateCatalyzeCd = 3.0;
-        const burst = Math.max(1, totalRem * 0.25);
-        pushVisual(state, { kind: 'float_text', color: '#f97316', x1: e.x, y1: e.y - 0.5, text: `🔥 催化 ${Math.round(burst)}`, duration: 0.75 });
+        e.slateCatalyzeCd = 2.5;
+        const hasAdjEcho = hexNeighbors(e.currentHex).some((n) => state.slates?.[hexKey(n)] === 'slate_echo');
+        const sundialMult = state.relics.includes('S2R-B02') ? 1.35 : 1;
+        const fusedCount = state.fusedTerrain ? Object.keys(state.fusedTerrain).length : 0;
+        const notchMult = state.relics.includes('S2R-S03') ? 1 + Math.min(0.8, fusedCount * 0.2) : 1;
+        const burst = Math.max(1, totalRem * 0.4 * (hasAdjEcho ? 1.35 : 1) * sundialMult * notchMult);
+        pushVisual(state, {
+          kind: 'ring',
+          color: '#f97316',
+          x1: e.x,
+          y1: e.y,
+          hexes: [e.currentHex],
+          duration: 0.4,
+        });
+        pushVisual(state, {
+          kind: 'float_text',
+          color: '#fb923c',
+          x1: e.x,
+          y1: e.y - 0.55,
+          text: `🔥 催化引爆 ${Math.round(burst)}!`,
+          duration: 1.1,
+        });
         dealDamageToEnemy(state, e, burst, { sourceTower: null, isTrueDamage: true, fromDeathChain: true });
         if (e.hp <= 0) {
           state.enemies.splice(i, 1);
