@@ -24,6 +24,8 @@ function escAttr(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 }
 
+let activeSchoolEscHandler: ((e: KeyboardEvent) => void) | null = null;
+
 const SCHOOL_UI: Record<
   SchoolId,
   { icon: AstrolabeIconId; perks: Array<[AstrolabeIconId, string]>; cost?: string }
@@ -241,8 +243,21 @@ export function renderTitleScreen(
     document.getElementById('lord-select-overlay')?.classList.toggle('hidden', !open);
   };
 
+  const lordOverlay = document.getElementById('lord-select-overlay');
   document.getElementById('btn-open-lord-select')?.addEventListener('click', () => setSelectOpen(true));
   document.getElementById('btn-close-lord-select')?.addEventListener('click', () => setSelectOpen(false));
+  lordOverlay?.addEventListener('click', (e) => {
+    if (e.target === lordOverlay) setSelectOpen(false);
+  });
+  if (activeSchoolEscHandler) {
+    document.removeEventListener('keydown', activeSchoolEscHandler);
+  }
+  activeSchoolEscHandler = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape' && !lordOverlay?.classList.contains('hidden')) {
+      setSelectOpen(false);
+    }
+  };
+  document.addEventListener('keydown', activeSchoolEscHandler);
 
   container.querySelectorAll<HTMLButtonElement>('[data-school-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
