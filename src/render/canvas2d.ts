@@ -846,17 +846,17 @@ export function renderGame(
           ? '#d946ef'
           : '#6366f1';
     } else if (kind === 'ember_crucible') {
-      ctx.fillStyle = '#450a0a';
-      ctx.strokeStyle = '#f97316';
+      ctx.fillStyle = '#3b0f0a';
+      ctx.strokeStyle = '#d97706';
     } else if (kind === 'arc_pylon') {
-      ctx.fillStyle = '#422006';
-      ctx.strokeStyle = '#facc15';
+      ctx.fillStyle = '#2b1d07';
+      ctx.strokeStyle = '#dcb973';
     } else if (kind === 'rock') {
       ctx.fillStyle = isAstrolabe ? biome.rockTop : '#1e293b';
       ctx.strokeStyle = isAstrolabe ? biome.wallEdge : '#334155';
     } else if (kind === 'wall') {
-      ctx.fillStyle = isAstrolabe ? biome.wallTop : '#334155';
-      ctx.strokeStyle = isAstrolabe ? biome.hexBorderGold : '#64748b';
+      ctx.fillStyle = isAstrolabe ? '#524c43' : '#334155';
+      ctx.strokeStyle = isAstrolabe ? '#dcb973' : '#64748b';
     } else if (kind === 'start') {
       ctx.fillStyle = isAstrolabe ? '#3f261f' : '#064e3b';
       ctx.strokeStyle = isAstrolabe ? '#e07a5f' : '#34d399';
@@ -1110,21 +1110,31 @@ export function renderGame(
       ctx.stroke();
     }
 
-    // Runic Floor Slate rune border & badge
+    // Runic Floor Slate carved brass bezel & rune badge
     const slateId = state.slates?.[k];
     if (slateId) {
       const sMeta = RUNIC_SLATE_META[slateId];
+      drawHexPolygon(ctx, x, topY, hexSize * 0.84, ys);
+      ctx.strokeStyle = 'rgba(220, 185, 115, 0.52)';
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
+
       drawHexPolygon(ctx, x, topY, hexSize * 0.72, ys);
       ctx.strokeStyle = sMeta.color;
       ctx.lineWidth = 2.0;
       ctx.stroke();
       ctx.fillStyle = sMeta.color;
-      ctx.globalAlpha = 0.14;
+      ctx.globalAlpha = 0.16;
       ctx.fill();
       ctx.globalAlpha = 1;
+
+      drawHexPolygon(ctx, x, topY, hexSize * 0.58, ys);
+      ctx.strokeStyle = 'rgba(255, 243, 209, 0.3)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
       if (kind !== 'tower') {
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = `700 ${Math.max(10, Math.round(hexSize * 0.44))}px system-ui, sans-serif`;
+        ctx.fillStyle = '#fff8e6';
+        ctx.font = `700 ${Math.max(10, Math.round(hexSize * 0.42))}px system-ui, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(sMeta.badge, x, topY);
