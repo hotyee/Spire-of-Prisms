@@ -1162,6 +1162,7 @@ export function setTowerPinnedHex(state: GameState, towerId: number, coord: HexC
 }
 
 export function expandTowerElementSlot(state: GameState, towerId: number): boolean {
+  if (state.spire2Mode) return false;
   if (!hasFeature(state, 'prism_awakening')) return false;
   if (isTerminalPhase(state) || state.phase === 'REWARD') return false;
   if (!Number.isInteger(towerId)) return false;
@@ -1192,6 +1193,7 @@ export function expandTowerElementSlot(state: GameState, towerId: number): boole
 }
 
 export function awakenTower(state: GameState, towerId: number, awakeningId: string): boolean {
+  if (state.spire2Mode) return false;
   if (!hasFeature(state, 'prism_awakening')) return false;
   if (isTerminalPhase(state) || state.phase === 'REWARD') return false;
   if (!Number.isInteger(towerId)) return false;
@@ -1227,6 +1229,7 @@ export function awakenTower(state: GameState, towerId: number, awakeningId: stri
 }
 
 export function masterAwakeningTower(state: GameState, towerId: number): boolean {
+  if (state.spire2Mode) return false;
   if (!hasFeature(state, 'prism_awakening')) return false;
   if (isTerminalPhase(state) || state.phase === 'REWARD') return false;
   if (!Number.isInteger(towerId)) return false;

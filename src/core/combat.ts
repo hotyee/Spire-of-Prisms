@@ -1122,7 +1122,7 @@ function triggerSpire2RefractionOnAttack(
       const synergy =
         e.chillRemaining > 0 || e.poisonStacks.length > 0 || (e.vulnRemaining ?? 0) > 0 ? 1.35 : 1;
       e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 3.0);
-      dealDamageToEnemy(state, e, rawBaseDmg * 0.32 * synergy, {
+      dealDamageToEnemy(state, e, rawBaseDmg * 0.42 * synergy, {
         sourceTower: tower,
         isFireDamage: true,
         extraBonusMult: getTowerModifierBonusForEnemy(state, tower, e),
@@ -1142,7 +1142,7 @@ function triggerSpire2RefractionOnAttack(
       if (e.hp <= 0) continue;
       applyElementalPayloads(state, e, tower, eff, [{ color: 'green', tier: tower.tier }]);
       if (e.id !== primary.id) {
-        dealDamageToEnemy(state, e, rawBaseDmg * 0.38, {
+        dealDamageToEnemy(state, e, rawBaseDmg * 0.48, {
           sourceTower: tower,
           extraBonusMult: getTowerModifierBonusForEnemy(state, tower, e),
         });
@@ -1169,8 +1169,8 @@ function triggerSpire2RefractionOnAttack(
     primary.chillRatio = Math.max(primary.chillRatio, slowAmt);
     const cursedMult = state.spire?.activeAffixes?.includes('cursed_path') ? 0.75 : 1;
     primary.chillRemaining = Math.max(primary.chillRemaining, 2.5 * cursedMult);
-    const chilledOrBoss = primary.chillRemaining > 0 || primary.isBoss ? 1.35 : 1;
-    dealDamageToEnemy(state, primary, rawBaseDmg * 0.2 * chilledOrBoss, {
+    const chilledOrBoss = primary.chillRemaining > 0 || primary.isBoss ? 1.4 : 1;
+    dealDamageToEnemy(state, primary, rawBaseDmg * 0.3 * chilledOrBoss, {
       sourceTower: tower,
       isTrueDamage: true,
       extraBonusMult: getTowerModifierBonusForEnemy(state, tower, primary),
@@ -1191,7 +1191,7 @@ function triggerSpire2RefractionOnAttack(
       e.chillRatio = Math.max(e.chillRatio, Math.min(maxSlow, 0.32));
       e.chillRemaining = Math.max(e.chillRemaining, 2.5 * cursedMult);
       e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 3.5);
-      dealDamageToEnemy(state, e, rawBaseDmg * (e.id === primary.id ? 0.22 : 0.34), {
+      dealDamageToEnemy(state, e, rawBaseDmg * (e.id === primary.id ? 0.36 : 0.46), {
         sourceTower: tower,
         isTrueDamage: true,
         extraBonusMult: getTowerModifierBonusForEnemy(state, tower, e),

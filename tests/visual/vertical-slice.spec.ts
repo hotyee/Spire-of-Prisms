@@ -621,11 +621,11 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     await expect(page.locator('#panel-inventory [data-bag-equip]')).toHaveCount(0);
     await expect(page.locator('#panel-inspector [data-unequip-socket="0"]')).toBeVisible();
 
-    // 4. Open Awakening Recipe Codex from top HUD and verify all 16 recipes render
+    // 4. Open Refraction Recipe Codex from top HUD and verify all 4 Spire 2.0 recipes render
     await page.locator('#btn-awakening-recipes').click();
     await expect(page.locator('#settings-overlay')).toBeVisible();
     await expect(page.locator('#settings-content')).toContainText('配方');
-    await expect(page.locator('#settings-content .recipe-card')).toHaveCount(16);
+    await expect(page.locator('#settings-content .recipe-card')).toHaveCount(4);
     await page.locator('#recipes-close').click();
     await expect(page.locator('#settings-overlay')).toBeHidden();
 

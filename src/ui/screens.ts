@@ -7,8 +7,11 @@ import {
 import {
   formatSeedShareCode,
   getAwakeningUpgradeCost,
+  getTowerDistinctColors,
   normalizeSchoolId,
   parseSeedShareInput,
+  REFRACTION_RECIPES,
+  resolveRefractionForm,
   SCHOOL_DEFS,
   SCHOOL_IDS,
   SPIRE2_FLOORS_PER_ACT,
@@ -691,13 +694,6 @@ export function renderAwakeningRecipesModal(
   const isActionablePhase =
     state.phase !== 'VICTORY' && state.phase !== 'DEFEAT' && state.phase !== 'REWARD';
 
-  const groups: Array<{ count: number; label: string }> = [
-    { count: 2, label: '2色 · ≥T2' },
-    { count: 3, label: '3色 · ≥T3' },
-    { count: 4, label: '4色 · ≥T4/T3' },
-    { count: 5, label: '5色 · ≥T4/T3' },
-  ];
-
   const towerContextHtml = selectedTower
     ? (() => {
         const spec = GEM_SPECS[selectedTower.color];
@@ -713,6 +709,86 @@ export function renderAwakeningRecipesModal(
         `;
       })()
     : '';
+
+  if (state.spire2Mode) {
+    const activeForm = selectedTower
+      ? resolveRefractionForm(getTowerDistinctColors(selectedTower), selectedTower.tier)
+      : null;
+    const towerColors = selectedTower ? new Set(getTowerDistinctColors(selectedTower)) : null;
+    const spire2Groups: Array<{ count: number; label: string }> = [
+      { count: 2, label: '2色 · ≥T3' },
+      { count: 3, label: '3色 · ≥T4' },
+    ];
+    const spire2Sections = spire2Groups
+      .map(({ count, label }) => {
+        const defs = REFRACTION_RECIPES.filter((r) => r.requiredPrimaries.length === count);
+        if (defs.length === 0) return '';
+        const cards = defs
+          .map((rec) => {
+            const isActive = activeForm?.id === rec.id;
+            const tierOk = selectedTower ? selectedTower.tier >= rec.minTier : false;
+            const colorChips = rec.requiredPrimaries
+              .map((c) => {
+                const g = GEM_SPECS[c];
+                const hasColor = towerColors ? towerColors.has(c) : false;
+                const statusCls = !selectedTower
+                  ? 'recipe-chip-neutral'
+                  : hasColor && tierOk
+                    ? 'recipe-chip-ok'
+                    : hasColor
+                      ? 'recipe-chip-low'
+                      : 'recipe-chip-miss';
+                const statusTxt = !selectedTower ? '' : hasColor ? '✓' : `≥T${rec.minTier}`;
+                return `<span class="recipe-color-chip ${statusCls}" title="${g.name}"><i style="background:${g.hexFill}"></i>${statusTxt}</span>`;
+              })
+              .join('');
+            const statusHtml = isActive
+              ? `<span class="recipe-status-done ui-btn-inline" title="已啟動">${ASTROLABE_ICONS.check}</span>`
+              : `<span class="ui-badge">免費</span>`;
+            return `
+              <div class="recipe-card ${isActive ? 'recipe-card-done' : ''}" style="border-color:${isActive ? rec.colorHex : 'rgba(148,163,184,0.22)'}" title="${escAttr(`${rec.name}｜主色或鑲嵌湊齊並達 T${rec.minTier} 自動生效｜${rec.summary}`)}">
+                <div class="recipe-card-head">
+                  <strong style="color:${rec.colorHex}">✦ ${rec.name}</strong>
+                  ${statusHtml}
+                </div>
+                <div class="recipe-chip-row">${colorChips}</div>
+                <div class="recipe-short-tag">${rec.summary}</div>
+              </div>
+            `;
+          })
+          .join('');
+        return `
+          <div class="recipe-group">
+            <div class="recipe-group-title">${label}</div>
+            <div class="recipe-grid">${cards}</div>
+          </div>
+        `;
+      })
+      .join('');
+
+    container.innerHTML = `
+      <div class="hof-header">
+        <h2 class="ui-btn-inline">${ASTROLABE_ICONS.recipe}<span>配方</span></h2>
+        <span class="ui-badge">${REFRACTION_RECIPES.length}</span>
+      </div>
+      ${towerContextHtml}
+      <div class="recipe-scroll">${spire2Sections}</div>
+      <div class="action-row" style="margin-top:12px">
+        <button id="recipes-close" class="btn-primary ui-btn-inline">${ASTROLABE_ICONS.close}<span>關閉</span></button>
+      </div>
+    `;
+    document.getElementById('recipes-close')?.addEventListener('click', () => {
+      callbacks.onClose();
+    });
+    return;
+  }
+
+  const groups: Array<{ count: number; label: string }> = [
+    { count: 2, label: '2色 · ≥T2' },
+    { count: 3, label: '3色 · ≥T3' },
+    { count: 4, label: '4色 · ≥T4/T3' },
+    { count: 5, label: '5色 · ≥T4/T3' },
+  ];
 
   const sectionsHtml = groups
     .map(({ count, label }) => {

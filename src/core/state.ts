@@ -79,11 +79,15 @@ export function getMaxElementSockets(tier: GemTier): number {
   return 1;
 }
 
-export function getTowerMaxElementSockets(tower: Tower, _state?: GameState): number {
+export function getTowerMaxElementSockets(tower: Tower, state?: GameState): number {
+  if (state?.spire2Mode) {
+    return Math.min(2, getMaxElementSockets(tower.tier));
+  }
   return tower.slotLimitBroken ? 3 : Math.min(2, getMaxElementSockets(tower.tier));
 }
 
 export function canExpandTowerSlot(tower: Tower, state?: GameState): boolean {
+  if (state?.spire2Mode) return false;
   if (state && !hasFeature(state, 'prism_awakening')) return false;
   return tower.tier >= 4 && !tower.slotLimitBroken;
 }
@@ -121,6 +125,7 @@ export function hasFlagshipAwakeningOnBoard(
 }
 
 export function getAwakeningMasteryCost(tower: Tower, state?: GameState): number | null {
+  if (state?.spire2Mode) return null;
   if (!tower.awakeningId) return null;
   const def = getAwakeningDef(tower.awakeningId);
   if (!def || def.colors.length > 3) return null;
@@ -174,6 +179,7 @@ export function getAwakeningUpgradeCost(
   awakeningId: string,
   state?: GameState,
 ): number | null {
+  if (state?.spire2Mode) return null;
   const def = getAwakeningDef(awakeningId);
   if (!def) return null;
   if (tower.tier < def.minCarrierTier) return null;
@@ -212,6 +218,7 @@ export function getEligibleAwakenings(
   tower: Tower,
   state?: GameState,
 ): Array<{ def: AwakeningDef; cost: number }> {
+  if (state?.spire2Mode) return [];
   if (state && !hasFeature(state, 'prism_awakening')) return [];
   const out: Array<{ def: AwakeningDef; cost: number }> = [];
   for (const def of AWAKENINGS) {
