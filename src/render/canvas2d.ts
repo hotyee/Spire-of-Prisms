@@ -785,6 +785,10 @@ export function renderGame(
   const slabDepth = oblique ? Math.max(3, hexSize * VISUAL_ELEVATIONS.groundSlabDepth) : 0;
   const wallLift = oblique ? elevationOffsetPx(tr, VISUAL_ELEVATIONS.wallHeight) : 0;
   const plateauLiftPx = oblique ? elevationOffsetPx(tr, VISUAL_ELEVATIONS.plateauHeight) : 0;
+  const enemyHexKeys = new Set<string>();
+  for (const e of state.enemies) {
+    enemyHexKeys.add(hexKey(e.currentHex));
+  }
 
   for (const h of orderedHexes) {
     const k = hexKey(h);
@@ -804,7 +808,8 @@ export function renderGame(
       );
     }
 
-    const isExtrudedBlock = oblique && (kind === 'wall' || kind === 'rock');
+    const isExtrudedBlock =
+      oblique && (kind === 'wall' || kind === 'rock' || kind === 'ember_crucible' || kind === 'arc_pylon');
     const topY = isPlateau ? y + plateauLiftPx : isExtrudedBlock ? y + wallLift : y;
 
     if (isPlateau && oblique) {
@@ -821,9 +826,25 @@ export function renderGame(
       drawQuadFaces2D(
         ctx,
         getHexFrontFaces(x, topY, hexSize * 0.95, ys, wallDepth),
-        kind === 'rock' ? '#334155' : '#475569',
-        kind === 'rock' ? '#0f172a' : '#1e293b',
-        'rgba(148, 163, 184, 0.35)',
+        kind === 'ember_crucible'
+          ? '#5c2614'
+          : kind === 'arc_pylon'
+            ? '#524022'
+            : kind === 'rock'
+              ? '#334155'
+              : '#4a443b',
+        kind === 'ember_crucible'
+          ? '#2f1108'
+          : kind === 'arc_pylon'
+            ? '#261d0f'
+            : kind === 'rock'
+              ? '#0f172a'
+              : '#26211c',
+        kind === 'ember_crucible'
+          ? 'rgba(217, 119, 6, 0.72)'
+          : kind === 'arc_pylon'
+            ? 'rgba(220, 185, 115, 0.72)'
+            : 'rgba(201, 168, 100, 0.42)',
       );
     }
 
@@ -1110,13 +1131,27 @@ export function renderGame(
       ctx.stroke();
     }
 
-    // Runic Floor Slate raised 2.5D carved brass plaque & rune badge
+    // Runic Floor Slate raised 2.5D carved brass plaque & rune badge (glows when stepped on by an enemy!)
     const slateId = state.slates?.[k];
     if (slateId) {
       const sMeta = RUNIC_SLATE_META[slateId];
       const sr = hexSize * 0.78;
       const sDepth = oblique ? Math.max(3.5, hexSize * 0.14) : 2;
       const sTopY = oblique ? topY - sDepth : topY;
+      const slateActive = enemyHexKeys.has(k);
+      const slatePulse = 0.55 + 0.45 * Math.sin(state.simTime * 8.5);
+
+      if (slateActive) {
+        drawHexPolygon(ctx, x, topY, sr * (1.14 + slatePulse * 0.08), ys);
+        ctx.fillStyle = sMeta.color;
+        ctx.globalAlpha = 0.22 + slatePulse * 0.16;
+        ctx.fill();
+        ctx.globalAlpha = 0.72 + slatePulse * 0.25;
+        ctx.strokeStyle = sMeta.color;
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
 
       drawHexPolygon(ctx, x, topY + (oblique ? 2.0 : 1.5), sr * 1.03, ys);
       ctx.fillStyle = 'rgba(2, 6, 23, 0.46)';
@@ -1128,33 +1163,33 @@ export function renderGame(
           getHexFrontFaces(x, sTopY, sr, ys, sDepth),
           '#4b4338',
           '#26211a',
-          'rgba(220, 185, 115, 0.55)',
+          slateActive ? sMeta.color : 'rgba(220, 185, 115, 0.55)',
         );
       }
 
       drawHexPolygon(ctx, x, sTopY, sr, ys);
-      ctx.fillStyle = 'rgba(47, 41, 34, 0.95)';
+      ctx.fillStyle = slateActive ? 'rgba(59, 51, 40, 0.96)' : 'rgba(47, 41, 34, 0.95)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(220, 185, 115, 0.85)';
-      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = slateActive ? '#fff3d1' : 'rgba(220, 185, 115, 0.85)';
+      ctx.lineWidth = slateActive ? 1.8 : 1.3;
       ctx.stroke();
 
       drawHexPolygon(ctx, x, sTopY, sr * 0.86, ys);
       ctx.fillStyle = sMeta.color;
-      ctx.globalAlpha = 0.22;
+      ctx.globalAlpha = slateActive ? 0.44 + slatePulse * 0.18 : 0.22;
       ctx.fill();
       ctx.globalAlpha = 1;
-      ctx.strokeStyle = sMeta.color;
-      ctx.lineWidth = 1.85;
+      ctx.strokeStyle = slateActive ? '#fff8e6' : sMeta.color;
+      ctx.lineWidth = slateActive ? 2.3 : 1.85;
       ctx.stroke();
 
       drawHexPolygon(ctx, x, sTopY, sr * 0.7, ys);
-      ctx.strokeStyle = 'rgba(255, 243, 209, 0.36)';
-      ctx.lineWidth = 0.85;
+      ctx.strokeStyle = slateActive ? 'rgba(255, 243, 209, 0.78)' : 'rgba(255, 243, 209, 0.36)';
+      ctx.lineWidth = slateActive ? 1.2 : 0.85;
       ctx.stroke();
       if (kind !== 'tower') {
-        ctx.fillStyle = '#fff8e6';
-        ctx.font = `700 ${Math.max(10, Math.round(hexSize * 0.42))}px system-ui, sans-serif`;
+        ctx.fillStyle = slateActive ? '#ffffff' : '#fff8e6';
+        ctx.font = `700 ${Math.max(10, Math.round(hexSize * (slateActive ? 0.46 : 0.42)))}px system-ui, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(sMeta.badge, x, sTopY);

@@ -476,12 +476,21 @@ export function drawExtrudedSlate25D(
   y: number,
   tr: BoardTransform,
   runeColor: number,
+  isActive = false,
+  pulse = 0.7,
 ): void {
   const ys = tr.yScale ?? 1;
   const oblique = isObliqueTransform(tr);
   const r = tr.hexSize * 0.78;
   const depth = oblique ? Math.max(3.5, tr.hexSize * 0.14) : 2;
   const topY = oblique ? y - depth : y;
+
+  // Active enemy-trigger halo radiating outward around the plaque
+  if (isActive) {
+    g.poly(flattenPoints(getHexVertices2D(x, y, r * (1.14 + pulse * 0.08), ys)), true)
+      .fill({ color: runeColor, alpha: 0.22 + pulse * 0.16 })
+      .stroke({ width: 2.0, color: runeColor, alpha: 0.72 + pulse * 0.25 });
+  }
 
   // Ground drop shadow under the raised plaque
   g.poly(flattenPoints(getHexVertices2D(x, y + (oblique ? 2.0 : 1.5), r * 1.03, ys)), true).fill({
@@ -495,26 +504,33 @@ export function drawExtrudedSlate25D(
     for (const face of faces) {
       g.poly(flattenPoints(face.points), true)
         .fill({ color: face.shade === 'light' ? 0x4b4338 : 0x26211a, alpha: 0.96 })
-        .stroke({ width: 0.9, color: 0xdcb973, alpha: 0.55 });
+        .stroke({ width: 0.9, color: isActive ? runeColor : 0xdcb973, alpha: isActive ? 0.92 : 0.55 });
     }
   }
 
   // Carved top surface with antique brass outer border + glowing rune recess
   g.poly(flattenPoints(getHexVertices2D(x, topY, r, ys)), true)
-    .fill({ color: 0x2f2922, alpha: 0.95 })
-    .stroke({ width: 1.3, color: 0xdcb973, alpha: 0.85 });
+    .fill({ color: isActive ? 0x3b3328 : 0x2f2922, alpha: 0.96 })
+    .stroke({ width: isActive ? 1.8 : 1.3, color: isActive ? 0xfff3d1 : 0xdcb973, alpha: isActive ? 0.96 : 0.85 });
 
   g.poly(flattenPoints(getHexVertices2D(x, topY, r * 0.86, ys)), true)
-    .fill({ color: runeColor, alpha: 0.22 })
-    .stroke({ width: 1.85, color: runeColor, alpha: 0.94 });
+    .fill({ color: runeColor, alpha: isActive ? 0.44 + pulse * 0.18 : 0.22 })
+    .stroke({ width: isActive ? 2.3 : 1.85, color: isActive ? 0xfff8e6 : runeColor, alpha: 0.96 });
 
   // Inner ivory hairline bevel
   const innerVerts = getHexVertices2D(x, topY, r * 0.7, ys);
-  g.poly(flattenPoints(innerVerts), true).stroke({ width: 0.85, color: 0xfff3d1, alpha: 0.36 });
+  g.poly(flattenPoints(innerVerts), true).stroke({
+    width: isActive ? 1.2 : 0.85,
+    color: 0xfff3d1,
+    alpha: isActive ? 0.78 : 0.36,
+  });
 
   // 6 tiny antique brass rivet pips at the plaque vertices
   for (const v of innerVerts) {
-    g.circle(v.x, v.y, Math.max(0.9, tr.hexSize * 0.032)).fill({ color: 0xf4d58d, alpha: 0.72 });
+    g.circle(v.x, v.y, Math.max(0.9, tr.hexSize * (isActive ? 0.042 : 0.032))).fill({
+      color: isActive ? 0xffffff : 0xf4d58d,
+      alpha: isActive ? 0.95 : 0.72,
+    });
   }
 }
 
@@ -703,4 +719,140 @@ export function drawTerrain25D(
     }
   }
 }
+
+/**
+ * Draws a true 2.5D extruded forged-bronze Ember Crucible (炎心爐) cauldron
+ * with ground shadow, riveted iron-bronze body walls, thick rim lip, molten pool,
+ * and a rising pulsing flame core.
+ */
+export function drawEmberCrucible25D(
+  g: Graphics,
+  x: number,
+  y: number,
+  tr: BoardTransform,
+  simTime: number,
+): void {
+  const ys = tr.yScale ?? 1;
+  const oblique = isObliqueTransform(tr);
+  const r = tr.hexSize * 0.88;
+  const depth = oblique ? Math.max(7, tr.hexSize * 0.3) : 2;
+  const topY = oblique ? y - depth : y;
+  const pulse = 0.5 + 0.35 * Math.sin(simTime * 5.2);
+
+  // Ground contact shadow
+  g.ellipse(x, y + tr.hexSize * 0.16 * ys, r * 0.98, r * 0.58 * ys).fill({
+    color: 0x020617,
+    alpha: 0.54,
+  });
+
+  // Extruded forged bronze-iron cauldron walls
+  if (oblique) {
+    const faces = getHexFrontFaces(x, topY, r, ys, depth);
+    for (const face of faces) {
+      g.poly(flattenPoints(face.points), true)
+        .fill({ color: face.shade === 'light' ? 0x5c2614 : 0x2f1108, alpha: 0.98 })
+        .stroke({ width: 1.2, color: 0xd97706, alpha: 0.72 });
+    }
+  }
+
+  // Thick bronze cauldron lip
+  const outerVerts = getHexVertices2D(x, topY, r, ys);
+  g.poly(flattenPoints(outerVerts), true)
+    .fill({ color: 0x451a0a, alpha: 0.98 })
+    .stroke({ width: 1.9, color: 0xe6a145, alpha: 0.95 });
+
+  // Inner brass rivets on cauldron lip
+  for (const v of outerVerts) {
+    g.circle(x + (v.x - x) * 0.86, topY + (v.y - topY) * 0.86, Math.max(1.1, tr.hexSize * 0.04)).fill({
+      color: 0xfde68a,
+      alpha: 0.85,
+    });
+  }
+
+  // Recessed molten iron basin inside the rim
+  g.poly(flattenPoints(getHexVertices2D(x, topY, r * 0.72, ys)), true)
+    .fill({ color: 0x7c2d12, alpha: 0.96 })
+    .stroke({ width: 1.3, color: 0xfb923c, alpha: 0.92 });
+  g.ellipse(x, topY, r * 0.52, r * 0.36 * ys)
+    .fill({ color: 0xf97316, alpha: 0.72 + pulse * 0.22 })
+    .stroke({ width: 1.2, color: 0xfef08a, alpha: 0.88 });
+
+  // Rising 3D flame core hovering out of the crucible mouth
+  const flameH = tr.hexSize * (0.58 + pulse * 0.14);
+  const fw = r * 0.34;
+  const fBaseY = topY + r * 0.06 * ys;
+  const fTipY = topY - flameH;
+  g.poly([x - fw, fBaseY - flameH * 0.28, x, fTipY, x, fBaseY], true)
+    .fill({ color: 0xfb923c, alpha: 0.95 });
+  g.poly([x, fBaseY, x, fTipY, x + fw, fBaseY - flameH * 0.28], true)
+    .fill({ color: 0xea580c, alpha: 0.95 });
+  g.poly([x, fBaseY - flameH * 0.06, x - fw * 0.52, fBaseY - flameH * 0.34, x, fTipY + flameH * 0.24, x + fw * 0.52, fBaseY - flameH * 0.34], true)
+    .fill({ color: 0xfffbeb, alpha: 0.96 });
+}
+
+/**
+ * Draws a true 2.5D extruded brass Arc Pylon (伏特導樞) spire
+ * with ground shadow, stepped hexagonal base, tapered coil tower, induction rings,
+ * and a floating charged volt diamond crystal.
+ */
+export function drawArcPylon25D(
+  g: Graphics,
+  x: number,
+  y: number,
+  tr: BoardTransform,
+  simTime: number,
+): void {
+  const ys = tr.yScale ?? 1;
+  const oblique = isObliqueTransform(tr);
+  const r = tr.hexSize * 0.84;
+  const baseDepth = oblique ? Math.max(5.5, tr.hexSize * 0.22) : 2;
+  const topY = oblique ? y - baseDepth : y;
+  const pulse = 0.5 + 0.35 * Math.sin(simTime * 6.0);
+
+  // Ground contact shadow
+  g.ellipse(x, y + tr.hexSize * 0.15 * ys, r * 0.94, r * 0.54 * ys).fill({
+    color: 0x020617,
+    alpha: 0.52,
+  });
+
+  // Extruded stepped brass-basalt base
+  if (oblique) {
+    const faces = getHexFrontFaces(x, topY, r, ys, baseDepth);
+    for (const face of faces) {
+      g.poly(flattenPoints(face.points), true)
+        .fill({ color: face.shade === 'light' ? 0x524022 : 0x261d0f, alpha: 0.98 })
+        .stroke({ width: 1.1, color: 0xdcb973, alpha: 0.72 });
+    }
+  }
+  g.poly(flattenPoints(getHexVertices2D(x, topY, r, ys)), true)
+    .fill({ color: 0x332712, alpha: 0.96 })
+    .stroke({ width: 1.7, color: 0xfacc15, alpha: 0.88 });
+
+  // Rising brass coil spire
+  const spireH = tr.hexSize * 0.64;
+  const sTopY = topY - spireH;
+  g.poly([x - r * 0.26, topY, x - r * 0.1, sTopY, x, sTopY, x, topY + r * 0.08 * ys], true)
+    .fill({ color: 0xb48a3e, alpha: 0.96 });
+  g.poly([x, topY + r * 0.08 * ys, x, sTopY, x + r * 0.1, sTopY, x + r * 0.26, topY], true)
+    .fill({ color: 0x5c4318, alpha: 0.96 });
+
+  // 2 glowing induction rings around the spire
+  for (const frac of [0.32, 0.64]) {
+    const ry = topY - spireH * frac;
+    const rw = r * (0.48 - frac * 0.18);
+    g.ellipse(x, ry, rw, rw * 0.36 * ys).stroke({
+      width: 1.4,
+      color: 0xfde047,
+      alpha: 0.68 + pulse * 0.26,
+    });
+  }
+
+  // Floating charged volt crystal diamond above spire tip
+  const cy = sTopY - tr.hexSize * 0.18;
+  const cr = tr.hexSize * 0.2;
+  g.poly([x, cy - cr * 1.15, x + cr * 0.72, cy, x, cy + cr * 1.15, x - cr * 0.72, cy], true)
+    .fill({ color: 0xfef9c3, alpha: 0.98 })
+    .stroke({ width: 1.3, color: 0xfacc15, alpha: 0.96 });
+}
+
 

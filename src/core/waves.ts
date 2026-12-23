@@ -886,8 +886,28 @@ export function stepCombatTick(state: GameState, dt: number): void {
     // M3 Spire: Runic Path Slates (vuln / shatter / catalyze)
     const curSlate = state.slates?.[curHexKey];
     if (curSlate === 'slate_vuln') {
+      if ((e.vulnRemaining ?? 0) < 1.0) {
+        pushVisual(state, {
+          kind: 'ring',
+          color: '#f59e0b',
+          x1: e.x,
+          y1: e.y,
+          hexes: [e.currentHex],
+          duration: 0.32,
+        });
+      }
       e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 3.0);
     } else if (curSlate === 'slate_shatter') {
+      if (e.chillRemaining < 1.0) {
+        pushVisual(state, {
+          kind: 'ring',
+          color: '#38bdf8',
+          x1: e.x,
+          y1: e.y,
+          hexes: [e.currentHex],
+          duration: 0.36,
+        });
+      }
       const cap = e.archetype === 'UNSTOPPABLE' ? 0.25 : 0.35;
       e.chillRatio = Math.max(e.chillRatio, cap);
       e.chillRemaining = Math.max(e.chillRemaining, 2.5);

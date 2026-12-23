@@ -34,9 +34,11 @@ import {
   MAX_VFX_SHOCKWAVES,
 } from './game-feel';
 import {
+  drawArcPylon25D,
   drawChasm25D,
   drawContactShadow25D,
   drawCrystalSpire25D,
+  drawEmberCrucible25D,
   drawExtrudedSlate25D,
   drawGroundSlab25D,
   drawPlateau25D,
@@ -1118,6 +1120,10 @@ export class PixiRenderer implements GameRenderer {
         }
       }
     }
+    const enemyHexKeys = new Set<string>();
+    for (const e of state.enemies) {
+      enemyHexKeys.add(hexKey(e.currentHex));
+    }
 
     const sortedHexes = oblique
       ? [...allHexes].sort((a, b) => hexToScreen(a, tr).y - hexToScreen(b, tr).y)
@@ -1176,47 +1182,9 @@ export class PixiRenderer implements GameRenderer {
         if (lbl.text !== textVal) lbl.text = textVal;
         lbl.position.set(x, y);
       } else if (kind === 'ember_crucible') {
-        const cr = hexSize * 0.88;
-        bgOverlay
-          .poly(buildHexPoints(x, y, cr, ys), true)
-          .fill({ color: 0x3b0f0a, alpha: 0.92 })
-          .stroke({ width: 2.0, color: 0xd97706, alpha: 0.92 });
-        bgOverlay
-          .poly(buildHexPoints(x, y, cr * 0.74, ys), true)
-          .fill({ color: 0x5c190c, alpha: 0.9 })
-          .stroke({ width: 1.2, color: 0xfb923c, alpha: 0.85 });
-        bgOverlay
-          .ellipse(x, y, cr * 0.44, cr * 0.44 * ys)
-          .fill({ color: 0x9a3412, alpha: 0.88 })
-          .stroke({ width: 1.4, color: 0xfed7aa, alpha: 0.82 });
-        // 4-point molten furnace core diamond
-        bgOverlay
-          .poly([x, y - cr * 0.34 * ys, x + cr * 0.24, y, x, y + cr * 0.34 * ys, x - cr * 0.24, y], true)
-          .fill({ color: 0xffedd5, alpha: 0.95 })
-          .stroke({ width: 1.1, color: 0xf97316, alpha: 0.95 });
+        drawEmberCrucible25D(wallG, x, y, tr, state.simTime);
       } else if (kind === 'arc_pylon') {
-        const pr = hexSize * 0.88;
-        bgOverlay
-          .poly(buildHexPoints(x, y, pr, ys), true)
-          .fill({ color: 0x2b1d07, alpha: 0.92 })
-          .stroke({ width: 2.0, color: 0xdcb973, alpha: 0.92 });
-        bgOverlay
-          .ellipse(x, y, pr * 0.62, pr * 0.62 * ys)
-          .fill({ color: 0x422006, alpha: 0.88 })
-          .stroke({ width: 1.4, color: 0xfacc15, alpha: 0.9 });
-        // 4 brass conductor prongs
-        for (let i = 0; i < 4; i++) {
-          const a = (i * Math.PI) / 2 + Math.PI / 4;
-          bgOverlay
-            .moveTo(x + Math.cos(a) * pr * 0.28, y + Math.sin(a) * pr * 0.28 * ys)
-            .lineTo(x + Math.cos(a) * pr * 0.72, y + Math.sin(a) * pr * 0.72 * ys)
-            .stroke({ width: 1.4, color: 0xfde047, alpha: 0.85 });
-        }
-        // Central charged volt diamond
-        bgOverlay
-          .poly([x, y - pr * 0.32 * ys, x + pr * 0.22, y, x, y + pr * 0.32 * ys, x - pr * 0.22, y], true)
-          .fill({ color: 0xfef9c3, alpha: 0.96 })
-          .stroke({ width: 1.1, color: 0xfacc15, alpha: 0.95 });
+        drawArcPylon25D(wallG, x, y, tr, state.simTime);
       } else if (kind === 'ancient_prism') {
         const restored = state.restoredPrisms.includes(k);
         const affordable = !restored && canInteractLandmark && state.gold >= RESTORE_PRISM_COST;
@@ -1319,19 +1287,21 @@ export class PixiRenderer implements GameRenderer {
           .stroke({ width: 2.2, color: 0x4ade80, alpha: 0.9 });
       }
 
-      // Runic Floor Slate raised 2.5D carved brass plaque & rune badge
+      // Runic Floor Slate raised 2.5D carved brass plaque & rune badge (glows when stepped on by an enemy!)
       const slateId = state.slates?.[k];
       if (slateId) {
         const sMeta = RUNIC_SLATE_META[slateId];
         const sCol = hexToPixiColor(sMeta.color);
-        drawExtrudedSlate25D(bgOverlay, x, y, tr, sCol);
+        const slateActive = enemyHexKeys.has(k);
+        const slatePulse = 0.55 + 0.45 * Math.sin(state.simTime * 8.5);
+        drawExtrudedSlate25D(bgOverlay, x, y, tr, sCol, slateActive, slatePulse);
         if (kind !== 'tower') {
           const sLbl = this.acquireText(
             this.portalTextPool,
             portalTextIdx++,
             this.boardLabelLayer,
-            Math.max(10, Math.round(hexSize * 0.42)),
-            '#fff8e6',
+            Math.max(10, Math.round(hexSize * (slateActive ? 0.46 : 0.42))),
+            slateActive ? '#ffffff' : '#fff8e6',
           );
           if (sLbl.text !== sMeta.badge) sLbl.text = sMeta.badge;
           sLbl.position.set(x, oblique ? y - Math.max(3.5, hexSize * 0.14) : y);
