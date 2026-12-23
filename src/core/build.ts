@@ -15,6 +15,7 @@ import {
   isInBounds,
 } from './hex';
 import {
+  EMBER_MORTAR_RED_WEIGHT_MULT,
   isSculptorMode,
   PRISM_LENS_BLUE_WEIGHT_MULT,
 } from './schools';
@@ -120,6 +121,8 @@ function rollSingleGem(
       let w = state.colorDryStreak[c] >= 2 ? 1.35 : 1.0;
       if (state.schoolId === 'prism_lens' && c === 'blue') {
         w *= PRISM_LENS_BLUE_WEIGHT_MULT;
+      } else if (state.schoolId === 'ember_mortar' && c === 'red') {
+        w *= EMBER_MORTAR_RED_WEIGHT_MULT;
       }
       if (lord?.colorWeightBonus && lord.colorWeightBonus.color === c) {
         w *= lord.colorWeightBonus.mult;

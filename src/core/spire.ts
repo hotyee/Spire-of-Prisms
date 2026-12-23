@@ -3,6 +3,8 @@ import { axialToOffset, hexDistance, hexKey, hexNeighbors, offsetToAxial } from 
 import { SeededRNG } from './rng';
 import { createRunState, pushSound, pushVisual, recomputePath, withRng } from './state';
 import {
+  applyEmberMortarActBonus,
+  applyEmberMortarRunStartKit,
   applyPrismLensActBonus,
   applyPrismLensRunStartKit,
   applyPrismWeaverRunStartKit,
@@ -753,6 +755,8 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
     base.schoolId = configInput.schoolId;
     if (configInput.schoolId === 'tinker') {
       applyTinkerActBonus(base, true);
+    } else if (configInput.schoolId === 'ember_mortar') {
+      applyEmberMortarRunStartKit(base);
     } else if (configInput.schoolId === 'prism_lens') {
       applyPrismLensRunStartKit(base);
     } else if (configInput.schoolId === 'prism_weaver') {
@@ -817,6 +821,7 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shape
     SPIRE2_FLOORS_PER_ACT,
   );
   applyTinkerActBonus(state, false);
+  applyEmberMortarActBonus(state);
   applyPrismLensActBonus(state);
   state.spire.terraformHand.push(createTerraformCard(state, 'checkpoint'));
   if (state.relics.includes('S2R-T05')) {

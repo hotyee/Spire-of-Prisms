@@ -544,6 +544,7 @@ const VALID_TERRAFORM_KINDS = new Set([
   'mire',
   'chasm',
   'ancient_prism',
+  'ember_crucible',
   'demolish_kit',
   'slate',
 ]);

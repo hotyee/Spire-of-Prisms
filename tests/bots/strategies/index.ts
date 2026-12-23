@@ -10,6 +10,7 @@ export { applyTerraformCardsFromHand, chooseBestTerraformCoord } from './base';
 
 const STRATEGIES: Record<SchoolId, SchoolBotStrategy> = {
   tinker: tinkerStrategy,
+  ember_mortar: tinkerStrategy,
   prism_lens: prismLensStrategy,
   prism_weaver: prismWeaverStrategy,
   sculptor: sculptorStrategy,

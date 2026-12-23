@@ -260,7 +260,12 @@ export function canPlaceTerraformCard(
   }
 
   // Blocking terrains must not seal the maze path
-  if (card.kind === 'plateau' || card.kind === 'chasm' || card.kind === 'ancient_prism') {
+  if (
+    card.kind === 'plateau' ||
+    card.kind === 'chasm' ||
+    card.kind === 'ancient_prism' ||
+    card.kind === 'ember_crucible'
+  ) {
     const simTiles = { ...state.tiles, [k]: card.kind };
     const testPath = findFullPath(
       state.map.start,
@@ -333,6 +338,12 @@ export function applyTerraformCard(
       ...state.map,
       ancientPrisms: [...(state.map.ancientPrisms ?? []), coord],
     };
+  } else if (card.kind === 'ember_crucible') {
+    state.tiles[k] = 'ember_crucible';
+    delete state.terrain[k];
+    if (state.fusedTerrain) delete state.fusedTerrain[k];
+    pruneOrphanFusions(state);
+    if (state.slates) delete state.slates[k];
   } else if (card.kind === 'vein' || card.kind === 'lava' || card.kind === 'mire') {
     state.terrain[k] = card.kind;
     if (card.kind === 'lava' || card.kind === 'mire') {

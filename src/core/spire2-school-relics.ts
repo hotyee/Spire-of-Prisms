@@ -1,4 +1,7 @@
 import {
+  EMBER_MORTAR_CRUCIBLE_BONUS,
+  EMBER_MORTAR_MAX_CHAINS,
+  EMBER_MORTAR_MAX_HITS_PER_ENEMY,
   PRISM_LENS_BOUNCE_BONUS,
   PRISM_LENS_MAX_BOUNCES,
   PRISM_LENS_MAX_HITS_PER_ENEMY,
@@ -94,6 +97,30 @@ export function hasPrismLensBounceVuln(state: GameState): boolean {
 /** S2R-L05 稜鏡工坊: grants +1 extra ancient_prism card on each Act expansion. */
 export function hasPrismLensWorkshopRelic(state: GameState): boolean {
   return hasS2Relic(state, 'S2R-L05');
+}
+
+// =========================================================================
+// 🔥 Ember Mortar (熔核砲匠) — S2R-E01 .. S2R-E03
+// =========================================================================
+
+/** S2R-E01 熔爐核心: ember crucible resonance bonus +30% -> +50%. */
+export function getEmberCrucibleBonus(state: GameState): number {
+  return hasS2Relic(state, 'S2R-E01') ? 0.5 : EMBER_MORTAR_CRUCIBLE_BONUS;
+}
+
+/** S2R-E02 連環火藥: max crucible chain count 3 -> 5. */
+export function getEmberMortarMaxChains(state: GameState): number {
+  return hasS2Relic(state, 'S2R-E02') ? 5 : EMBER_MORTAR_MAX_CHAINS;
+}
+
+/** S2R-E02 連環火藥: max crucible resonance hits per enemy per shot 2 -> 3. */
+export function getEmberMortarMaxHitsPerEnemy(state: GameState): number {
+  return hasS2Relic(state, 'S2R-E02') ? 3 : EMBER_MORTAR_MAX_HITS_PER_ENEMY;
+}
+
+/** S2R-E03 鑄造工坊: grants +1 extra ember_crucible card on each Act expansion. */
+export function hasEmberMortarWorkshopRelic(state: GameState): boolean {
+  return hasS2Relic(state, 'S2R-E03');
 }
 
 // =========================================================================
