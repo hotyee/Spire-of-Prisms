@@ -14,7 +14,7 @@ export interface SchoolDef {
   description: string;
 }
 
-export const SCHOOL_IDS: readonly SchoolId[] = ['tinker', 'prism_lens', 'prism_weaver', 'sculptor'];
+export const SCHOOL_IDS: readonly SchoolId[] = ['tinker', 'ember_mortar', 'prism_lens', 'prism_weaver', 'sculptor'];
 
 export const LORD_TO_SCHOOL: Record<string, SchoolId> = {
   architect: 'tinker',
@@ -22,6 +22,7 @@ export const LORD_TO_SCHOOL: Record<string, SchoolId> = {
   gambler: 'prism_weaver',
   alchemist: 'sculptor',
   tinker: 'tinker',
+  ember_mortar: 'ember_mortar',
   mirror: 'prism_lens',
   prism_lens: 'prism_lens',
   prism_weaver: 'prism_weaver',
@@ -43,6 +44,15 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     shortRule: '標準規則 · 每章多 1 次免費重骰',
     tradeoff: '無負面代價（基準教學）',
     description: '依循古塔原典的修補匠，擁有完整標準規則與親切輔助，最適合初入折光塔與種子碼基準挑戰。',
+  },
+  ember_mortar: {
+    id: 'ember_mortar',
+    name: '熔核砲匠',
+    icon: '🔥',
+    accent: '#f43f5e',
+    shortRule: '紅寶石環爆波及炎心爐時引發半徑 2 格熔核共振（+30% 傷，可連鎖；紅珠權重 ×2）',
+    tradeoff: '非紅主體塔（藍／黃）傷害降為 75%（紅塔輔助插槽無懲罰）',
+    description: '專精連環轟炸的鍛造師：在星盤佈置與免費搬移炎心爐，將紅寶石環爆串成橫掃迷宮的熔核爆網。',
   },
   prism_lens: {
     id: 'prism_lens',
@@ -73,6 +83,12 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
   },
 };
 
+export const EMBER_MORTAR_NON_RED_MULT = 0.75;
+export const EMBER_MORTAR_RED_WEIGHT_MULT = 2.0;
+export const EMBER_MORTAR_CRUCIBLE_BONUS = 0.3;
+export const EMBER_MORTAR_MAX_CHAINS = 3;
+export const EMBER_MORTAR_MAX_HITS_PER_ENEMY = 2;
+
 export const PRISM_LENS_NON_BLUE_MULT = 0.75;
 export const PRISM_LENS_BLUE_WEIGHT_MULT = 2.0;
 export const PRISM_LENS_BOUNCE_BONUS = 0.25;
@@ -87,7 +103,9 @@ export function getActiveSchoolId(state: GameState): SchoolId {
 /** Damage multiplier for a tower based on active SchoolId and Spire 2.0 relics. */
 export function getSchoolTowerDamageMult(state: GameState, tower: Tower): number {
   let mult = 1;
-  if (state.schoolId === 'prism_lens' && tower.color !== 'blue') {
+  if (state.schoolId === 'ember_mortar' && tower.color !== 'red') {
+    mult = EMBER_MORTAR_NON_RED_MULT;
+  } else if (state.schoolId === 'prism_lens' && tower.color !== 'blue') {
     mult = PRISM_LENS_NON_BLUE_MULT;
   }
   if (state.relics.includes('S2R-T01') && state.map.checkpoints.length > 0) {
@@ -233,6 +251,62 @@ export function rotatePrism(state: GameState, coord: HexCoord, dir?: number): bo
       ? ((dir % 6) + 6) % 6
       : (((state.prismDirs[k] ?? 0) + 1) % 6);
   state.prismDirs[k] = nextDir;
+  pushSound(state, 'place');
+  return true;
+}
+
+/** Grants 2 ember_crucible cards at run start for ember_mortar (red spawn rate is boosted in candidate draws). */
+export function applyEmberMortarRunStartKit(state: GameState): void {
+  if (state.schoolId !== 'ember_mortar') return;
+  if (state.spire) {
+    state.spire.terraformHand.push(
+      createTerraformCard(state, 'ember_crucible'),
+      createTerraformCard(state, 'ember_crucible'),
+    );
+  }
+}
+
+/** Grants +1 ember_crucible card on Act expansion for ember_mortar (plus +1 if holding S2R-E03). */
+export function applyEmberMortarActBonus(state: GameState): void {
+  if (!state.spire) return;
+  if (state.schoolId === 'ember_mortar') {
+    state.spire.terraformHand.push(createTerraformCard(state, 'ember_crucible'));
+  }
+  if (state.relics.includes('S2R-E03')) {
+    state.spire.terraformHand.push(createTerraformCard(state, 'ember_crucible'));
+  }
+}
+
+/** Moves an ember_crucible (or future arc_pylon) fixture freely during PREP/PLACE_5 without sealing the path. */
+export function moveSchoolFixture(state: GameState, from: HexCoord, to: HexCoord): boolean {
+  if (state.phase !== 'PREP' && state.phase !== 'PLACE_5') return false;
+  const fromKey = hexKey(from);
+  const toKey = hexKey(to);
+  if (fromKey === toKey) return false;
+  const fixtureKind = state.tiles[fromKey];
+  if (fixtureKind !== 'ember_crucible') return false;
+  if (state.tiles[toKey] !== 'empty') return false;
+  if (state.candidates.some((c) => hexKey(c.coord) === toKey)) return false;
+
+  const simTiles = { ...state.tiles, [fromKey]: 'empty' as const, [toKey]: fixtureKind };
+  const testPath = findFullPath(
+    state.map.start,
+    state.map.checkpoints,
+    state.map.goal,
+    simTiles,
+    state.map.cols,
+    state.map.rows,
+    undefined,
+    getActiveWarpPair(state),
+  );
+  if (!testPath) return false;
+
+  state.tiles[fromKey] = 'empty';
+  state.tiles[toKey] = fixtureKind;
+  if (state.terrain?.[toKey]) delete state.terrain[toKey];
+  if (state.fusedTerrain?.[toKey]) delete state.fusedTerrain[toKey];
+  if (state.slates?.[toKey]) delete state.slates[toKey];
+  recomputePath(state);
   pushSound(state, 'place');
   return true;
 }

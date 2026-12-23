@@ -123,6 +123,12 @@
       "badge": "⛏",
       "description": "免費拆除 3 顆既有石牆，自由重塑迷宮路線",
       "charges": 3
+    },
+    "ember_crucible": {
+      "name": "🔥 炎心爐",
+      "badge": "🔥",
+      "description": "阻擋地面怪；紅寶石環爆波及時引發半徑 2 格熔核共振（+30% 傷，可連鎖）",
+      "charges": 1
     }
   },
   "events": {

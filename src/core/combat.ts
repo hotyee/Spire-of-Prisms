@@ -1,6 +1,9 @@
 import { ECONOMY, ENEMY_META, GEM_COLORS, GEM_SPECS, LORDS_BY_ID, SOCKET_VALUES } from './data';
 import { getPrismWeaverRefractionProcMult, getSchoolTowerDamageMult } from './schools';
 import {
+  getEmberCrucibleBonus,
+  getEmberMortarMaxChains,
+  getEmberMortarMaxHitsPerEnemy,
   getPrismLensBounceBonus,
   getPrismLensMaxBounces,
   getPrismLensMaxHitsPerEnemy,
@@ -2004,6 +2007,70 @@ function executeHit(
   }
 }
 
+function resolveEmberCrucibleChain(
+  state: GameState,
+  tower: Tower,
+  impactHex: HexCoord,
+  baseDmg: number,
+): void {
+  const maxChains = getEmberMortarMaxChains(state);
+  const maxHitsPerEnemy = getEmberMortarMaxHitsPerEnemy(state);
+  const bonus = getEmberCrucibleBonus(state);
+  const triggered = new Set<string>();
+  const enemyHits = new Map<number, number>();
+  const queue: HexCoord[] = [];
+
+  for (const h of nonVoidHexDisk(state, impactHex, 1)) {
+    const k = hexKey(h);
+    if (state.tiles[k] === 'ember_crucible' && !triggered.has(k)) {
+      triggered.add(k);
+      queue.push(h);
+    }
+  }
+
+  let chains = 0;
+  while (queue.length > 0 && chains < maxChains) {
+    const crucibleHex = queue.shift()!;
+    chains++;
+    const disk = nonVoidHexDisk(state, crucibleHex, 2);
+    const blastBase = baseDmg * (1 + bonus);
+
+    for (const e of state.enemies) {
+      if (e.hp <= 0) continue;
+      const dist = hexDistance(e.currentHex, crucibleHex);
+      if (dist > 2) continue;
+      const prevHits = enemyHits.get(e.id) ?? 0;
+      if (prevHits >= maxHitsPerEnemy) continue;
+      enemyHits.set(e.id, prevHits + 1);
+      const falloff = dist === 0 ? 1.0 : dist === 1 ? 0.75 : 0.45;
+      dealDamageToEnemy(state, e, blastBase * falloff, {
+        sourceTower: tower,
+        isFireDamage: true,
+        fromDeathChain: true,
+      });
+    }
+
+    const cPx = axialToUnitPixel(crucibleHex);
+    pushVisual(state, {
+      kind: 'ring',
+      color: '#f97316',
+      x1: cPx.x,
+      y1: cPx.y,
+      hexes: disk,
+      duration: 0.42,
+    });
+    pushSound(state, 'detonate');
+
+    for (const h of disk) {
+      const k = hexKey(h);
+      if (state.tiles[k] === 'ember_crucible' && !triggered.has(k)) {
+        triggered.add(k);
+        queue.push(h);
+      }
+    }
+  }
+}
+
 function selectTarget(_state: GameState, tower: Tower, candidates: Enemy[]): Enemy | null {
   if (candidates.length === 0) return null;
   const mode = tower.targeting;
@@ -2423,6 +2490,11 @@ export function fireTower(state: GameState, tower: Tower): boolean {
         text: '連環破片!',
         duration: 0.75,
       });
+    }
+
+    // ember_mortar: chained ember_crucible resonance (radius 2, +30%/+50% pure dmg)
+    if (state.schoolId === 'ember_mortar') {
+      resolveEmberCrucibleChain(state, tower, centerHex, baseDmg);
     }
 
     pushSound(state, 'splash');

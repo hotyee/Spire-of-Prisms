@@ -7,6 +7,7 @@ import type { SchoolId } from '../core/types';
 
 export const SCHOOL_PORTRAIT_URLS: Record<SchoolId, string> = {
   tinker: tinkerUrl,
+  ember_mortar: tinkerUrl,
   prism_lens: prismLensUrl,
   prism_weaver: prismWeaverUrl,
   sculptor: sculptorUrl,

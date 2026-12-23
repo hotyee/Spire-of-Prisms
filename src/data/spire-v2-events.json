@@ -113,6 +113,18 @@
       ]
     },
     {
+      "id": "s2e_ember_mortar_foundry",
+      "icon": "🔥",
+      "title": "熔核鍛爐",
+      "pool": "school",
+      "schoolId": "ember_mortar",
+      "description": "一座炙熱的六角炎心爐在星盤邊緣低鳴，等待熔核砲匠將它連成轟炸網絡。",
+      "choices": [
+        { "label": "淬鍊爐火（maxHp -2）", "detail": "獲得「S2R-E01 熔爐核心」或 +65G" },
+        { "label": "增築炎爐", "detail": "獲得 2 張炎心爐卡" }
+      ]
+    },
+    {
       "id": "s2e_earth_awakening_stele",
       "icon": "🪨",
       "title": "大地覺醒之碑",
