@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-22（目前分支 `docs/handoff-sync-pr111`）
-- **main 最新合併**：`98775f7 style(ui): 收緊極簡化後過寬留白與比例失衡（sidebar 276px & 橫排卡片） (#111)`
+- **快照時間**：2026-12-23（目前分支 `feat/schools-red-yellow-pr-c`）
+- **main 最新合併**：`001bd82 feat(ui,render): add 6-school 3x2 selector, fixture rendering, and aligned red/yellow portraits (PR-B) (#119)`
 - **CONFIG_HASH**：`e1500c79`
-- **L2 單元測試檔**：65 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#111 ui、#110 visual、#109 ui、#108 ui、#107 ui、#106 spec
+- **L2 單元測試檔**：67 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#119 ui,render、#118 volt_conductor、#117 ember_mortar、#116 spec、#115 schools、#114 schools
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）

@@ -117,6 +117,8 @@ async function main(): Promise<void> {
   const schoolArg = parseArgStr('--school', '');
   const schoolId: SchoolId | undefined =
     schoolArg === 'tinker' ||
+    schoolArg === 'ember_mortar' ||
+    schoolArg === 'volt_conductor' ||
     schoolArg === 'prism_lens' ||
     schoolArg === 'prism_weaver' ||
     schoolArg === 'sculptor'
