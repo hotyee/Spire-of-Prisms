@@ -261,9 +261,9 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     await expect(page.locator('#btn-title-new')).toHaveCount(0);
     await expect(page.locator('#title-stars-pill')).toHaveCount(0);
 
-    // 2. Spire 4 Schools & Ascension 0..10 live inside the dedicated School Select overlay
+    // 2. Spire 6 Schools & Ascension 0..10 live inside the dedicated School Select overlay
     await page.locator('#btn-open-lord-select').click();
-    await expect(page.locator('[data-lord-id]')).toHaveCount(4);
+    await expect(page.locator('[data-lord-id]')).toHaveCount(6);
     await expect(page.locator('[data-asc]')).toHaveCount(11);
     await page.locator('[data-lord-id="geometer"]').click();
     await page.locator('[data-asc="5"]').click();
