@@ -273,15 +273,41 @@ export function drawHexTileCanvas(
       ctx.stroke();
       ctx.restore();
 
-      // Inner recessed stone bevel + antique brass hairline inlay
+      // Inner recessed stone bevel + antique brass hairline inlay + subtle vertex rivets
       tracePolygon(ctx, cx, cy, r * 0.89, 6, Math.PI / 6);
       ctx.lineWidth = 1.2;
-      ctx.strokeStyle = 'rgba(255, 236, 196, 0.09)';
+      ctx.strokeStyle = 'rgba(255, 236, 196, 0.11)';
+      ctx.stroke();
+
+      tracePolygon(ctx, cx, cy, r * 0.83, 6, Math.PI / 6);
+      ctx.lineWidth = 0.8;
+      ctx.strokeStyle = 'rgba(8, 10, 14, 0.34)';
+      ctx.stroke();
+
+      // Subtle brass corner rivets tucked inside each hex vertex
+      ctx.fillStyle = `${biome.hexBorderGold}66`;
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3 + Math.PI / 6;
+        const rx = cx + Math.cos(a) * r * 0.855;
+        const ry = cy + Math.sin(a) * r * 0.855;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 1.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Faint central compass tick crosshair on matte slate
+      ctx.strokeStyle = 'rgba(244, 213, 141, 0.055)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.16, cy);
+      ctx.lineTo(cx + r * 0.16, cy);
+      ctx.moveTo(cx, cy - r * 0.16);
+      ctx.lineTo(cx, cy + r * 0.16);
       ctx.stroke();
 
       tracePolygon(ctx, cx, cy, r, 6, Math.PI / 6);
       ctx.lineWidth = 2.0;
-      ctx.strokeStyle = `${biome.hexBorderGold}88`;
+      ctx.strokeStyle = `${biome.hexBorderGold}99`;
       ctx.stroke();
     } else {
       ctx.lineWidth = 1.6;
@@ -331,36 +357,112 @@ export function drawHexTileCanvas(
     g.addColorStop(1, biome.hexBevelDark);
     ctx.fillStyle = g;
     ctx.fill();
-    ctx.lineWidth = 2.6;
+    // Outer brass bezel frame + inner recessed hex ring
+    ctx.lineWidth = 2.8;
     ctx.strokeStyle = ringColor;
+    ctx.stroke();
+    tracePolygon(ctx, cx, cy, r * 0.87, 6, Math.PI / 6);
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = `${ringColor}88`;
     ctx.stroke();
 
     if (kind === 'tile_hex_start') {
-      // Cracked amber Rift fissure motif
-      ctx.strokeStyle = '#fde4a6';
-      ctx.lineWidth = 2.2;
+      // Cracked amber Rift star-gate: concentric rift ring + 8 radial ticks + glowing fissure core
+      ctx.strokeStyle = `${ringColor}aa`;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(cx - r * 0.45, cy - r * 0.28);
-      ctx.lineTo(cx - r * 0.08, cy - r * 0.04);
-      ctx.lineTo(cx + r * 0.22, cy + r * 0.14);
-      ctx.lineTo(cx + r * 0.48, cy + r * 0.32);
+      ctx.arc(cx, cy, r * 0.62, 0, Math.PI * 2);
+      ctx.stroke();
+
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        ctx.strokeStyle = i % 2 === 0 ? '#fde4a6cc' : `${ringColor}88`;
+        ctx.lineWidth = i % 2 === 0 ? 1.8 : 1.0;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * r * 0.56, cy + Math.sin(a) * r * 0.56);
+        ctx.lineTo(cx + Math.cos(a) * r * 0.72, cy + Math.sin(a) * r * 0.72);
+        ctx.stroke();
+      }
+
+      // Layered jagged rift fissure
+      ctx.strokeStyle = 'rgba(224, 122, 95, 0.55)';
+      ctx.lineWidth = 6.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.44, cy - r * 0.28);
+      ctx.lineTo(cx - r * 0.1, cy - r * 0.05);
+      ctx.lineTo(cx + r * 0.18, cy + r * 0.12);
+      ctx.lineTo(cx + r * 0.44, cy + r * 0.3);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fff0d4';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.42, cy - r * 0.26);
+      ctx.lineTo(cx - r * 0.1, cy - r * 0.05);
+      ctx.lineTo(cx + r * 0.18, cy + r * 0.12);
+      ctx.lineTo(cx + r * 0.42, cy + r * 0.28);
       ctx.stroke();
     } else if (kind === 'tile_hex_goal') {
-      // Concentric golden Sun-Core Sanctum rings
+      // Golden Sun-Core Sanctum Compass: double ring + 12 clock ticks + 4-point star
       ctx.strokeStyle = `${ringColor}ee`;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.arc(cx, cy, r * 0.56, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r * 0.64, 0, Math.PI * 2);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(cx, cy, r * 0.34, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r * 0.38, 0, Math.PI * 2);
       ctx.stroke();
+
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6;
+        const cardinal = i % 3 === 0;
+        ctx.strokeStyle = cardinal ? '#fff4d6' : `${ringColor}99`;
+        ctx.lineWidth = cardinal ? 2.0 : 1.0;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * r * (cardinal ? 0.46 : 0.56), cy + Math.sin(a) * r * (cardinal ? 0.46 : 0.56));
+        ctx.lineTo(cx + Math.cos(a) * r * (cardinal ? 0.75 : 0.64), cy + Math.sin(a) * r * (cardinal ? 0.75 : 0.64));
+        ctx.stroke();
+      }
+
+      // 4-point sanctum compass diamond core
+      ctx.fillStyle = '#fff6dc';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r * 0.26);
+      ctx.lineTo(cx + r * 0.11, cy);
+      ctx.lineTo(cx, cy + r * 0.26);
+      ctx.lineTo(cx - r * 0.11, cy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.26, cy);
+      ctx.lineTo(cx, cy - r * 0.11);
+      ctx.lineTo(cx + r * 0.26, cy);
+      ctx.lineTo(cx, cy + r * 0.11);
+      ctx.closePath();
+      ctx.fill();
     } else {
+      // Checkpoint: hexagram astrolabe ring + central prism diamond
       ctx.beginPath();
-      ctx.arc(cx, cy, r * 0.46, 0, Math.PI * 2);
-      ctx.lineWidth = 2;
+      ctx.arc(cx, cy, r * 0.54, 0, Math.PI * 2);
+      ctx.lineWidth = 1.6;
       ctx.strokeStyle = `${ringColor}dd`;
       ctx.stroke();
+      tracePolygon(ctx, cx, cy, r * 0.48, 3, -Math.PI / 2);
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = `${ringColor}aa`;
+      ctx.stroke();
+      tracePolygon(ctx, cx, cy, r * 0.48, 3, Math.PI / 2);
+      ctx.stroke();
+      ctx.fillStyle = '#fff3d1';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r * 0.18);
+      ctx.lineTo(cx + r * 0.14, cy);
+      ctx.lineTo(cx, cy + r * 0.18);
+      ctx.lineTo(cx - r * 0.14, cy);
+      ctx.closePath();
+      ctx.fill();
     }
   } else {
     const ringColor =
