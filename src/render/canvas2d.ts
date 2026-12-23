@@ -1110,34 +1110,54 @@ export function renderGame(
       ctx.stroke();
     }
 
-    // Runic Floor Slate carved brass bezel & rune badge
+    // Runic Floor Slate raised 2.5D carved brass plaque & rune badge
     const slateId = state.slates?.[k];
     if (slateId) {
       const sMeta = RUNIC_SLATE_META[slateId];
-      drawHexPolygon(ctx, x, topY, hexSize * 0.84, ys);
-      ctx.strokeStyle = 'rgba(220, 185, 115, 0.52)';
-      ctx.lineWidth = 1.0;
+      const sr = hexSize * 0.78;
+      const sDepth = oblique ? Math.max(3.5, hexSize * 0.14) : 2;
+      const sTopY = oblique ? topY - sDepth : topY;
+
+      drawHexPolygon(ctx, x, topY + (oblique ? 2.0 : 1.5), sr * 1.03, ys);
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.46)';
+      ctx.fill();
+
+      if (oblique) {
+        drawQuadFaces2D(
+          ctx,
+          getHexFrontFaces(x, sTopY, sr, ys, sDepth),
+          '#4b4338',
+          '#26211a',
+          'rgba(220, 185, 115, 0.55)',
+        );
+      }
+
+      drawHexPolygon(ctx, x, sTopY, sr, ys);
+      ctx.fillStyle = 'rgba(47, 41, 34, 0.95)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(220, 185, 115, 0.85)';
+      ctx.lineWidth = 1.3;
       ctx.stroke();
 
-      drawHexPolygon(ctx, x, topY, hexSize * 0.72, ys);
-      ctx.strokeStyle = sMeta.color;
-      ctx.lineWidth = 2.0;
-      ctx.stroke();
+      drawHexPolygon(ctx, x, sTopY, sr * 0.86, ys);
       ctx.fillStyle = sMeta.color;
-      ctx.globalAlpha = 0.16;
+      ctx.globalAlpha = 0.22;
       ctx.fill();
       ctx.globalAlpha = 1;
+      ctx.strokeStyle = sMeta.color;
+      ctx.lineWidth = 1.85;
+      ctx.stroke();
 
-      drawHexPolygon(ctx, x, topY, hexSize * 0.58, ys);
-      ctx.strokeStyle = 'rgba(255, 243, 209, 0.3)';
-      ctx.lineWidth = 0.9;
+      drawHexPolygon(ctx, x, sTopY, sr * 0.7, ys);
+      ctx.strokeStyle = 'rgba(255, 243, 209, 0.36)';
+      ctx.lineWidth = 0.85;
       ctx.stroke();
       if (kind !== 'tower') {
         ctx.fillStyle = '#fff8e6';
         ctx.font = `700 ${Math.max(10, Math.round(hexSize * 0.42))}px system-ui, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(sMeta.badge, x, topY);
+        ctx.fillText(sMeta.badge, x, sTopY);
       }
     }
 
