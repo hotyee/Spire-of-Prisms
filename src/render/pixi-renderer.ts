@@ -37,8 +37,10 @@ import {
   drawChasm25D,
   drawContactShadow25D,
   drawCrystalSpire25D,
+  drawExtrudedSlate25D,
   drawGroundSlab25D,
   drawPlateau25D,
+  drawTerrain25D,
   drawTowerPedestal25D,
   drawWallPillar25D,
 } from './pixi-25d';
@@ -1261,72 +1263,14 @@ export class PixiRenderer implements GameRenderer {
         }
       }
 
-      // Interactive Ground Terrains (restrained matte ground textures so towers & enemies stand out)
+      // Interactive Ground Terrains (2.5D sculpted basins and raised outcrops)
       const fusedKind = state.fusedTerrain?.[k];
-      if (fusedKind === 'magma_core') {
-        const pulse = 0.55 + 0.25 * Math.sin(state.simTime * 5 + h.q);
-        bgOverlay
-          .poly(buildHexPoints(x, y, hexSize * 0.92, ys), true)
-          .fill({ color: 0x7f1d1d, alpha: 0.72 })
-          .stroke({ width: 2.0, color: 0xfbbf24, alpha: 0.9 });
-        bgOverlay
-          .poly(buildHexPoints(x, y, hexSize * 0.56, ys), true)
-          .fill({ color: 0xf97316, alpha: 0.42 + pulse * 0.22 })
-          .stroke({ width: 1.4, color: 0xfef08a, alpha: 0.75 });
-      } else if (fusedKind === 'stasis_bog') {
-        bgOverlay
-          .poly(buildHexPoints(x, y, hexSize * 0.92, ys), true)
-          .fill({ color: 0x3b0764, alpha: 0.72 })
-          .stroke({ width: 2.0, color: 0xe879f9, alpha: 0.88 });
-        bgOverlay
-          .ellipse(x, y, hexSize * 0.52, hexSize * 0.52 * ys)
-          .stroke({ width: 1.5, color: 0xc084fc, alpha: 0.78 });
-        bgOverlay
-          .ellipse(x, y, hexSize * 0.26, hexSize * 0.26 * ys)
-          .fill({ color: 0xe879f9, alpha: 0.35 })
-          .stroke({ width: 1.1, color: 0x67e8f9, alpha: 0.75 });
-      } else if (fusedKind === 'steam_vent') {
-        bgOverlay
-          .poly(buildHexPoints(x, y, hexSize * 0.92, ys), true)
-          .fill({ color: 0x134e4a, alpha: 0.72 })
-          .stroke({ width: 2.0, color: 0x67e8f9, alpha: 0.9 });
-        bgOverlay
-          .poly(buildHexPoints(x, y, hexSize * 0.54, ys), true)
-          .fill({ color: 0x99f6e4, alpha: 0.28 })
-          .stroke({ width: 1.4, color: 0xfdba74, alpha: 0.78 });
-        bgOverlay
-          .ellipse(x, y, hexSize * 0.22, hexSize * 0.22 * ys)
-          .fill({ color: 0xecfeff, alpha: 0.45 });
+      if (fusedKind === 'magma_core' || fusedKind === 'stasis_bog' || fusedKind === 'steam_vent') {
+        drawTerrain25D(bgOverlay, x, y, tr, fusedKind, state.simTime, h.q + h.r * 0.7);
       } else if (tKind === 'vein') {
-        bgOverlay
-          .poly(buildHexPoints(x, y, hexSize * 0.9, ys), true)
-          .fill({ color: 0x10b981, alpha: 0.12 })
-          .stroke({ width: 1.2, color: 0x34d399, alpha: 0.42 });
-        if (kind === 'empty') {
-          const r = hexSize * 0.2;
-          bgOverlay
-            .poly([x, y - r * ys, x + r, y, x, y + r * ys, x - r, y], true)
-            .fill({ color: 0x34d399, alpha: 0.38 });
-        }
-      } else if (tKind === 'lava') {
-        bgOverlay
-          .poly(buildHexPoints(x, y, hexSize * 0.9, ys), true)
-          .fill({ color: 0x7c2d12, alpha: 0.45 })
-          .stroke({ width: 1.2, color: 0xf97316, alpha: 0.52 });
-      } else if (tKind === 'mire') {
-        bgOverlay
-          .poly(buildHexPoints(x, y, hexSize * 0.9, ys), true)
-          .fill({ color: 0x3b0764, alpha: 0.36 })
-          .stroke({ width: 1.1, color: 0x8b5cf6, alpha: 0.48 });
-      } else if (tKind === 'ice_slide') {
-        bgOverlay
-          .poly(buildHexPoints(x, y, hexSize * 0.9, ys), true)
-          .fill({ color: 0x0c4a6e, alpha: 0.4 })
-          .stroke({ width: 1.1, color: 0x38bdf8, alpha: 0.5 });
-        bgOverlay
-          .moveTo(x - hexSize * 0.28, y - hexSize * 0.14 * ys)
-          .lineTo(x + hexSize * 0.28, y + hexSize * 0.14 * ys)
-          .stroke({ width: 1.1, color: 0xbae6fd, alpha: 0.32 });
+        drawTerrain25D(bgOverlay, x, y, tr, 'vein', state.simTime, h.q, kind === 'empty');
+      } else if (tKind === 'lava' || tKind === 'mire' || tKind === 'ice_slide') {
+        drawTerrain25D(bgOverlay, x, y, tr, tKind, state.simTime, h.q + h.r * 0.5);
       } else if (tKind === 'warp_a' || tKind === 'warp_b') {
         const wCol = tKind === 'warp_a' ? 0x22d3ee : 0xc084fc;
         bgOverlay
@@ -1375,21 +1319,12 @@ export class PixiRenderer implements GameRenderer {
           .stroke({ width: 2.2, color: 0x4ade80, alpha: 0.9 });
       }
 
-      // Runic Floor Slate carved brass bezel & rune badge
+      // Runic Floor Slate raised 2.5D carved brass plaque & rune badge
       const slateId = state.slates?.[k];
       if (slateId) {
         const sMeta = RUNIC_SLATE_META[slateId];
         const sCol = hexToPixiColor(sMeta.color);
-        bgOverlay
-          .poly(buildHexPoints(x, y, hexSize * 0.84, ys), true)
-          .stroke({ width: 1.0, color: 0xdcb973, alpha: 0.52 });
-        bgOverlay
-          .poly(buildHexPoints(x, y, hexSize * 0.72, ys), true)
-          .fill({ color: sCol, alpha: 0.16 })
-          .stroke({ width: 2.0, color: sCol, alpha: 0.94 });
-        bgOverlay
-          .poly(buildHexPoints(x, y, hexSize * 0.58, ys), true)
-          .stroke({ width: 0.9, color: 0xfff3d1, alpha: 0.3 });
+        drawExtrudedSlate25D(bgOverlay, x, y, tr, sCol);
         if (kind !== 'tower') {
           const sLbl = this.acquireText(
             this.portalTextPool,
@@ -1399,7 +1334,7 @@ export class PixiRenderer implements GameRenderer {
             '#fff8e6',
           );
           if (sLbl.text !== sMeta.badge) sLbl.text = sMeta.badge;
-          sLbl.position.set(x, y);
+          sLbl.position.set(x, oblique ? y - Math.max(3.5, hexSize * 0.14) : y);
         }
       }
 
