@@ -29,6 +29,7 @@ const SCHOOL_UI: Record<
 > = {
   tinker: { icon: 'wrench', perks: [['dice', '+1'], ['check', '100%']] },
   ember_mortar: { icon: 'campfire', perks: [['range', 'R2'], ['dmg', '+30%×3']], cost: '他色 75%' },
+  volt_conductor: { icon: 'chain', perks: [['range', '3格'], ['dmg', '+20%×3']], cost: '他色 75%' },
   prism_lens: { icon: 'prism', perks: [['rotate', '60°'], ['dmg', '+25%×4']], cost: '他色 75%' },
   prism_weaver: { icon: 'sparkles', perks: [['dmg', '+18%'], ['rate', '+10%']], cost: '純色 80%' },
   sculptor: { icon: 'slate', perks: [['shrine', '3→1'], ['wall', '×']], cost: '無塔' },

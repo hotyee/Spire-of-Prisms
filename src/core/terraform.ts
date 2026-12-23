@@ -264,7 +264,8 @@ export function canPlaceTerraformCard(
     card.kind === 'plateau' ||
     card.kind === 'chasm' ||
     card.kind === 'ancient_prism' ||
-    card.kind === 'ember_crucible'
+    card.kind === 'ember_crucible' ||
+    card.kind === 'arc_pylon'
   ) {
     const simTiles = { ...state.tiles, [k]: card.kind };
     const testPath = findFullPath(
@@ -340,6 +341,12 @@ export function applyTerraformCard(
     };
   } else if (card.kind === 'ember_crucible') {
     state.tiles[k] = 'ember_crucible';
+    delete state.terrain[k];
+    if (state.fusedTerrain) delete state.fusedTerrain[k];
+    pruneOrphanFusions(state);
+    if (state.slates) delete state.slates[k];
+  } else if (card.kind === 'arc_pylon') {
+    state.tiles[k] = 'arc_pylon';
     delete state.terrain[k];
     if (state.fusedTerrain) delete state.fusedTerrain[k];
     pruneOrphanFusions(state);

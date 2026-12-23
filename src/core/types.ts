@@ -18,7 +18,8 @@ export type TileKind =
   | 'mine'
   | 'ancient_prism'
   | 'plateau'
-  | 'ember_crucible';
+  | 'ember_crucible'
+  | 'arc_pylon';
 
 export type TerrainKind = 'vein' | 'lava' | 'mire' | 'ice_slide' | 'warp_a' | 'warp_b';
 
@@ -359,7 +360,13 @@ export interface RewardDraft {
 }
 
 export type LordId = 'architect' | 'alchemist' | 'geometer' | 'gambler';
-export type SchoolId = 'tinker' | 'ember_mortar' | 'prism_lens' | 'prism_weaver' | 'sculptor';
+export type SchoolId =
+  | 'tinker'
+  | 'ember_mortar'
+  | 'volt_conductor'
+  | 'prism_lens'
+  | 'prism_weaver'
+  | 'sculptor';
 
 export type UnlockNodeId =
   | 'alchemy_workshop'
@@ -478,6 +485,7 @@ export type TerraformCardKind =
   | 'chasm'
   | 'ancient_prism'
   | 'ember_crucible'
+  | 'arc_pylon'
   | 'demolish_kit'
   | 'slate';
 

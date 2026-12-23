@@ -7,6 +7,9 @@ import {
   getPrismLensBounceBonus,
   getPrismLensMaxBounces,
   getPrismLensMaxHitsPerEnemy,
+  getVoltConductorMaxPylonHops,
+  getVoltConductorPylonBonus,
+  getVoltConductorPylonRange,
   hasPrismLensBounceVuln,
   hasPrismLensEndpointPulse,
 } from './spire2-school-relics';
@@ -2512,32 +2515,82 @@ export function fireTower(state: GameState, tower: Tower): boolean {
     const bounceDecay = sameYellowTier >= 1 ? 0.92 : 0.85;
     const allowPingPong = towerHasCore(tower, 'RC-02');
 
-    const hitList: Enemy[] = [primary];
-    const visited = new Set<number>([primary.id]);
-    let cur = primary;
+    const usePylons = state.schoolId === 'volt_conductor';
+    const maxPylonHops = usePylons ? getVoltConductorMaxPylonHops(state) : 0;
+    const pylonRange = usePylons ? getVoltConductorPylonRange(state) : jumpDist;
+    const pylonBonus = usePylons ? getVoltConductorPylonBonus(state) : 0;
 
-    for (let b = 1; b < maxBounces; b++) {
-      let nextTarget: Enemy | null = null;
-      let bestD = Infinity;
+    const hits: Array<{ enemy: Enemy; mult: number }> = [{ enemy: primary, mult: 1.0 }];
+    const visited = new Set<number>([primary.id]);
+    const visitedPylons = new Set<string>();
+    const pts: Array<{ x: number; y: number }> = [
+      { x: originPx.x, y: originPx.y },
+      { x: primary.x, y: primary.y },
+    ];
+
+    let curHex: HexCoord = primary.currentHex;
+    let curEnemyId: number | null = primary.id;
+    let curJumpDist = jumpDist;
+    let stepsSincePylon = 0;
+    let pylonMult = 1.0;
+    let pylonHops = 0;
+    let enemyHits = 1;
+    const maxSteps = maxBounces + maxPylonHops + 2;
+
+    for (let step = 0; step < maxSteps && enemyHits < maxBounces; step++) {
+      let nextEnemy: Enemy | null = null;
+      let bestEnemyD = Infinity;
       for (const e of state.enemies) {
-        if (e.hp <= 0 || e.id === cur.id) continue;
+        if (e.hp <= 0 || (curEnemyId !== null && e.id === curEnemyId)) continue;
         if (!allowPingPong && visited.has(e.id)) continue;
-        const d = hexDistance(cur.currentHex, e.currentHex);
-        if (d <= jumpDist && d < bestD) {
-          bestD = d;
-          nextTarget = e;
+        const d = hexDistance(curHex, e.currentHex);
+        if (d <= curJumpDist && d < bestEnemyD) {
+          bestEnemyD = d;
+          nextEnemy = e;
         }
       }
-      if (!nextTarget) break;
-      hitList.push(nextTarget);
-      visited.add(nextTarget.id);
-      cur = nextTarget;
+
+      let nextPylon: HexCoord | null = null;
+      let bestPylonD = Infinity;
+      if (usePylons && pylonHops < maxPylonHops) {
+        for (const h of nonVoidHexDisk(state, curHex, curJumpDist)) {
+          const hk = hexKey(h);
+          if (state.tiles[hk] !== 'arc_pylon' || visitedPylons.has(hk)) continue;
+          const d = hexDistance(curHex, h);
+          if (d >= 1 && d < bestPylonD) {
+            bestPylonD = d;
+            nextPylon = h;
+          }
+        }
+      }
+
+      // Prefer pylon if it's closer than the next enemy, or if no enemy is in range
+      if (nextPylon && (!nextEnemy || bestPylonD < bestEnemyD)) {
+        visitedPylons.add(hexKey(nextPylon));
+        pylonHops++;
+        stepsSincePylon = 0;
+        pylonMult *= 1 + pylonBonus;
+        curJumpDist = pylonRange;
+        curHex = nextPylon;
+        curEnemyId = null;
+        const pPx = axialToUnitPixel(nextPylon);
+        pts.push({ x: pPx.x, y: pPx.y });
+        continue;
+      }
+
+      if (!nextEnemy) break;
+      stepsSincePylon++;
+      enemyHits++;
+      const mult = pylonMult * Math.max(0.35, Math.pow(bounceDecay, stepsSincePylon));
+      hits.push({ enemy: nextEnemy, mult });
+      visited.add(nextEnemy.id);
+      curHex = nextEnemy.currentHex;
+      curEnemyId = nextEnemy.id;
+      pts.push({ x: nextEnemy.x, y: nextEnemy.y });
     }
 
-    const pts = [{ x: originPx.x, y: originPx.y }, ...hitList.map((e) => ({ x: e.x, y: e.y }))];
-    for (let i = 0; i < hitList.length; i++) {
-      const mult = Math.max(0.35, Math.pow(bounceDecay, i));
-      executeHit(state, tower, hitList[i]!, baseDmg, mult);
+    for (const h of hits) {
+      executeHit(state, tower, h.enemy, baseDmg, h.mult);
     }
     triggerAwakeningOnAttack(state, tower, primary, baseDmg);
 

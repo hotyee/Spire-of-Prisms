@@ -29,6 +29,10 @@
     { "id": "S2R-E02", "name": "連環火藥", "pool": "school", "schoolId": "ember_mortar", "description": "單次最大連鎖 3 → 5 座，單敵單發最大共振命中 2 → 3 次" },
     { "id": "S2R-E03", "name": "鑄造工坊", "pool": "school", "schoolId": "ember_mortar", "description": "獲得時立即贈 1 張炎心爐卡，且每次進入新 Act 額外 +1 張" },
 
+    { "id": "S2R-V01", "name": "超導線圈", "pool": "school", "schoolId": "volt_conductor", "description": "每次經過導雷樁增傷 +20% → +35%" },
+    { "id": "S2R-V02", "name": "高壓矩陣", "pool": "school", "schoolId": "volt_conductor", "description": "單鏈最大導雷樁接力數 3 → 5，接力跳距 3 → 4 格" },
+    { "id": "S2R-V03", "name": "避雷工坊", "pool": "school", "schoolId": "volt_conductor", "description": "獲得時立即贈 1 張導雷樁卡，且每次進入新 Act 額外 +1 張" },
+
     { "id": "S2R-S01", "name": "地脈裂紋", "pool": "school", "schoolId": "sculptor", "description": "「地紋共振」疊層上限 20 → 35，每層增傷 25% → 30%" },
     { "id": "S2R-S02", "name": "熔岩蔓延", "pool": "school", "schoolId": "sculptor", "description": "敵人死於熔岩／泥沼／蒸汽裂口時，鄰近 1 個空格化為同類地形 1 波" },
     { "id": "S2R-S03", "name": "共振刻痕", "pool": "school", "schoolId": "sculptor", "description": "場上每有 1 格熔合地形，全場地貌與跨地形反應傷 +20%（上限 +80%）" },

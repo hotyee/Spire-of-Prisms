@@ -28,7 +28,9 @@ describe('Spire 2.0 M10-A: End-to-end live cutover integration across all 4 scho
       expect(s.spire!.orbitalChoices?.length).toBe(3);
 
       // Zero-dead-slot relic draft (12 shared + own school)
-      expect(getAvailableSpire2RelicIds(s, ['shared', 'school']).length).toBe(s.schoolId === 'ember_mortar' ? 15 : 17);
+      expect(getAvailableSpire2RelicIds(s, ['shared', 'school']).length).toBe(
+        s.schoolId === 'ember_mortar' || s.schoolId === 'volt_conductor' ? 15 : 17,
+      );
       const relicPick = drawSpire2RelicChoices(s, 1, ['shared', 'school'])[0]!;
       s.relics.push(relicPick);
 
@@ -52,7 +54,8 @@ describe('Spire 2.0 M10-A: End-to-end live cutover integration across all 4 scho
       expect(expandSpireBoardToAct(s, 2, 'ring')).toBe(true);
       expect(s.spire!.act).toBe(2);
       expect(s.spire!.orbitalChoices?.length).toBe(3);
-      const expectedAdded = s.schoolId === 'prism_lens' || s.schoolId === 'ember_mortar' ? 4 : 3;
+      const expectedAdded =
+        s.schoolId === 'prism_lens' || s.schoolId === 'ember_mortar' || s.schoolId === 'volt_conductor' ? 4 : 3;
       expect(s.spire!.terraformHand.length).toBe(handBeforeExp + expectedAdded);
       expect(s.gold).toBe(goldBeforeExp + 30);
 

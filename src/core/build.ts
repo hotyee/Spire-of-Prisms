@@ -18,6 +18,7 @@ import {
   EMBER_MORTAR_RED_WEIGHT_MULT,
   isSculptorMode,
   PRISM_LENS_BLUE_WEIGHT_MULT,
+  VOLT_CONDUCTOR_YELLOW_WEIGHT_MULT,
 } from './schools';
 import {
   getAvailablePoolColors,
@@ -123,6 +124,8 @@ function rollSingleGem(
         w *= PRISM_LENS_BLUE_WEIGHT_MULT;
       } else if (state.schoolId === 'ember_mortar' && c === 'red') {
         w *= EMBER_MORTAR_RED_WEIGHT_MULT;
+      } else if (state.schoolId === 'volt_conductor' && c === 'yellow') {
+        w *= VOLT_CONDUCTOR_YELLOW_WEIGHT_MULT;
       }
       if (lord?.colorWeightBonus && lord.colorWeightBonus.color === c) {
         w *= lord.colorWeightBonus.mult;

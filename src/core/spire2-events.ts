@@ -185,6 +185,21 @@ export function resolveSpire2EventChoice(
       }
       break;
     }
+    case 's2e_volt_conductor_spire': {
+      if (choiceIndex === 0) {
+        if (state.maxHp <= 6) return false;
+        state.maxHp = Math.max(4, state.maxHp - 2);
+        state.hp = Math.min(state.hp, state.maxHp);
+        if (!state.relics.includes('S2R-V01')) state.relics.push('S2R-V01');
+        else state.gold += 65;
+      } else {
+        sp.terraformHand.push(
+          createTerraformCard(state, 'arc_pylon'),
+          createTerraformCard(state, 'arc_pylon'),
+        );
+      }
+      break;
+    }
     case 's2e_earth_awakening_stele': {
       if (choiceIndex === 0) {
         const empties = state.path.filter((h) => state.tiles[hexKey(h)] === 'empty').slice(0, 3);

@@ -14,7 +14,14 @@ export interface SchoolDef {
   description: string;
 }
 
-export const SCHOOL_IDS: readonly SchoolId[] = ['tinker', 'ember_mortar', 'prism_lens', 'prism_weaver', 'sculptor'];
+export const SCHOOL_IDS: readonly SchoolId[] = [
+  'tinker',
+  'ember_mortar',
+  'volt_conductor',
+  'prism_lens',
+  'prism_weaver',
+  'sculptor',
+];
 
 export const LORD_TO_SCHOOL: Record<string, SchoolId> = {
   architect: 'tinker',
@@ -23,6 +30,7 @@ export const LORD_TO_SCHOOL: Record<string, SchoolId> = {
   alchemist: 'sculptor',
   tinker: 'tinker',
   ember_mortar: 'ember_mortar',
+  volt_conductor: 'volt_conductor',
   mirror: 'prism_lens',
   prism_lens: 'prism_lens',
   prism_weaver: 'prism_weaver',
@@ -53,6 +61,15 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     shortRule: '紅寶石環爆波及炎心爐時引發半徑 2 格熔核共振（+30% 傷，可連鎖；紅珠權重 ×2）',
     tradeoff: '非紅主體塔（藍／黃）傷害降為 75%（紅塔輔助插槽無懲罰）',
     description: '專精連環轟炸的鍛造師：在星盤佈置與免費搬移炎心爐，將紅寶石環爆串成橫掃迷宮的熔核爆網。',
+  },
+  volt_conductor: {
+    id: 'volt_conductor',
+    name: '雷脈導師',
+    icon: '⚡',
+    accent: '#facc15',
+    shortRule: '黃玉電弧跳經導雷樁延距至 3 格、重置衰減並每樁 +20% 增傷（黃珠權重 ×2）',
+    tradeoff: '非黃主體塔（紅／藍）傷害降為 75%（黃塔輔助插槽無懲罰）',
+    description: '操縱高壓雷網的導師：在星盤佈置與免費搬移導雷樁，將黃玉電弧拉過整條迷宮並層層增壓。',
   },
   prism_lens: {
     id: 'prism_lens',
@@ -89,6 +106,12 @@ export const EMBER_MORTAR_CRUCIBLE_BONUS = 0.3;
 export const EMBER_MORTAR_MAX_CHAINS = 3;
 export const EMBER_MORTAR_MAX_HITS_PER_ENEMY = 2;
 
+export const VOLT_CONDUCTOR_NON_YELLOW_MULT = 0.75;
+export const VOLT_CONDUCTOR_YELLOW_WEIGHT_MULT = 2.0;
+export const VOLT_CONDUCTOR_PYLON_BONUS = 0.2;
+export const VOLT_CONDUCTOR_PYLON_RANGE = 3;
+export const VOLT_CONDUCTOR_MAX_PYLON_HOPS = 3;
+
 export const PRISM_LENS_NON_BLUE_MULT = 0.75;
 export const PRISM_LENS_BLUE_WEIGHT_MULT = 2.0;
 export const PRISM_LENS_BOUNCE_BONUS = 0.25;
@@ -105,6 +128,8 @@ export function getSchoolTowerDamageMult(state: GameState, tower: Tower): number
   let mult = 1;
   if (state.schoolId === 'ember_mortar' && tower.color !== 'red') {
     mult = EMBER_MORTAR_NON_RED_MULT;
+  } else if (state.schoolId === 'volt_conductor' && tower.color !== 'yellow') {
+    mult = VOLT_CONDUCTOR_NON_YELLOW_MULT;
   } else if (state.schoolId === 'prism_lens' && tower.color !== 'blue') {
     mult = PRISM_LENS_NON_BLUE_MULT;
   }
@@ -277,14 +302,36 @@ export function applyEmberMortarActBonus(state: GameState): void {
   }
 }
 
-/** Moves an ember_crucible (or future arc_pylon) fixture freely during PREP/PLACE_5 without sealing the path. */
+/** Grants 2 arc_pylon cards at run start for volt_conductor (yellow spawn rate is boosted in candidate draws). */
+export function applyVoltConductorRunStartKit(state: GameState): void {
+  if (state.schoolId !== 'volt_conductor') return;
+  if (state.spire) {
+    state.spire.terraformHand.push(
+      createTerraformCard(state, 'arc_pylon'),
+      createTerraformCard(state, 'arc_pylon'),
+    );
+  }
+}
+
+/** Grants +1 arc_pylon card on Act expansion for volt_conductor (plus +1 if holding S2R-V03). */
+export function applyVoltConductorActBonus(state: GameState): void {
+  if (!state.spire) return;
+  if (state.schoolId === 'volt_conductor') {
+    state.spire.terraformHand.push(createTerraformCard(state, 'arc_pylon'));
+  }
+  if (state.relics.includes('S2R-V03')) {
+    state.spire.terraformHand.push(createTerraformCard(state, 'arc_pylon'));
+  }
+}
+
+/** Moves an ember_crucible or arc_pylon fixture freely during PREP/PLACE_5 without sealing the path. */
 export function moveSchoolFixture(state: GameState, from: HexCoord, to: HexCoord): boolean {
   if (state.phase !== 'PREP' && state.phase !== 'PLACE_5') return false;
   const fromKey = hexKey(from);
   const toKey = hexKey(to);
   if (fromKey === toKey) return false;
   const fixtureKind = state.tiles[fromKey];
-  if (fixtureKind !== 'ember_crucible') return false;
+  if (fixtureKind !== 'ember_crucible' && fixtureKind !== 'arc_pylon') return false;
   if (state.tiles[toKey] !== 'empty') return false;
   if (state.candidates.some((c) => hexKey(c.coord) === toKey)) return false;
 
