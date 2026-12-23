@@ -692,7 +692,7 @@ export function generateSpireActGraph(
 
 /**
  * Starts a brand-new Spire of Prisms run:
- * - Act 1 blank 11x9 board (inside unified 15x13 grid) with only Start & Goal
+ * - Act 1 blank r=5 hexagonal star-disk (91 cells, inside persistent 21x21 grid) with only Start & Goal
  * - All gameplay features unlocked (zero meta grind)
  * - Phase starts in 'SPIRE_MAP' so player selects their Floor 1 route immediately
  */
