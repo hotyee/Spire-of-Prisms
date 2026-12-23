@@ -544,8 +544,6 @@ export interface SpireRunState {
   pendingSculptorChoices?: TerraformCard[];
   /** Sculptor free maze wall placements remaining for the current PREP floor. */
   sculptorWallsRemaining?: number;
-  /** Spire 2.0 M8-B: 3 destiny gates orbiting the hex board edge (15-floor pacing). */
-  orbitalChoices?: Array<{ id: string; kind: SpireNodeKind; label: string; rewardTag: string }>;
   pendingEventId?: SpireEventId;
   /** Spire 2.0 M11-A: active dynamic event id from spire-v2-events.json. */
   pendingSpire2EventId?: string;

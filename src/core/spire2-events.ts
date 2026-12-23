@@ -1,6 +1,5 @@
 import { hexKey } from './hex';
 import { getActiveSchoolId } from './schools';
-import { rerollOrbitalChoices } from './spire2';
 import {
   drawSpire2RelicChoices,
   getBlackMarketPriceMult,
@@ -75,7 +74,7 @@ export function resolveSpire2EventChoice(
     }
     case 's2e_astrolabe_rewriter': {
       if (choiceIndex === 0) {
-        rerollOrbitalChoices(state);
+        sp.terraformHand.push(...generateTerraformChoices(state, 1, 'slate'));
       } else {
         state.gold += 25;
       }

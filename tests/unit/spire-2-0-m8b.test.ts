@@ -1,17 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   SPIRE2_FLAWLESS_GOLD,
-  SPIRE2_FLOORS_PER_ACT,
   SPIRE2_MELT_GOLD_PER_GEM,
   assertInvariants,
   createSpireRunState,
   dispatchCommand,
-  generateOrbitalChoices,
   getSelectableSpireNodeIds,
   grantFlawlessWaveBonus,
-  hashState,
   placeCandidate,
-  rerollOrbitalChoices,
   selectSpireNode,
 } from '../../src/core/simulation';
 import { getSpireCenter } from '../../src/core/spire';
@@ -29,32 +25,7 @@ function pickOpenCoords(state: ReturnType<typeof createSpireRunState>, count: nu
   return out;
 }
 
-describe('Spire 2.0 M8-B: 15-floor orbital destiny gates, flawless bonus & elastic Melt', () => {
-  it('generates deterministic 3 orbital gates on floors 0..3 and single Boss gate on floor 4', () => {
-    const s1 = createSpireRunState(505, { spire2Mode: true, schoolId: 'tinker' });
-    const s2 = createSpireRunState(505, { spire2Mode: true, schoolId: 'tinker' });
-
-    expect(s1.spire!.orbitalChoices?.length).toBe(3);
-    expect(s1.spire!.orbitalChoices).toEqual(s2.spire!.orbitalChoices);
-    // Always includes at least 1 combat/elite gate
-    expect(s1.spire!.orbitalChoices!.some((g) => g.kind === 'combat' || g.kind === 'elite')).toBe(true);
-
-    // Reroll is deterministic and replaces gates
-    const rerolled = rerollOrbitalChoices(s1);
-    expect(rerolled.length).toBe(3);
-    expect(s1.spire!.orbitalChoices).toEqual(rerolled);
-
-    // Floor 3 (nextFloor = 4 === SPIRE2_FLOORS_PER_ACT - 1) yields Boss gate
-    s1.spire!.floor = SPIRE2_FLOORS_PER_ACT - 2;
-    const bossGate = generateOrbitalChoices(s1);
-    expect(bossGate.length).toBe(1);
-    expect(bossGate[0]!.kind).toBe('boss');
-
-    assertInvariants(s1);
-    const rt = JSON.parse(JSON.stringify(s1));
-    expect(hashState(rt)).toBe(hashState(s1));
-  });
-
+describe('Spire 2.0 M8-B: flawless bonus & elastic Melt', () => {
   it('grants +15G flawless bonus only when no HP was lost during the wave', () => {
     const s = createSpireRunState(606, { spire2Mode: true, schoolId: 'tinker' });
     s.waveStartHp = 15;
