@@ -3080,6 +3080,8 @@ body[data-colorblind="1"] .gem-dot {
 .lord-showcase-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: max-content;
+  align-content: start;
   gap: 8px;
   min-height: 0;
   overflow-y: auto;
@@ -3118,6 +3120,7 @@ body[data-colorblind="1"] .gem-dot {
 
 .lord-showcase-portrait-wrap {
   position: relative;
+  flex-shrink: 0;
   width: 100%;
   aspect-ratio: 4 / 3;
   max-height: 132px;
@@ -3130,7 +3133,7 @@ body[data-colorblind="1"] .gem-dot {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 16%;
+  object-position: 50% 40%;
   display: block;
   transition: transform 0.24s ease;
 }
@@ -3144,8 +3147,8 @@ body[data-colorblind="1"] .gem-dot {
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: 44%;
-  background: linear-gradient(to top, rgba(22, 26, 36, 0.96), transparent);
+  height: 24%;
+  background: linear-gradient(to top, rgba(22, 26, 36, 0.85), transparent);
   pointer-events: none;
 }
 
@@ -3203,7 +3206,7 @@ body[data-colorblind="1"] .gem-dot {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 16%;
+  object-position: 50% 40%;
   display: block;
 }
 
@@ -3305,8 +3308,9 @@ body[data-colorblind="1"] .gem-dot {
     padding: 0 0 6px;
   }
   .lord-showcase-portrait-wrap {
-    aspect-ratio: 4 / 3;
-    max-height: 104px;
+    aspect-ratio: auto;
+    height: 112px;
+    max-height: none;
   }
   .lord-seed-wrap {
     width: 100%;
