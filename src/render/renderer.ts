@@ -108,6 +108,22 @@ export function getTileHoverHint(state: GameState, coord: HexCoord): TileHoverHi
       strokeHex: canAfford ? '#e879f9' : '#a855f7',
     };
   }
+  if (kind === 'ember_crucible') {
+    return {
+      label: '🔥 炎心爐 · 紅環爆波及引發半徑 2 格熔核共振（可免費搬移）',
+      bgHex: '#450a0a',
+      textHex: '#fed7aa',
+      strokeHex: '#f97316',
+    };
+  }
+  if (kind === 'arc_pylon') {
+    return {
+      label: '⚡ 導雷樁 · 黃電弧跳過延距 3 格並 +20% 增傷（可免費搬移）',
+      bgHex: '#422006',
+      textHex: '#fef08a',
+      strokeHex: '#facc15',
+    };
+  }
   if (kind === 'chasm') {
     return {
       label: '🕳 深淵裂隙 · 怪物無法通行 · 藍光貫穿延距(+2)並 +15% 聚焦傷害',
