@@ -213,21 +213,36 @@ export function drawTowerPedestal25D(
     alpha: 0.52,
   });
 
-  // Extruded stone pedestal bevel
+  // Extruded warm basalt + antique brass pedestal bevel
   const faces = getHexFrontFaces(x, topY, r, ys, Math.max(5, -baseLift));
   for (const face of faces) {
     g.poly(flattenPoints(face.points), true)
-      .fill({ color: face.shade === 'light' ? 0x3b4d68 : 0x1e293b, alpha: 0.98 })
-      .stroke({ width: 1.1, color: accentColor, alpha: 0.52 });
+      .fill({ color: face.shade === 'light' ? 0x4a443b : 0x26211c, alpha: 0.98 })
+      .stroke({ width: 1.15, color: 0xc9a864, alpha: 0.62 });
   }
 
-  // Pedestal top plate with glowing socket well
-  g.poly(flattenPoints(getHexVertices2D(x, topY, r, ys)), true)
-    .fill({ color: 0x1e293b, alpha: 0.96 })
-    .stroke({ width: 1.4, color: accentColor, alpha: 0.72 });
-  g.ellipse(x, topY, r * 0.52, r * 0.34 * ys)
-    .fill({ color: 0x090e1a, alpha: 0.85 })
-    .stroke({ width: 1, color: accentColor, alpha: 0.48 });
+  // Pedestal top plate with antique brass bezel & recessed arcane socket well
+  const topVerts = getHexVertices2D(x, topY, r, ys);
+  g.poly(flattenPoints(topVerts), true)
+    .fill({ color: 0x332d26, alpha: 0.97 })
+    .stroke({ width: 1.5, color: 0xdcb973, alpha: 0.85 });
+
+  g.ellipse(x, topY, r * 0.56, r * 0.36 * ys)
+    .fill({ color: 0x10131a, alpha: 0.9 })
+    .stroke({ width: 1.2, color: accentColor, alpha: 0.62 });
+  g.ellipse(x, topY, r * 0.38, r * 0.24 * ys)
+    .fill({ color: accentColor, alpha: 0.16 });
+
+  // 6 antique brass claw prongs cradling the gem crystal
+  for (const v of topVerts) {
+    const px = x + (v.x - x) * 0.84;
+    const py = topY + (v.y - topY) * 0.84;
+    const tx = x + (v.x - x) * 0.52;
+    const ty = topY + (v.y - topY) * 0.52 - 1.5;
+    g.moveTo(px, py)
+      .lineTo(tx, ty)
+      .stroke({ width: 1.35, color: 0xe6c87a, alpha: 0.78, cap: 'round' });
+  }
 
   return baseLift;
 }
@@ -316,22 +331,40 @@ export function drawCrystalSpire25D(
     .fill({ color: palette.mid, alpha: 0.96 })
     .stroke({ width: 1.1, color: palette.core, alpha: 0.78 });
 
-  // 4) Luminous inner prism core & razor-sharp left-ridge specular highlight
+  // 4) Luminous inner prism core, stained-glass waist ridge & razor-sharp left-ridge specular highlight
   g.poly(
-    [x, apexY + spireH * 0.18, x + halfW * 0.2, waistY, x, footY - spireH * 0.14, x - halfW * 0.2, waistY],
+    [x, apexY + spireH * 0.18, x + halfW * 0.22, waistY, x, footY - spireH * 0.14, x - halfW * 0.22, waistY],
     true,
-  ).fill({ color: palette.core, alpha: 0.72 });
+  )
+    .fill({ color: palette.core, alpha: 0.78 })
+    .stroke({ width: 0.85, color: 0xfff8e6, alpha: 0.46 });
+
+  g.moveTo(x - halfW * 0.44, waistY)
+    .lineTo(x + halfW * 0.44, waistY)
+    .stroke({ width: 0.75, color: 0xffffff, alpha: 0.32 });
 
   g.moveTo(x - halfW * 0.44, waistY)
     .lineTo(x, apexY)
-    .stroke({ width: 1.5, color: 0xffffff, alpha: 0.88, cap: 'round' });
+    .stroke({ width: 1.5, color: 0xffffff, alpha: 0.9, cap: 'round' });
 
-  // Optional horizontal orbiting halo ring for awakened / overcharged / T5+ spires
+  // Crisp crown starlight glint near upper crystal facet
+  const gx = x - halfW * 0.18;
+  const gy = apexY + spireH * 0.26;
+  g.poly([gx, gy - 2.6, gx + 1.8, gy, gx, gy + 2.6, gx - 1.8, gy], true)
+    .fill({ color: 0xffffff, alpha: 0.92 });
+
+  // Optional double orbiting astrolabe halo ring for awakened / overcharged / T5+ spires
   if (options.hasHalo) {
-    g.ellipse(x, centerY, halfW * 1.45, halfW * 0.58 * ys).stroke({
-      width: 1.6,
-      color: options.haloColor ?? palette.core,
-      alpha: 0.85,
+    const hCol = options.haloColor ?? palette.core;
+    g.ellipse(x, centerY, halfW * 1.48, halfW * 0.58 * ys).stroke({
+      width: 1.5,
+      color: hCol,
+      alpha: 0.88,
+    });
+    g.ellipse(x, centerY, halfW * 1.68, halfW * 0.66 * ys).stroke({
+      width: 0.85,
+      color: 0xf4d58d,
+      alpha: 0.62,
     });
   }
 
