@@ -17,9 +17,6 @@ function escAttr(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 }
 
-function shortTag(text: string, max = 18): string {
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
-}
 
 export interface RunModalDeps {
   modalOverlay: HTMLElement;
@@ -71,7 +68,7 @@ export function renderRunModal(deps: RunModalDeps): void {
                   return `
                     <button class="draft-opt draft-opt-compact ${picked ? 'picked' : ownedLocked ? 'sold' : ''}" data-pick-core="${id}" ${d.pickedRuleCore || ownedLocked ? 'disabled' : ''} title="${escAttr(def.description)}">
                       <strong class="rarity-${def.rarity} ui-btn-inline">${ASTROLABE_ICONS.pool}<span>${def.name}</span></strong>
-                      <span class="ui-badge">${ownedLocked ? '已持有' : shortTag(def.description)}</span>
+                      ${ownedLocked ? '<span class="ui-badge">已持有</span>' : `<span class="draft-desc">${def.description}</span>`}
                     </button>
                   `;
                 })
@@ -97,7 +94,7 @@ export function renderRunModal(deps: RunModalDeps): void {
                   return `
                     <button class="draft-opt draft-opt-compact ${picked ? 'picked' : ownedLocked ? 'sold' : ''}" data-pick-relic="${id}" ${d.pickedRelic || ownedLocked ? 'disabled' : ''} title="${escAttr(def.description)}">
                       <strong class="ui-btn-inline" style="color:#fde047">${ASTROLABE_ICONS.relic}<span>${def.name}</span></strong>
-                      <span class="ui-badge">${ownedLocked ? '已持有' : shortTag(def.description)}</span>
+                      ${ownedLocked ? '<span class="ui-badge">已持有</span>' : `<span class="draft-desc">${def.description}</span>`}
                     </button>
                   `;
                 })
@@ -145,7 +142,8 @@ export function renderRunModal(deps: RunModalDeps): void {
                   return `
                     <button class="draft-opt draft-opt-compact ${item.purchased || alreadyOwned ? 'sold' : ''}" data-buy-shop="${idx}" ${disabled ? 'disabled' : ''} title="${escAttr(def.description)}">
                       <strong class="rarity-${def.rarity} ui-btn-inline">${ASTROLABE_ICONS.pool}<span>${def.name}</span></strong>
-                      <div class="shop-price-row"><span class="ui-badge">${shortTag(def.description, 14)}</span><span>${statusTxt}</span></div>
+                      <span class="draft-desc">${def.description}</span>
+                      <div class="shop-price-row"><span>${statusTxt}</span></div>
                     </button>
                   `;
                 }
@@ -158,7 +156,8 @@ export function renderRunModal(deps: RunModalDeps): void {
                   return `
                     <button class="draft-opt draft-opt-compact ${item.purchased || alreadyOwned ? 'sold' : ''}" data-buy-shop="${idx}" ${disabled ? 'disabled' : ''} title="${escAttr(def.description)}">
                       <strong class="ui-btn-inline" style="color:#fde047">${ASTROLABE_ICONS.relic}<span>${def.name}</span></strong>
-                      <div class="shop-price-row"><span class="ui-badge">${shortTag(def.description, 14)}</span><span>${statusTxt}</span></div>
+                      <span class="draft-desc">${def.description}</span>
+                      <div class="shop-price-row"><span>${statusTxt}</span></div>
                     </button>
                   `;
                 }
@@ -169,7 +168,8 @@ export function renderRunModal(deps: RunModalDeps): void {
                   return `
                     <button class="draft-opt draft-opt-compact ${item.purchased ? 'sold' : ''}" data-buy-shop="${idx}" ${disabled ? 'disabled' : ''} title="${escAttr(card.description)}">
                       <strong class="ui-btn-inline" style="color:#c084fc">${ASTROLABE_ICONS.slate}<span>${card.name}${(card.charges ?? 1) > 1 ? ` ×${card.charges}` : ''}</span></strong>
-                      <div class="shop-price-row"><span class="ui-badge">${shortTag(card.description, 14)}</span><span>${statusTxt}</span></div>
+                      <span class="draft-desc">${card.description}</span>
+                      <div class="shop-price-row"><span>${statusTxt}</span></div>
                     </button>
                   `;
                 }

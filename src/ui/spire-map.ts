@@ -209,7 +209,7 @@ export function renderSpireMapOverlay(
           (c, idx) => `
             <button class="spire-choice-btn spire-choice-compact" data-event-idx="${idx}" title="${escAttr(c.detail)}">
               <strong>${c.label}</strong>
-              <span class="ui-badge">${c.detail.length > 16 ? `${c.detail.slice(0, 15)}…` : c.detail}</span>
+              <span class="draft-desc">${c.detail}</span>
             </button>
           `,
         )
@@ -241,7 +241,7 @@ export function renderSpireMapOverlay(
           return `
             <button class="spire-choice-btn spire-choice-compact" data-event-idx="${idx}" ${allowed ? '' : 'disabled'} title="${escAttr(c.detail)}">
               <strong>${c.label}</strong>
-              <span class="ui-badge">${allowed ? (c.detail.length > 16 ? `${c.detail.slice(0, 15)}…` : c.detail) : '×'}</span>
+              <span class="draft-desc">${allowed ? c.detail : '×'}</span>
             </button>
           `;
         })
