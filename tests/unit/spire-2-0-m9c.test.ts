@@ -38,17 +38,16 @@ describe('Spire 2.0 M9-C: 12 dynamic events, market services, campfire 4-pick-1 
     }
   });
 
-  it('resolves key Spire 2.0 events accurately including orbital reroll & Sculptor stele', () => {
+  it('resolves key Spire 2.0 events accurately including astrolabe rewriter & Sculptor stele', () => {
     const s = createSpireRunState(100, { spire2Mode: true, schoolId: 'sculptor' });
     s.gold = 100;
     expect(resolveSpire2EventChoice(s, 's2e_lightbreaker_scale', 0)).toBe(true);
     expect(s.maxHp).toBe(13);
     expect(s.relics.length).toBe(1);
 
-    const prevGates = s.spire!.orbitalChoices;
+    const handBefore = s.spire!.terraformHand.length;
     expect(resolveSpire2EventChoice(s, 's2e_astrolabe_rewriter', 0)).toBe(true);
-    expect(s.spire!.orbitalChoices).toBeTruthy();
-    expect(s.spire!.orbitalChoices?.length).toBe(prevGates?.length ?? 3);
+    expect(s.spire!.terraformHand.length).toBe(handBefore + 1);
 
     expect(resolveSpire2EventChoice(s, 's2e_earth_awakening_stele', 0)).toBe(true);
     expect(Object.keys(s.terrain ?? {}).length).toBeGreaterThanOrEqual(1);

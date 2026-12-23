@@ -3591,12 +3591,6 @@ body[data-colorblind="1"] .gem-dot {
   color: #16181e;
 }
 
-.orbital-gate-btn .astrolabe-icon {
-  width: 14px;
-  height: 14px;
-  color: #f4d58d;
-}
-
 .recipe-short-tag {
   font-size: 11px;
   color: rgba(240, 234, 220, 0.72);

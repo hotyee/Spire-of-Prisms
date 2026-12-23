@@ -1,4 +1,4 @@
-import { pushSound, withRng } from './state';
+import { pushSound } from './state';
 import type { GameState, GemColor, GemTier } from './types';
 
 export interface PoolLevelDef {
@@ -145,70 +145,10 @@ export function upgradeTerrainCore(state: GameState): boolean {
   return true;
 }
 
-// --- M8-B: 15-floor pacing (3 Act x 5 floors), Orbital Destiny Gates, Flawless Bonus & Melt ---
+// --- M8-B: Act pacing, Flawless Bonus & Melt ---
 
 export const SPIRE2_FLOORS_PER_ACT = 7;
 export const SPIRE2_MELT_GOLD_PER_GEM = 4;
-
-export interface OrbitalGateDef {
-  id: string;
-  kind: import('./types').SpireNodeKind;
-  label: string;
-  rewardTag: string;
-}
-
-const ORBITAL_COMBAT_POOL: readonly Omit<OrbitalGateDef, 'id'>[] = [
-  { kind: 'combat', label: '裂隙前哨戰', rewardTag: '金幣＋地貌' },
-  { kind: 'elite', label: '蝕影菁英襲擊', rewardTag: '必掉遺物' },
-];
-
-const ORBITAL_UTILITY_POOL: readonly Omit<OrbitalGateDef, 'id'>[] = [
-  { kind: 'shrine', label: '地貌祭壇', rewardTag: '免費 3 選 1 卡' },
-  { kind: 'event', label: '星界奇遇', rewardTag: '雙重張力抉擇' },
-  { kind: 'shop', label: '稜鏡黑市', rewardTag: '遺物與服務' },
-  { kind: 'campfire', label: '星火營地', rewardTag: '休整與升級' },
-];
-
-/**
- * Generates 3 deterministic orbital destiny gates around the board for the current Spire 2.0 floor.
- * Floor 4 (index 4) is always the Act Boss gate.
- */
-export function generateOrbitalChoices(state: GameState): OrbitalGateDef[] {
-  const sp = state.spire;
-  if (!sp) return [];
-  const nextFloor = sp.floor + 1;
-  if (nextFloor >= SPIRE2_FLOORS_PER_ACT - 1) {
-    return [{ id: `orb_a${sp.act}_f${nextFloor}_boss`, kind: 'boss', label: '章節首領', rewardTag: '星盤擴張＋星印' }];
-  }
-
-  return withRng(state, (rng) => {
-    const out: OrbitalGateDef[] = [];
-    // Always guarantee at least 1 combat/elite gate
-    const cPick = ORBITAL_COMBAT_POOL[rng.int(ORBITAL_COMBAT_POOL.length)]!;
-    out.push({ id: `orb_a${sp.act}_f${nextFloor}_0`, ...cPick });
-
-    // Pre-boss floor guarantees a breather utility gate
-    const utilPool = [...ORBITAL_UTILITY_POOL];
-    const usedKinds = new Set<string>([cPick.kind]);
-    while (out.length < 3 && utilPool.length > 0) {
-      const idx = rng.int(utilPool.length);
-      const u = utilPool.splice(idx, 1)[0]!;
-      if (usedKinds.has(u.kind)) continue;
-      usedKinds.add(u.kind);
-      out.push({ id: `orb_a${sp.act}_f${nextFloor}_${out.length}`, ...u });
-    }
-    return out;
-  });
-}
-
-/** Rerolls the current orbital destiny gates (used by the Astrolabe Rewriter event). */
-export function rerollOrbitalChoices(state: GameState): OrbitalGateDef[] {
-  const sp = state.spire;
-  if (!sp) return [];
-  const next = generateOrbitalChoices(state);
-  sp.orbitalChoices = next;
-  return next;
-}
 
 /** Grants +15G flawless bonus when a Spire 2.0 combat wave ends without losing HP. */
 export function grantFlawlessWaveBonus(state: GameState): boolean {

@@ -355,13 +355,15 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     });
     expect(beforeResize.inlineW).toBe('');
     await page.setViewportSize({ width: 1400, height: 820 });
-    await page.waitForTimeout(100);
-    const afterResize = await page.evaluate(() => {
-      const c = document.getElementById('game-canvas') as HTMLCanvasElement;
-      return { width: c.getBoundingClientRect().width, inlineW: c.style.width };
-    });
-    expect(afterResize.inlineW).toBe('');
-    expect(afterResize.width).toBeGreaterThan(beforeResize.width + 60);
+    await expect
+      .poll(async () => {
+        const after = await page.evaluate(() => {
+          const c = document.getElementById('game-canvas') as HTMLCanvasElement;
+          return { width: c.getBoundingClientRect().width, inlineW: c.style.width };
+        });
+        return after.inlineW === '' && after.width > beforeResize.width + 60;
+      })
+      .toBe(true);
 
     // Toggle Screen Shake accessibility setting off and confirm persistence across reload
     await page.locator('#btn-settings').click();

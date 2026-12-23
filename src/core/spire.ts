@@ -16,7 +16,6 @@ import {
   isSculptorMode,
 } from './schools';
 import {
-  generateOrbitalChoices,
   grantFlawlessWaveBonus,
   PRIMARY_GEM_COLORS,
   SPIRE2_FLOORS_PER_ACT,
@@ -752,7 +751,6 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
   base.maxHp = SPIRE2_STARTING_HP;
   base.hp = SPIRE2_STARTING_HP;
   base.spire.graph = generateSpireActGraph(seed, 1, base.runConfig.ascension, SPIRE2_FLOORS_PER_ACT);
-  base.spire.orbitalChoices = generateOrbitalChoices(base);
   if (configInput?.schoolId) {
     base.schoolId = configInput.schoolId;
     if (configInput.schoolId === 'tinker') {
@@ -840,7 +838,6 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shape
   const bonusCards = generateTerraformChoices(state, 2);
   state.spire.terraformHand.push(...bonusCards);
   state.gold += 30;
-  state.spire.orbitalChoices = generateOrbitalChoices(state);
   recomputePath(state);
   pushSound(state, 'awakening');
   return true;
@@ -1026,9 +1023,6 @@ export function handleSpireWaveClear(
   const interest = getGoldenWeightInterest(state);
   if (interest > 0) state.gold += interest;
   applyShattererOathOnWaveClear(state);
-  if (activeNode?.kind !== 'boss') {
-    sp.orbitalChoices = generateOrbitalChoices(state);
-  }
 
   if (activeNode?.kind === 'boss') {
     if (sp.act < 3) {
