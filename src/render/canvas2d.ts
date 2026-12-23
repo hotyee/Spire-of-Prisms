@@ -23,7 +23,7 @@ import {
   type PlacementPreview,
 } from '../core/simulation';
 import type { Enemy, GameState, GemColor, GemTier, HexCoord, Tower } from '../core/types';
-import { getMapBiomeTheme, getTowerRefractionTintHex } from './theme';
+import { getMapBiomeTheme, getTowerRefractionTintHex, OBSERVATORY_THEME } from './theme';
 import {
   applyCameraToTransform,
   clampCamera,
@@ -635,36 +635,69 @@ export function renderGame(
     // Crisp antique brass astrolabe rings framing the floating board
     const cx = width * 0.5;
     const cy = height * 0.48;
-    const r1 = Math.min(width, height) * 0.41;
-    const r2 = Math.min(width, height) * 0.455;
-    const r3 = Math.min(width, height) * 0.505;
+    const base = Math.min(width, height);
+    const r1 = base * 0.41;
+    const r2 = base * 0.455;
+    const r3 = base * 0.505;
     ctx.save();
-    ctx.strokeStyle = `${biome.hexBorderGold}6e`;
+    ctx.strokeStyle = `${biome.hexBorderGold}75`;
     ctx.lineWidth = 2.0;
     ctx.beginPath();
     ctx.arc(cx, cy, r1, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.strokeStyle = `${biome.hexBorderGold}55`;
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = `${biome.hexBorderGold}38`;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r1 * 0.965, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = `${biome.hexBorderGold}5c`;
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.arc(cx, cy, r2, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([7, 9]);
-    ctx.strokeStyle = `${biome.hexBorderGold}42`;
+    ctx.strokeStyle = `${biome.hexBorderGold}46`;
     ctx.beginPath();
     ctx.arc(cx, cy, r3, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
-    for (let i = 0; i < 48; i++) {
-      const a = (i * Math.PI) / 24;
-      const major = i % 4 === 0;
-      const inner = major ? r1 * 0.96 : r1 * 0.982;
-      const outer = major ? r2 : r1 * 1.022;
-      ctx.strokeStyle = major ? `${biome.hexBorderGold}66` : `${biome.hexBorderGold}30`;
-      ctx.lineWidth = major ? 1.5 : 0.85;
+    for (let i = 0; i < 72; i++) {
+      const a = (i * Math.PI) / 36;
+      const major = i % 6 === 0;
+      const mid = i % 3 === 0;
+      const inner = major ? r1 * 0.945 : mid ? r1 * 0.972 : r1 * 0.985;
+      const outer = major ? r2 * 1.01 : mid ? r1 * 1.032 : r1 * 1.018;
+      ctx.strokeStyle = major
+        ? `${biome.hexBorderGold}75`
+        : mid
+          ? `${biome.hexBorderGold}48`
+          : `${biome.hexBorderGold}28`;
+      ctx.lineWidth = major ? 1.5 : mid ? 1.0 : 0.75;
       ctx.beginPath();
       ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
       ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const px = -sa;
+      const py = ca;
+      const tipR = r2 * 1.045;
+      const baseR = r1 * 0.98;
+      const midR = (tipR + baseR) * 0.52;
+      const halfW = 4.2;
+      ctx.beginPath();
+      ctx.moveTo(cx + ca * tipR, cy + sa * tipR);
+      ctx.lineTo(cx + ca * midR + px * halfW, cy + sa * midR + py * halfW);
+      ctx.lineTo(cx + ca * baseR, cy + sa * baseR);
+      ctx.lineTo(cx + ca * midR - px * halfW, cy + sa * midR - py * halfW);
+      ctx.closePath();
+      ctx.fillStyle = `${biome.hexBorderGold}6b`;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 243, 209, 0.35)';
+      ctx.lineWidth = 0.8;
       ctx.stroke();
     }
     ctx.restore();
@@ -1098,18 +1131,38 @@ export function renderGame(
       }
     }
 
-    // Portal labels
+    // Portal labels (compact lower-edge brass pill so enemies & star-gate art stay clear)
     if (kind === 'start' || kind === 'checkpoint' || kind === 'goal') {
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = `700 ${Math.max(10, Math.round(hexSize * 0.42))}px system-ui, sans-serif`;
+      const ringCol =
+        kind === 'start'
+          ? OBSERVATORY_THEME.startPortal
+          : kind === 'checkpoint'
+            ? OBSERVATORY_THEME.checkpointGold
+            : OBSERVATORY_THEME.goalSanctum;
+      drawHexPolygon(ctx, x, y, hexSize * 0.84, ys);
+      ctx.strokeStyle = `${ringCol}8c`;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      const spireGates = Boolean(state.spire);
+      const textVal =
+        kind === 'start' ? (spireGates ? '入口' : '起點') : kind === 'goal' ? (spireGates ? '出口' : '終點') : '★';
+      const pillY = y + hexSize * 0.52 * ys;
+      const pillW = kind === 'checkpoint' ? Math.max(18, hexSize * 0.42) : Math.max(28, hexSize * 0.72);
+      const pillH = Math.max(13, hexSize * 0.34);
+      ctx.beginPath();
+      ctx.roundRect(x - pillW * 0.5, pillY - pillH * 0.5, pillW, pillH, pillH * 0.5);
+      ctx.fillStyle = 'rgba(15, 20, 30, 0.84)';
+      ctx.fill();
+      ctx.strokeStyle = `${ringCol}d1`;
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
+
+      ctx.fillStyle = '#fff3d1';
+      ctx.font = `700 ${Math.max(8, Math.round(hexSize * 0.27))}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const spireGates = Boolean(state.spire);
-      ctx.fillText(
-        kind === 'start' ? (spireGates ? '↘入口' : '起點') : kind === 'goal' ? (spireGates ? '出口↘' : '終點') : '★點',
-        x,
-        y,
-      );
+      ctx.fillText(textVal, x, pillY);
     }
   }
 
@@ -1195,6 +1248,28 @@ export function renderGame(
       ctx.setLineDash([5, 5]);
       ctx.lineDashOffset = -state.simTime * 36;
       ctx.stroke();
+    }
+    if (isAstrolabe && !isPreviewingDemolish && !isPreviewingExtension) {
+      ctx.setLineDash([]);
+      for (let i = 1; i < pathToDraw.length - 1; i++) {
+        const prev = pathToDraw[i - 1]!;
+        const curr = pathToDraw[i]!;
+        const next = pathToDraw[i + 1]!;
+        if (hexDistance(prev, curr) > 1 || hexDistance(curr, next) > 1) continue;
+        if (curr.q - prev.q === next.q - curr.q && curr.r - prev.r === next.r - curr.r) continue;
+        const pt = hexToScreen(curr, tr);
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y - 4.2);
+        ctx.lineTo(pt.x + 3.4, pt.y);
+        ctx.lineTo(pt.x, pt.y + 4.2);
+        ctx.lineTo(pt.x - 3.4, pt.y);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(255, 243, 209, 0.85)';
+        ctx.fill();
+        ctx.strokeStyle = `${biome.pathGlow}e6`;
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
     }
     ctx.restore();
   }

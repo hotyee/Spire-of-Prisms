@@ -574,22 +574,50 @@ export class PixiRenderer implements GameRenderer {
     if (isAstrolabe) {
       // M6.1: keep canvas transparent so real twilight cloud-sea image on .board-stage shows through
       const goldColor = hexToPixiColor(this.biome.hexBorderGold);
-      const r1 = Math.min(width, height) * 0.41;
-      const r2 = Math.min(width, height) * 0.455;
-      const r3 = Math.min(width, height) * 0.505;
-      g.circle(cx, cy, r1).stroke({ width: 2.0, color: goldColor, alpha: 0.42 });
-      g.circle(cx, cy, r2).stroke({ width: 1.2, color: goldColor, alpha: 0.34 });
-      drawDashedCircle(g, cx, cy, r3, 48, goldColor, 1.0, 0.28, 0.12);
+      const base = Math.min(width, height);
+      const r1 = base * 0.41;
+      const r2 = base * 0.455;
+      const r3 = base * 0.505;
+      g.circle(cx, cy, r1).stroke({ width: 2.0, color: goldColor, alpha: 0.46 });
+      g.circle(cx, cy, r1 * 0.965).stroke({ width: 0.9, color: goldColor, alpha: 0.22 });
+      g.circle(cx, cy, r2).stroke({ width: 1.3, color: goldColor, alpha: 0.36 });
+      drawDashedCircle(g, cx, cy, r3, 60, goldColor, 1.0, 0.28, 0.1);
 
-      // Etched degree ticks between inner and middle brass rings
-      for (let i = 0; i < 48; i++) {
-        const a = (i * Math.PI) / 24;
-        const major = i % 4 === 0;
-        const inner = major ? r1 * 0.96 : r1 * 0.982;
-        const outer = major ? r2 : r1 * 1.022;
+      // Etched vernier degree ticks (72 fine ticks, 12 major ticks extending to r2)
+      for (let i = 0; i < 72; i++) {
+        const a = (i * Math.PI) / 36;
+        const major = i % 6 === 0;
+        const mid = i % 3 === 0;
+        const inner = major ? r1 * 0.945 : mid ? r1 * 0.972 : r1 * 0.985;
+        const outer = major ? r2 * 1.01 : mid ? r1 * 1.032 : r1 * 1.018;
         g.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner)
           .lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer)
-          .stroke({ width: major ? 1.5 : 0.85, color: goldColor, alpha: major ? 0.4 : 0.2 });
+          .stroke({
+            width: major ? 1.5 : mid ? 1.0 : 0.75,
+            color: goldColor,
+            alpha: major ? 0.46 : mid ? 0.28 : 0.16,
+          });
+      }
+
+      // 4 cardinal brass diamond pointers (N / E / S / W)
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        const px = -sa;
+        const py = ca;
+        const tipR = r2 * 1.045;
+        const baseR = r1 * 0.98;
+        const midR = (tipR + baseR) * 0.52;
+        const halfW = 4.2;
+        g.poly([
+          cx + ca * tipR, cy + sa * tipR,
+          cx + ca * midR + px * halfW, cy + sa * midR + py * halfW,
+          cx + ca * baseR, cy + sa * baseR,
+          cx + ca * midR - px * halfW, cy + sa * midR - py * halfW,
+        ], true)
+          .fill({ color: goldColor, alpha: 0.42 })
+          .stroke({ width: 0.8, color: 0xfff3d1, alpha: 0.35 });
       }
       return;
     } else {
@@ -1362,25 +1390,37 @@ export class PixiRenderer implements GameRenderer {
             : kind === 'checkpoint'
               ? hexToPixiColor(OBSERVATORY_THEME.checkpointGold)
               : hexToPixiColor(OBSERVATORY_THEME.goalSanctum);
+        // Subtle inner brass bezel ring (always visible, crisp in both normal and minimalVisual modes)
+        bgOverlay
+          .poly(buildHexPoints(x, y, hexSize * 0.84, ys), true)
+          .stroke({ width: 1.2, color: ringCol, alpha: 0.55 });
         if (!this.minimalVisual) {
-          drawDashedCircle(bgOverlay, x, y, hexSize * 0.62, 10, ringCol, 1.2, 0.42, state.simTime * (kind === 'goal' ? -0.7 : 0.7), ys);
+          drawDashedCircle(bgOverlay, x, y, hexSize * 0.62, 12, ringCol, 1.3, 0.5, state.simTime * (kind === 'goal' ? -0.65 : 0.65), ys);
         }
+
+        const textVal =
+          kind === 'start'
+            ? state.spire ? '入口' : '起點'
+            : kind === 'goal'
+              ? state.spire ? '出口' : '終點'
+              : '★';
+        const pillY = y + hexSize * 0.52 * ys;
+        const pillW = kind === 'checkpoint' ? Math.max(18, hexSize * 0.42) : Math.max(28, hexSize * 0.72);
+        const pillH = Math.max(13, hexSize * 0.34);
+        bgOverlay
+          .roundRect(x - pillW * 0.5, pillY - pillH * 0.5, pillW, pillH, pillH * 0.5)
+          .fill({ color: 0x0f141e, alpha: 0.84 })
+          .stroke({ width: 1.0, color: ringCol, alpha: 0.82 });
 
         const lbl = this.acquireText(
           this.portalTextPool,
           portalTextIdx++,
           this.boardLabelLayer,
-          Math.max(10, Math.round(hexSize * 0.4)),
-          '#f8fafc',
+          Math.max(8, Math.round(hexSize * 0.27)),
+          '#fff3d1',
         );
-        const textVal =
-          kind === 'start'
-            ? state.spire ? '↘入口' : '起點'
-            : kind === 'goal'
-              ? state.spire ? '出口↘' : '終點'
-              : '★點';
         if (lbl.text !== textVal) lbl.text = textVal;
-        lbl.position.set(x, y);
+        lbl.position.set(x, pillY);
       }
     }
 
@@ -1484,6 +1524,26 @@ export class PixiRenderer implements GameRenderer {
             .lineTo(a.x + (b.x - a.x) * f2, a.y + (b.y - a.y) * f2);
         }
         pCore.stroke({ width: 1.8, color: 0x22d3ee, alpha: 0.65, cap: 'round' });
+      }
+
+      // Constellation star nodes at astrolabe path turn corners
+      if (isAstrolabePath) {
+        for (let i = 1; i < screenPts.length - 1; i++) {
+          const prev = pathToDraw[i - 1]!;
+          const curr = pathToDraw[i]!;
+          const next = pathToDraw[i + 1]!;
+          if (hexDistance(prev, curr) > 1 || hexDistance(curr, next) > 1) continue;
+          const dq1 = curr.q - prev.q;
+          const dr1 = curr.r - prev.r;
+          const dq2 = next.q - curr.q;
+          const dr2 = next.r - curr.r;
+          if (dq1 === dq2 && dr1 === dr2) continue;
+          const pt = screenPts[i]!;
+          pCore
+            .poly([pt.x, pt.y - 4.2, pt.x + 3.4, pt.y, pt.x, pt.y + 4.2, pt.x - 3.4, pt.y], true)
+            .fill({ color: 0xfff3d1, alpha: 0.85 })
+            .stroke({ width: 0.9, color: ribbonOuterColor, alpha: 0.9 });
+        }
       }
 
       // Sparse, calm directional chevrons (hidden in minimalVisual mode for static crisp path)
