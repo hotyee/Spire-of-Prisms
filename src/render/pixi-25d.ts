@@ -97,34 +97,47 @@ export function drawWallPillar25D(
     alpha: 0.34,
   });
 
-  // 2 front-facing extruded pillar faces
-  const lightSide = isNaturalRock ? 0x334155 : 0x475569;
-  const darkSide = isNaturalRock ? 0x1e293b : 0x263449;
-  const sideRim = isDemolishHighlight ? 0xf59e0b : isNaturalRock ? 0x64748b : 0x94a3b8;
+  // 2 front-facing extruded pillar faces (warm basalt stone for player walls, darker obsidian for natural rock)
+  const lightSide = isNaturalRock ? 0x2f3640 : 0x45413a;
+  const darkSide = isNaturalRock ? 0x1a1f26 : 0x272420;
+  const sideRim = isDemolishHighlight ? 0xf59e0b : isNaturalRock ? 0x64748b : 0xc29e5a;
   const faces = getHexFrontFaces(x, topY, r, ys, pillarDepth);
   for (const face of faces) {
     g.poly(flattenPoints(face.points), true)
       .fill({ color: face.shade === 'light' ? lightSide : darkSide, alpha: 0.98 })
-      .stroke({ width: 1, color: sideRim, alpha: isDemolishHighlight ? 0.72 : 0.38 });
+      .stroke({ width: 1.1, color: sideRim, alpha: isDemolishHighlight ? 0.8 : 0.48 });
   }
 
-  // Lifted beveled stone top
-  const topFill = isNaturalRock ? 0x283548 : 0x52647d;
-  const topStroke = isDemolishHighlight ? 0xfbbf24 : isNaturalRock ? 0x64748b : 0xcbd5e1;
+  // Lifted beveled stone top with antique brass frame
+  const topFill = isNaturalRock ? 0x262e38 : 0x524c43;
+  const topStroke = isDemolishHighlight ? 0xfbbf24 : isNaturalRock ? 0x64748b : 0xdcb973;
   const topPts = flattenPoints(getHexVertices2D(x, topY, r, ys));
   g.poly(topPts, true)
     .fill({ color: topFill, alpha: 0.98 })
     .stroke({
-      width: isDemolishHighlight ? 2.4 : 1.3,
+      width: isDemolishHighlight ? 2.4 : 1.5,
       color: topStroke,
-      alpha: isDemolishHighlight ? 0.96 : 0.65,
+      alpha: isDemolishHighlight ? 0.96 : 0.78,
     });
 
-  // Inner carved hex bevel on top face for crisp architectural readability
-  const innerPts = flattenPoints(getHexVertices2D(x, topY, r * 0.64 * (isDemolishHighlight ? pulse : 1), ys));
+  // Inner carved hex bevel on top face
+  const innerR = r * 0.68 * (isDemolishHighlight ? pulse : 1);
+  const innerPts = flattenPoints(getHexVertices2D(x, topY, innerR, ys));
   g.poly(innerPts, true)
-    .fill({ color: isNaturalRock ? 0x1e293b : 0x3b4c66, alpha: 0.78 })
-    .stroke({ width: 1, color: isDemolishHighlight ? 0xfde047 : 0x94a3b8, alpha: 0.45 });
+    .fill({ color: isNaturalRock ? 0x1c232b : 0x3a352e, alpha: 0.88 })
+    .stroke({ width: 1.0, color: isDemolishHighlight ? 0xfde047 : isNaturalRock ? 0x475569 : 0xc9a864, alpha: 0.56 });
+
+  // Subtle brass architectural inlay cross & crown diamond on constructed walls
+  if (!isNaturalRock) {
+    const arm = innerR * 0.62;
+    g.moveTo(x - arm, topY)
+      .lineTo(x + arm, topY)
+      .moveTo(x, topY - arm * ys)
+      .lineTo(x, topY + arm * ys)
+      .stroke({ width: 0.85, color: isDemolishHighlight ? 0xfef08a : 0xe6c87a, alpha: 0.34 });
+    g.poly([x, topY - 3.6 * ys, x + 3.6, topY, x, topY + 3.6 * ys, x - 3.6, topY], true)
+      .fill({ color: isDemolishHighlight ? 0xfde047 : 0xdcb973, alpha: 0.58 });
+  }
 
   return lift;
 }
