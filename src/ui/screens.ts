@@ -10,6 +10,7 @@ import {
   normalizeSchoolId,
   parseSeedShareInput,
   SCHOOL_DEFS,
+  SCHOOL_IDS,
   SPIRE2_FLOORS_PER_ACT,
   SPIRE2_RELICS_BY_ID,
   type SeedSharePayload,
@@ -73,6 +74,7 @@ export interface TitleScreenCallbacks {
   onContinue(): void;
   onStartSpire(payload?: SeedSharePayload | null): void;
   onSelectLord(lordId: LordId): void;
+  onSelectSchool?(schoolId: SchoolId): void;
   onSelectAscension(ascension: number): void;
   onOpenHallOfFame(): void;
   onOpenSettings(): void;
@@ -128,7 +130,7 @@ export function renderTitleScreen(
 
   const selectedLord = LORDS_BY_ID[meta.selectedLordId] ?? LORDS[0]!;
   const selectedAsc = Math.max(0, Math.min(10, Math.floor(meta.selectedAscension ?? 0)));
-  const selectedSchoolId = normalizeSchoolId(selectedLord.id);
+  const selectedSchoolId = meta.selectedSchoolId ?? normalizeSchoolId(selectedLord.id);
   const selectedSchool = SCHOOL_DEFS[selectedSchoolId];
 
   const continueSub = savedRun
@@ -146,9 +148,18 @@ export function renderTitleScreen(
     `
     : '';
 
-  const lordCardsHtml = LORDS.map((lord) => {
-    const active = lord.id === selectedLord.id;
-    const schoolId = normalizeSchoolId(lord.id);
+  const schoolToLegacyLord: Record<SchoolId, LordId> = {
+    tinker: 'architect',
+    ember_mortar: 'architect',
+    volt_conductor: 'architect',
+    prism_lens: 'geometer',
+    prism_weaver: 'gambler',
+    sculptor: 'alchemist',
+  };
+
+  const lordCardsHtml = SCHOOL_IDS.map((schoolId) => {
+    const active = schoolId === selectedSchoolId;
+    const legacyLordId = schoolToLegacyLord[schoolId];
     const school = SCHOOL_DEFS[schoolId];
     const ui = SCHOOL_UI[schoolId];
     const portraitUrl = getSchoolPortraitUrl(schoolId);
@@ -156,7 +167,7 @@ export function renderTitleScreen(
     const perkRow = ui.perks.map(([ic, val]) => `<span class="school-badge">${ASTROLABE_ICONS[ic]}${val}</span>`).join('');
     const costChip = ui.cost ? `<span class="school-badge school-badge-cost">${ui.cost}</span>` : '';
     return `
-      <button class="lord-showcase-card ${active ? 'selected' : ''}" data-lord-id="${lord.id}" style="--lord-accent:${school.accent}" title="${tooltip}">
+      <button class="lord-showcase-card ${active ? 'selected' : ''}" data-school-id="${schoolId}" data-lord-id="${legacyLordId}" style="--lord-accent:${school.accent}" title="${tooltip}">
         <span class="lord-showcase-portrait-wrap">
           <img class="lord-showcase-portrait" src="${portraitUrl}" alt="${school.name}" loading="eager" decoding="async" />
           <span class="lord-showcase-crest" aria-hidden="true">${ASTROLABE_ICONS[ui.icon]}</span>
@@ -233,12 +244,16 @@ export function renderTitleScreen(
   document.getElementById('btn-open-lord-select')?.addEventListener('click', () => setSelectOpen(true));
   document.getElementById('btn-close-lord-select')?.addEventListener('click', () => setSelectOpen(false));
 
-  container.querySelectorAll<HTMLButtonElement>('[data-lord-id]').forEach((btn) => {
+  container.querySelectorAll<HTMLButtonElement>('[data-school-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const id = btn.dataset.lordId as LordId | undefined;
-      if (id) {
+      const sid = btn.dataset.schoolId as SchoolId | undefined;
+      const lid = btn.dataset.lordId as LordId | undefined;
+      if (sid && callbacks.onSelectSchool) {
         container.dataset.lordSelectOpen = '1';
-        callbacks.onSelectLord(id);
+        callbacks.onSelectSchool(sid);
+      } else if (lid) {
+        container.dataset.lordSelectOpen = '1';
+        callbacks.onSelectLord(lid);
       }
     });
   });

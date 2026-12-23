@@ -1145,6 +1145,34 @@ export class PixiRenderer implements GameRenderer {
         const textVal = `⛏${EXCAVATE_MINE_COST}`;
         if (lbl.text !== textVal) lbl.text = textVal;
         lbl.position.set(x, y);
+      } else if (kind === 'ember_crucible') {
+        bgOverlay
+          .poly(buildHexPoints(x, y, hexSize * 0.88, ys), true)
+          .fill({ color: 0x450a0a, alpha: 0.86 })
+          .stroke({ width: 2, color: 0xf97316, alpha: 0.95 });
+        const lbl = this.acquireText(
+          this.portalTextPool,
+          portalTextIdx++,
+          this.boardLabelLayer,
+          Math.max(10, Math.round(hexSize * 0.44)),
+          '#fed7aa',
+        );
+        if (lbl.text !== '🔥') lbl.text = '🔥';
+        lbl.position.set(x, y);
+      } else if (kind === 'arc_pylon') {
+        bgOverlay
+          .poly(buildHexPoints(x, y, hexSize * 0.88, ys), true)
+          .fill({ color: 0x422006, alpha: 0.86 })
+          .stroke({ width: 2, color: 0xfacc15, alpha: 0.95 });
+        const lbl = this.acquireText(
+          this.portalTextPool,
+          portalTextIdx++,
+          this.boardLabelLayer,
+          Math.max(10, Math.round(hexSize * 0.44)),
+          '#fef08a',
+        );
+        if (lbl.text !== '⚡') lbl.text = '⚡';
+        lbl.position.set(x, y);
       } else if (kind === 'ancient_prism') {
         const restored = state.restoredPrisms.includes(k);
         const affordable = !restored && canInteractLandmark && state.gold >= RESTORE_PRISM_COST;

@@ -1,14 +1,16 @@
+import emberMortarUrl from '../assets/schools/ember_mortar.webp';
 import prismLensUrl from '../assets/schools/prism_lens.webp';
 import prismWeaverUrl from '../assets/schools/prism_weaver.webp';
 import sculptorUrl from '../assets/schools/sculptor.webp';
 import tinkerUrl from '../assets/schools/tinker.webp';
+import voltConductorUrl from '../assets/schools/volt_conductor.webp';
 import { SCHOOL_DEFS } from '../core/simulation';
 import type { SchoolId } from '../core/types';
 
 export const SCHOOL_PORTRAIT_URLS: Record<SchoolId, string> = {
   tinker: tinkerUrl,
-  ember_mortar: tinkerUrl,
-  volt_conductor: tinkerUrl,
+  ember_mortar: emberMortarUrl,
+  volt_conductor: voltConductorUrl,
   prism_lens: prismLensUrl,
   prism_weaver: prismWeaverUrl,
   sculptor: sculptorUrl,

@@ -812,6 +812,12 @@ export function renderGame(
         : canInteractLandmark && state.gold >= RESTORE_PRISM_COST
           ? '#d946ef'
           : '#6366f1';
+    } else if (kind === 'ember_crucible') {
+      ctx.fillStyle = '#450a0a';
+      ctx.strokeStyle = '#f97316';
+    } else if (kind === 'arc_pylon') {
+      ctx.fillStyle = '#422006';
+      ctx.strokeStyle = '#facc15';
     } else if (kind === 'rock') {
       ctx.fillStyle = isAstrolabe ? biome.rockTop : '#1e293b';
       ctx.strokeStyle = isAstrolabe ? biome.wallEdge : '#334155';

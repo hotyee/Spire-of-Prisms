@@ -6,7 +6,7 @@ import {
   UNLOCK_NODE_IDS,
   UNLOCK_NODES_BY_ID,
 } from './data';
-import type { GameState, LordId, RunConfig, RunConfigInput, UnlockNodeId } from './types';
+import type { GameState, LordId, RunConfig, RunConfigInput, SchoolId, UnlockNodeId } from './types';
 
 export interface StageRecord {
   stars: 0 | 1 | 2 | 3;
@@ -22,6 +22,7 @@ export interface MetaProgression {
   highestAscensionCleared: number; // -1..10
   highestEndlessWave?: number; // legacy global endless record
   selectedLordId: LordId;
+  selectedSchoolId?: SchoolId;
   selectedAscension: number; // 0..maxUnlockedAscension
   // M3.14 7-Stage Campaign progression
   unlockedStageIndex?: number; // 1..MAPS.length (1 = Stage 1 unlocked)

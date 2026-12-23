@@ -192,7 +192,7 @@ function buildRunConfigFromMeta(): RunConfig {
 const _bootCfg = buildRunConfigFromMeta();
 let state: GameState = createSpireRunState(currentSeed, {
   ..._bootCfg,
-  schoolId: normalizeSchoolId(_bootCfg.lordId),
+  schoolId: metaProgression.selectedSchoolId ?? normalizeSchoolId(_bootCfg.lordId),
   spire2Mode: true,
 });
 let paused = false;
@@ -610,7 +610,9 @@ function startSpireRun(seedOrPayload?: number | SeedSharePayload | null): void {
     ...baseCfg,
     ...(payload?.lordId ? { lordId: payload.lordId } : {}),
     ...(payload?.ascension !== undefined ? { ascension: payload.ascension } : {}),
-    schoolId: normalizeSchoolId(payload?.lordId ?? baseCfg.lordId),
+    schoolId: payload?.lordId
+      ? normalizeSchoolId(payload.lordId)
+      : (metaProgression.selectedSchoolId ?? normalizeSchoolId(baseCfg.lordId)),
     spire2Mode: true,
   };
   state = createSpireRunState(chosenSeed, spireCfg);
@@ -722,6 +724,16 @@ function showTitleScreen(saveCurrent = true): void {
       },
       onSelectLord: (lordId) => {
         metaProgression.selectedLordId = lordId;
+        metaProgression.selectedSchoolId = normalizeSchoolId(lordId);
+        saveMetaProgression(platform, metaProgression);
+        showTitleScreen(false);
+      },
+      onSelectSchool: (schoolId) => {
+        metaProgression.selectedSchoolId = schoolId;
+        if (schoolId === 'prism_lens') metaProgression.selectedLordId = 'geometer';
+        else if (schoolId === 'prism_weaver') metaProgression.selectedLordId = 'gambler';
+        else if (schoolId === 'sculptor') metaProgression.selectedLordId = 'alchemist';
+        else metaProgression.selectedLordId = 'architect';
         saveMetaProgression(platform, metaProgression);
         showTitleScreen(false);
       },

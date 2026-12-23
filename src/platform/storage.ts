@@ -79,6 +79,9 @@ const MetaProgressionV2Schema = z.object({
   highestAscensionCleared: z.number().int().min(-1).max(10).optional(),
   highestEndlessWave: z.number().int().nonnegative().optional(),
   selectedLordId: LordIdSchema,
+  selectedSchoolId: z
+    .enum(['tinker', 'ember_mortar', 'volt_conductor', 'prism_lens', 'prism_weaver', 'sculptor'])
+    .optional(),
   selectedAscension: z.number().int().min(0).max(10),
   unlockedStageIndex: z.number().int().min(1).max(20).optional(),
   selectedMapId: z.string().min(1).optional(),
@@ -342,6 +345,7 @@ export function loadMetaProgression(platform: PlatformAdapter): MetaLoadResult {
         highestAscensionCleared,
         highestEndlessWave: parsed.highestEndlessWave ?? 0,
         selectedLordId: parsed.selectedLordId,
+        ...(parsed.selectedSchoolId ? { selectedSchoolId: parsed.selectedSchoolId } : {}),
         selectedAscension,
         unlockedStageIndex: Math.max(1, Math.min(MAPS.length, parsed.unlockedStageIndex ?? 1)),
         selectedMapId:
@@ -377,6 +381,7 @@ export function saveMetaProgression(platform: PlatformAdapter, meta: MetaProgres
     highestAscensionCleared: Math.max(-1, Math.min(10, Math.floor(meta.highestAscensionCleared))),
     highestEndlessWave: nonNegInt(meta.highestEndlessWave ?? 0),
     selectedLordId: LORD_IDS.includes(meta.selectedLordId) ? meta.selectedLordId : 'architect',
+    ...(meta.selectedSchoolId ? { selectedSchoolId: meta.selectedSchoolId } : {}),
     selectedAscension: Math.max(0, Math.min(maxAsc, Math.floor(meta.selectedAscension))),
     unlockedStageIndex: Math.max(1, Math.min(MAPS.length, Math.floor(meta.unlockedStageIndex ?? 1))),
     selectedMapId:
