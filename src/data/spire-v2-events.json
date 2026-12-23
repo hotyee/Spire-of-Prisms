@@ -125,6 +125,18 @@
       ]
     },
     {
+      "id": "s2e_volt_conductor_spire",
+      "icon": "⚡",
+      "title": "雷弧避雷塔",
+      "pool": "school",
+      "schoolId": "volt_conductor",
+      "description": "高聳的銅製導雷樁在星盤上空滋滋作響，隨時準備將雷霆拉過整座迷宮。",
+      "choices": [
+        { "label": "注入過載（maxHp -2）", "detail": "獲得「S2R-V01 超導線圈」或 +65G" },
+        { "label": "立樁引雷", "detail": "獲得 2 張導雷樁卡" }
+      ]
+    },
+    {
       "id": "s2e_earth_awakening_stele",
       "icon": "🪨",
       "title": "大地覺醒之碑",

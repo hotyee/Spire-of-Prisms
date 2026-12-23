@@ -282,6 +282,9 @@ function applyRelicImmediateEffects(state: GameState, relicId: string): void {
   if (relicId === 'S2R-E03' && state.spire) {
     state.spire.terraformHand.push(createTerraformCard(state, 'ember_crucible'));
   }
+  if (relicId === 'S2R-V03' && state.spire) {
+    state.spire.terraformHand.push(createTerraformCard(state, 'arc_pylon'));
+  }
 }
 
 function generateBetweenMapShop(

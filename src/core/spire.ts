@@ -10,6 +10,8 @@ import {
   applyPrismWeaverRunStartKit,
   applySculptorRunStartKit,
   applyTinkerActBonus,
+  applyVoltConductorActBonus,
+  applyVoltConductorRunStartKit,
   drawSculptorCardChoices,
   isSculptorMode,
 } from './schools';
@@ -757,6 +759,8 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
       applyTinkerActBonus(base, true);
     } else if (configInput.schoolId === 'ember_mortar') {
       applyEmberMortarRunStartKit(base);
+    } else if (configInput.schoolId === 'volt_conductor') {
+      applyVoltConductorRunStartKit(base);
     } else if (configInput.schoolId === 'prism_lens') {
       applyPrismLensRunStartKit(base);
     } else if (configInput.schoolId === 'prism_weaver') {
@@ -822,6 +826,7 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shape
   );
   applyTinkerActBonus(state, false);
   applyEmberMortarActBonus(state);
+  applyVoltConductorActBonus(state);
   applyPrismLensActBonus(state);
   state.spire.terraformHand.push(createTerraformCard(state, 'checkpoint'));
   if (state.relics.includes('S2R-T05')) {

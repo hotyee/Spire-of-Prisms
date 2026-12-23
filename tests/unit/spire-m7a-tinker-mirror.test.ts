@@ -12,10 +12,17 @@ import {
 import { hexKey } from '../../src/core/hex';
 
 describe('Spire M7-A: School identity & legacy Lord ID mapping', () => {
-  it('defines all 5 redesigned schools with distinct metadata (prism_lens replaces mirror, ember_mortar added)', () => {
-    expect(SCHOOL_IDS).toEqual(['tinker', 'ember_mortar', 'prism_lens', 'prism_weaver', 'sculptor']);
+  it('defines all 6 redesigned schools with distinct metadata (prism_lens replaces mirror, ember_mortar + volt_conductor added)', () => {
+    expect(SCHOOL_IDS).toEqual([
+      'tinker',
+      'ember_mortar',
+      'volt_conductor',
+      'prism_lens',
+      'prism_weaver',
+      'sculptor',
+    ]);
     const names = new Set(SCHOOL_IDS.map((id) => SCHOOL_DEFS[id].name));
-    expect(names.size).toBe(5);
+    expect(names.size).toBe(6);
   });
 
   it('maps legacy Lord IDs and retired mirror ID safely to active SchoolIds', () => {

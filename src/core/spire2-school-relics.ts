@@ -5,6 +5,9 @@ import {
   PRISM_LENS_BOUNCE_BONUS,
   PRISM_LENS_MAX_BOUNCES,
   PRISM_LENS_MAX_HITS_PER_ENEMY,
+  VOLT_CONDUCTOR_MAX_PYLON_HOPS,
+  VOLT_CONDUCTOR_PYLON_BONUS,
+  VOLT_CONDUCTOR_PYLON_RANGE,
   SCULPTOR_BOSS_BURN_PCT,
   SCULPTOR_RESONANCE_MAX_STACKS,
   SCULPTOR_RESONANCE_PER_STACK,
@@ -121,6 +124,30 @@ export function getEmberMortarMaxHitsPerEnemy(state: GameState): number {
 /** S2R-E03 鑄造工坊: grants +1 extra ember_crucible card on each Act expansion. */
 export function hasEmberMortarWorkshopRelic(state: GameState): boolean {
   return hasS2Relic(state, 'S2R-E03');
+}
+
+// =========================================================================
+// ⚡ Volt Conductor (雷脈導師) — S2R-V01 .. S2R-V03
+// =========================================================================
+
+/** S2R-V01 超導線圈: pylon arc relay damage bonus +20% -> +35% per pylon. */
+export function getVoltConductorPylonBonus(state: GameState): number {
+  return hasS2Relic(state, 'S2R-V01') ? 0.35 : VOLT_CONDUCTOR_PYLON_BONUS;
+}
+
+/** S2R-V02 高壓矩陣: post-pylon arc jump range 3 -> 4 hexes. */
+export function getVoltConductorPylonRange(state: GameState): number {
+  return hasS2Relic(state, 'S2R-V02') ? 4 : VOLT_CONDUCTOR_PYLON_RANGE;
+}
+
+/** S2R-V02 高壓矩陣: max pylon relays per chain 3 -> 5. */
+export function getVoltConductorMaxPylonHops(state: GameState): number {
+  return hasS2Relic(state, 'S2R-V02') ? 5 : VOLT_CONDUCTOR_MAX_PYLON_HOPS;
+}
+
+/** S2R-V03 避雷工坊: grants +1 extra arc_pylon card on each Act expansion. */
+export function hasVoltConductorWorkshopRelic(state: GameState): boolean {
+  return hasS2Relic(state, 'S2R-V03');
 }
 
 // =========================================================================
