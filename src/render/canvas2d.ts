@@ -1308,21 +1308,34 @@ export function renderGame(
       ctx.fillStyle = 'rgba(2, 6, 23, 0.5)';
       ctx.fill();
 
-      // Extruded stone+gold pedestal
+      // Extruded warm basalt + antique brass pedestal
       const pedDepth = Math.max(4, -towerLift);
       drawQuadFaces2D(
         ctx,
         getHexFrontFaces(x, topY, hexSize * 0.78, ys, pedDepth),
-        '#475569',
-        '#1e293b',
-        'rgba(250, 204, 21, 0.35)',
+        '#4a443b',
+        '#26211c',
+        'rgba(201, 168, 100, 0.62)',
       );
       drawHexPolygon(ctx, x, topY, hexSize * 0.78, ys);
-      ctx.fillStyle = '#334155';
-      ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
-      ctx.lineWidth = 1.2;
+      ctx.fillStyle = '#332d26';
+      ctx.strokeStyle = '#dcb973';
+      ctx.lineWidth = 1.4;
       ctx.fill();
       ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(230, 200, 122, 0.75)';
+      ctx.lineWidth = 1.25;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3 + Math.PI / 6;
+        const dx = Math.cos(a) * hexSize * 0.78;
+        const dy = Math.sin(a) * hexSize * 0.78 * ys;
+        ctx.beginPath();
+        ctx.moveTo(x + dx * 0.84, topY + dy * 0.84);
+        ctx.lineTo(x + dx * 0.52, topY + dy * 0.52 - 1.5);
+        ctx.stroke();
+      }
     }
 
     if (tower.isMirrorEcho) {
