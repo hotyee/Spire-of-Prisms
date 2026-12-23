@@ -2406,6 +2406,24 @@ body[data-ftue-hint='use_terraform'] [data-terraform-uid]:first-child {
   flex-direction: column;
   gap: 5px;
   align-items: flex-start;
+  text-align: left;
+}
+
+.draft-desc {
+  display: block;
+  width: 100%;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: rgba(240, 234, 220, 0.86);
+  white-space: normal;
+  word-break: break-word;
+  text-align: left;
+}
+
+.draft-opt-compact .shop-price-row {
+  width: 100%;
+  justify-content: flex-end;
 }
 
 .shop-service-row {
