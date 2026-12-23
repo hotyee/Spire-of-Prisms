@@ -270,88 +270,160 @@ export function drawCrystalSpire25D(
   palette: CrystalSpirePalette,
   options: { scale?: number; recoil?: number; hasHalo?: boolean; haloColor?: number } = {},
 ): number {
+  const t = Math.max(1, Math.min(7, tier));
   const scale = (options.scale ?? 1) * (options.recoil ?? 1);
-  const spireH = hexSize * (0.76 + Math.min(tier, 7) * 0.11) * scale;
-  const halfW = hexSize * (0.34 + Math.min(tier, 7) * 0.022) * scale;
-  const waistY = baseY - spireH * 0.36;
-  const shoulderY = baseY - spireH * 0.72;
+  const fullDetail = (options.scale ?? 1) >= 0.9;
+
+  // Distinct proportions per tier so silhouette changes unmistakably from T1 -> T7
+  const heightMult = [0.68, 0.88, 1.0, 1.12, 1.24, 1.36, 1.48][t - 1]!;
+  const widthMult = [0.36, 0.35, 0.38, 0.44, 0.39, 0.43, 0.46][t - 1]!;
+  const spireH = hexSize * heightMult * scale;
+  const halfW = hexSize * widthMult * scale;
+  const waistFrac = t === 1 ? 0.34 : t === 4 ? 0.46 : t >= 5 ? 0.32 : 0.38;
+  const shoulderFrac = t === 1 ? 0.78 : t === 4 ? 0.76 : 0.72;
+  const waistY = baseY - spireH * waistFrac;
+  const shoulderY = baseY - spireH * shoulderFrac;
   const apexY = baseY - spireH;
   const footY = baseY + hexSize * 0.06 * ys;
   const centerY = baseY - spireH * 0.48;
 
-  // Flanking side crystal shards for T3+ towers (strong 3D silhouette progression)
-  if (tier >= 3 && (options.scale ?? 1) >= 0.9) {
-    const shardH = spireH * (tier >= 5 ? 0.54 : 0.42);
-    const shardW = halfW * 0.46;
-    const spreadX = halfW * 1.18;
-    for (const dir of [-1, 1] as const) {
-      const sx = x + dir * spreadX;
-      const sBaseY = baseY - hexSize * 0.04;
-      const sTipX = sx + dir * shardW * 0.35;
-      const sTipY = sBaseY - shardH;
-      const outerCol = dir < 0 ? palette.highlight : palette.deep;
-      const innerCol = dir < 0 ? palette.mid : palette.deep;
-      g.poly([sx, sBaseY, sx - shardW * 0.55, sBaseY - shardH * 0.45, sTipX, sTipY], true)
-        .fill({ color: outerCol, alpha: 0.94 })
-        .stroke({ width: 0.9, color: palette.rim, alpha: 0.65 });
-      g.poly([sx, sBaseY, sTipX, sTipY, sx + shardW * 0.55, sBaseY - shardH * 0.45], true)
-        .fill({ color: innerCol, alpha: 0.94 })
-        .stroke({ width: 0.9, color: palette.rim, alpha: 0.5 });
-    }
-  }
-
   // Soft cast shadow on pedestal under the hovering crystal tip
-  g.ellipse(x, baseY + hexSize * 0.02 * ys, halfW * 0.85, halfW * 0.44 * ys).fill({
+  g.ellipse(x, baseY + hexSize * 0.02 * ys, halfW * 0.88, halfW * 0.44 * ys).fill({
     color: 0x020617,
     alpha: 0.48,
   });
 
-  // Main 3D faceted obelisk body:
-  // 1) Left sunlit facet
-  g.poly(
-    [x - halfW, waistY, x - halfW * 0.74, shoulderY, x, apexY, x - halfW * 0.14, waistY + halfW * 0.22, x, footY],
-    true,
-  )
-    .fill({ color: palette.highlight, alpha: 0.98 })
-    .stroke({ width: 1, color: palette.core, alpha: 0.6 });
+  // T4+: Brass lotus collar cradle sitting around the lower base of the gem
+  if (t >= 4 && fullDetail) {
+    g.ellipse(x, baseY - spireH * 0.14, halfW * 1.12, halfW * 0.4 * ys).stroke({
+      width: 1.4,
+      color: 0xe6c87a,
+      alpha: 0.78,
+    });
+  }
 
-  // 2) Right shadowed facet
-  g.poly(
-    [x, footY, x + halfW * 0.14, waistY + halfW * 0.22, x, apexY, x + halfW * 0.74, shoulderY, x + halfW, waistY],
-    true,
-  )
-    .fill({ color: palette.deep, alpha: 0.98 })
-    .stroke({ width: 1, color: palette.rim, alpha: 0.5 });
+  // T3+: Flanking side crystal shards (second wider outer pair at T6+)
+  if (t >= 3 && fullDetail) {
+    const drawWingPair = (spread: number, hFrac: number, wFrac: number, tilt: number): void => {
+      const shardH = spireH * hFrac;
+      const shardW = halfW * wFrac;
+      for (const dir of [-1, 1] as const) {
+        const sx = x + dir * halfW * spread;
+        const sBaseY = baseY - hexSize * 0.04;
+        const sTipX = sx + dir * shardW * tilt;
+        const sTipY = sBaseY - shardH;
+        const outerCol = dir < 0 ? palette.highlight : palette.deep;
+        const innerCol = dir < 0 ? palette.mid : palette.deep;
+        g.poly([sx, sBaseY, sx - shardW * 0.55, sBaseY - shardH * 0.45, sTipX, sTipY], true)
+          .fill({ color: outerCol, alpha: 0.94 })
+          .stroke({ width: 0.9, color: palette.rim, alpha: 0.65 });
+        g.poly([sx, sBaseY, sTipX, sTipY, sx + shardW * 0.55, sBaseY - shardH * 0.45], true)
+          .fill({ color: innerCol, alpha: 0.94 })
+          .stroke({ width: 0.9, color: palette.rim, alpha: 0.5 });
+      }
+    };
+    drawWingPair(1.16, t >= 5 ? 0.54 : 0.42, 0.46, 0.35);
+    if (t >= 6) {
+      drawWingPair(1.56, 0.36, 0.36, 0.62);
+    }
+  }
 
-  // 3) Center front diamond facet (catches rich saturated core color)
-  g.poly(
-    [x, apexY, x + halfW * 0.44, waistY, x, footY, x - halfW * 0.44, waistY],
-    true,
-  )
-    .fill({ color: palette.mid, alpha: 0.96 })
-    .stroke({ width: 1.1, color: palette.core, alpha: 0.78 });
+  if (t === 1) {
+    // T1: Rough slanted uncut crystal shard (flat beveled top, modest asymmetric facets)
+    const bevelL = x - halfW * 0.38;
+    const bevelR = x + halfW * 0.32;
+    const bevelLY = apexY + spireH * 0.14;
+    const bevelRY = apexY;
+    g.poly([x - halfW * 0.88, waistY, bevelL, bevelLY, x - halfW * 0.06, waistY + halfW * 0.18, x, footY], true)
+      .fill({ color: palette.highlight, alpha: 0.98 })
+      .stroke({ width: 1, color: palette.core, alpha: 0.55 });
+    g.poly([x, footY, x - halfW * 0.06, waistY + halfW * 0.18, bevelR, bevelRY, x + halfW * 0.82, waistY], true)
+      .fill({ color: palette.deep, alpha: 0.98 })
+      .stroke({ width: 1, color: palette.rim, alpha: 0.5 });
+    g.poly([bevelL, bevelLY, bevelR, bevelRY, x + halfW * 0.36, waistY, x, footY, x - halfW * 0.38, waistY], true)
+      .fill({ color: palette.mid, alpha: 0.96 })
+      .stroke({ width: 1.05, color: palette.core, alpha: 0.72 });
+    g.moveTo(x - halfW * 0.38, waistY)
+      .lineTo(bevelL, bevelLY)
+      .lineTo(bevelR, bevelRY)
+      .stroke({ width: 1.3, color: 0xffffff, alpha: 0.82, cap: 'round', join: 'round' });
+  } else {
+    // T2–T7: Multi-faceted spire (T4 widens into a broad diamond chalice; T5+ elongates into an obelisk)
+    const shoulderW = t === 4 ? halfW * 0.96 : t >= 5 ? halfW * 0.62 : halfW * 0.74;
+    const centerW = t === 4 ? halfW * 0.56 : halfW * 0.44;
 
-  // 4) Luminous inner prism core, stained-glass waist ridge & razor-sharp left-ridge specular highlight
-  g.poly(
-    [x, apexY + spireH * 0.18, x + halfW * 0.22, waistY, x, footY - spireH * 0.14, x - halfW * 0.22, waistY],
-    true,
-  )
-    .fill({ color: palette.core, alpha: 0.78 })
-    .stroke({ width: 0.85, color: 0xfff8e6, alpha: 0.46 });
+    // 1) Left sunlit facet
+    g.poly(
+      [x - halfW, waistY, x - shoulderW, shoulderY, x, apexY, x - halfW * 0.14, waistY + halfW * 0.22, x, footY],
+      true,
+    )
+      .fill({ color: palette.highlight, alpha: 0.98 })
+      .stroke({ width: 1, color: palette.core, alpha: 0.6 });
 
-  g.moveTo(x - halfW * 0.44, waistY)
-    .lineTo(x + halfW * 0.44, waistY)
-    .stroke({ width: 0.75, color: 0xffffff, alpha: 0.32 });
+    // 2) Right shadowed facet
+    g.poly(
+      [x, footY, x + halfW * 0.14, waistY + halfW * 0.22, x, apexY, x + shoulderW, shoulderY, x + halfW, waistY],
+      true,
+    )
+      .fill({ color: palette.deep, alpha: 0.98 })
+      .stroke({ width: 1, color: palette.rim, alpha: 0.5 });
 
-  g.moveTo(x - halfW * 0.44, waistY)
-    .lineTo(x, apexY)
-    .stroke({ width: 1.5, color: 0xffffff, alpha: 0.9, cap: 'round' });
+    // 3) Center front diamond facet
+    g.poly(
+      [x, apexY, x + centerW, waistY, x, footY, x - centerW, waistY],
+      true,
+    )
+      .fill({ color: palette.mid, alpha: 0.96 })
+      .stroke({ width: 1.1, color: palette.core, alpha: 0.78 });
+
+    // 4) Luminous inner prism core, stained-glass waist ridge & left-ridge specular highlight
+    g.poly(
+      [x, apexY + spireH * 0.18, x + halfW * 0.22, waistY, x, footY - spireH * 0.14, x - halfW * 0.22, waistY],
+      true,
+    )
+      .fill({ color: palette.core, alpha: 0.78 })
+      .stroke({ width: 0.85, color: 0xfff8e6, alpha: 0.46 });
+
+    g.moveTo(x - centerW, waistY)
+      .lineTo(x + centerW, waistY)
+      .stroke({ width: 0.75, color: 0xffffff, alpha: 0.34 });
+
+    g.moveTo(x - centerW, waistY)
+      .lineTo(x, apexY)
+      .stroke({ width: 1.5, color: 0xffffff, alpha: 0.9, cap: 'round' });
+  }
 
   // Crisp crown starlight glint near upper crystal facet
   const gx = x - halfW * 0.18;
   const gy = apexY + spireH * 0.26;
   g.poly([gx, gy - 2.6, gx + 1.8, gy, gx, gy + 2.6, gx - 1.8, gy], true)
     .fill({ color: 0xffffff, alpha: 0.92 });
+
+  // T5+: Permanent golden astrolabe collar band around obelisk waist
+  if (t >= 5 && fullDetail) {
+    g.ellipse(x, waistY, halfW * 1.18, halfW * 0.4 * ys).stroke({
+      width: 1.35,
+      color: 0xf4d58d,
+      alpha: 0.85,
+    });
+  }
+
+  // T6+: Floating apex star-diamond crown & radiating brass spikes
+  if (t >= 6 && fullDetail) {
+    const crownY = apexY - hexSize * 0.26;
+    const crownR = hexSize * (t >= 7 ? 0.16 : 0.13);
+    const spikes = t >= 7 ? 5 : 3;
+    for (let i = 0; i < spikes; i++) {
+      const frac = i / (spikes - 1) - 0.5;
+      const a = -Math.PI / 2 + frac * Math.PI * 0.92;
+      g.moveTo(x + Math.cos(a) * crownR * 1.1, crownY + Math.sin(a) * crownR * 1.1)
+        .lineTo(x + Math.cos(a) * crownR * 2.25, crownY + Math.sin(a) * crownR * 2.25)
+        .stroke({ width: 1.2, color: 0xfff3d1, alpha: 0.86, cap: 'round' });
+    }
+    g.poly([x, crownY - crownR, x + crownR * 0.72, crownY, x, crownY + crownR, x - crownR * 0.72, crownY], true)
+      .fill({ color: 0xfffbeb, alpha: 0.96 })
+      .stroke({ width: 1.1, color: 0xf4d58d, alpha: 0.96 });
+  }
 
   // Optional double orbiting astrolabe halo ring for awakened / overcharged / T5+ spires
   if (options.hasHalo) {
