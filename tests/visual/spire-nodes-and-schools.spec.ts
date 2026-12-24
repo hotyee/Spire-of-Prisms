@@ -142,6 +142,7 @@ test.describe('Spire 2.0 Non-Combat Nodes, 4 Schools, Terraform & Meta E2E', () 
         drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       }
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
+      drv.setTowerTierForTest(drv.getTowerIds()[0]!, 3);
       drv.dispatch({ type: 'SELECT_TOWER', towerId: drv.getTowerIds()[0]! });
     }, SEED);
     await expect(page.locator('#panel-inventory [data-bag-equip]')).toHaveCount(2);
@@ -153,7 +154,7 @@ test.describe('Spire 2.0 Non-Combat Nodes, 4 Schools, Terraform & Meta E2E', () 
     expect(errors).toEqual([]);
   });
 
-  test('School: sculptor (alchemist) enters PREP with 3-pick-1 card draft and terrain core upgrade button', async ({
+  test('School: sculptor (alchemist) enters PREP with 3-pick-1 card draft and auto-Act terrain core badge', async ({
     page,
   }) => {
     const errors = await openTestMode(page, '&renderer=canvas2d');
@@ -166,7 +167,8 @@ test.describe('Spire 2.0 Non-Combat Nodes, 4 Schools, Terraform & Meta E2E', () 
     await expect(page.locator('[data-sculptor-idx]')).toHaveCount(3);
     await page.locator('[data-sculptor-idx="0"]').click();
     await expect(page.locator('[data-sculptor-idx]')).toHaveCount(0);
-    await expect(page.locator('#btn-upgrade-terrain-core')).toBeVisible();
+    await expect(page.locator('#hud-terrain-core')).toBeVisible();
+    await expect(page.locator('#hud-terrain-core')).toContainText('Lv.1');
 
     expect(errors).toEqual([]);
   });

@@ -81,7 +81,9 @@ export function getMaxElementSockets(tier: GemTier): number {
 
 export function getTowerMaxElementSockets(tower: Tower, state?: GameState): number {
   if (state?.spire2Mode) {
-    return Math.min(2, getMaxElementSockets(tower.tier));
+    if (tower.tier >= 4) return 2;
+    if (tower.tier >= 3) return 1;
+    return 0;
   }
   return tower.slotLimitBroken ? 3 : Math.min(2, getMaxElementSockets(tower.tier));
 }

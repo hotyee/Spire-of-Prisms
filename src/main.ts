@@ -6,7 +6,6 @@ import {
   createSpireRunState,
   dispatchCommand,
   FIXED_DT,
-  getNextPoolUpgradeCost,
   getSelectableSpireNodeIds,
   getTowerMaxElementSockets,
   getWaveDefForState,
@@ -27,7 +26,7 @@ import {
   SPIRE2_POOL_LEVELS,
   SPIRE2_RELICS_BY_ID,
 } from './core/simulation';
-import type { GameState, HexCoord, RunConfig } from './core/types';
+import type { GameState, GemTier, HexCoord, RunConfig } from './core/types';
 import {
   applyCompletedRunToMeta,
   clearAllStoredData,
@@ -100,9 +99,7 @@ const hudWave = document.getElementById('hud-wave')!;
 const hudHp = document.getElementById('hud-hp')!;
 const hudGold = document.getElementById('hud-gold')!;
 const hudPath = document.getElementById('hud-path')!;
-const hudPool = document.getElementById('hud-pool')!;
 const mapSubtitle = document.getElementById('map-subtitle')!;
-const btnUpgradePool = document.getElementById('btn-upgrade-pool') as HTMLButtonElement;
 const btnAwakeningRecipes = document.getElementById('btn-awakening-recipes') as HTMLButtonElement;
 const btnSpeed = document.getElementById('btn-speed') as HTMLButtonElement;
 const btnPause = document.getElementById('btn-pause') as HTMLButtonElement;
@@ -958,11 +955,6 @@ function bindCanvasEvents(targetCanvas: HTMLCanvasElement): void {
 }
 
 // Topbar controls
-btnUpgradePool.addEventListener('click', () => {
-  if (!renderer || screen !== 'playing') return;
-  dispatch({ type: 'UPGRADE_POOL' });
-});
-
 btnAwakeningRecipes.addEventListener('click', () => {
   if (!renderer || screen !== 'playing') return;
   sound.play('click');
@@ -1110,23 +1102,32 @@ function renderInventory(): void {
             const ocTag = g.overcharge ? `+${g.overcharge}` : '';
             const isSame = Boolean(selectedTower && g.color === selectedTower.color);
             const hasSameColor = Boolean(selectedTower?.elementSockets.some((s) => s.color === g.color));
+            const maxSlots = selectedTower ? getTowerMaxElementSockets(selectedTower, state) : 0;
+            const noSlot = Boolean(selectedTower && maxSlots <= 0);
             const allLocked = Boolean(
               selectedTower &&
+                !noSlot &&
                 !hasSameColor &&
-                selectedTower.elementSockets.length >= getTowerMaxElementSockets(selectedTower) &&
+                selectedTower.elementSockets.length >= maxSlots &&
                 selectedTower.elementSockets.every((s) => isSocketColorLockedByAwakening(selectedTower, s.color)),
             );
-            const disabled = !selectedTower || !canModifySockets || allLocked;
+            const disabled = !selectedTower || !canModifySockets || noSlot || allLocked;
             const btnLabel = !selectedTower
               ? '選塔'
-              : allLocked
-                ? ASTROLABE_ICONS.lock
-                : hasSameColor
-                  ? '換'
-                  : isSame
-                    ? '★'
-                    : '+';
-            const desc = isSame ? sp.sameColorSummary : sp.socketSummary;
+              : noSlot
+                ? '需T3'
+                : allLocked
+                  ? ASTROLABE_ICONS.lock
+                  : hasSameColor
+                    ? '換'
+                    : isSame
+                      ? '★'
+                      : '+';
+            const desc = noSlot
+              ? '需 T3+ 塔才可鑲嵌（T3 1槽 / T4+ 2槽）'
+              : isSame
+                ? sp.sameColorSummary
+                : sp.socketSummary;
             return `
               <div class="bag-item bag-item-compact" title="${sp.name} T${g.tier}${ocTag}｜${desc}">
                 <span class="ui-chip-row">
@@ -1266,8 +1267,14 @@ function updateHud(): void {
   const fullSub = state.map.modifier
     ? `Stage ${state.map.stageNumber} · ${state.map.name} — ${state.map.subtitle} ｜ ${state.map.modifier.tag}`
     : `Stage ${state.map.stageNumber} · ${state.map.name} — ${state.map.subtitle}`;
+  const poolTable = SPIRE2_POOL_LEVELS;
+  const poolDef = poolTable[Math.min(poolTable.length - 1, Math.max(0, state.poolLevel - 1))]!;
+  const oddsParts = poolDef.odds
+    .map((pct, i) => (pct > 0 ? `T${i + 1}:${pct}%` : ''))
+    .filter(Boolean)
+    .join(' / ');
   mapSubtitle.textContent = stagePrefix;
-  mapSubtitle.title = fullSub;
+  mapSubtitle.title = `${fullSub}｜抽池 ${oddsParts}`;
   hudWave.textContent = state.endlessMode ? `∞ W${state.wave}` : `${state.wave} / ${state.map.waves.length}`;
   hudHp.textContent =
     state.tempShield > 0
@@ -1276,21 +1283,6 @@ function updateHud(): void {
   hudGold.textContent = `${state.gold}`;
   const steps = Math.max(0, state.path.length - 1);
   hudPath.textContent = `${steps} · ${state.baselinePathSeconds.toFixed(1)}s`;
-
-  const poolTable = SPIRE2_POOL_LEVELS;
-  const poolDef = poolTable[state.poolLevel - 1] ?? poolTable[poolTable.length - 1]!;
-  hudPool.textContent = `Lv.${state.poolLevel}`;
-  hudPool.title = `T1:${poolDef.odds[0]}% / T2:${poolDef.odds[1]}% / T3:${poolDef.odds[2]}% / T4:${poolDef.odds[3]}% / T5:${poolDef.odds[4]}%（2=+1, 3=+2, 4=+3, 5=+4；超T7轉★超載+1/+2）`;
-  const nextCost = getNextPoolUpgradeCost(state);
-  if (nextCost === null) {
-    btnUpgradePool.textContent = 'MAX';
-    btnUpgradePool.title = `已滿級 (Lv.${state.poolLevel})`;
-    btnUpgradePool.disabled = true;
-  } else {
-    btnUpgradePool.textContent = `↑${state.poolLevel + 1} · ${nextCost}G`;
-    btnUpgradePool.title = `升至 Lv.${state.poolLevel + 1}（${nextCost}G）`;
-    btnUpgradePool.disabled = state.gold < nextCost;
-  }
 
   renderModeBanner();
   renderBossBanner();
@@ -1501,6 +1493,7 @@ interface GameTestDriver {
   triggerVictoryForTest(): void;
   triggerDefeatForTest(): void;
   triggerSpireBossClearForTest(): void;
+  setTowerTierForTest(towerId: number, tier: GemTier): boolean;
 }
 
 declare global {
@@ -1670,6 +1663,14 @@ async function boot(): Promise<void> {
         state.phase = 'DEFEAT';
         handlePhaseTransitionPersistence(prev);
         flushPresentation();
+      },
+      setTowerTierForTest: (towerId: number, tier: GemTier) => {
+        const t = state.towers.find((tw) => tw.id === towerId);
+        if (!t) return false;
+        t.tier = tier;
+        uiDirty = true;
+        flushPresentation();
+        return true;
       },
     };
     showTitleScreen(false);

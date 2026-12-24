@@ -1,6 +1,8 @@
+import { getMaxPoolLevel } from './build';
 import { GEM_COLORS, MAPS_BY_ID } from './data';
 import { assertInvariants } from './invariants';
-import { buildElevationForMap } from './state';
+import { SPIRE2_MAX_TERRAIN_CORE_LEVEL } from './spire2';
+import { buildElevationForMap, getTowerMaxElementSockets } from './state';
 import type { GameState } from './types';
 
 export const SAVE_FORMAT_VERSION = 3; // v3 (M5-E2): player-chosen Spire shapes; older saves are discarded
@@ -143,6 +145,29 @@ export function deserializeState(rawJson: string): GameState {
         }
       }
       t.elementSockets = kept;
+    }
+  }
+
+  // PR-2 migration: clamp poolLevel / terrainCoreLevel to 3-Act caps and pop excess sockets to gemBag
+  if (typeof st.poolLevel === 'number' && Number.isInteger(st.poolLevel)) {
+    const maxPool = getMaxPoolLevel(st);
+    if (st.poolLevel > maxPool) st.poolLevel = maxPool;
+    if (st.poolLevel < 1) st.poolLevel = 1;
+  }
+  if (typeof st.terrainCoreLevel === 'number' && Number.isInteger(st.terrainCoreLevel)) {
+    if (st.terrainCoreLevel > SPIRE2_MAX_TERRAIN_CORE_LEVEL) {
+      st.terrainCoreLevel = SPIRE2_MAX_TERRAIN_CORE_LEVEL;
+    }
+    if (st.terrainCoreLevel < 1) st.terrainCoreLevel = 1;
+  }
+  if (Array.isArray(st.towers)) {
+    for (const t of st.towers) {
+      if (!t || !Array.isArray(t.elementSockets)) continue;
+      const maxSlots = getTowerMaxElementSockets(t, st);
+      while (t.elementSockets.length > maxSlots) {
+        const popped = t.elementSockets.pop();
+        if (popped) st.gemBag.push(popped);
+      }
     }
   }
 

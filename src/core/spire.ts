@@ -19,6 +19,8 @@ import {
   grantFlawlessWaveBonus,
   PRIMARY_GEM_COLORS,
   SPIRE2_FLOORS_PER_ACT,
+  SPIRE2_MAX_POOL_LEVEL,
+  SPIRE2_MAX_TERRAIN_CORE_LEVEL,
   SPIRE2_STARTING_HP,
 } from './spire2';
 import {
@@ -812,6 +814,8 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shape
   state.mapId = nextMap.id;
   state.mapIndex = nextAct - 1;
   state.spire.act = nextAct;
+  state.poolLevel = Math.min(SPIRE2_MAX_POOL_LEVEL, nextAct);
+  state.terrainCoreLevel = Math.min(SPIRE2_MAX_TERRAIN_CORE_LEVEL, nextAct);
   state.spire.shapeCells = shapeCells;
   state.spire.expansionHistory.push(shapeId);
   state.spire.floor = -1;
@@ -968,12 +972,10 @@ export function resolveSpireCampfire(state: GameState, choice: SpireCampfireChoi
   if (choice === 'heal') {
     state.hp = Math.min(state.maxHp, state.hp + 6);
   } else if (choice === 'upgrade_pool') {
-    const maxPool = 4;
-    if (state.poolLevel < maxPool) {
-      state.poolLevel += 1;
-    } else {
-      state.gold += 50;
+    if (state.poolLevel > SPIRE2_MAX_POOL_LEVEL) {
+      state.poolLevel = SPIRE2_MAX_POOL_LEVEL;
     }
+    state.gold += 50;
   } else if (choice === 'haste_tower') {
     // Permanently buff the strongest tower on board (+10% haste), or grant +40G if no towers yet
     if (state.towers.length > 0) {

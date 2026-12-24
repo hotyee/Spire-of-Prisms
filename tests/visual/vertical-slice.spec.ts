@@ -599,6 +599,7 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
       for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
       const tid = drv.getTowerIds()[0]!;
+      drv.setTowerTierForTest(tid, 3);
       for (let i = 0; i < 5; i++) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       drv.dispatch({ type: 'CONFIRM_SOCKET_TOWER', candidateIndex: 0, targetTowerId: tid });
       drv.dispatch({ type: 'SELECT_TOWER', towerId: tid });

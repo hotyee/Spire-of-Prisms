@@ -82,40 +82,41 @@ describe('Spire 2.0 M8-A: 3 primary colors, refraction recipes, 4-tier pool & Te
     expect(resolveRefractionForm(['red', 'yellow', 'blue'], 4)?.id).toBe('white_prism');
   });
 
-  it('supports streamlined 4-tier pool upgrades for tower schools (25/45/70G)', () => {
+  it('auto-advances streamlined 3-Act pool levels on expansion and disables manual upgradePool', async () => {
+    const { expandSpireBoardToAct } = await import('../../src/core/simulation');
     const s = createSpireRunState(303, { spire2Mode: true, schoolId: 'tinker' });
     s.gold = 200;
-    expect(getNextPoolUpgradeCost(s)).toBe(25);
-    expect(upgradePool(s)).toBe(true);
-    expect(s.poolLevel).toBe(2);
-    expect(getNextPoolUpgradeCost(s)).toBe(45);
-    expect(upgradePool(s)).toBe(true);
-    expect(s.poolLevel).toBe(3);
-    expect(getNextPoolUpgradeCost(s)).toBe(70);
-    expect(upgradePool(s)).toBe(true);
-    expect(s.poolLevel).toBe(4);
+    expect(s.poolLevel).toBe(1);
     expect(getNextPoolUpgradeCost(s)).toBeNull();
     expect(upgradePool(s)).toBe(false);
+    expect(s.poolLevel).toBe(1);
+
+    expect(expandSpireBoardToAct(s, 2, 'ring')).toBe(true);
+    expect(s.poolLevel).toBe(2);
+    expect(expandSpireBoardToAct(s, 3, 'ring')).toBe(true);
+    expect(s.poolLevel).toBe(3);
     assertInvariants(s);
   });
 
-  it('replaces gem pool upgrades with Terrain Core Lv.1->4 for Sculptor', () => {
+  it('auto-advances Sculptor Terrain Core Lv.1->3 (1.4->1.55->1.7) with Act expansion and disables manual upgrade', async () => {
+    const { expandSpireBoardToAct } = await import('../../src/core/simulation');
     const s = createSpireRunState(404, { spire2Mode: true, schoolId: 'sculptor' });
     s.gold = 200;
     expect(getNextPoolUpgradeCost(s)).toBeNull();
     expect(upgradePool(s)).toBe(false);
 
-    expect(getTerrainCoreUpgradeCost(s)).toBe(25);
-    expect(getTerrainCoreMult(s)).toBe(1);
-    expect(dispatchCommand(s, { type: 'UPGRADE_TERRAIN_CORE' })).toBe(true);
-    expect(s.terrainCoreLevel).toBe(2);
-    expect(getTerrainCoreMult(s)).toBeCloseTo(1.2);
-    expect(dispatchCommand(s, { type: 'UPGRADE_TERRAIN_CORE' })).toBe(true);
-    expect(dispatchCommand(s, { type: 'UPGRADE_TERRAIN_CORE' })).toBe(true);
-    expect(s.terrainCoreLevel).toBe(SPIRE2_MAX_TERRAIN_CORE_LEVEL);
-    expect(getTerrainCoreMult(s)).toBeCloseTo(1.6);
+    expect(s.terrainCoreLevel).toBe(1);
     expect(getTerrainCoreUpgradeCost(s)).toBeNull();
+    expect(getTerrainCoreMult(s)).toBeCloseTo(1.4);
     expect(dispatchCommand(s, { type: 'UPGRADE_TERRAIN_CORE' })).toBe(false);
+
+    expect(expandSpireBoardToAct(s, 2, 'ring')).toBe(true);
+    expect(s.terrainCoreLevel).toBe(2);
+    expect(getTerrainCoreMult(s)).toBeCloseTo(1.55);
+
+    expect(expandSpireBoardToAct(s, 3, 'ring')).toBe(true);
+    expect(s.terrainCoreLevel).toBe(SPIRE2_MAX_TERRAIN_CORE_LEVEL);
+    expect(getTerrainCoreMult(s)).toBeCloseTo(1.7);
     assertInvariants(s);
 
     // Save/load JSON round-trip preserves determinism

@@ -117,19 +117,22 @@ const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
     id: 'void_crucible',
     icon: '🌀',
     title: '虛空熔爐',
-    description: '深紫色的星界漩渦能將生命力轉化為純粹的抽池共鳴，讓後續抽出的寶石階數大幅提升。',
+    description: '深紫色的星界漩渦能以生命力精煉場上最強的寶石塔，將其直接淬鍊升階。',
     choices: [
       {
-        label: '💎 灌注生命升池（-3 HP）',
-        detail: '抽池等級免費 +1（滿級改領 +60G）',
+        label: '💎 灌注生命升階（-3 HP）',
+        detail: '場上最高階塔 +1 階（未滿 T7）；刻紋師或無可升塔改領 1 張石板＋45G',
         canSelect: (s) => s.hp > 3,
         apply: (s) => {
           s.hp = Math.max(1, s.hp - 3);
-          const maxPool = 4;
-          if (s.poolLevel < maxPool) {
-            s.poolLevel += 1;
+          const eligible = s.towers
+            .filter((t) => t.tier < 7)
+            .sort((a, b) => b.tier - a.tier || a.id - b.id);
+          if (s.schoolId !== 'sculptor' && eligible.length > 0) {
+            eligible[0]!.tier = (eligible[0]!.tier + 1) as GemTier;
           } else {
-            s.gold += 60;
+            s.spire?.terraformHand.push(createTerraformCard(s, 'slate'));
+            s.gold += 45;
           }
         },
       },

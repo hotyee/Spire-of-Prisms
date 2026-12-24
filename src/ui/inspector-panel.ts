@@ -53,7 +53,7 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
   }
 
   const spec = GEM_SPECS[tower.color];
-  const maxSlots = getTowerMaxElementSockets(tower);
+  const maxSlots = getTowerMaxElementSockets(tower, state);
   const range = getTowerEffectiveRange(tower, state);
   const spd = getTowerAttackSpeed(tower, state);
   const baseDmg = getTowerBaseDamage(tower, state);
@@ -66,6 +66,11 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
   const isActionablePhase = state.phase !== 'REWARD' && state.phase !== 'VICTORY' && state.phase !== 'DEFEAT';
 
   const elemChips: string[] = [];
+  if (maxSlots === 0) {
+    elemChips.push(
+      `<span class="slot-chip slot-chip-empty" title="T3 解鎖 1 格輔助槽、T4+ 解鎖 2 格輔助槽">T3+ 開放鑲嵌</span>`,
+    );
+  }
   for (let i = 0; i < maxSlots; i++) {
     const s = tower.elementSockets[i];
     if (s) {
@@ -86,7 +91,7 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
   }
 
   const quickBagHtml =
-    state.gemBag.length > 0 && isActionablePhase
+    maxSlots > 0 && state.gemBag.length > 0 && isActionablePhase
       ? `
         <div class="slot-row compact-bag-row" title="免費鑲嵌 (0G)">
           ${state.gemBag

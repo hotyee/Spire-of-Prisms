@@ -90,9 +90,6 @@ export const sculptorStrategy: SchoolBotStrategy = {
     // 3. Immediately apply all terraform cards in hand (preferring adjacent fusion!)
     const applied = applyTerraformCardsFromHand(ctx, true);
 
-    // 3. Upgrade Terrain Core whenever affordable
-    dispatchCommand(state, { type: 'UPGRADE_TERRAIN_CORE' });
-
     return applied;
   },
 };

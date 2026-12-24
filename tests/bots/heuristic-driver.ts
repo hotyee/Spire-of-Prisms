@@ -13,14 +13,13 @@ import {
   FIXED_DT,
   getAwakeningMasteryCost,
   getEligibleAwakenings,
-  getMaxElementSockets,
   getMaxRuleCoreSockets,
   getMergeOutcome,
-  getNextPoolUpgradeCost,
   getRerollCost,
   getSelectableSpireNodeIds,
   getTowerCoveragePreview,
   getTowerEffectiveRange,
+  getTowerMaxElementSockets,
   isAltarSlate,
   isPathSlate,
   isRuleCoreEquippedElsewhere,
@@ -622,13 +621,6 @@ export function runHeuristicGame(
         throw new Error(`Softlock detected in PLACE_5 (seed=${seed}, map=${state.mapIndex + 1}, wave=${state.wave})`);
       }
 
-      // Opportunistic pool upgrade (up to Lv.8 on Map 3)
-      const targetPool = state.mapIndex === 0 ? 4 : state.mapIndex === 1 ? 5 : 8;
-      const nextCost = getNextPoolUpgradeCost(state);
-      if (nextCost !== null && state.poolLevel < targetPool && state.gold >= nextCost) {
-        dispatchCommand(state, { type: 'UPGRADE_POOL' });
-      }
-
       while (state.candidates.length < 5) {
         const spot = chooseNextCandidateHex(state, strategy);
         if (!spot) {
@@ -708,7 +700,7 @@ export function runHeuristicGame(
 
       // Decide Build Tower vs Socket into highest-tier tower with open slot
       const socketTarget = state.towers
-        .filter((t) => t.elementSockets.length < getMaxElementSockets(t.tier))
+        .filter((t) => t.elementSockets.length < getTowerMaxElementSockets(t, state))
         .sort((a, b) => b.tier + b.overcharge - (a.tier + a.overcharge))[0];
 
       const shouldSocket = strategy.shouldSocket(

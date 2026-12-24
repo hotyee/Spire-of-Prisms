@@ -6,6 +6,7 @@ import {
   getMergeOutcome,
   getTowerCoveragePreview,
   getTowerEffectiveRange,
+  getTowerMaxElementSockets,
   getTowerSameColorCount,
   listAllMapHexes,
   previewCandidatePlacement,
@@ -2002,7 +2003,7 @@ export class PixiRenderer implements GameRenderer {
     if (tower.isMirrorEcho) {
       eg.poly(buildHexPoints(x, ringY, hexSize * 0.94, ys), true).stroke({ width: 2.0, color: 0x6bb8f5, alpha: 0.85 });
     }
-    if (interaction.mode === 'socket_target') {
+    if (interaction.mode === 'socket_target' && getTowerMaxElementSockets(tower, state) > 0) {
       const pulse = 0.88 + 0.1 * Math.sin(state.simTime * 10);
       eg.poly(buildHexPoints(x, ringY, hexSize * pulse, ys), true).stroke({ width: 2.8, color: 0x38bdf8, alpha: 0.94 });
     } else if (isSelected) {

@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-24（目前分支 `fix/refraction-crystal-visuals`）
-- **main 最新合併**：`baf35ff feat(spire): allow free moving of all 3 school fixtures and proactive ember_crucible detonation (#137)`
+- **快照時間**：2026-12-24（目前分支 `feat/auto-act-pool-and-t3-t4-sockets`）
+- **main 最新合併**：`5a86771 fix(render): apply threshold-gated refraction crystal palettes across 2.5D, 2D, and Canvas2D (#138)`
 - **CONFIG_HASH**：`e1500c79`
 - **L2 單元測試檔**：69 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#137 spire、#136 volt、#135 spire、#134 spire、#133 spire2、#132 render,core
+- **最近合併 PR**：#138 render、#137 spire、#136 volt、#135 spire、#134 spire、#133 spire2
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）

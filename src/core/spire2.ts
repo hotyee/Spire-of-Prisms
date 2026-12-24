@@ -1,3 +1,4 @@
+import { POOL_LEVELS } from './data';
 import { pushSound } from './state';
 import type { GameState, GemColor, GemTier } from './types';
 
@@ -18,19 +19,18 @@ export const SPIRE2_STARTING_HP = 15;
 /** Spire 2.0: Flawless wave-clear bonus gold reward (per Master Spec §2). */
 export const SPIRE2_FLAWLESS_GOLD = 15;
 
-/** Spire 2.0: Streamlined 4-tier gem pool (replaces bloated 8-tier 30..420G pool). */
+/** Spire 2.0: 3 Act-aligned auto-advancing gem pool tiers (Act 1 -> Lv.1, Act 2 -> Lv.2, Act 3 -> Lv.3). */
 export const SPIRE2_POOL_LEVELS: readonly PoolLevelDef[] = [
-  { level: 1, upgradeCost: 0, odds: [80, 20, 0, 0, 0] },
-  { level: 2, upgradeCost: 25, odds: [40, 52, 8, 0, 0] },
-  { level: 3, upgradeCost: 45, odds: [10, 60, 30, 0, 0] },
-  { level: 4, upgradeCost: 70, odds: [0, 40, 48, 12, 0] },
+  { level: 1, upgradeCost: 0, odds: [38, 48, 14, 0, 0] }, // Act 1: reliable T2/T3 & T3 socket unlock
+  { level: 2, upgradeCost: 0, odds: [10, 58, 32, 0, 0] }, // Act 2: reliable T3 & ~42% T4 merge
+  { level: 3, upgradeCost: 0, odds: [0, 32, 52, 16, 0] }, // Act 3: reliable T4 & ~20% T5+ merge
 ];
 
 export const SPIRE2_MAX_POOL_LEVEL = SPIRE2_POOL_LEVELS.length;
 
-/** Sculptor counterpart to pool levels: Terrain Core Lv.1 -> Lv.4. */
-export const SPIRE2_TERRAIN_CORE_COSTS: readonly number[] = [0, 25, 45, 70];
-export const SPIRE2_MAX_TERRAIN_CORE_LEVEL = SPIRE2_TERRAIN_CORE_COSTS.length;
+/** Sculptor counterpart to pool levels: auto-advancing Terrain Core Lv.1 -> Lv.3 (Act 1..3). */
+export const SPIRE2_TERRAIN_CORE_COSTS: readonly number[] = [0, 0, 0];
+export const SPIRE2_MAX_TERRAIN_CORE_LEVEL = 3;
 
 export type RefractionFormId =
   | 'red'
@@ -94,9 +94,9 @@ export function getAvailablePoolColors(_state: GameState): readonly GemColor[] {
   return PRIMARY_GEM_COLORS;
 }
 
-/** Returns the active pool-level table: 4 tiers in Spire 2.0, 8 tiers in legacy mode. */
-export function getPoolTableForState(_state: GameState): readonly PoolLevelDef[] {
-  return SPIRE2_POOL_LEVELS;
+/** Returns the active pool-level table: 3 Act tiers in Spire 2.0, 8 tiers in legacy mode. */
+export function getPoolTableForState(state: GameState): readonly PoolLevelDef[] {
+  return state.spire2Mode ? SPIRE2_POOL_LEVELS : POOL_LEVELS;
 }
 
 /** Resolves the optical Refraction Form from a tower's primary color + socketed colors + tier. */
@@ -120,29 +120,20 @@ export function resolveRefractionForm(
   return null;
 }
 
-/** Returns the gold cost to upgrade Sculptor's Terrain Core (Lv.1 -> 4), or null if maxed/not applicable. */
-export function getTerrainCoreUpgradeCost(state: GameState): number | null {
-  if (state.schoolId !== 'sculptor') return null;
-  const lvl = state.terrainCoreLevel ?? 1;
-  if (lvl >= SPIRE2_MAX_TERRAIN_CORE_LEVEL) return null;
-  return SPIRE2_TERRAIN_CORE_COSTS[lvl] ?? null;
+/** Terrain Core now auto-advances with each Act (Lv.1 -> Lv.3); manual upgrades are removed. */
+export function getTerrainCoreUpgradeCost(_state: GameState): number | null {
+  return null;
 }
 
-/** Damage/potency multiplier provided by Sculptor's Terrain Core level (Lv.1=1.0, Lv.4=1.60). */
+/** Damage/potency multiplier provided by Sculptor's Terrain Core level (Lv.1=1.40, Lv.2=1.55, Lv.3=1.70). */
 export function getTerrainCoreMult(state: GameState): number {
   const lvl = state.terrainCoreLevel ?? 1;
-  return 1 + Math.max(0, lvl - 1) * 0.2;
+  return 1.4 + Math.max(0, lvl - 1) * 0.15;
 }
 
-/** Upgrades Sculptor's Terrain Core by 1 level if affordable. */
-export function upgradeTerrainCore(state: GameState): boolean {
-  if (state.phase === 'VICTORY' || state.phase === 'DEFEAT') return false;
-  const cost = getTerrainCoreUpgradeCost(state);
-  if (cost === null || state.gold < cost) return false;
-  state.gold -= cost;
-  state.terrainCoreLevel = (state.terrainCoreLevel ?? 1) + 1;
-  pushSound(state, 'awakening');
-  return true;
+/** Disabled: Terrain Core auto-advances on Act expansion. */
+export function upgradeTerrainCore(_state: GameState): boolean {
+  return false;
 }
 
 // --- M8-B: Act pacing, Flawless Bonus & Melt ---

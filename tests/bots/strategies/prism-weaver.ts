@@ -1,4 +1,4 @@
-import { dispatchCommand, getMaxElementSockets } from '../../../src/core/simulation';
+import { dispatchCommand, getTowerMaxElementSockets } from '../../../src/core/simulation';
 import { applyTerraformCardsFromHand, countAdjacentTowers, type SchoolBotStrategy } from './base';
 
 /**
@@ -24,7 +24,7 @@ export const prismWeaverStrategy: SchoolBotStrategy = {
       (t) =>
         t.color !== c.color &&
         t.elementSockets.every((s) => s.color === t.color) &&
-        t.elementSockets.length < getMaxElementSockets(t.tier),
+        t.elementSockets.length < getTowerMaxElementSockets(t, state),
     );
     return baseScore + Math.min(3, adj) * 18 + (hasPureTowerOfDiffColor ? 25 : 0);
   },
@@ -54,7 +54,6 @@ export const prismWeaverStrategy: SchoolBotStrategy = {
     if (state.hp <= Math.floor(state.maxHp * 0.6) && !state.relics.includes('S2R-B01')) {
       return 'rest';
     }
-    if (state.poolLevel < 4) return 'upgrade_pool';
     return 'salvage';
   },
 
@@ -75,7 +74,7 @@ export const prismWeaverStrategy: SchoolBotStrategy = {
         const pureCrossTarget = state.towers.find(
           (t) =>
             t.color !== gem.color &&
-            t.elementSockets.length < getMaxElementSockets(t.tier) &&
+            t.elementSockets.length < getTowerMaxElementSockets(t, state) &&
             t.elementSockets.every((s) => s.color === t.color),
         );
         const crossTarget =
@@ -83,7 +82,7 @@ export const prismWeaverStrategy: SchoolBotStrategy = {
           state.towers.find(
             (t) =>
               t.color !== gem.color &&
-              t.elementSockets.length < getMaxElementSockets(t.tier) &&
+              t.elementSockets.length < getTowerMaxElementSockets(t, state) &&
               !t.elementSockets.some((s) => s.color === gem.color),
           );
         if (crossTarget) {
