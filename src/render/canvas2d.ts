@@ -585,6 +585,26 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, tr: BoardTransform, 
     ctx.globalAlpha = 1;
   }
 
+  // Golden stun halo & electric micro-arc overlay
+  if ((e.stunRemaining ?? 0) > 0) {
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, baseR * 1.18, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(250, 204, 21, 0.18)';
+    ctx.fill();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const a = e.id * 1.7 + (e.stunRemaining ?? 0) * 18;
+    ctx.beginPath();
+    ctx.moveTo(pos.x + Math.cos(a) * baseR * 0.95, pos.y + Math.sin(a) * baseR * 0.95);
+    ctx.lineTo(pos.x + Math.cos(a + 1.1) * baseR * 0.35, pos.y + Math.sin(a + 1.1) * baseR * 0.35);
+    ctx.lineTo(pos.x + Math.cos(a + 2.2) * baseR * 0.95, pos.y + Math.sin(a + 2.2) * baseR * 0.95);
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
   // HP Bar
   const barW = e.isBoss ? tr.hexSize * 1.45 : Math.max(18, baseR * 2.2);
   const barH = e.isBoss ? 6 : 4;

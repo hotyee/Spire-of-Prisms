@@ -10,6 +10,7 @@ import {
   getOffsetLabel,
   getTowerAttackSpeed,
   getTowerBaseDamage,
+  getTowerColorStatusValues,
   getTowerDistinctColors,
   getTowerEffectiveRange,
   getTowerMaxElementSockets,
@@ -218,7 +219,51 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
       : '';
 
   const terrainAuraChips: string[] = [];
-  if (refractionForm) {
+  if (state.spire2Mode) {
+    const sv = getTowerColorStatusValues(tower, state);
+    let label = '';
+    let color = spec.hexGlow;
+    let tip = '';
+    if (sv.activeKey === 'red') {
+      const pct = Math.round(sv.burnTotalRatio * 100);
+      label = `🔥 ${pct}%`;
+      color = '#fb7185';
+      tip = `燃燒（總階 T${sv.totalTier}）：3 秒共 ${pct}% 命中傷`;
+    } else if (sv.activeKey === 'yellow') {
+      label = `⚡ ${sv.stunDurationSec.toFixed(2)}s`;
+      color = '#fde047';
+      tip = `停頓（總階 T${sv.totalTier}）：${sv.stunDurationSec.toFixed(2)}s（冷卻 ${sv.stunCooldownSec}s，Boss 減半）`;
+    } else if (sv.activeKey === 'blue') {
+      const pct = Math.round(sv.chillRatio * 100);
+      label = `❄️ -${pct}%`;
+      color = '#7dd3fc';
+      tip = `緩速（總階 T${sv.totalTier}）：-${pct}% 移速（2.5s）`;
+    } else if (sv.activeKey === 'orange_flare') {
+      const pct = Math.round(sv.vulnBonus * 100);
+      label = `💥 +${pct}%`;
+      color = '#fb923c';
+      tip = `橙焰 · 易傷折光（總階 T${sv.totalTier}）：全隊承傷 +${pct}%（3.5s）`;
+    } else if (sv.activeKey === 'purple_shatter') {
+      const amt = Math.round(sv.shatterAmount);
+      label = `🛡️ -${amt}`;
+      color = '#c084fc';
+      tip = `紫晶 · 破甲折光（總階 T${sv.totalTier}）：破甲 -${amt}（4.0s）`;
+    } else if (sv.activeKey === 'green_blight') {
+      const pct = (sv.poisonDpsRatio * 100).toFixed(1);
+      label = `☠️ ${pct}%/s`;
+      color = '#4ade80';
+      tip = `翠毒 · 劇毒折光（總階 T${sv.totalTier}）：每層 ${pct}%/s 真傷（5s，壓制回血）`;
+    } else if (sv.activeKey === 'white_prism') {
+      label = `✦ 6效 T${sv.totalTier}`;
+      color = '#f8fafc';
+      tip = `白光 · 稜鏡主宰（總階 T${sv.totalTier}）：🔥${Math.round(sv.burnTotalRatio * 100)}%｜⚡${sv.stunDurationSec.toFixed(2)}s｜❄️-${Math.round(sv.chillRatio * 100)}%｜💥+${Math.round(sv.vulnBonus * 100)}%｜🛡️-${Math.round(sv.shatterAmount)}｜☠️${(sv.poisonDpsRatio * 100).toFixed(1)}%/s`;
+    }
+    if (label) {
+      terrainAuraChips.push(
+        `<span class="slot-chip" data-color-status-chip="${sv.activeKey}" style="border-color:${color};color:${color}" title="${escAttr(tip)}">${label}</span>`,
+      );
+    }
+  } else if (refractionForm) {
     terrainAuraChips.push(
       `<span class="slot-chip" style="border-color:${refractionForm.colorHex};color:${refractionForm.colorHex}" title="${refractionForm.name}">✦ ${refractionForm.name}</span>`,
     );

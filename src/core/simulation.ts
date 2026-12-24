@@ -108,7 +108,12 @@ export {
   type MergeOutcome,
   type PlacementPreview,
 } from './build';
-export { buildPhaserPath, getTowerCoveragePreview } from './combat';
+export {
+  buildPhaserPath,
+  getTowerColorStatusValues,
+  getTowerCoveragePreview,
+  type TowerColorStatusValues,
+} from './combat';
 export { dispatchCommand, type GameCommand, type ReplayLog } from './commands';
 export { SPIRE_DATA } from '../data/spire-schema';
 export { canonicalSerialize, hashState } from './hash';

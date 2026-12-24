@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GEM_SPECS } from '../../src/core/data';
 import { axialToUnitPixel, hexKey } from '../../src/core/hex';
 import { createSpireRunState, FIXED_DT, stepSimulation } from '../../src/core/simulation';
-import { triggerSupportGemProcs } from '../../src/core/combat';
+import { getTowerColorStatusValues, triggerSupportGemProcs } from '../../src/core/combat';
 import type { Enemy, GemColor, GemTier, SocketedGem, Tower } from '../../src/core/types';
 
 function makeDummyEnemy(id: number, coord: { q: number; r: number }, hp = 5000): Enemy {
@@ -382,5 +382,61 @@ describe('Pure Primary Colors (Scheme A) & 3-Status Refraction (PR-A)', () => {
 
     expect(state.totalKills).toBe(killsBefore + 1);
     expect(state.gold).toBeGreaterThanOrEqual(goldBefore + 12);
+  });
+
+  it('scales getTowerColorStatusValues monotonically by totalGemTier and applies prism_weaver / S2R-P04 multipliers', () => {
+    const tinker = createSpireRunState(2026, { schoolId: 'tinker', spire2Mode: true });
+    const weaver = createSpireRunState(2027, { schoolId: 'prism_weaver', spire2Mode: true });
+    const tc = tinker.map.start;
+
+    const rLow = getTowerColorStatusValues(makeTower(1, tc, 'red', 1, []), tinker);
+    const rHigh = getTowerColorStatusValues(makeTower(2, tc, 'red', 4, [{ color: 'red', tier: 3 }]), tinker);
+    expect(rHigh.totalTier).toBe(7);
+    expect(rHigh.burnTotalRatio).toBeGreaterThan(rLow.burnTotalRatio);
+
+    const yLow = getTowerColorStatusValues(makeTower(3, tc, 'yellow', 1, []), tinker);
+    const yHigh = getTowerColorStatusValues(makeTower(4, tc, 'yellow', 3, [{ color: 'yellow', tier: 2 }]), tinker);
+    expect(yHigh.stunDurationSec).toBeGreaterThan(yLow.stunDurationSec);
+
+    const bLow = getTowerColorStatusValues(makeTower(5, tc, 'blue', 1, []), tinker);
+    const bHigh = getTowerColorStatusValues(makeTower(6, tc, 'blue', 3, [{ color: 'blue', tier: 2 }]), tinker);
+    expect(bHigh.chillRatio).toBeGreaterThan(bLow.chillRatio);
+
+    const orangeBase = makeTower(7, tc, 'red', 3, [{ color: 'yellow', tier: 1 }]);
+    const orangeUp = makeTower(8, tc, 'red', 3, [{ color: 'yellow', tier: 3 }]);
+    const oBase = getTowerColorStatusValues(orangeBase, tinker);
+    const oUp = getTowerColorStatusValues(orangeUp, tinker);
+    expect(oBase.activeKey).toBe('orange_flare');
+    expect(oUp.vulnBonus).toBeGreaterThan(oBase.vulnBonus);
+
+    const pBase = getTowerColorStatusValues(makeTower(9, tc, 'red', 3, [{ color: 'blue', tier: 1 }]), tinker);
+    const pUp = getTowerColorStatusValues(makeTower(10, tc, 'red', 3, [{ color: 'blue', tier: 3 }]), tinker);
+    expect(pBase.activeKey).toBe('purple_shatter');
+    expect(pUp.shatterAmount).toBeGreaterThan(pBase.shatterAmount);
+
+    const gBase = getTowerColorStatusValues(makeTower(11, tc, 'blue', 3, [{ color: 'yellow', tier: 1 }]), tinker);
+    const gUp = getTowerColorStatusValues(makeTower(12, tc, 'blue', 3, [{ color: 'yellow', tier: 3 }]), tinker);
+    expect(gBase.activeKey).toBe('green_blight');
+    expect(gUp.poisonDpsRatio).toBeGreaterThan(gBase.poisonDpsRatio);
+
+    // prism_weaver boosts refraction forms by 1.25x, S2R-P04 pushes it to 1.50x
+    const wBase = getTowerColorStatusValues(orangeBase, weaver);
+    expect(wBase.refractMult).toBeCloseTo(1.25, 5);
+    expect(wBase.vulnBonus).toBeCloseTo(oBase.vulnBonus * 1.25, 5);
+    weaver.relics.push('S2R-P04');
+    const wRelic = getTowerColorStatusValues(orangeBase, weaver);
+    expect(wRelic.refractMult).toBeCloseTo(1.5, 5);
+    expect(wRelic.vulnBonus).toBeCloseTo(oBase.vulnBonus * 1.5, 5);
+
+    // White prism reflects all 6 values at total tier 8
+    const white = getTowerColorStatusValues(
+      makeTower(13, tc, 'red', 4, [
+        { color: 'yellow', tier: 2 },
+        { color: 'blue', tier: 2 },
+      ]),
+      tinker,
+    );
+    expect(white.activeKey).toBe('white_prism');
+    expect(white.totalTier).toBe(8);
   });
 });
