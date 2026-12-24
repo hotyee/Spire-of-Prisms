@@ -38,7 +38,7 @@ const SCHOOL_UI: Record<
   volt_conductor: { icon: 'chain', perks: [['range', '3格'], ['dmg', '+20%×3']], cost: '他色 75%' },
   prism_lens: { icon: 'prism', perks: [['rotate', '60°'], ['dmg', '+25%×4']], cost: '他色 75%' },
   prism_weaver: { icon: 'sparkles', perks: [['dmg', '+18%'], ['rate', '+10%']], cost: '純色 80%' },
-  sculptor: { icon: 'slate', perks: [['shrine', '3→1'], ['wall', '×']], cost: '無塔' },
+  sculptor: { icon: 'slate', perks: [['slate', '免費移'], ['shrine', '2層選']], cost: '塔傷 -12%' },
 };
 
 async function copyTextWithFallback(text: string): Promise<boolean> {

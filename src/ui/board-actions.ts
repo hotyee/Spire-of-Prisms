@@ -2,6 +2,7 @@ import { sound } from '../audio';
 import { hexEquals, hexKey, isInBounds } from '../core/hex';
 import {
   canMoveSchoolFixture,
+  canMoveSlate,
   countWalls,
   getDirectionIndexFromTowerToPixel,
   isMovableSchoolFixture,
@@ -84,14 +85,33 @@ export function executeBoardClickAction(
     return;
   }
 
-  // Mode: Sculptor free maze wall placement during PREP
-  if (interaction.mode === 'place_wall') {
-    if (dispatch({ type: 'PLACE_SCULPTOR_WALL', coord: h })) {
-      const curState = deps.getState();
-      if ((curState.spire?.sculptorWallsRemaining ?? 0) <= 0) {
+  // Mode: Sculptor free relocation of spatial slates
+  if (interaction.mode === 'move_slate') {
+    if (!interaction.movingSlateFrom) {
+      if (state.slates?.[hk]) {
+        interaction.movingSlateFrom = h;
+        sound.play('click');
+      } else {
         setMode('normal');
       }
+      return;
     }
+    const from = interaction.movingSlateFrom;
+    if (hexEquals(h, from)) {
+      setMode('normal');
+      return;
+    }
+    if (canMoveSlate(state, from, h).valid) {
+      dispatch({ type: 'MOVE_SLATE', from, to: h });
+      setMode('normal');
+      return;
+    }
+    if (state.slates?.[hk]) {
+      interaction.movingSlateFrom = h;
+      sound.play('click');
+      return;
+    }
+    setMode('normal');
     return;
   }
 
@@ -185,6 +205,14 @@ export function executeBoardClickAction(
     if (deps.isCompactMobileViewport()) {
       deps.setMobileTab('inspector', true);
     }
+    sound.play('click');
+    return;
+  }
+
+  // Plan B Sculptor: clicking a placed spatial slate during PREP starts free relocation
+  if (state.phase === 'PREP' && state.schoolId === 'sculptor' && state.slates?.[hk]) {
+    interaction.movingSlateFrom = h;
+    setMode('move_slate');
     sound.play('click');
     return;
   }

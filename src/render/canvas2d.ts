@@ -19,6 +19,7 @@ import {
   listAllMapHexes,
   previewCandidatePlacement,
   canMoveSchoolFixture,
+  canMoveSlate,
   previewDemolishWall,
   RESTORE_PRISM_COST,
   RUNIC_SLATE_META,
@@ -1173,14 +1174,18 @@ export function renderGame(
       ctx.stroke();
     }
 
-    // Runic Floor Slate raised 2.5D carved brass plaque & rune badge (glows when stepped on by an enemy!)
+    // Runic Floor Slate raised 2.5D carved brass plaque & rune badge (glows when stepped on or pulse-ready!)
     const slateId = state.slates?.[k];
     if (slateId) {
       const sMeta = RUNIC_SLATE_META[slateId];
       const sr = hexSize * 0.78;
       const sDepth = oblique ? Math.max(3.5, hexSize * 0.14) : 2;
       const sTopY = oblique ? topY - sDepth : topY;
-      const slateActive = enemyHexKeys.has(k);
+      const pulseReady =
+        (slateId === 'slate_repulse' || slateId === 'slate_vortex') &&
+        state.phase === 'COMBAT' &&
+        (state.slatePulseTimers?.[k] ?? 0) <= 0.15;
+      const slateActive = enemyHexKeys.has(k) || pulseReady;
       const slatePulse = 0.55 + 0.45 * Math.sin(state.simTime * 8.5);
 
       if (slateActive) {
@@ -1229,7 +1234,14 @@ export function renderGame(
       ctx.strokeStyle = slateActive ? 'rgba(255, 243, 209, 0.78)' : 'rgba(255, 243, 209, 0.36)';
       ctx.lineWidth = slateActive ? 1.2 : 0.85;
       ctx.stroke();
-      if (kind !== 'tower') {
+      if (sMeta.category === 'altar' && kind === 'tower') {
+        drawHexPolygon(ctx, x, sTopY, sr * 1.12, ys);
+        ctx.strokeStyle = sMeta.color;
+        ctx.globalAlpha = 0.88;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      } else if (kind !== 'tower') {
         ctx.fillStyle = slateActive ? '#ffffff' : '#fff8e6';
         ctx.font = `700 ${Math.max(10, Math.round(hexSize * (slateActive ? 0.46 : 0.42)))}px system-ui, sans-serif`;
         ctx.textAlign = 'center';
@@ -1673,6 +1685,60 @@ export function renderGame(
         ctx.lineWidth = 2.4;
         ctx.fill();
         ctx.stroke();
+      }
+    } else if (interaction.mode === 'move_slate') {
+      if (!interaction.movingSlateFrom) {
+        for (const sk of Object.keys(state.slates ?? {})) {
+          const [sq, sr] = sk.split(',').map(Number);
+          const sp = hexToScreen({ q: sq!, r: sr! }, tr);
+          drawHexPolygon(ctx, sp.x, sp.y, hexSize * 0.92, ys);
+          ctx.strokeStyle = sk === hk ? '#facc15' : 'rgba(56, 189, 248, 0.78)';
+          ctx.lineWidth = sk === hk ? 2.8 : 1.8;
+          ctx.stroke();
+        }
+        if (state.slates?.[hk]) {
+          const tip = '點擊選取此石板';
+          ctx.font = '700 11px system-ui, sans-serif';
+          const tw = Math.max(100, ctx.measureText(tip).width + 16);
+          const bx = Math.max(6, Math.min(width - tw - 6, x - tw / 2));
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(bx, y - hexSize - 20, tw, 20);
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 1.1;
+          ctx.strokeRect(bx, y - hexSize - 20, tw, 20);
+          ctx.fillStyle = '#fef08a';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tip, bx + tw / 2, y - hexSize - 10);
+        }
+      } else {
+        const fp = hexToScreen(interaction.movingSlateFrom, tr);
+        drawHexPolygon(ctx, fp.x, fp.y, hexSize * 0.94, ys);
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2.8;
+        ctx.stroke();
+        if (!hexEquals(interaction.hoverHex, interaction.movingSlateFrom)) {
+          const prev = canMoveSlate(state, interaction.movingSlateFrom, interaction.hoverHex);
+          drawHexPolygon(ctx, x, y, hexSize * 0.92, ys);
+          ctx.fillStyle = prev.valid ? 'rgba(34, 197, 94, 0.24)' : 'rgba(244, 63, 94, 0.28)';
+          ctx.strokeStyle = prev.valid ? '#4ade80' : '#f43f5e';
+          ctx.lineWidth = 2.4;
+          ctx.fill();
+          ctx.stroke();
+          const tip = prev.valid ? '免費搬移石板' : (prev.reason ?? '不可搬移至此');
+          ctx.font = '700 11px system-ui, sans-serif';
+          const tw = Math.max(100, ctx.measureText(tip).width + 16);
+          const bx = Math.max(6, Math.min(width - tw - 6, x - tw / 2));
+          ctx.fillStyle = prev.valid ? '#064e3b' : '#4c0519';
+          ctx.fillRect(bx, y - hexSize - 20, tw, 20);
+          ctx.strokeStyle = prev.valid ? '#4ade80' : '#f43f5e';
+          ctx.lineWidth = 1.1;
+          ctx.strokeRect(bx, y - hexSize - 20, tw, 20);
+          ctx.fillStyle = prev.valid ? '#a7f3d0' : '#fecdd3';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tip, bx + tw / 2, y - hexSize - 10);
+        }
       }
     } else if (interaction.mode === 'normal' && !candidateByKey.has(hk) && !towerByKey.has(hk)) {
       const tileHint = getTileHoverHint(state, interaction.hoverHex);

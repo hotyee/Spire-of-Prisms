@@ -6,13 +6,12 @@ import {
   countWalls,
   getMergeOutcome,
   getRerollCost,
-  getTerrainCoreMult,
   getTowerMaxElementSockets,
   getTransmuteCost,
   getWaveDefForState,
   hasFeature,
   MAX_LOCKED_CANDIDATES,
-  SCULPTOR_FREE_WALLS_PER_FLOOR,
+  RUNIC_SLATE_META,
   SPIRE2_MELT_GOLD_PER_GEM,
   WALL_DEMOLISH_COST,
   type GameCommand,
@@ -47,9 +46,14 @@ export function renderModeBannerPanel(deps: ModeBannerDeps): void {
   if (interaction.mode === 'socket_target') {
     content = `${ASTROLABE_ICONS.pool}<span>鑲嵌</span>`;
     tip = '點擊藍色脈衝光圈的現有塔進行鑲嵌（5格全變石牆）';
-  } else if (interaction.mode === 'place_wall') {
-    content = `${ASTROLABE_ICONS.wall}<span>建牆</span>`;
-    tip = '點空地免費造牆（防堵死）';
+  } else if (interaction.mode === 'move_slate') {
+    if (!interaction.movingSlateFrom) {
+      content = `${ASTROLABE_ICONS.rotate}<span>選取石板</span>`;
+      tip = '點擊棋盤上任一石板，再點目標格免費搬移';
+    } else {
+      content = `${ASTROLABE_ICONS.rotate}<span>搬移石板</span>`;
+      tip = '點擊合法目標格免費搬移石板（再點原格取消）';
+    }
   } else if (interaction.mode === 'demolish_wall') {
     content = `${ASTROLABE_ICONS.trash}<span>${WALL_DEMOLISH_COST}G</span>`;
     tip = `拆牆模式（${WALL_DEMOLISH_COST}G/格）：點黃框石牆還原`;
@@ -87,6 +91,7 @@ export function renderModeBannerPanel(deps: ModeBannerDeps): void {
   `;
   document.getElementById('btn-cancel-mode')?.addEventListener('click', () => {
     interaction.activeTerraformCardUid = null;
+    interaction.movingSlateFrom = null;
     setMode('normal');
   });
 }
@@ -108,9 +113,12 @@ function appendTerraformHandSection(
       const active =
         interaction.mode === 'terraform' && interaction.activeTerraformCardUid === card.uid;
       const charges = (card.charges ?? 1) > 1 ? `<span class="ui-badge">×${card.charges}</span>` : '';
+      const sMeta = card.kind === 'slate' && card.slateId ? RUNIC_SLATE_META[card.slateId] : null;
+      const glyph = sMeta ? sMeta.badge : ASTROLABE_ICONS.slate;
+      const tintStyle = !active && sMeta ? ` style="border-color:${sMeta.color}88"` : '';
       return `
-        <button class="hand-card-chip ${active ? 'btn-gold' : 'btn-ctrl'}" data-terraform-uid="${card.uid}" title="${escAttr(`${card.name}｜${card.description}`)}">
-          <span class="ui-btn-inline">${ASTROLABE_ICONS.slate}<strong>${card.name}</strong></span>
+        <button class="hand-card-chip ${active ? 'btn-gold' : 'btn-ctrl'}" data-terraform-uid="${card.uid}" title="${escAttr(`${card.name}｜${card.description}`)}"${tintStyle}>
+          <span class="ui-btn-inline">${glyph}<strong>${card.name}</strong></span>
           ${charges}
         </button>
       `;
@@ -171,6 +179,14 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
             <button id="btn-undo" class="ui-btn-inline" ${placed === 0 ? 'disabled' : ''} title="撤銷上顆 (Z)">${ASTROLABE_ICONS.undo}<span>Z</span></button>
             <button id="btn-clear" class="ui-icon-btn" ${placed === 0 ? 'disabled' : ''} title="清空重擺" aria-label="清空重擺">${ASTROLABE_ICONS.close}</button>
             ${
+              state.schoolId === 'sculptor'
+                ? (() => {
+                    const slateCount = Object.keys(state.slates ?? {}).length;
+                    return `<button id="btn-move-slate" class="ui-btn-inline ${interaction.mode === 'move_slate' ? 'btn-gold' : 'btn-ctrl'}" ${slateCount === 0 ? 'disabled' : ''} title="免費搬移已鋪設的空間石板">${ASTROLABE_ICONS.rotate}<span>移板${slateCount > 0 ? ` (${slateCount})` : ''}</span></button>`;
+                  })()
+                : ''
+            }
+            ${
               wallsCount > 0
                 ? `<button id="btn-demolish-wall" class="ui-btn-inline ${interaction.mode === 'demolish_wall' ? 'btn-gold' : ''}" ${canDemolish ? '' : 'disabled'} title="拆石牆 (${WALL_DEMOLISH_COST}G · D)">${ASTROLABE_ICONS.trash}<span>${WALL_DEMOLISH_COST}G</span></button>`
                 : ''
@@ -183,6 +199,9 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
       });
       document.getElementById('btn-clear')?.addEventListener('click', () => {
         dispatch({ type: 'CLEAR_CANDIDATES' });
+      });
+      document.getElementById('btn-move-slate')?.addEventListener('click', () => {
+        setMode(interaction.mode === 'move_slate' ? 'normal' : 'move_slate');
       });
       document.getElementById('btn-demolish-wall')?.addEventListener('click', () => {
         setMode(interaction.mode === 'demolish_wall' ? 'normal' : 'demolish_wall');
@@ -315,12 +334,10 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
         ${
           state.schoolId === 'sculptor'
             ? (() => {
-                const lvl = state.terrainCoreLevel ?? 1;
-                const wallsRem = state.spire?.sculptorWallsRemaining ?? 0;
-                const wallBtn = `<button id="btn-place-wall" class="ui-btn-inline ${interaction.mode === 'place_wall' ? 'btn-gold' : 'btn-ctrl'}" ${wallsRem <= 0 ? 'disabled' : ''} title="免費建牆 (${wallsRem}/${SCULPTOR_FREE_WALLS_PER_FLOOR})">${ASTROLABE_ICONS.wall}<span>${wallsRem}/${SCULPTOR_FREE_WALLS_PER_FLOOR}</span></button>`;
-                const curMult = getTerrainCoreMult(state).toFixed(1);
-                const coreBadge = `<span id="hud-terrain-core" class="ui-badge ui-btn-inline" title="地貌爐心 Lv.${lvl}（隨章節自動升階 · 真傷 ×${curMult}）">${ASTROLABE_ICONS.slate}<span>Lv.${lvl} ×${curMult}</span></span>`;
-                return `${wallBtn}${coreBadge}`;
+                const slateCount = Object.keys(state.slates ?? {}).length;
+                const moveBtn = `<button id="btn-move-slate" class="ui-btn-inline ${interaction.mode === 'move_slate' ? 'btn-gold' : 'btn-ctrl'}" ${slateCount === 0 ? 'disabled' : ''} title="免費搬移已鋪設的空間石板">${ASTROLABE_ICONS.rotate}<span>移板${slateCount > 0 ? ` (${slateCount})` : ''}</span></button>`;
+                const kitBadge = `<span id="hud-sculptor-kit" class="ui-badge ui-btn-inline" title="方案 B 刻紋師：寶石塔基傷 -12%、祭壇石板 ×1.3、路徑石板施加 4s 空間失衡 +35%，可免費搬移石板">${ASTROLABE_ICONS.slate}<span>祭壇×1.3 · 失衡+35%</span></span>`;
+                return `${moveBtn}${kitBadge}`;
               })()
             : ''
         }
@@ -337,8 +354,8 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
       setMode('normal');
       dispatch({ type: 'START_WAVE' });
     });
-    document.getElementById('btn-place-wall')?.addEventListener('click', () => {
-      setMode(interaction.mode === 'place_wall' ? 'normal' : 'place_wall');
+    document.getElementById('btn-move-slate')?.addEventListener('click', () => {
+      setMode(interaction.mode === 'move_slate' ? 'normal' : 'move_slate');
     });
     document.getElementById('btn-demolish-wall')?.addEventListener('click', () => {
       setMode(interaction.mode === 'demolish_wall' ? 'normal' : 'demolish_wall');

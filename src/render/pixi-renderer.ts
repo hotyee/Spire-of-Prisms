@@ -11,6 +11,7 @@ import {
   listAllMapHexes,
   previewCandidatePlacement,
   canMoveSchoolFixture,
+  canMoveSlate,
   previewDemolishWall,
   RESTORE_PRISM_COST,
   RUNIC_SLATE_META,
@@ -1299,15 +1300,24 @@ export class PixiRenderer implements GameRenderer {
           .stroke({ width: 2.2, color: 0x4ade80, alpha: 0.9 });
       }
 
-      // Runic Floor Slate raised 2.5D carved brass plaque & rune badge (glows when stepped on by an enemy!)
+      // Runic Floor Slate raised 2.5D carved brass plaque & rune badge (glows when stepped on or pulse-ready!)
       const slateId = state.slates?.[k];
       if (slateId) {
         const sMeta = RUNIC_SLATE_META[slateId];
         const sCol = hexToPixiColor(sMeta.color);
-        const slateActive = enemyHexKeys.has(k);
+        const pulseReady =
+          (slateId === 'slate_repulse' || slateId === 'slate_vortex') &&
+          state.phase === 'COMBAT' &&
+          (state.slatePulseTimers?.[k] ?? 0) <= 0.15;
+        const slateActive = enemyHexKeys.has(k) || pulseReady;
         const slatePulse = 0.55 + 0.45 * Math.sin(state.simTime * 8.5);
         drawExtrudedSlate25D(bgOverlay, x, y, tr, sCol, slateActive, slatePulse);
-        if (kind !== 'tower') {
+        if (sMeta.category === 'altar' && kind === 'tower') {
+          const sTopY = oblique ? y - Math.max(3.5, hexSize * 0.14) : y;
+          bgOverlay
+            .poly(buildHexPoints(x, sTopY, hexSize * 0.87, ys), true)
+            .stroke({ width: 2.4, color: sCol, alpha: 0.88 });
+        } else if (kind !== 'tower') {
           const sLbl = this.acquireText(
             this.portalTextPool,
             portalTextIdx++,
@@ -2264,6 +2274,39 @@ export class PixiRenderer implements GameRenderer {
           drawBadge(`搬移 → 路徑 ${prev.newPathLength}`, 0x064e3b, '#a7f3d0', 110);
         } else if (!prev.valid && prev.reason) {
           drawBadge(prev.reason, 0x4c0519, '#fecdd3', 100);
+        }
+      }
+    } else if (interaction.mode === 'move_slate') {
+      if (!interaction.movingSlateFrom) {
+        for (const sk of Object.keys(state.slates ?? {})) {
+          const [sq, sr] = sk.split(',').map(Number);
+          const sp = hexToScreen({ q: sq!, r: sr! }, tr);
+          og.poly(buildHexPoints(sp.x, sp.y, hexSize * 0.92, ys), true).stroke({
+            width: sk === hk ? 2.8 : 1.8,
+            color: sk === hk ? 0xfacc15 : 0x38bdf8,
+            alpha: sk === hk ? 0.98 : 0.78,
+          });
+        }
+        if (state.slates?.[hk]) {
+          drawBadge('點擊選取此石板', 0x0f172a, '#fef08a', 104);
+        }
+      } else {
+        const fp = hexToScreen(interaction.movingSlateFrom, tr);
+        og.poly(buildHexPoints(fp.x, fp.y, hexSize * 0.94, ys), true).stroke({
+          width: 2.8,
+          color: 0xfacc15,
+          alpha: 0.98,
+        });
+        if (!hexEquals(interaction.hoverHex, interaction.movingSlateFrom)) {
+          const prev = canMoveSlate(state, interaction.movingSlateFrom, interaction.hoverHex);
+          og.poly(buildHexPoints(x, y, hexSize * 0.92, ys), true)
+            .fill({ color: prev.valid ? 0x22c55e : 0xf43f5e, alpha: prev.valid ? 0.24 : 0.28 })
+            .stroke({ width: 2.4, color: prev.valid ? 0x4ade80 : 0xf43f5e, alpha: 0.96 });
+          if (prev.valid) {
+            drawBadge('免費搬移石板', 0x064e3b, '#a7f3d0', 104);
+          } else {
+            drawBadge(prev.reason ?? '不可搬移至此', 0x4c0519, '#fecdd3', 104);
+          }
         }
       }
     } else if (interaction.mode === 'normal' && !candidateByKey.has(hk) && !towerByKey.has(hk)) {
