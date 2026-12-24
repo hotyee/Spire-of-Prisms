@@ -1,28 +1,31 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-24（目前分支 `chore/lock-checkpoint-sources`）
-- **main 最新合併**：`dbeb9d4 feat(spire): 七色狀態檢視即時數值、停頓金環電弧、文案對齊與係數微調 (#142)`
+- **快照時間**：2026-12-24（目前分支 `feat/spatial-slates-pr1`）
+- **main 最新合併**：`05f06dc fix(spire): block all extra checkpoint sources (market, campfire, events, drafts) (#143)`
 - **CONFIG_HASH**：`9be4898d`
-- **L2 單元測試檔**：69 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#142 spire、#141 combat、#139 spire、#138 render、#137 spire、#136 volt
+- **L2 單元測試檔**：70 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#143 spire、#142 spire、#141 combat、#139 spire、#138 render、#137 spire
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
-- **專案**：Spire of Prisms（稜鏡尖塔・斷光紀），Track B。單一 Spire 2.0 運行態，6 大活躍流派：`tinker` / `ember_mortar`（紅）/ `volt_conductor`（黃）/ `prism_lens`（藍）/ `prism_weaver` / `sculptor`（`resonance` 與舊 `mirror` 已退役取代）。
-- **權威設計總表**：[`docs/design/spire-2-pillars.md`](../design/spire-2-pillars.md)（PR #93 合併；舊版 `02-gdd.md`、`04-balance-and-tuning.md`、`spire-of-prisms-blueprint.md`、`spire-2-0-master-spec.md` 已標記封存）。
-- **已合併至 `main`（`bf64bf3`，PR #124）**：
-  - **PR #79–#111**：《斷光紀》美術與 9 位 Boss、純路徑中繼點、10 張雙態石板、P1–P8 支柱總表、純原色零異常＋3 狀態（劇毒／緩速／易傷）、`prism_lens` 折光稜鏡師、四大學派立繪與全頁面極簡圖示化改版＋留白收緊。
-  - **PR #113–#115**：`prism_lens` 改為藍寶石權重 `×2.0`、重繪四學派辨識度立繪並統一瞳孔對齊 `(180, 191.9)`。
-  - **PR #116–#120**：新增紅／黃單色流派 **`ember_mortar`（爐心迫砲）** 與 **`volt_conductor`（伏特導樞）**（Gate 2 Spec、Core/Data、6 學派 `3×2` 選單與雙渲染、立繪、Bot 策略與 `run-balance.ts` 參數白名單修正）。
-  - **PR #121–#124**：修正 `AGENTS.md` / `spire.ts` 過時棋盤尺寸描述（`21×21` / `r=5` 擴張）、修復首頁學派彈窗捲動鎖死與手機立繪裁切、移除星圖上方誤導的 `.orbital-gates-strip`。
+- **專案**：Spire of Prisms（稜鏡尖塔・斷光紀），Track B。單一 Spire 2.0 運行態，6 大活躍流派：`tinker` / `ember_mortar`（紅）/ `volt_conductor`（黃）/ `prism_lens`（藍）/ `prism_weaver` / `sculptor`。
+- **權威設計總表**：[`docs/design/spire-2-pillars.md`](../design/spire-2-pillars.md)；本批插單 Spec：[`docs/specs/spatial-slates-and-sculptor-b.md`](../specs/spatial-slates-and-sculptor-b.md)（取代已關閉 PR #144）。
+- **本分支（`feat/spatial-slates-pr1`，待 Gate 4 完整 QA）**：
+  - 拔除隨機地形卡抽選與 4 條跨地形隱藏反應，保留經典非 Spire 地圖 `lava` DoT；Act 2／3 擴張改為 100% 乾淨空地；修復 `ancient_prism` 清理底層地形與石板。
+  - 上線 **11 張零直傷・純空間法則石板**（5 路徑：`repulse` / `vortex` / `stasis` / `bend` / `alchemy`；6 祭壇：`path_haste` / `sniper` / `solo` / `axis` / `purity` / `prism_amp`），全 6 流派共用、零雙模。
+  - 加入位移防軟鎖機制：`slate_repulse`／`slate_vortex` 單怪位移上限（Boss 2 次、一般怪 3 次）、奇點排除原地重吸與折返 >4 格遠跳；`slate_stasis` 凍結軟異常並延長 `+2.0s`（上限 `6s`、CD `4s`），絕不凍結 `stun`/`freeze`。
+  - **方案 B 萬象刻紋師（`sculptor`）**：可正常建寶石塔（進 `PLACE_5`）、開局 1 中繼點＋2 空間石板、每 2 層額外 3 選 1 石板、`MOVE_SLATE` 免費搬移、塔基傷 `×0.88`、路徑石板施加 `4s +35%` 空間失衡、祭壇石板 `×1.3`、翻新 `S2R-S01..S05`。
+  - 嚴守 PR-1 邊界：**零修改 `src/ui/` 與 `src/render/`**。
 
 ## 下一步唯一行動（Next Single Action）
-- **審核並合併本清理 PR 後，進行手機與桌機試玩確認（Gate 5）**：確認 6 學派彈窗（#122–#123）、乾淨星圖（#124）與 `s2e_astrolabe_rewriter` 新效果（獲得 1 張隨機石板卡）；後續可依需求微調 `ember_mortar`（A0 `89.5%` 偏高）與 `prism_lens`（`59.0%`）。
+- **新對話對 PR-1 執行 Gate 4 完整 QA**，合併後依序推進：
+  - **PR-2**：渲染與 UI（11 張空間石板圖示與懸停提示、`MOVE_SLATE` 免費搬移互動、清理舊刻紋師無塔／免費牆 UI）。
+  - **PR-3**：智慧空間 Bot 策略與 6 流派 N=200/N=1,000 L3 平衡校準。
 
 ## 已知風險與基線
-- **現行 `CONFIG_HASH`**：`e1500c79`
-- **6 學派 A0 平衡基線（`N=200`, `seed=42`）**：`ember_mortar` **89.5%**、`tinker` **76.5%**、`volt_conductor` **62.0%**、`prism_lens` **59.0%**（零崩潰、零不變量違規、零軟鎖、零非 Boss 死亡；`ember_mortar` 偏強可考慮將 `EMBER_MORTAR_CRUCIBLE_BONUS` 由 `0.30` 調降至 `0.15`）。
-- **L5 黃金截圖**：CI 已啟用 `CHECK_VISUAL_SNAPSHOTS=1`；未經人類核准禁止 `--update-snapshots`。
-- **中長期結構債**：`src/style.css`（~3.8k 行）、`src/core/combat.ts`（~2.7k 行）、`src/render/pixi-renderer.ts`（~2.3k 行）已偏肥大，建議後續修改時順手依職責拆分。
+- **現行 `CONFIG_HASH`**：`9be4898d`
+- **PR-1 驗證摘要**：L1 `typecheck+lint+build` ✅（18.1s）／L2 `353/353` ✅（17.1s）／L3 `N=200 strict` `win 64.5%` ✅（86.2s）／L4 `bots` PASS ✅（38.7s）。
+- **L5 黃金截圖**：PR-1 未觸及 UI/渲染；CI 已啟用 `CHECK_VISUAL_SNAPSHOTS=1`，未經人類核准禁止 `--update-snapshots`。
+- **中長期結構債**：`src/style.css`、`src/core/combat.ts`、`src/render/pixi-renderer.ts` 偏肥大；PR-2 需順手清理 `src/core/spire2-school-relics.ts` 遺留舊 stub。
 - **歷史債**：Spire M2–M4（PR #5–#7）未經 Gate 2 Spec 即合併。

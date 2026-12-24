@@ -184,7 +184,7 @@ describe('Tinker school relics match descriptions', () => {
     const baseSpd = getTowerAttackSpeed(tower, state);
 
     state.gold = 100;
-    state.slates = { [hexKey(state.path[2]!)]: 'slate_vuln', [hexKey(state.path[3]!)]: 'slate_shatter' };
+    state.slates = { [hexKey(state.path[2]!)]: 'slate_repulse', [hexKey(state.path[3]!)]: 'slate_vortex' };
     state.relics.push('S2R-B04', 'S2R-C05', 'S2R-C06');
     expect(getSchoolTowerDamageMult(state, tower)).toBeCloseTo(baseDmg * 1.2 * 1.08, 4);
     expect(getTowerAttackSpeed(tower, state)).toBeCloseTo(baseSpd * 1.08, 4);

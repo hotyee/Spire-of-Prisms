@@ -2,27 +2,27 @@ import { describe, expect, it } from 'vitest';
 import {
   assertInvariants,
   createSpireRunState,
-  getExtraCheckpointTrueDmgPct,
   getPrimaryIndexBonuses,
   getPrismLensBounceBonus,
   getPrismLensMaxBounces,
   getPrismLensMaxHitsPerEnemy,
   getRulerDamageMult,
-  getSculptorBossBurnPctWithRelic,
   getSculptorDraftChoiceCountWithRelic,
-  getSculptorResonanceCapWithRelic,
-  getSculptorResonancePerStackWithRelic,
   getSketchFreeDemolishPerFloor,
   getSketchMeltBonusGold,
-  getTitanForgeAntiHealSec,
   hasAllThreePrimaries,
   hasPrismLensBounceVuln,
   hasPrismLensEndpointPulse,
   hasPrismLensWorkshopRelic,
-  hasTerrainSpreadRelic,
   shouldGrantMemoReward,
   upgradeLowestTierTower,
 } from '../../src/core/simulation';
+import {
+  getDistinctSlateHasteBonus,
+  getSpatialImbalanceAntiHealSec,
+  getSpatialSlatePulseCooldownMult,
+  hasGravityShockRelic,
+} from '../../src/core/spire2-school-relics';
 import { getSpireCenter } from '../../src/core/spire';
 import type { GemColor, GemTier, Tower } from '../../src/core/types';
 
@@ -89,21 +89,20 @@ describe('Spire 2.0 M9-B: 20 school-specific relics (4 schools x 5)', () => {
     assertInvariants(s);
   });
 
-  it('evaluates all 5 Sculptor relics (S2R-S01..S05)', () => {
+  it('evaluates all 5 Sculptor relics (S2R-S01..S05) for Plan B', () => {
     const s = createSpireRunState(4, { spire2Mode: true, schoolId: 'sculptor' });
-    expect(getSculptorResonanceCapWithRelic(s)).toBe(20);
-    expect(getSculptorResonancePerStackWithRelic(s)).toBe(0.25);
-    expect(getSculptorBossBurnPctWithRelic(s)).toBe(0.115);
+    expect(getSpatialSlatePulseCooldownMult(s)).toBe(1);
+    expect(hasGravityShockRelic(s)).toBe(false);
+    expect(getDistinctSlateHasteBonus(s)).toBe(0);
+    expect(getSpatialImbalanceAntiHealSec(s)).toBe(0);
     expect(getSculptorDraftChoiceCountWithRelic(s)).toBe(3);
 
     s.relics.push('S2R-S01', 'S2R-S02', 'S2R-S03', 'S2R-S04', 'S2R-S05');
-    expect(getSculptorResonanceCapWithRelic(s)).toBe(35);
-    expect(getSculptorResonancePerStackWithRelic(s)).toBe(0.3);
-    expect(hasTerrainSpreadRelic(s)).toBe(true);
-    expect(getExtraCheckpointTrueDmgPct(s, 1)).toBe(0);
-    expect(getExtraCheckpointTrueDmgPct(s, 2)).toBe(0);
-    expect(getSculptorBossBurnPctWithRelic(s)).toBe(0.135);
-    expect(getTitanForgeAntiHealSec(s)).toBe(2);
+    s.slates = { '10,10': 'slate_repulse', '10,9': 'slate_vortex', '9,10': 'slate_axis' };
+    expect(getSpatialSlatePulseCooldownMult(s)).toBe(0.7);
+    expect(hasGravityShockRelic(s)).toBe(true);
+    expect(getDistinctSlateHasteBonus(s)).toBeCloseTo(0.18, 5);
+    expect(getSpatialImbalanceAntiHealSec(s)).toBe(3);
     expect(getSculptorDraftChoiceCountWithRelic(s)).toBe(4);
     assertInvariants(s);
   });

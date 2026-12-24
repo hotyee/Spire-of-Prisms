@@ -1,4 +1,4 @@
-import { applySculptorHexStepDamage } from './schools';
+import { markSpatialImbalance } from './schools';
 import { handleSpireWaveClear } from './spire';
 import {
   applyShattererOathImmediate,
@@ -8,7 +8,8 @@ import {
   getBlackMarketPriceMult,
   SPIRE2_RELICS_BY_ID,
 } from './spire2-relics';
-import { pruneOrphanFusions, resolveTerrainReaction } from './spire2-world';
+import { getSpatialSlatePulseCooldownMult, hasGravityShockRelic } from './spire2-school-relics';
+import { pruneOrphanFusions } from './spire2-world';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
 import {
   applyElementalPayloads,
@@ -38,7 +39,6 @@ import {
   hexEquals,
   hexKey,
   hexLineBetween,
-  hexNeighbors,
 } from './hex';
 import { SeededRNG } from './rng';
 import {
@@ -46,12 +46,11 @@ import {
   getTowerEffectiveness,
   hasFeature,
   hasRelic,
-  isHexOnOuterRing,
   pushSound,
   pushVisual,
   withRng,
 } from './state';
-import type { GameState, WaveDef } from './types';
+import type { Enemy, GameState, HexCoord, WaveDef } from './types';
 
 export function getBetweenMapRestHealAmount(state: GameState): number {
   return state.runConfig.ascension >= 3 ? 2 : ECONOMY.restHealAmount;
@@ -188,6 +187,7 @@ export function startWave(state: GameState): boolean {
   const phaserCountMult = state.map.modifier?.phaserCountMult ?? 1;
 
   state.spawnQueue = [];
+  state.slatePulseTimers = {};
   for (const g of waveDef.groups) {
     const unitCount = g.archetype === 'PHASER' ? Math.max(1, Math.round(g.count * phaserCountMult)) : g.count;
     const unitHp = Math.max(1, Math.round(g.hpPerUnit * hpMult));
@@ -686,6 +686,38 @@ function pruneDeadEnemies(state: GameState): void {
   }
 }
 
+function tryTriggerSlateStasis(state: GameState, e: Enemy, coord: HexCoord): void {
+  if (e.hp <= 0 || (e.stasisExtendCd ?? 0) > 0) return;
+  e.stasisExtendCd = 4.0;
+  if (e.burnRemaining > 0) e.burnRemaining = Math.min(6.0, e.burnRemaining + 2.0);
+  if (e.chillRemaining > 0) e.chillRemaining = Math.min(6.0, e.chillRemaining + 2.0);
+  if (e.shockRemaining > 0) e.shockRemaining = Math.min(6.0, e.shockRemaining + 2.0);
+  if ((e.vulnRemaining ?? 0) > 0) {
+    e.vulnRemaining = Math.min(6.0, (e.vulnRemaining ?? 0) + 2.0);
+  }
+  if (e.shatterRemaining > 0) e.shatterRemaining = Math.min(6.0, e.shatterRemaining + 2.0);
+  for (const st of e.poisonStacks) {
+    st.remaining = Math.min(6.0, st.remaining + 2.0);
+  }
+  markSpatialImbalance(state, e);
+  pushVisual(state, {
+    kind: 'ring',
+    color: '#2dd4bf',
+    x1: e.x,
+    y1: e.y,
+    hexes: [coord],
+    duration: 0.36,
+  });
+  pushVisual(state, {
+    kind: 'float_text',
+    color: '#5eead4',
+    x1: e.x,
+    y1: e.y - 0.5,
+    text: '⏳ 凝時+2s',
+    duration: 0.85,
+  });
+}
+
 export function stepCombatTick(state: GameState, dt: number): void {
   state.waveElapsed += dt;
 
@@ -792,6 +824,104 @@ export function stepCombatTick(state: GameState, dt: number): void {
     }
   }
 
+  // 4a. Deterministic pulsing path slates (zero direct damage): slate_repulse & slate_vortex
+  if (state.slates && state.enemies.length > 0) {
+    const cdMult = getSpatialSlatePulseCooldownMult(state);
+    const hasGravityShock = hasGravityShockRelic(state);
+    const maxSlateDisplacements = (en: Enemy): number => (en.isBoss ? 2 : 3);
+    if (!state.slatePulseTimers) state.slatePulseTimers = {};
+    const slateKeys = Object.keys(state.slates).sort();
+    for (const sk of slateKeys) {
+      const sId = state.slates[sk];
+      if (sId !== 'slate_repulse' && sId !== 'slate_vortex') continue;
+      const prevTimer = state.slatePulseTimers[sk] ?? 0;
+      const nextTimer = Math.max(0, prevTimer - dt);
+      state.slatePulseTimers[sk] = nextTimer;
+      if (nextTimer > 0) continue;
+
+      const [sq, sr] = sk.split(',').map(Number);
+      const sCoord: HexCoord = { q: sq!, r: sr! };
+      const sPx = axialToUnitPixel(sCoord);
+
+      if (sId === 'slate_repulse') {
+        const targets = state.enemies.filter(
+          (en) =>
+            en.hp > 0 &&
+            hexKey(en.currentHex) === sk &&
+            (en.repulseImmunity ?? 0) <= 0 &&
+            (en.displacementCount ?? 0) < maxSlateDisplacements(en),
+        );
+        if (targets.length === 0) continue;
+        state.slatePulseTimers[sk] = 3.5 * cdMult;
+        for (const en of targets) {
+          const stepsBack = en.isBoss ? 1 : 2;
+          const curIdx = Math.max(0, Math.min(en.path.length - 1, en.pathIndex - 1));
+          const destIdx = Math.max(0, curIdx - stepsBack);
+          const destHex = en.path[destIdx]!;
+          const destPx = axialToUnitPixel(destHex);
+          en.x = destPx.x;
+          en.y = destPx.y;
+          en.currentHex = destHex;
+          en.pathIndex = Math.min(en.path.length, destIdx + 1);
+          en.progress = Math.max(0, destIdx);
+          en.repulseImmunity = 5.0;
+          en.displacementCount = (en.displacementCount ?? 0) + 1;
+          if (hasGravityShock) {
+            en.stunRemaining = Math.max(en.stunRemaining ?? 0, 0.6);
+          }
+          markSpatialImbalance(state, en);
+        }
+        pushVisual(state, { kind: 'ring', color: '#38bdf8', x1: sPx.x, y1: sPx.y, hexes: [sCoord], duration: 0.42 });
+        pushVisual(state, { kind: 'float_text', color: '#7dd3fc', x1: sPx.x, y1: sPx.y - 0.5, text: '💨 回推!', duration: 0.8 });
+      } else {
+        // slate_vortex: pull eligible enemies within 2 hexes (not already on center) whose path visits this slate within 4 steps
+        const pullEntries: Array<{ en: Enemy; bestIdx: number }> = [];
+        for (const en of state.enemies) {
+          if (
+            en.hp <= 0 ||
+            (en.vortexImmunity ?? 0) > 0 ||
+            (en.displacementCount ?? 0) >= maxSlateDisplacements(en) ||
+            hexKey(en.currentHex) === sk ||
+            hexDistance(en.currentHex, sCoord) > 2
+          ) {
+            continue;
+          }
+          const curIdx = Math.max(0, Math.min(en.path.length - 1, en.pathIndex - 1));
+          let bestIdx = -1;
+          let bestDist = Infinity;
+          for (let pi = 0; pi < en.path.length; pi++) {
+            const p = en.path[pi]!;
+            if (p.q === sCoord.q && p.r === sCoord.r) {
+              const d = Math.abs(pi - curIdx);
+              if (d <= 4 && d < bestDist) {
+                bestDist = d;
+                bestIdx = pi;
+              }
+            }
+          }
+          if (bestIdx >= 0) {
+            pullEntries.push({ en, bestIdx });
+          }
+        }
+        if (pullEntries.length === 0) continue;
+        state.slatePulseTimers[sk] = 4.0 * cdMult;
+        for (const { en, bestIdx } of pullEntries) {
+          en.x = sPx.x;
+          en.y = sPx.y;
+          en.currentHex = sCoord;
+          en.pathIndex = Math.min(en.path.length, bestIdx + 1);
+          en.progress = Math.max(0, bestIdx);
+          en.vortexImmunity = 5.0;
+          en.displacementCount = (en.displacementCount ?? 0) + 1;
+          en.stunRemaining = Math.max(en.stunRemaining ?? 0, hasGravityShock ? 1.2 : 0.6);
+          markSpatialImbalance(state, en);
+        }
+        pushVisual(state, { kind: 'ring', color: '#a855f7', x1: sPx.x, y1: sPx.y, hexes: [sCoord], duration: 0.48 });
+        pushVisual(state, { kind: 'float_text', color: '#d8b4fe', x1: sPx.x, y1: sPx.y - 0.5, text: '🧲 奇點聚怪!', duration: 0.85 });
+      }
+    }
+  }
+
   // 4. Status ticks & movement for each enemy
   const pathLengthBonus = hasRelic(state, 'RL-01') ? Math.floor((state.path.length - 1) / 10) * 0.12 : 0;
   const hasPermafrostPlague = state.towers.some((t) => t.awakeningId === 'AW-BG');
@@ -803,6 +933,10 @@ export function stepCombatTick(state: GameState, dt: number): void {
       continue;
     }
 
+    const curHexKey = hexKey(e.currentHex);
+    const curTerrain = state.terrain[curHexKey];
+    const onStasis = state.slates?.[curHexKey] === 'slate_stasis';
+
     if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
     if (e.recentTurnTimer > 0) e.recentTurnTimer = Math.max(0, e.recentTurnTimer - dt);
     if (e.rallyTimer && e.rallyTimer > 0) e.rallyTimer = Math.max(0, e.rallyTimer - dt);
@@ -813,13 +947,26 @@ export function stepCombatTick(state: GameState, dt: number): void {
     if (e.freezeImmunity > 0) e.freezeImmunity = Math.max(0, e.freezeImmunity - dt);
     if ((e.stunImmunity ?? 0) > 0) e.stunImmunity = Math.max(0, e.stunImmunity! - dt);
     if (e.pullImmunity && e.pullImmunity > 0) e.pullImmunity = Math.max(0, e.pullImmunity - dt);
+    if ((e.repulseImmunity ?? 0) > 0) e.repulseImmunity = Math.max(0, e.repulseImmunity! - dt);
+    if ((e.vortexImmunity ?? 0) > 0) e.vortexImmunity = Math.max(0, e.vortexImmunity! - dt);
+    if ((e.stasisExtendCd ?? 0) > 0) e.stasisExtendCd = Math.max(0, e.stasisExtendCd! - dt);
+    if ((e.bendImbalanceRemaining ?? 0) > 0) {
+      e.bendImbalanceRemaining = Math.max(0, e.bendImbalanceRemaining! - dt);
+    }
+    if ((e.spatialImbalanceRemaining ?? 0) > 0) {
+      e.spatialImbalanceRemaining = Math.max(0, e.spatialImbalanceRemaining! - dt);
+    }
     if (e.collapseCooldown && e.collapseCooldown > 0) e.collapseCooldown = Math.max(0, e.collapseCooldown - dt);
     if (e.prismMarkRemaining && e.prismMarkRemaining > 0) {
       e.prismMarkRemaining = Math.max(0, e.prismMarkRemaining - dt);
     }
 
+    if (onStasis) {
+      tryTriggerSlateStasis(state, e, e.currentHex);
+    }
+
     if (e.burnRemaining > 0) {
-      e.burnRemaining = Math.max(0, e.burnRemaining - dt);
+      if (!onStasis) e.burnRemaining = Math.max(0, e.burnRemaining - dt);
       const burnRelicMult = hasRelic(state, 'RL-22') ? 1.3 : 1.0;
       dealDamageToEnemy(state, e, e.burnDps * dt * (1 + pathLengthBonus) * burnRelicMult, {
         sourceTower: null,
@@ -833,7 +980,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
 
     if (e.poisonStacks.length > 0) {
       let poisonTick = 0;
-      const pausePoisonDecay = hasPermafrostPlague && e.freezeRemaining > 0;
+      const pausePoisonDecay = onStasis || (hasPermafrostPlague && e.freezeRemaining > 0);
       for (let s = e.poisonStacks.length - 1; s >= 0; s--) {
         const st = e.poisonStacks[s]!;
         poisonTick += st.dps * dt;
@@ -858,18 +1005,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
       }
     }
 
-    if (e.hazardLingerTimer > 0) {
-      e.hazardLingerTimer = Math.max(0, e.hazardLingerTimer - dt);
-      dealDamageToEnemy(state, e, e.hazardLingerDps * dt, { sourceTower: null });
-      if (e.hp <= 0) {
-        state.enemies.splice(i, 1);
-        continue;
-      }
-    }
-
-    const curHexKey = hexKey(e.currentHex);
-    const curTerrain = state.terrain[curHexKey];
-    if (curTerrain === 'lava') {
+    if (!state.spire && curTerrain === 'lava') {
       const lavaRate = e.isBoss ? 0.01 : 0.025;
       dealDamageToEnemy(state, e, e.maxHp * lavaRate * dt, {
         sourceTower: null,
@@ -882,109 +1018,16 @@ export function stepCombatTick(state: GameState, dt: number): void {
       }
     }
 
-    // M3/Spire 2.0: Checkpoints are pure maze-routing waypoints (extra affix effects removed).
-
-    // M3 Spire: Runic Path Slates (vuln / shatter / catalyze)
-    const curSlate = state.slates?.[curHexKey];
-    if (curSlate === 'slate_vuln') {
-      if ((e.vulnRemaining ?? 0) < 1.0) {
-        pushVisual(state, {
-          kind: 'ring',
-          color: '#f59e0b',
-          x1: e.x,
-          y1: e.y,
-          hexes: [e.currentHex],
-          duration: 0.32,
-        });
-      }
-      e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 3.5);
-      e.vulnBonus = Math.max(e.vulnBonus ?? 0.25, 0.35);
-    } else if (curSlate === 'slate_shatter') {
-      if (e.chillRemaining < 1.0) {
-        pushVisual(state, {
-          kind: 'ring',
-          color: '#38bdf8',
-          x1: e.x,
-          y1: e.y,
-          hexes: [e.currentHex],
-          duration: 0.36,
-        });
-      }
-      const cap = e.archetype === 'UNSTOPPABLE' ? 0.25 : 0.45;
-      e.chillRatio = Math.max(e.chillRatio, cap);
-      e.chillRemaining = Math.max(e.chillRemaining, 3.0);
-    } else if (curSlate === 'slate_catalyze' && (e.slateCatalyzeCd ?? 0) <= 0) {
-      e.slateCatalyzeCd = 2.5;
-      const pDps = Math.max(6, Math.round(e.maxHp * (e.isBoss ? 0.004 : 0.015)));
-      const remPoison = e.poisonStacks.reduce((acc, s) => acc + s.dps * s.remaining, 0);
-      if (remPoison > 0) {
-        const neighbors = hexNeighbors(e.currentHex);
-        const hasAdjEcho = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_echo');
-        const hasAdjHaste = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_path_haste');
-        const hasAdjAxis = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_axis');
-        const outerMult = state.relics.includes('S2R-C12') && isHexOnOuterRing(state, e.currentHex) ? 1.25 : 1;
-        const sundialMult = state.relics.includes('S2R-B02') ? 1.35 : 1;
-        const fusedCount = state.fusedTerrain ? Object.keys(state.fusedTerrain).length : 0;
-        const notchMult = state.relics.includes('S2R-S03') ? 1 + Math.min(0.8, fusedCount * 0.2) : 1;
-        const burst = Math.max(
-          1,
-          remPoison *
-            0.4 *
-            (hasAdjEcho ? 1.35 : 1) *
-            (hasAdjHaste ? 1.25 : 1) *
-            (hasAdjAxis ? 1.2 : 1) *
-            outerMult *
-            sundialMult *
-            notchMult,
-        );
-        pushVisual(state, {
-          kind: 'ring',
-          color: '#f97316',
-          x1: e.x,
-          y1: e.y,
-          hexes: [e.currentHex],
-          duration: 0.4,
-        });
-        pushVisual(state, {
-          kind: 'float_text',
-          color: '#fb923c',
-          x1: e.x,
-          y1: e.y - 0.55,
-          text: `🔥 催化引爆 ${Math.round(burst)}!`,
-          duration: 1.1,
-        });
-        dealDamageToEnemy(state, e, burst, { sourceTower: null, isTrueDamage: true, fromDeathChain: true });
-        if (e.hp <= 0) {
-          state.enemies.splice(i, 1);
-          continue;
-        }
-        if (e.poisonStacks.length < 12) {
-          e.poisonStacks.push({ dps: pDps, remaining: 4.5 });
-        }
-      } else {
-        for (let ps = 0; ps < 2; ps++) {
-          if (e.poisonStacks.length < 12) {
-            e.poisonStacks.push({ dps: pDps, remaining: 4.5 });
-          }
-        }
-        pushVisual(state, {
-          kind: 'ring',
-          color: '#84cc16',
-          x1: e.x,
-          y1: e.y,
-          hexes: [e.currentHex],
-          duration: 0.36,
-        });
-        pushVisual(state, {
-          kind: 'float_text',
-          color: '#a3e635',
-          x1: e.x,
-          y1: e.y - 0.55,
-          text: '☠️ 劇毒 +2',
-          duration: 0.9,
-        });
+    if (e.hazardLingerTimer > 0) {
+      e.hazardLingerTimer = Math.max(0, e.hazardLingerTimer - dt);
+      dealDamageToEnemy(state, e, e.hazardLingerDps * dt, { sourceTower: null });
+      if (e.hp <= 0) {
+        state.enemies.splice(i, 1);
+        continue;
       }
     }
+
+    // M3/Spire 2.0: Checkpoints are pure maze-routing waypoints; slates deal 0 direct damage.
 
     e.aliveTime = (e.aliveTime ?? 0) + dt;
     if (e.archetype === 'BOSS_SUNDIAL' && e.hp > 0) {
@@ -1047,19 +1090,19 @@ export function stepCombatTick(state: GameState, dt: number): void {
       }
     }
 
-    if (e.chillRemaining > 0) {
+    if (e.chillRemaining > 0 && !onStasis) {
       e.chillRemaining = Math.max(0, e.chillRemaining - dt);
       if (e.chillRemaining === 0) e.chillRatio = 0;
     }
-    if (e.shockRemaining > 0) {
+    if (e.shockRemaining > 0 && !onStasis) {
       e.shockRemaining = Math.max(0, e.shockRemaining - dt);
       if (e.shockRemaining === 0) e.shockBonus = 0;
     }
-    if (e.shatterRemaining > 0) {
+    if (e.shatterRemaining > 0 && !onStasis) {
       e.shatterRemaining = Math.max(0, e.shatterRemaining - dt);
       if (e.shatterRemaining === 0) e.shatterAmount = 0;
     }
-    if ((e.vulnRemaining ?? 0) > 0) {
+    if ((e.vulnRemaining ?? 0) > 0 && !onStasis) {
       e.vulnRemaining = Math.max(0, (e.vulnRemaining ?? 0) - dt);
       if (e.vulnRemaining <= 0) {
         e.vulnBonus = undefined;
@@ -1296,193 +1339,42 @@ export function stepCombatTick(state: GameState, dt: number): void {
           }
         }
 
-        applySculptorHexStepDamage(state, e, targetHex, (target, amount) => {
-          if (amount > 0) {
-            dealDamageToEnemy(state, target, amount, {
-              sourceTower: null,
-              isTrueDamage: true,
-              fromDeathChain: true,
-            });
-          }
-        });
         const hk = hexKey(targetHex);
-        const fused = state.fusedTerrain?.[hk];
-        const terr = state.terrain?.[hk];
         const tile = state.tiles[hk];
+        const steppedSlate = state.slates?.[hk];
 
-        // Track riftAmpStacks & non-Sculptor terrain status effects (3-status model)
-        if (e.hp > 0 && state.schoolId !== 'sculptor') {
-          if (terr === 'lava' || fused === 'magma_core') {
-            e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, fused === 'magma_core' ? 4.0 : 2.5);
-          } else if (terr === 'mire' || fused === 'stasis_bog') {
-            const pDps = Math.max(4, Math.round(e.maxHp * 0.015));
-            const stacksToAdd = fused === 'stasis_bog' ? 2 : 1;
-            for (let ps = 0; ps < stacksToAdd; ps++) {
-              if (e.poisonStacks.length < 12) {
-                e.poisonStacks.push({ dps: pDps, remaining: 4.5 });
-              }
-            }
-          }
-          if (terr === 'lava' || terr === 'mire' || Boolean(fused)) {
-            e.riftAmpStacks = Math.min(6, (e.riftAmpStacks ?? 0) + 1);
-          }
-          if (state.slates?.[hk] === 'slate_rift_amp' && (e.riftAmpStacks ?? 0) > 0) {
-            const riftDmg = Math.round(Math.max(12, e.maxHp * 0.015) * (e.riftAmpStacks ?? 0));
-            dealDamageToEnemy(state, e, riftDmg, {
-              sourceTower: null,
-              isTrueDamage: true,
-              fromDeathChain: true,
+        // Zero-damage path spatial slates on hex entry: slate_stasis & slate_bend
+        if (e.hp > 0 && steppedSlate === 'slate_stasis') {
+          tryTriggerSlateStasis(state, e, targetHex);
+        } else if (e.hp > 0 && steppedSlate === 'slate_bend') {
+          const targetIdx = e.pathIndex - 1;
+          const bendPrev = e.path[targetIdx - 1];
+          const bendNext = e.path[targetIdx + 1];
+          if (
+            bendPrev &&
+            bendNext &&
+            (targetHex.q - bendPrev.q !== bendNext.q - targetHex.q ||
+              targetHex.r - bendPrev.r !== bendNext.r - targetHex.r)
+          ) {
+            e.bendImbalanceRemaining = Math.max(e.bendImbalanceRemaining ?? 0, 3.5);
+            markSpatialImbalance(state, e);
+            pushVisual(state, {
+              kind: 'ring',
+              color: '#f59e0b',
+              x1: e.x,
+              y1: e.y,
+              hexes: [targetHex],
+              duration: 0.36,
             });
             pushVisual(state, {
               kind: 'float_text',
-              color: '#fb7185',
+              color: '#fbbf24',
               x1: e.x,
               y1: e.y - 0.5,
-              text: `裂谷 ${riftDmg}`,
-              duration: 0.8,
+              text: '📐 急彎失衡!',
+              duration: 0.85,
             });
           }
-        }
-
-        if (e.hp > 0) {
-          const stepNeighbors = hexNeighbors(targetHex);
-          const auraReady = (e.terrainReactionCd ?? 0) <= 0;
-          const hasAdjPlateau =
-            auraReady &&
-            stepNeighbors.some((n) => {
-              const nk = hexKey(n);
-              return state.tiles[nk] === 'plateau' || (state.elevation?.[nk] ?? 0) >= 1;
-            });
-          const hasAdjPrismOrAxis =
-            auraReady &&
-            stepNeighbors.some((n) => {
-              const nk = hexKey(n);
-              return state.tiles[nk] === 'ancient_prism' || state.slates?.[nk] === 'slate_axis';
-            });
-          const reaction = resolveTerrainReaction({
-            hasLavaOrMagma: terr === 'lava' || fused === 'magma_core',
-            hasMireOrStasis: terr === 'mire' || fused === 'stasis_bog',
-            hasSteamVent: fused === 'steam_vent',
-            hasPlateau: auraReady && (tile === 'plateau' || hasAdjPlateau),
-            hasPrismOrAxis:
-              auraReady &&
-              (tile === 'ancient_prism' || state.slates?.[hk] === 'slate_axis' || hasAdjPrismOrAxis),
-            isChilled: e.chillRemaining > 0,
-            isPoisoned: e.poisonStacks.length > 0,
-            isVuln: (e.vulnRemaining ?? 0) > 0,
-            maxHp: e.maxHp,
-            isBoss: e.isBoss,
-          });
-          if (reaction) {
-            if (reaction.id === 'cryo_shatter' || reaction.id === 'astral_chain') {
-              e.terrainReactionCd = 2.0;
-            }
-            const neighbors = stepNeighbors;
-            const hasAdjEcho = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_echo');
-            const hasAdjHaste = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_path_haste');
-            const hasAdjAxis = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_axis');
-            const outerMult = state.relics.includes('S2R-C12') && isHexOnOuterRing(state, targetHex) ? 1.25 : 1;
-            const pulseMult = state.pulsedHexes?.includes(hk) ? 1.3 : 1;
-            const sundialMult = state.relics.includes('S2R-B02') ? 1.35 : 1;
-            const fusedCount = state.fusedTerrain ? Object.keys(state.fusedTerrain).length : 0;
-            const notchMult = state.relics.includes('S2R-S03') ? 1 + Math.min(0.8, fusedCount * 0.2) : 1;
-            const rulerMult =
-              state.relics.includes('S2R-T01') && state.map.checkpoints.length > 0
-                ? 1 + state.map.checkpoints.length * 0.08
-                : 1;
-            const bonus = Math.round(
-              reaction.bonusTrueDamage *
-                pulseMult *
-                sundialMult *
-                notchMult *
-                rulerMult *
-                (hasAdjEcho ? 1.35 : 1) *
-                (hasAdjHaste ? 1.25 : 1) *
-                (hasAdjAxis ? 1.2 : 1) *
-                outerMult,
-            );
-            if (bonus > 0) {
-              dealDamageToEnemy(state, e, bonus, {
-                sourceTower: null,
-                isTrueDamage: true,
-                fromDeathChain: true,
-              });
-            }
-            if (reaction.id === 'thermal_shock') {
-              e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 3.0);
-            }
-            if (reaction.splashRadius > 0 && bonus > 0) {
-              const splashDmg = Math.round(bonus * 0.65);
-              for (const other of state.enemies) {
-                if (other.id !== e.id && other.hp > 0 && hexDistance(other.currentHex, targetHex) <= reaction.splashRadius) {
-                  dealDamageToEnemy(state, other, splashDmg, {
-                    sourceTower: null,
-                    isTrueDamage: true,
-                    fromDeathChain: true,
-                  });
-                }
-              }
-              pushVisual(state, {
-                kind: 'ring',
-                color: '#84cc16',
-                x1: e.x,
-                y1: e.y,
-                hexes: [targetHex],
-                duration: 0.4,
-              });
-              pushVisual(state, {
-                kind: 'float_text',
-                color: '#a3e635',
-                x1: e.x,
-                y1: e.y - 0.5,
-                text: `💥 毒焰 ${bonus}`,
-                duration: 0.9,
-              });
-            } else if (reaction.chainTargets > 0 && bonus > 0) {
-              const chainCandidates = state.enemies
-                .filter((other) => other.id !== e.id && other.hp > 0 && hexDistance(other.currentHex, targetHex) <= 3)
-                .sort((a, b) => hexDistance(a.currentHex, targetHex) - hexDistance(b.currentHex, targetHex))
-                .slice(0, reaction.chainTargets);
-              const chainDmg = Math.round(bonus * 0.75);
-              for (const target of chainCandidates) {
-                dealDamageToEnemy(state, target, chainDmg, {
-                  sourceTower: null,
-                  isTrueDamage: true,
-                  fromDeathChain: true,
-                });
-                pushVisual(state, {
-                  kind: 'beam',
-                  color: '#38bdf8',
-                  x1: e.x,
-                  y1: e.y,
-                  x2: target.x,
-                  y2: target.y,
-                  duration: 0.3,
-                });
-              }
-              pushVisual(state, {
-                kind: 'float_text',
-                color: '#7dd3fc',
-                x1: e.x,
-                y1: e.y - 0.5,
-                text: `⚡ 星鏈 ${bonus}`,
-                duration: 0.9,
-              });
-            } else if (bonus > 0) {
-              pushVisual(state, {
-                kind: 'float_text',
-                color: reaction.id === 'cryo_shatter' ? '#bae6fd' : '#fdba74',
-                x1: e.x,
-                y1: e.y - 0.5,
-                text: reaction.id === 'cryo_shatter' ? `❄ 冰碎 ${bonus}` : `💨 熱震 ${bonus}`,
-                duration: 0.85,
-              });
-            }
-          }
-        }
-
-        if (e.hp <= 0) {
-          break;
         }
 
         // S2R-C08 逆行指針: push enemy back 1 hex once per enemy per checkpoint

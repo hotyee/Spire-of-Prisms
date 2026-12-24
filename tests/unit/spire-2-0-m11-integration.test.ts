@@ -115,21 +115,20 @@ describe('Spire 2.0 M11 Live Integration', () => {
     expect(state.hp).toBe(8); // +2 HP from S2R-B03
   });
 
-  it('applies Terrain Core mult, pulsed hex bonus, and S2R-S01/S04 for Sculptor', () => {
+  it('decouples Terrain Core hex step damage to 0 for Sculptor in Plan B', () => {
     const state = createSpireRunState(20261106, { spire2Mode: true, schoolId: 'sculptor' });
     const hex = state.path[2]!;
     const hk = hexKey(hex);
     state.terrain[hk] = 'lava';
     state.terrainCoreLevel = 1;
     const e1 = makeTestEnemy(state, { hp: 2000 });
-    const dmgLv1 = applySculptorHexStepDamage(state, e1, hex);
+    expect(applySculptorHexStepDamage(state, e1, hex)).toBe(0);
 
     state.terrainCoreLevel = 4;
     state.pulsedHexes = [hk];
     state.relics.push('S2R-S01', 'S2R-S04');
     const e2 = makeTestEnemy(state, { hp: 2000, isBoss: true });
-    const dmgBoosted = applySculptorHexStepDamage(state, e2, hex);
-    expect(dmgBoosted).toBeGreaterThan(dmgLv1 * 2);
+    expect(applySculptorHexStepDamage(state, e2, hex)).toBe(0);
   });
 
   it('fuses adjacent lava tiles into magma_core via applyTerraformCard and overflows checkpoints to terrain for Sculptor', () => {

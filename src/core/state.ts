@@ -161,6 +161,22 @@ export function getTowerSlate(tower: Tower, state?: GameState): import('./types'
   return state.slates[hexKey(tower.coord)];
 }
 
+/** True when every socketed support gem matches the tower's base color (or tower has no sockets). */
+export function isPureMonoColorTower(tower: Tower): boolean {
+  return tower.elementSockets.every((s) => s.color === tower.color);
+}
+
+/** Distinct gem colors present on tower (base color + socketed support colors). */
+export function getTowerDistinctColorCount(tower: Tower): number {
+  const colors = new Set<GemColor>([tower.color]);
+  for (const s of tower.elementSockets) colors.add(s.color);
+  return colors.size;
+}
+
+function getLocalAltarSlateMult(state?: GameState): number {
+  return state?.schoolId === 'sculptor' ? 1.3 : 1.0;
+}
+
 export function getTowerSameColorPurityBonus(
   tower: Tower,
   state?: GameState,
@@ -178,9 +194,10 @@ export function getTowerSameColorPurityBonus(
     }
   }
   const slate = getTowerSlate(tower, state);
-  if (slate === 'slate_purity' || (slate as string | undefined) === 'slate2_purity') {
+  if (slate === 'slate_purity' && isPureMonoColorTower(tower)) {
+    const altarMult = getLocalAltarSlateMult(state);
     count++;
-    damageBonus += Math.max(0.08, 0.12 * (tower.tier / 2));
+    damageBonus += Math.max(0.08, 0.12 * (tower.tier / 2)) * altarMult;
   }
   return { count, damageBonus, hasteBonus: count * 0.06 };
 }
@@ -311,8 +328,12 @@ export function getTowerBaseDamage(tower: Tower, state?: GameState): number {
     base *= 1 + purity.damageBonus;
   }
   const slate = getTowerSlate(tower, state);
-  if (slate === 'slate_sniper') {
-    base *= 1.4;
+  const altarMult = getLocalAltarSlateMult(state);
+  if (state && slate === 'slate_solo') {
+    const hasNeighborTower = hexNeighbors(tower.coord).some((n) => state.tiles[hexKey(n)] === 'tower');
+    if (!hasNeighborTower) {
+      base *= 1 + 0.45 * altarMult;
+    }
   }
   if (state && slate === 'slate_axis') {
     let adjResonance = 0;
@@ -323,8 +344,12 @@ export function getTowerBaseDamage(tower: Tower, state?: GameState): number {
       }
     }
     if (adjResonance > 0) {
-      base *= 1 + Math.min(3, adjResonance) * 0.12;
+      base *= 1 + Math.min(3, adjResonance) * 0.15 * altarMult;
     }
+  }
+  if (slate === 'slate_prism_amp') {
+    const distinct = Math.min(3, getTowerDistinctColorCount(tower));
+    base *= 1 + distinct * 0.18 * altarMult;
   }
   const nearPrism = isTowerNearRestoredPrism(tower, state);
   const onPlateau = isTowerOnPlateau(tower, state);
@@ -360,7 +385,7 @@ export function getTowerSameColorCount(tower: Tower, state?: GameState): number 
   for (const s of tower.elementSockets) {
     if (s.color === tower.color) count++;
   }
-  if (getTowerSlate(tower, state) === 'slate_purity') {
+  if (getTowerSlate(tower, state) === 'slate_purity' && isPureMonoColorTower(tower)) {
     count++;
   }
   return count;
@@ -398,7 +423,18 @@ export function getTowerEffectiveRange(tower: Tower, state?: GameState): number 
   if (nearPrism) range += 1;
   if (onPlateau) range += ECONOMY.plateauRangeBonus;
   if (state && hasRelic(state, 'RL-23') && (onPlateau || nearPrism)) range += 1;
-  if (getTowerSlate(tower, state) === 'slate_sniper') range += 2;
+  const slate = getTowerSlate(tower, state);
+  if (slate === 'slate_sniper') range += 2;
+  if (state && slate === 'slate_axis') {
+    let adjResonance = 0;
+    for (const n of hexNeighbors(tower.coord)) {
+      const nt = state.tiles[hexKey(n)];
+      if (nt === 'tower' || nt === 'ancient_prism' || nt === 'ember_crucible' || nt === 'arc_pylon') {
+        adjResonance++;
+      }
+    }
+    if (adjResonance >= 3) range += 1;
+  }
   const sameCount = getTowerSameColorCount(tower, state);
   if (sameCount > 0 && (tower.color === 'blue' || tower.color === 'purple')) {
     range += 1;
@@ -440,7 +476,7 @@ export function getTowerAttackSpeed(tower: Tower, state?: GameState): number {
   let spd = GEM_SPECS[tower.color].attackSpeed;
   if (towerHasCore(tower, 'RC-05')) spd *= 0.8;
   const slate = getTowerSlate(tower, state);
-  if (slate === 'slate_sniper') spd *= 0.85;
+  const altarMult = getLocalAltarSlateMult(state);
   if (tower.awakeningId === 'AW-RYGP') spd *= 1.25;
   else if (tower.awakeningId === 'AW-PRISM') spd *= 1.18;
   else if (tower.awakeningId === 'AW-RY') spd *= 1.2;
@@ -473,6 +509,10 @@ export function getTowerAttackSpeed(tower: Tower, state?: GameState): number {
     const slateCount = Object.keys(state.slates).length;
     if (slateCount > 0) hasteBonus += Math.min(5, slateCount) * 0.04;
   }
+  if (state?.relics.includes('S2R-S03') && state.slates) {
+    const distinctCount = new Set(Object.values(state.slates)).size;
+    if (distinctCount > 0) hasteBonus += Math.min(0.36, distinctCount * 0.06);
+  }
   if ((tower.masteryLevel ?? 0) > 0) {
     hasteBonus += tower.masteryLevel! * 0.14;
   }
@@ -502,14 +542,24 @@ export function getTowerAttackSpeed(tower: Tower, state?: GameState): number {
   if (isTowerOnVein(tower, state)) {
     hasteBonus += 0.08;
   }
+  if (state && slate === 'slate_solo') {
+    const hasNeighborTower = hexNeighbors(tower.coord).some((n) => state.tiles[hexKey(n)] === 'tower');
+    if (!hasNeighborTower) {
+      hasteBonus += 0.15 * altarMult;
+    }
+  }
   if (state && (towerHasCore(tower, 'RC-16') || slate === 'slate_path_haste')) {
     const pathSet = new Set(state.path.map(hexKey));
     let adjacentPath = 0;
     for (const n of hexNeighbors(tower.coord)) {
       if (pathSet.has(hexKey(n))) adjacentPath++;
     }
-    const mult = (towerHasCore(tower, 'RC-16') ? 1 : 0) + (slate === 'slate_path_haste' ? 1 : 0);
-    hasteBonus += Math.min(5, adjacentPath) * 0.14 * mult;
+    if (towerHasCore(tower, 'RC-16')) {
+      hasteBonus += Math.min(5, adjacentPath) * 0.14;
+    }
+    if (slate === 'slate_path_haste') {
+      hasteBonus += Math.min(6, adjacentPath) * 0.15 * altarMult;
+    }
   }
   const immuneToJammer =
     state &&

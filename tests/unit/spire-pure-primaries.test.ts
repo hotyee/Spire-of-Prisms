@@ -356,7 +356,7 @@ describe('Pure Primary Colors (Scheme A) & 3-Status Refraction (PR-A)', () => {
     expect(healPoison).toBeLessThan(healClean * 0.4);
   });
 
-  it('routes Sculptor hex step kills through dealDamageToEnemy (increments totalKills & awards gold)', () => {
+  it('does not kill enemies via decoupled terrain hex steps in Spire runs', () => {
     const state = createSpireRunState(1009, { schoolId: 'sculptor' });
     state.phase = 'COMBAT';
     state.wave = 1;
@@ -380,8 +380,8 @@ describe('Pure Primary Colors (Scheme A) & 3-Status Refraction (PR-A)', () => {
     const goldBefore = state.gold;
     stepSimulation(state, 0.9);
 
-    expect(state.totalKills).toBe(killsBefore + 1);
-    expect(state.gold).toBeGreaterThanOrEqual(goldBefore + 12);
+    expect(state.totalKills).toBe(killsBefore);
+    expect(state.gold).toBe(goldBefore);
   });
 
   it('scales getTowerColorStatusValues monotonically by totalGemTier and applies prism_weaver / S2R-P04 multipliers', () => {

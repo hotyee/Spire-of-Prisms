@@ -1,19 +1,20 @@
 import { hexKey, hexNeighbors } from './hex';
 import type { GameState, HexCoord, SchoolId } from './types';
 
-// --- 1. 10 Dual-Mode Resonance Slates (Spire 2.0 Master Spec §3.2) ---
+// --- 1. 11 Zero-Damage Spatial Slates (Unified across all 6 schools) ---
 
 export type DualSlateId =
-  | 'slate2_vuln'
-  | 'slate2_catalyze'
+  | 'slate2_repulse'
+  | 'slate2_vortex'
+  | 'slate2_stasis'
+  | 'slate2_bend'
   | 'slate2_alchemy'
-  | 'slate2_shatter'
-  | 'slate2_rift_amp'
-  | 'slate2_sniper'
   | 'slate2_haste'
+  | 'slate2_sniper'
+  | 'slate2_solo'
+  | 'slate2_axis'
   | 'slate2_purity'
-  | 'slate2_echo'
-  | 'slate2_axis';
+  | 'slate2_prism_amp';
 
 export interface DualSlateDef {
   id: DualSlateId;
@@ -26,20 +27,36 @@ export interface DualSlateDef {
 }
 
 export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
-  slate2_vuln: {
-    id: 'slate2_vuln',
+  slate2_repulse: {
+    id: 'slate2_repulse',
     category: 'path',
-    name: '⚡ 易傷石板',
+    name: '💨 震盪回推板',
     towerEffect: null,
-    terrainEffect: '踏過 3.5s 承受所有傷害 +35%',
+    terrainEffect: '每 3.5s 脈衝將格上敵人沿路徑回推 2 格（Boss 退 1 格，單怪 5s 抗推保護）',
     sculptorAllowed: true,
   },
-  slate2_catalyze: {
-    id: 'slate2_catalyze',
+  slate2_vortex: {
+    id: 'slate2_vortex',
     category: 'path',
-    name: '☠️ 劇毒催化石板',
+    name: '🧲 奇點聚怪板',
     towerEffect: null,
-    terrainEffect: '無毒時疊 2 層劇毒；有毒時引爆 40% 剩餘毒傷＋補 1 層（CD 2.5s）',
+    terrainEffect: '每 4.0s 脈衝吸聚周圍 2 格敵人至中心並定身 0.6s（單怪 5s 保護）',
+    sculptorAllowed: true,
+  },
+  slate2_stasis: {
+    id: 'slate2_stasis',
+    category: 'path',
+    name: '⏳ 凝時沙漏板',
+    towerEffect: null,
+    terrainEffect: '敵人於格上時凍結所有寶石異常計時，踏入延長既有異常 +2.0s（上限 6s，CD 4s）',
+    sculptorAllowed: true,
+  },
+  slate2_bend: {
+    id: 'slate2_bend',
+    category: 'path',
+    name: '📐 急彎失衡板',
+    towerEffect: null,
+    terrainEffect: '敵人於此格轉彎（60°／120° 折角）時失衡 3.5s，承受寶石塔傷 +40%（直走無效）',
     sculptorAllowed: true,
   },
   slate2_alchemy: {
@@ -50,158 +67,64 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
     terrainEffect: '此格或鄰格擊殺 +4G',
     sculptorAllowed: true,
   },
-  slate2_shatter: {
-    id: 'slate2_shatter',
-    category: 'path',
-    name: '🌀 緩速石板',
-    towerEffect: null,
-    terrainEffect: '施加 3s 強效緩速 45%',
-    sculptorAllowed: true,
-  },
-  slate2_rift_amp: {
-    id: 'slate2_rift_amp',
-    category: 'path',
-    name: '裂谷倍增板',
-    towerEffect: null,
-    terrainEffect: '依敵人已踏過地貌／融合層數（上限 6），額外 +15%/層 地形傷',
-    sculptorAllowed: true,
-    sculptorOnly: true,
-  },
-  slate2_sniper: {
-    id: 'slate2_sniper',
-    category: 'altar',
-    name: '🎯 重砲狙擊板',
-    towerEffect: '射程 +2、傷 +40%、速 -15%',
-    terrainEffect: '（刻紋師池排除）',
-    sculptorAllowed: false,
-  },
   slate2_haste: {
     id: 'slate2_haste',
     category: 'altar',
     name: '🛣️ 鄰路加速板',
-    towerEffect: '鄰近每 1 格路徑 +14% 攻速',
-    terrainEffect: '放大鄰近 1 環地貌與石板傷 +25%',
+    towerEffect: '鄰近每 1 格路徑攻速 +15%（最高 +90%）',
+    terrainEffect: '鄰近每 1 格路徑攻速 +15%（最高 +90%）',
     sculptorAllowed: true,
   },
-  slate2_purity: {
-    id: 'slate2_purity',
+  slate2_sniper: {
+    id: 'slate2_sniper',
     category: 'altar',
-    name: '💠 三色純度板',
-    towerEffect: '視為額外多鑲嵌 1 顆同色輔助',
-    terrainEffect: '（刻紋師池排除）',
-    sculptorAllowed: false,
+    name: '🎯 遠距狙擊板',
+    towerEffect: '射程 +2，距目標 >1 格每格傷 +10%（上限 +60%）',
+    terrainEffect: '射程 +2，距目標 >1 格每格傷 +10%（上限 +60%）',
+    sculptorAllowed: true,
   },
-  slate2_echo: {
-    id: 'slate2_echo',
+  slate2_solo: {
+    id: 'slate2_solo',
     category: 'altar',
-    name: '⛓️ 共振擴散板',
-    towerEffect: '直擊對 1 名鄰敵折射 35% 傷',
-    terrainEffect: '放大周圍 1 環地貌／陷阱傷 +35%',
+    name: '🏝️ 孤島獨行板',
+    towerEffect: '周圍 1 環無其他塔時傷 +45%、攻速 +15%',
+    terrainEffect: '周圍 1 環無其他塔時傷 +45%、攻速 +15%',
     sculptorAllowed: true,
   },
   slate2_axis: {
     id: 'slate2_axis',
     category: 'altar',
-    name: '🪞 折光樞紐板',
-    towerEffect: '每鄰接 1 座塔／戰術建築 +12% 傷（上限 +36%）',
-    terrainEffect: '鄰近 1 環地貌傷 +20% 並對 1 名鄰敵折射 40%',
+    name: '🪞 鄰塔共振板',
+    towerEffect: '每鄰接 1 座塔／戰術建築傷 +15%（上限 +45%）；滿 3 鄰射程 +1',
+    terrainEffect: '每鄰接 1 座塔／戰術建築傷 +15%（上限 +45%）；滿 3 鄰射程 +1',
+    sculptorAllowed: true,
+  },
+  slate2_purity: {
+    id: 'slate2_purity',
+    category: 'altar',
+    name: '💠 純度共鳴板',
+    towerEffect: '僅純單色塔生效，視為額外多鑲嵌 1 顆同階本色輔助',
+    terrainEffect: '僅純單色塔生效，視為額外多鑲嵌 1 顆同階本色輔助',
+    sculptorAllowed: true,
+  },
+  slate2_prism_amp: {
+    id: 'slate2_prism_amp',
+    category: 'altar',
+    name: '🌈 稜鏡增幅板',
+    towerEffect: '每含 1 種不同顏色（主塔＋輔助）傷 +18%（上限 +54%）',
+    terrainEffect: '每含 1 種不同顏色（主塔＋輔助）傷 +18%（上限 +54%）',
     sculptorAllowed: true,
   },
 };
 
 export const DUAL_SLATE_IDS: readonly DualSlateId[] = Object.keys(DUAL_SLATE_DEFS) as DualSlateId[];
 
-/** Returns dual-mode slates legal for the given school (excludes tower-only for Sculptor and Sculptor-only for others). */
-export function getAvailableDualSlatesForSchool(schoolId: SchoolId): DualSlateDef[] {
-  return DUAL_SLATE_IDS.map((id) => DUAL_SLATE_DEFS[id]).filter((s) =>
-    schoolId === 'sculptor' ? s.sculptorAllowed : !s.sculptorOnly,
-  );
+/** All 11 zero-damage spatial slates are legal for all 6 schools. */
+export function getAvailableDualSlatesForSchool(_schoolId: SchoolId): DualSlateDef[] {
+  return DUAL_SLATE_IDS.map((id) => DUAL_SLATE_DEFS[id]);
 }
 
-// --- 2. 4 Cross-Terrain Reactions (Spire 2.0 Master Spec §3.2) ---
-
-export type TerrainReactionId = 'thermal_shock' | 'venom_flare' | 'cryo_shatter' | 'astral_chain';
-
-export interface TerrainReactionResult {
-  id: TerrainReactionId;
-  bonusTrueDamage: number;
-  armorShred: number;
-  splashRadius: number;
-  chainTargets: number;
-}
-
-/** Resolves a deterministic cross-terrain reaction from active status flags & hex tile features. */
-export function resolveTerrainReaction(params: {
-  hasLavaOrMagma: boolean;
-  hasMireOrStasis: boolean;
-  hasSteamVent: boolean;
-  hasPlateau: boolean;
-  hasPrismOrAxis: boolean;
-  isChilled: boolean;
-  isFrozen?: boolean;
-  isPoisoned: boolean;
-  isBurning?: boolean;
-  isShocked?: boolean;
-  isVuln?: boolean;
-  maxHp: number;
-  isBoss: boolean;
-}): TerrainReactionResult | null {
-  const {
-    hasLavaOrMagma,
-    hasMireOrStasis,
-    hasSteamVent,
-    hasPlateau,
-    hasPrismOrAxis,
-    isChilled,
-    isFrozen = false,
-    isPoisoned,
-    isBurning = false,
-    isShocked = false,
-    isVuln = false,
-    maxHp,
-    isBoss,
-  } = params;
-
-  if ((isChilled || isFrozen) && (hasPlateau || hasSteamVent)) {
-    return {
-      id: 'cryo_shatter',
-      bonusTrueDamage: Math.round(Math.min(isBoss ? 1500 : maxHp, Math.max(30, maxHp * 0.05))),
-      armorShred: 0,
-      splashRadius: 0,
-      chainTargets: 0,
-    };
-  }
-  if (hasSteamVent || (hasLavaOrMagma && (isChilled || hasMireOrStasis))) {
-    return {
-      id: 'thermal_shock',
-      bonusTrueDamage: Math.round(Math.min(isBoss ? 1200 : 400, Math.max(24, maxHp * 0.04))),
-      armorShred: 0,
-      splashRadius: 0,
-      chainTargets: 0,
-    };
-  }
-  if (isPoisoned && (hasLavaOrMagma || isBurning)) {
-    return {
-      id: 'venom_flare',
-      bonusTrueDamage: Math.round(Math.min(isBoss ? 1000 : 350, Math.max(20, maxHp * 0.035))),
-      armorShred: 0,
-      splashRadius: 1,
-      chainTargets: 0,
-    };
-  }
-  if ((isVuln || isShocked) && hasPrismOrAxis) {
-    return {
-      id: 'astral_chain',
-      bonusTrueDamage: Math.round(Math.min(isBoss ? 800 : 280, Math.max(18, maxHp * 0.03))),
-      armorShred: 0,
-      splashRadius: 0,
-      chainTargets: 2,
-    };
-  }
-  return null;
-}
-
-// --- 3. Merge Refraction Pulse & Sculptor Tier II Terrain Fusion ---
+// --- 2. Merge Refraction Pulse & Legacy Fused Terrain Helpers ---
 
 export type FusedTerrainKind = 'magma_core' | 'stasis_bog' | 'steam_vent';
 

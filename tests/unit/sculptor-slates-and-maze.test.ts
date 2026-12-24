@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { hexKey } from '../../src/core/hex';
 import {
   assertInvariants,
   createSpireRunState,
@@ -19,43 +18,21 @@ function createSculptorPrepState(seed = 101) {
   return state;
 }
 
-describe('Sculptor slate filtering & free maze walls', () => {
-  it('never grants tower-only slates or tower-only terrain cards to Sculptor', () => {
+describe('Sculptor Plan B: unified spatial slates & tower building', () => {
+  it('drafts only spatial slates and allows all 11 slates for Sculptor', () => {
     const state = createSculptorPrepState(2026);
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 40; i++) {
       const choices = generateTerraformChoices(state, 3);
+      expect(choices).toHaveLength(3);
       for (const c of choices) {
-        expect(c.kind).not.toBe('vein');
-        expect(c.kind).not.toBe('chasm');
-        expect(c.kind).not.toBe('plateau');
-        expect(c.kind).not.toBe('ancient_prism');
-        if (c.kind === 'slate') {
-          expect(c.slateId).not.toBe('slate_sniper');
-          expect(c.slateId).not.toBe('slate_purity');
-        }
+        expect(c.kind).toBe('slate');
       }
     }
-
-    // Even explicit disallowed slateId requests must reroll to a legal slate for Sculptor
-    for (let i = 0; i < 20; i++) {
-      const sniper = createTerraformCard(state, 'slate', { slateId: 'slate_sniper' });
-      const purity = createTerraformCard(state, 'slate', { slateId: 'slate_purity' });
-      expect(sniper.slateId).not.toBe('slate_sniper');
-      expect(purity.slateId).not.toBe('slate_purity');
-    }
+    expect(createTerraformCard(state, 'slate', { slateId: 'slate_sniper' }).slateId).toBe('slate_sniper');
+    expect(createTerraformCard(state, 'slate', { slateId: 'slate_purity' }).slateId).toBe('slate_purity');
   });
 
-  it('filters meteor_forge, shattered_obelisk, and prism_spring event rewards for Sculptor', () => {
-    const s1 = createSculptorPrepState(11);
-    s1.phase = 'SPIRE_MAP';
-    s1.spire!.pendingEventId = 'meteor_forge';
-    s1.hp = 20;
-    expect(resolveSpireEvent(s1, 0)).toBe(true);
-    for (const c of s1.spire!.terraformHand) {
-      expect(c.slateId).not.toBe('slate_sniper');
-      expect(c.slateId).not.toBe('slate_purity');
-    }
-
+  it('grants spatial slate rewards in shattered_obelisk and prism_spring for Sculptor', () => {
     const s2 = createSculptorPrepState(22);
     s2.phase = 'SPIRE_MAP';
     s2.spire!.pendingEventId = 'shattered_obelisk';
@@ -63,8 +40,7 @@ describe('Sculptor slate filtering & free maze walls', () => {
     const beforeLen = s2.spire!.terraformHand.length;
     expect(resolveSpireEvent(s2, 0)).toBe(true);
     const added2 = s2.spire!.terraformHand.slice(beforeLen);
-    expect(added2.some((c) => c.kind === 'ancient_prism')).toBe(false);
-    expect(added2.some((c) => c.kind === 'lava')).toBe(true);
+    expect(added2.every((c) => c.kind === 'slate')).toBe(true);
 
     const s3 = createSculptorPrepState(33);
     s3.phase = 'SPIRE_MAP';
@@ -73,41 +49,15 @@ describe('Sculptor slate filtering & free maze walls', () => {
     const beforeLen3 = s3.spire!.terraformHand.length;
     expect(resolveSpireEvent(s3, 0)).toBe(true);
     const added3 = s3.spire!.terraformHand.slice(beforeLen3);
-    expect(added3.some((c) => c.slateId === 'slate_purity')).toBe(false);
-    expect(added3.some((c) => c.slateId === 'slate_echo')).toBe(true);
+    expect(added3.some((c) => c.slateId === 'slate_purity')).toBe(true);
   });
 
-  it('grants free maze walls each PREP floor, validates anti-block and terrain rules, and updates path', () => {
+  it('retires free Sculptor maze walls in favor of gem towers and spatial slates', () => {
     const state = createSculptorPrepState(404);
     expect(state.spire?.sculptorWallsRemaining).toBe(SCULPTOR_FREE_WALLS_PER_FLOOR);
-
-    // Cannot place on start/goal
-    expect(previewSculptorWall(state, state.map.start).valid).toBe(false);
-    expect(previewSculptorWall(state, state.map.goal).valid).toBe(false);
-
-    // Cannot place on mire/lava terrain
-    const target = state.path[2]!;
-    state.terrain[hexKey(target)] = 'mire';
-    expect(previewSculptorWall(state, target).valid).toBe(false);
-    delete state.terrain[hexKey(target)];
-
-    // Can place valid maze walls and decrement remaining count
-    let placed = 0;
-    for (let attempt = 0; attempt < 20 && placed < SCULPTOR_FREE_WALLS_PER_FLOOR; attempt++) {
-      const candidate = state.path.slice(1, -1).find((h) => previewSculptorWall(state, h).valid);
-      if (!candidate) break;
-      expect(dispatchCommand(state, { type: 'PLACE_SCULPTOR_WALL', coord: candidate })).toBe(true);
-      expect(state.tiles[hexKey(candidate)]).toBe('wall');
-      placed++;
-    }
-    expect(placed).toBe(SCULPTOR_FREE_WALLS_PER_FLOOR);
-    expect(state.spire?.sculptorWallsRemaining).toBe(0);
-
-    // Cannot place more once exhausted
-    const extra = state.path.slice(1, -1).find((h) => state.tiles[hexKey(h)] === 'empty');
-    if (extra) {
-      expect(dispatchCommand(state, { type: 'PLACE_SCULPTOR_WALL', coord: extra })).toBe(false);
-    }
+    expect(SCULPTOR_FREE_WALLS_PER_FLOOR).toBe(0);
+    expect(previewSculptorWall(state, state.path[2]!).valid).toBe(false);
+    expect(dispatchCommand(state, { type: 'PLACE_SCULPTOR_WALL', coord: state.path[2]! })).toBe(false);
     assertInvariants(state);
   });
 });

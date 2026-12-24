@@ -44,22 +44,22 @@ describe('Terrain, Slate & Fused Hover Hints (PR-B)', () => {
     expect(getTileHoverHint(state, c)?.label).toContain('純路徑折返點');
   });
 
-  it('shows updated descriptions for slate_rift_amp, slate_axis, slate_catalyze, and slate_alchemy', () => {
+  it('shows updated descriptions for slate_repulse, slate_axis, slate_stasis, and slate_alchemy', () => {
     const state = createSpireRunState(203, { schoolId: 'sculptor' });
     const c = { q: 5, r: 5 };
     const k = hexKey(c);
     state.tiles[k] = 'empty';
 
-    state.slates = { [k]: 'slate_rift_amp' };
-    expect(getTileHoverHint(state, c)?.label).toContain('裂谷倍增');
-    expect(getTileHoverHint(state, c)?.label).toContain('上限 6');
+    state.slates = { [k]: 'slate_repulse' };
+    expect(getTileHoverHint(state, c)?.label).toContain('震盪回推板');
+    expect(getTileHoverHint(state, c)?.label).toContain('3.5s');
 
     state.slates = { [k]: 'slate_axis' };
-    expect(getTileHoverHint(state, c)?.label).toContain('折光樞紐');
+    expect(getTileHoverHint(state, c)?.label).toContain('鄰塔共振板');
 
-    state.slates = { [k]: 'slate_catalyze' };
-    expect(getTileHoverHint(state, c)?.label).toContain('40%');
-    expect(getTileHoverHint(state, c)?.label).toContain('2.5s');
+    state.slates = { [k]: 'slate_stasis' };
+    expect(getTileHoverHint(state, c)?.label).toContain('凝時沙漏板');
+    expect(getTileHoverHint(state, c)?.label).toContain('+2.0s');
 
     state.slates = { [k]: 'slate_alchemy' };
     expect(getTileHoverHint(state, c)?.label).toContain('+4G');

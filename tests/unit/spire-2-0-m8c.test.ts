@@ -6,46 +6,19 @@ import {
   createSpireRunState,
   getAvailableDualSlatesForSchool,
   hashState,
-  resolveTerrainReaction,
   tryFuseAdjacentTerrain,
 } from '../../src/core/simulation';
 import { getSpireCenter } from '../../src/core/spire';
 import { hexKey, hexNeighbors } from '../../src/core/hex';
 
-describe('Spire 2.0 M8-C: Dual-mode slates, terrain reactions, pulse & fusion', () => {
-  it('defines 10 dual-mode slates and excludes tower-only slates from Sculptor pool', () => {
-    expect(DUAL_SLATE_IDS.length).toBe(10);
+describe('Spire 2.0 M8-C: 11 Unified Spatial Slates, pulse & legacy fusion helpers', () => {
+  it('defines 11 unified zero-damage spatial slates available to all schools', () => {
+    expect(DUAL_SLATE_IDS.length).toBe(11);
     const tinkerSlates = getAvailableDualSlatesForSchool('tinker');
-    expect(tinkerSlates.length).toBe(9);
-    expect(tinkerSlates.some((s) => s.id === 'slate2_rift_amp')).toBe(false);
-
     const sculptorSlates = getAvailableDualSlatesForSchool('sculptor');
+    expect(tinkerSlates.length).toBe(11);
+    expect(sculptorSlates.length).toBe(11);
     expect(sculptorSlates.every((s) => s.sculptorAllowed)).toBe(true);
-    expect(sculptorSlates.some((s) => s.id === 'slate2_sniper')).toBe(false);
-    expect(sculptorSlates.some((s) => s.id === 'slate2_purity')).toBe(false);
-    expect(sculptorSlates.some((s) => s.id === 'slate2_rift_amp')).toBe(true);
-  });
-
-  it('resolves all 4 cross-terrain reactions cleanly', () => {
-    const base = {
-      hasLavaOrMagma: false,
-      hasMireOrStasis: false,
-      hasSteamVent: false,
-      hasPlateau: false,
-      hasPrismOrAxis: false,
-      isChilled: false,
-      isFrozen: false,
-      isPoisoned: false,
-      isBurning: false,
-      isShocked: false,
-      maxHp: 1000,
-      isBoss: false,
-    };
-    expect(resolveTerrainReaction({ ...base, hasLavaOrMagma: true, hasMireOrStasis: true })?.id).toBe('thermal_shock');
-    expect(resolveTerrainReaction({ ...base, isPoisoned: true, isBurning: true })?.id).toBe('venom_flare');
-    expect(resolveTerrainReaction({ ...base, isFrozen: true, hasPlateau: true })?.id).toBe('cryo_shatter');
-    expect(resolveTerrainReaction({ ...base, isShocked: true, hasPrismOrAxis: true })?.id).toBe('astral_chain');
-    expect(resolveTerrainReaction(base)).toBeNull();
   });
 
   it('applies merge refraction pulse to 1-ring neighbors and fuses adjacent Sculptor terrain into Tier II', () => {

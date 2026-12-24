@@ -15,7 +15,6 @@ import {
 } from './hex';
 import {
   EMBER_MORTAR_RED_WEIGHT_MULT,
-  isSculptorMode,
   PRISM_LENS_BLUE_WEIGHT_MULT,
   VOLT_CONDUCTOR_YELLOW_WEIGHT_MULT,
 } from './schools';
@@ -432,7 +431,6 @@ export function restoreAncientPrism(state: GameState, coord: HexCoord): boolean 
 }
 
 export function placeCandidate(state: GameState, coord: HexCoord): boolean {
-  if (isSculptorMode(state)) return false;
   const preview = previewCandidatePlacement(state, coord);
   if (!preview.valid) return false;
 
@@ -538,7 +536,6 @@ export function confirmBuildTower(
   candidateIndex: number,
   meltUnused = false,
 ): boolean {
-  if (isSculptorMode(state)) return false;
   if (state.phase !== 'PLACE_5' || state.candidates.length !== 5) return false;
   if (!Number.isInteger(candidateIndex)) return false;
   const chosen = state.candidates[candidateIndex];
@@ -1023,7 +1020,7 @@ export function getMaxPoolLevel(state: GameState): number {
 }
 
 export function getNextPoolUpgradeCost(state: GameState): number | null {
-  if (state.spire2Mode || isSculptorMode(state)) return null;
+  if (state.spire2Mode) return null;
   if (state.poolLevel >= getMaxPoolLevel(state)) return null;
   const poolTable = getPoolTableForState(state);
   const base = poolTable[state.poolLevel]!.upgradeCost;
@@ -1034,7 +1031,7 @@ export function getNextPoolUpgradeCost(state: GameState): number | null {
 }
 
 export function upgradePool(state: GameState): boolean {
-  if (state.spire2Mode || isTerminalPhase(state) || isSculptorMode(state)) return false;
+  if (state.spire2Mode || isTerminalPhase(state)) return false;
   const cost = getNextPoolUpgradeCost(state);
   if (cost === null || state.gold < cost) return false;
   state.gold -= cost;

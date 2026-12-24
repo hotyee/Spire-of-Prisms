@@ -33,7 +33,7 @@ describe('Sculptor playtest bugfixes (PR-A)', () => {
     expect(state.tiles[hexKey(wallCoord)]).toBe('wall');
 
     // Use a legal Sculptor altar slate (slate_sniper is rerolled by Sculptor rules)
-    const altarCard = createTerraformCard(state, 'slate', { slateId: 'slate_echo' });
+    const altarCard = createTerraformCard(state, 'slate', { slateId: 'slate_axis' });
     state.spire!.terraformHand.push(altarCard);
     const altarCheck = canPlaceTerraformCard(state, altarCard.uid, wallCoord);
     expect(altarCheck.valid).toBe(false);

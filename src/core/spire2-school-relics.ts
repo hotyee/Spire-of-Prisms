@@ -151,47 +151,55 @@ export function hasVoltConductorWorkshopRelic(state: GameState): boolean {
 }
 
 // =========================================================================
-// 🪨 Sculptor (萬象刻紋師) — S2R-S01 .. S2R-S05
+// 🪨 Sculptor (萬象刻紋師 — 方案 B 空間石板專家) — S2R-S01 .. S2R-S05
 // =========================================================================
 
-/** S2R-S01 地脈裂紋: raises resonance cap 20 -> 35. */
-export function getSculptorResonanceCapWithRelic(state: GameState): number {
-  return hasS2Relic(state, 'S2R-S01') ? 35 : SCULPTOR_RESONANCE_MAX_STACKS;
+/** S2R-S01 空間節拍: pulsing path slate cooldown multiplier (0.7x = -30%). */
+export function getSpatialSlatePulseCooldownMult(state: GameState): number {
+  return hasS2Relic(state, 'S2R-S01') ? 0.7 : 1.0;
 }
 
-/** S2R-S01 地脈裂紋: raises resonance scaling 25% -> 30% per stack. */
-export function getSculptorResonancePerStackWithRelic(state: GameState): number {
-  return hasS2Relic(state, 'S2R-S01') ? 0.3 : SCULPTOR_RESONANCE_PER_STACK;
-}
-
-/** S2R-S02 熔岩蔓延: enables terrain spread on enemy death. */
-export function hasTerrainSpreadRelic(state: GameState): boolean {
+/** S2R-S02 重力衝擊: repulse/vortex also applies 0.6s stun. */
+export function hasGravityShockRelic(state: GameState): boolean {
   return hasS2Relic(state, 'S2R-S02');
 }
 
-/** S2R-S03 共振刻痕: +20% terrain & cross-terrain reaction damage per fused terrain hex (cap +80%). */
-export function getFusedTerrainDamageMult(state: GameState): number {
-  if (!hasS2Relic(state, 'S2R-S03') || !state.fusedTerrain) return 1;
-  const count = Object.keys(state.fusedTerrain).length;
-  return 1 + Math.min(0.8, count * 0.2);
+/** S2R-S03 萬象刻紋: +6% global tower haste per distinct slate ID placed on board (cap +36%). */
+export function getDistinctSlateHasteBonus(state: GameState): number {
+  if (!hasS2Relic(state, 'S2R-S03') || !state.slates) return 0;
+  const distinct = new Set(Object.values(state.slates)).size;
+  return Math.min(0.36, distinct * 0.06);
 }
 
-/** Legacy export retained for compatibility; returns 0 now that checkpoints are pure waypoints. */
+/** S2R-S04 禁療失衡: 3.0s anti-heal duration on Boss/Elite during spatial imbalance. */
+export function getSpatialImbalanceAntiHealSec(state: GameState): number {
+  return hasS2Relic(state, 'S2R-S04') ? 3.0 : 0;
+}
+
+/** S2R-S05 匠心重鑄: upgrades Sculptor's bonus slate draft from 3-pick-1 to 4-pick-1. */
+export function getSculptorDraftChoiceCountWithRelic(state: GameState): number {
+  return hasS2Relic(state, 'S2R-S05') ? 4 : 3;
+}
+
+/** Legacy exports kept compile-safe until PR-2 cleans up unused references. */
+export function getSculptorResonanceCapWithRelic(state: GameState): number {
+  return hasS2Relic(state, 'S2R-S01') ? 35 : SCULPTOR_RESONANCE_MAX_STACKS;
+}
+export function getSculptorResonancePerStackWithRelic(state: GameState): number {
+  return hasS2Relic(state, 'S2R-S01') ? 0.3 : SCULPTOR_RESONANCE_PER_STACK;
+}
+export function hasTerrainSpreadRelic(_state: GameState): boolean {
+  return false;
+}
+export function getFusedTerrainDamageMult(_state: GameState): number {
+  return 1;
+}
 export function getExtraCheckpointTrueDmgPct(_state: GameState, _checkpointIndex: number): number {
   return 0;
 }
-
-/** S2R-S04 泰坦熔爐: raises Boss %HP trap burn 11.5% -> 13.5%. */
-export function getSculptorBossBurnPctWithRelic(state: GameState): number {
-  return hasS2Relic(state, 'S2R-S04') ? 0.135 : SCULPTOR_BOSS_BURN_PCT;
+export function getSculptorBossBurnPctWithRelic(_state: GameState): number {
+  return SCULPTOR_BOSS_BURN_PCT;
 }
-
-/** S2R-S04 泰坦熔爐: 2s anti-heal duration on Boss/Elite stepped on modified hex. */
 export function getTitanForgeAntiHealSec(state: GameState): number {
-  return hasS2Relic(state, 'S2R-S04') ? 2 : 0;
-}
-
-/** S2R-S05 匠心重鑄: upgrades Sculptor's free floor draft from 3-pick-1 to 4-pick-1. */
-export function getSculptorDraftChoiceCountWithRelic(state: GameState): number {
-  return hasS2Relic(state, 'S2R-S05') ? 4 : 3;
+  return getSpatialImbalanceAntiHealSec(state);
 }

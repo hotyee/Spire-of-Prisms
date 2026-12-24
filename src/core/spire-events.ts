@@ -25,11 +25,12 @@ function randomGemColor(state: GameState): GemColor {
 }
 
 const ALTAR_SLATES: readonly RunicSlateId[] = [
-  'slate_sniper',
   'slate_path_haste',
-  'slate_purity',
-  'slate_echo',
+  'slate_sniper',
+  'slate_solo',
   'slate_axis',
+  'slate_purity',
+  'slate_prism_amp',
 ];
 
 const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
@@ -99,7 +100,7 @@ const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
         apply: (s) => {
           s.gold -= 40;
           s.spire?.terraformHand.push(
-            createTerraformCard(s, s.schoolId === 'sculptor' ? 'lava' : 'ancient_prism'),
+            createTerraformCard(s, s.schoolId === 'prism_lens' ? 'ancient_prism' : 'slate'),
           );
           s.spire?.terraformHand.push(createTerraformCard(s, 'slate'));
         },
@@ -128,7 +129,7 @@ const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
           const eligible = s.towers
             .filter((t) => t.tier < 7)
             .sort((a, b) => b.tier - a.tier || a.id - b.id);
-          if (s.schoolId !== 'sculptor' && eligible.length > 0) {
+          if (eligible.length > 0) {
             eligible[0]!.tier = (eligible[0]!.tier + 1) as GemTier;
           } else {
             s.spire?.terraformHand.push(createTerraformCard(s, 'slate'));
@@ -240,7 +241,7 @@ const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
         apply: (s) => {
           s.hp = Math.max(1, s.hp - 4);
           s.spire?.terraformHand.push(createTerraformCard(s, 'slate', { slateId: 'slate_alchemy' }));
-          s.spire?.terraformHand.push(createTerraformCard(s, 'lava'));
+          s.spire?.terraformHand.push(createTerraformCard(s, 'slate', { slateId: 'slate_vortex' }));
         },
       },
       {
@@ -270,9 +271,7 @@ const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
             }
           } else {
             s.spire?.terraformHand.push(
-              createTerraformCard(s, 'slate', {
-                slateId: s.schoolId === 'sculptor' ? 'slate_echo' : 'slate_purity',
-              }),
+              createTerraformCard(s, 'slate', { slateId: 'slate_purity' }),
             );
           }
         },

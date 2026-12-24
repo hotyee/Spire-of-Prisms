@@ -93,7 +93,7 @@ describe('Spire M4: Hall of Fame persistence & retention policy', () => {
     state.spire!.totalFloorsCleared = 27;
     state.hp = 12;
     state.totalKills = 310;
-    state.slates = { '0,0': 'slate_vuln', '1,0': 'slate_sniper' };
+    state.slates = { '0,0': 'slate_repulse', '1,0': 'slate_sniper' };
 
     const entries = recordHallOfFameRun(platform, state, '2026-12-19T01:00:00.000Z');
     expect(entries).toHaveLength(1);

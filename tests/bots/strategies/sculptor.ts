@@ -1,12 +1,10 @@
-import { hexKey } from '../../../src/core/hex';
-import { dispatchCommand, previewSculptorWall } from '../../../src/core/simulation';
+import { dispatchCommand } from '../../../src/core/simulation';
 import { applyTerraformCardsFromHand, type SchoolBotStrategy } from './base';
 
 /**
- * 萬象刻紋師 (Sculptor) bot strategy:
- * - Zero-gem school: relies on terrain fusion (`lava + mire`), checkpoints (resonance stacks),
- *   slates, and Terrain Core upgrades.
- * - Immediately applies drafted terraform cards during `PREP` instead of letting them sit idle.
+ * 萬象刻紋師 (Plan B Sculptor) bot strategy:
+ * - Builds normal gem towers alongside high-frequency spatial slates.
+ * - Picks bonus spatial slate choices whenever `pendingSculptorChoices` is offered.
  */
 export const sculptorStrategy: SchoolBotStrategy = {
   schoolId: 'sculptor',
@@ -19,77 +17,50 @@ export const sculptorStrategy: SchoolBotStrategy = {
     return baseScore;
   },
 
-  shouldSocket() {
-    return false;
+  shouldSocket(state, _candidateIndex, socketTarget, mergedTier, overcharge) {
+    return (
+      socketTarget !== undefined &&
+      state.towers.length >= 3 &&
+      overcharge === 0 &&
+      (state.towers.length >= 6 || mergedTier <= socketTarget.tier)
+    );
   },
 
-  shouldMeltUnused() {
-    return false;
+  shouldMeltUnused(state) {
+    const wallCount = Object.values(state.tiles).filter((t) => t === 'wall').length;
+    return wallCount >= 18;
   },
 
   chooseCampfireChoice(state) {
     if (state.hp <= Math.floor(state.maxHp * 0.65) && !state.relics.includes('S2R-B01')) {
       return 'rest';
     }
-    if ((state.spire?.terraformHand.length ?? 0) > 0) return 'upgrade';
     return 'salvage';
   },
 
   scoreShrineCard(state, card) {
-    if (card.kind === 'checkpoint' && state.map.checkpoints.length < 3) return 100;
-    if (card.kind === 'lava' || card.kind === 'mire') {
-      const hasPartner = Object.values(state.terrain ?? {}).some((t) =>
-        card.kind === 'lava' ? t === 'mire' : t === 'lava',
-      );
-      return hasPartner ? 95 : 80;
-    }
-    if (card.kind === 'slate') return 85;
+    if (card.kind === 'checkpoint' && state.map.checkpoints.length < 3) return 95;
+    if (card.slateId === 'slate_vortex' || card.slateId === 'slate_repulse') return 92;
+    if (card.slateId === 'slate_bend' || card.slateId === 'slate_stasis') return 88;
+    if (card.kind === 'slate') return 82;
     return 40;
   },
 
   runPrepActions(ctx) {
     const { state } = ctx;
-    // 1. Pick Sculptor 3-pick-1 card prioritizing fusion partner > checkpoint > lava > slate > mire
     if (state.spire?.pendingSculptorChoices && state.spire.pendingSculptorChoices.length > 0) {
       const choices = state.spire.pendingSculptorChoices;
-      const existingTerrains = new Set(Object.values(state.terrain ?? {}));
-      const pathKeys = new Set(state.path.map(hexKey));
       let bestIdx = 0;
       let bestScore = -1;
       for (let i = 0; i < choices.length; i++) {
-        const c = choices[i]!;
-        let score = 20;
-        if (c.kind === 'checkpoint' && state.map.checkpoints.length < 3) score = 95;
-        else if (c.kind === 'lava') score = existingTerrains.has('mire') ? 100 : 85;
-        else if (c.kind === 'mire') score = existingTerrains.has('lava') ? 100 : 75;
-        else if (c.kind === 'slate') score = 80;
-        else if (c.kind === 'plateau' || c.kind === 'chasm') score = pathKeys.size < 18 ? 60 : 30;
-        if (score > bestScore) {
-          bestScore = score;
+        const s = this.scoreShrineCard(state, choices[i]!);
+        if (s > bestScore) {
+          bestScore = s;
           bestIdx = i;
         }
       }
       dispatchCommand(state, { type: 'PICK_SCULPTOR_CARD', choiceIndex: bestIdx });
     }
-
-    // 2. Place free maze walls to lengthen the path (maximizing deltaSteps)
-    while ((state.spire?.sculptorWallsRemaining ?? 0) > 0) {
-      let bestCoord: { q: number; r: number } | null = null;
-      let bestDelta = -1;
-      for (const h of state.path.slice(1, -1)) {
-        const prev = previewSculptorWall(state, h);
-        if (prev.valid && prev.deltaSteps > bestDelta) {
-          bestDelta = prev.deltaSteps;
-          bestCoord = h;
-        }
-      }
-      if (!bestCoord || bestDelta <= 0) break;
-      if (!dispatchCommand(state, { type: 'PLACE_SCULPTOR_WALL', coord: bestCoord })) break;
-    }
-
-    // 3. Immediately apply all terraform cards in hand (preferring adjacent fusion!)
-    const applied = applyTerraformCardsFromHand(ctx, true);
-
-    return applied;
+    return applyTerraformCardsFromHand(ctx, false);
   },
 };

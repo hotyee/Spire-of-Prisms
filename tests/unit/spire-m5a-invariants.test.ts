@@ -20,7 +20,7 @@ describe('Spire M5-A: Spire core invariants & board expansion preservation', () 
     const wallCoord = spireHex(6, 4);
     const slateCoord = spireHex(7, 4);
     state.tiles[hexKey(wallCoord)] = 'wall';
-    state.slates = { [hexKey(slateCoord)]: 'slate_vuln' };
+    state.slates = { [hexKey(slateCoord)]: 'slate_repulse' };
     state.spire!.terraformHand.push(createTerraformCard(state, 'plateau'));
     assertInvariants(state);
 
@@ -29,7 +29,7 @@ describe('Spire M5-A: Spire core invariants & board expansion preservation', () 
     expect(state.spire!.act).toBe(2);
     expect(state.mapId).toBe('spire_act_2');
     expect(state.tiles[hexKey(wallCoord)]).toBe('wall');
-    expect(state.slates[hexKey(slateCoord)]).toBe('slate_vuln');
+    expect(state.slates[hexKey(slateCoord)]).toBe('slate_repulse');
     expect(checkInvariants(state)).toEqual([]);
 
     // Expand Act 2 -> Act 3
@@ -37,7 +37,7 @@ describe('Spire M5-A: Spire core invariants & board expansion preservation', () 
     expect(state.spire!.act).toBe(3);
     expect(state.mapId).toBe('spire_act_3');
     expect(state.tiles[hexKey(wallCoord)]).toBe('wall');
-    expect(state.slates[hexKey(slateCoord)]).toBe('slate_vuln');
+    expect(state.slates[hexKey(slateCoord)]).toBe('slate_repulse');
     expect(checkInvariants(state)).toEqual([]);
   });
 

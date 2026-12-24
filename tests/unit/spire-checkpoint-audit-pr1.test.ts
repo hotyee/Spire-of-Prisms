@@ -10,7 +10,7 @@ import { SCHOOL_IDS } from '../../src/core/schools';
 import { SPIRE2_EVENTS, resolveSpire2EventChoice } from '../../src/core/spire2-events';
 import { SPIRE_EVENTS, resolveSpireEvent } from '../../src/core/spire-events';
 import { getSundialEnemySpeedMult, getSundialTerrainMult } from '../../src/core/spire2-relics';
-import { getFusedTerrainDamageMult } from '../../src/core/spire2-school-relics';
+import { getDistinctSlateHasteBonus } from '../../src/core/spire2-school-relics';
 import relicsData from '../../src/data/spire-v2-relics.json';
 
 describe('Spire checkpoint audit cleanup (PR-1)', () => {
@@ -31,27 +31,33 @@ describe('Spire checkpoint audit cleanup (PR-1)', () => {
     }
   });
 
-  it('applies S2R-S03 Resonance Notch (+20% per fused hex, cap +80%) and S2R-B02 Endless Sundial (+35% / +18% spd)', () => {
+  it('applies S2R-S03 distinct-slate haste (+6% per unique slate, cap +36%) and S2R-B02 Endless Sundial (+35% / +18% spd)', () => {
     const s = createSpireRunState(99, { schoolId: 'sculptor' });
-    expect(getFusedTerrainDamageMult(s)).toBe(1);
+    expect(getDistinctSlateHasteBonus(s)).toBe(0);
     expect(getSundialTerrainMult(s)).toBe(1);
     expect(getSundialEnemySpeedMult(s)).toBe(1);
 
     s.relics.push('S2R-S03', 'S2R-B02');
-    s.fusedTerrain = { '1,1': 'magma_core', '2,2': 'steam_vent' };
-    expect(getFusedTerrainDamageMult(s)).toBeCloseTo(1.4, 5);
+    s.slates = {
+      '1,1': 'slate_repulse',
+      '2,2': 'slate_repulse', // duplicate ignored
+      '3,3': 'slate_vortex',
+    };
+    expect(getDistinctSlateHasteBonus(s)).toBeCloseTo(0.12, 5);
     expect(getSundialTerrainMult(s)).toBe(1.35);
     expect(getSundialEnemySpeedMult(s)).toBe(1.18);
 
-    // Cap at +80% (1.8x) with 5+ fused hexes
-    s.fusedTerrain = {
-      '1,1': 'magma_core',
-      '2,2': 'steam_vent',
-      '3,3': 'stasis_bog',
-      '4,4': 'magma_core',
-      '5,5': 'steam_vent',
+    // Cap at +36% with 6+ distinct slates
+    s.slates = {
+      '1,1': 'slate_repulse',
+      '2,2': 'slate_vortex',
+      '3,3': 'slate_stasis',
+      '4,4': 'slate_bend',
+      '5,5': 'slate_alchemy',
+      '6,6': 'slate_sniper',
+      '7,7': 'slate_axis',
     };
-    expect(getFusedTerrainDamageMult(s)).toBe(1.8);
+    expect(getDistinctSlateHasteBonus(s)).toBeCloseTo(0.36, 5);
   });
 
   it('grants strictly 1 (Act 1) + 1 (Act 2) + 2 (Act 3) = 4 checkpoints across ALL 6 schools', () => {
