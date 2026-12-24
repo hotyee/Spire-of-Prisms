@@ -17,6 +17,7 @@ import { tryFuseAdjacentTerrain } from './spire2-world';
 import { getSpireActiveAffixBonuses } from './spire';
 import { resolveRefractionForm } from './spire2';
 import {
+  HEX_DIRS,
   axialToUnitPixel,
   castHexRay,
   castHexRayChain,
@@ -26,6 +27,7 @@ import {
   hexKey,
   hexLineBetween,
   hexNeighbors,
+  isInBounds,
 } from './hex';
 import {
   getAwakeningDef,
@@ -1699,6 +1701,25 @@ export function tryCryoArbiterExecute(state: GameState, tower: Tower, enemy: Ene
   }
 }
 
+function getNearestHexDirIndex(from: HexCoord, to: HexCoord): number {
+  const a = axialToUnitPixel(from);
+  const b = axialToUnitPixel(to);
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  if (dx === 0 && dy === 0) return 0;
+  let bestDir = 0;
+  let bestDot = -Infinity;
+  for (let i = 0; i < 6; i++) {
+    const u = axialToUnitPixel(HEX_DIRS[i]!);
+    const dot = dx * u.x + dy * u.y;
+    if (dot > bestDot) {
+      bestDot = dot;
+      bestDir = i;
+    }
+  }
+  return bestDir;
+}
+
 export function triggerSupportGemProcs(
   state: GameState,
   tower: Tower,
@@ -1737,28 +1758,49 @@ export function triggerSupportGemProcs(
       continue;
     }
 
-    // BLUE support: 1-hex pure-damage shockwave pulse (no chill/freeze)
+    // BLUE support: 60° axial piercing tail beam behind the struck enemy (pierces walls/towers, no status)
     if (gem.color === 'blue') {
-      const pulseDmg = hitDmg * (0.3 + gem.tier * 0.05);
-      const ringHexes = nonVoidHexDisk(state, enemy.currentHex, 1);
-      const targets = state.enemies.filter(
-        (other) => other.id !== enemy.id && other.hp > 0 && hexDistance(other.currentHex, enemy.currentHex) <= 1,
-      );
-      if (targets.length > 0) {
-        pushVisual(state, {
-          kind: 'ring',
-          color: '#7dd3fc',
-          x1: enemy.x,
-          y1: enemy.y,
-          hexes: ringHexes,
-          duration: 0.22,
-        });
-        for (const other of targets) {
-          if (other.hp <= 0) continue;
-          dealDamageToEnemy(state, other, pulseDmg, {
-            sourceTower: tower,
-            fromDeathChain: true,
+      const beamLen = gem.tier >= 5 ? 4 : gem.tier >= 3 ? 3 : 2;
+      const beamDmg = hitDmg * (0.35 + gem.tier * 0.05);
+      const dirIdx = getNearestHexDirIndex(tower.coord, enemy.currentHex);
+      const dir = HEX_DIRS[dirIdx]!;
+      const rayHexes: HexCoord[] = [];
+      const raySet = new Set<string>();
+      for (let step = 1; step <= beamLen; step++) {
+        const h: HexCoord = {
+          q: enemy.currentHex.q + dir.q * step,
+          r: enemy.currentHex.r + dir.r * step,
+        };
+        if (!isInBounds(h, state.map.cols, state.map.rows)) break;
+        const hk = hexKey(h);
+        if (state.tiles[hk] === 'void') break;
+        rayHexes.push(h);
+        raySet.add(hk);
+      }
+      if (rayHexes.length > 0) {
+        const targets = state.enemies.filter(
+          (other) => other.id !== enemy.id && other.hp > 0 && raySet.has(hexKey(other.currentHex)),
+        );
+        if (targets.length > 0) {
+          const startPx = axialToUnitPixel(enemy.currentHex);
+          const endPx = axialToUnitPixel(rayHexes[rayHexes.length - 1]!);
+          pushVisual(state, {
+            kind: 'beam',
+            color: '#7dd3fc',
+            x1: startPx.x,
+            y1: startPx.y,
+            x2: endPx.x,
+            y2: endPx.y,
+            hexes: rayHexes,
+            duration: 0.22,
           });
+          for (const other of targets) {
+            if (other.hp <= 0) continue;
+            dealDamageToEnemy(state, other, beamDmg, {
+              sourceTower: tower,
+              fromDeathChain: true,
+            });
+          }
         }
       }
       continue;

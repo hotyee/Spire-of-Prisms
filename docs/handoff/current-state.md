@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-24（目前分支 `feat/auto-act-pool-and-t3-t4-sockets`）
-- **main 最新合併**：`5a86771 fix(render): apply threshold-gated refraction crystal palettes across 2.5D, 2D, and Canvas2D (#138)`
-- **CONFIG_HASH**：`e1500c79`
+- **快照時間**：2026-12-24（目前分支 `feat/blue-support-piercing-beam`）
+- **main 最新合併**：`8c4a47e feat(spire): 輔助槽改為 T3 一格／T4 兩格，抽池與地貌爐心隨章節自動進階 (PR-2) (#139)`
+- **CONFIG_HASH**：`45e0e2f5`
 - **L2 單元測試檔**：69 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#138 render、#137 spire、#136 volt、#135 spire、#134 spire、#133 spire2
+- **最近合併 PR**：#139 spire、#138 render、#137 spire、#136 volt、#135 spire、#134 spire
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）

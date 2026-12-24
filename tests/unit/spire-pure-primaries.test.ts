@@ -329,4 +329,59 @@ describe('Pure Primary Colors (Scheme A) & 3-Status Refraction (PR-A)', () => {
     expect(state.totalKills).toBe(killsBefore + 1);
     expect(state.gold).toBeGreaterThanOrEqual(goldBefore + 12);
   });
+
+  it('blue support gem fires a 60° piercing tail beam (T2: 2 hexes/45%, T3: 3 hexes/50%, T5: 4 hexes/60%) with zero status', () => {
+    const setupCase = (tier: 2 | 3 | 5) => {
+      const state = createSpireRunState(1010 + tier, { schoolId: 'tinker' });
+      const tc = { q: 1, r: 10 };
+      const ec = { q: 2, r: 10 };
+      const wallHex = { q: 3, r: 10 };
+      const d2 = { q: 4, r: 10 };
+      const d3 = { q: 5, r: 10 };
+      const d4 = { q: 6, r: 10 };
+      const d5 = { q: 7, r: 10 };
+      const offAxis = { q: 2, r: 11 };
+
+      state.tiles[hexKey(tc)] = 'tower';
+      for (const h of [ec, d2, d3, d4, d5, offAxis]) state.tiles[hexKey(h)] = 'empty';
+      state.tiles[hexKey(wallHex)] = 'wall';
+
+      const primary = makeDummyEnemy(10, ec, 5000);
+      const e2 = makeDummyEnemy(11, d2, 5000);
+      const e3 = makeDummyEnemy(12, d3, 5000);
+      const e4 = makeDummyEnemy(13, d4, 5000);
+      const e5 = makeDummyEnemy(14, d5, 5000);
+      const eOff = makeDummyEnemy(15, offAxis, 5000);
+      state.enemies.push(primary, e2, e3, e4, e5, eOff);
+
+      const tower = makeTower(1, tc, 'red', 3, [{ color: 'blue', tier }]);
+      triggerSupportGemProcs(state, tower, primary, 100);
+      return { state, e2, e3, e4, e5, eOff };
+    };
+
+    const t2 = setupCase(2);
+    expect(t2.e2.hp).toBeCloseTo(5000 - 45, 5);
+    expect(t2.e3.hp).toBe(5000);
+    expect(t2.e4.hp).toBe(5000);
+    expect(t2.eOff.hp).toBe(5000);
+    expect(t2.e2.chillRemaining).toBe(0);
+    expect(t2.e2.frostAccum).toBe(0);
+    expect(t2.e2.freezeRemaining).toBe(0);
+    expect(t2.e2.burnRemaining).toBe(0);
+    expect(t2.e2.shockRemaining).toBe(0);
+    expect(t2.e2.vulnRemaining ?? 0).toBe(0);
+    expect(t2.e2.poisonStacks.length).toBe(0);
+    expect(t2.state.visualEvents.some((v) => v.kind === 'beam' && v.color === '#7dd3fc')).toBe(true);
+
+    const t3 = setupCase(3);
+    expect(t3.e2.hp).toBeCloseTo(5000 - 50, 5);
+    expect(t3.e3.hp).toBeCloseTo(5000 - 50, 5);
+    expect(t3.e4.hp).toBe(5000);
+
+    const t5 = setupCase(5);
+    expect(t5.e2.hp).toBeCloseTo(5000 - 60, 5);
+    expect(t5.e3.hp).toBeCloseTo(5000 - 60, 5);
+    expect(t5.e4.hp).toBeCloseTo(5000 - 60, 5);
+    expect(t5.e5.hp).toBe(5000);
+  });
 });
