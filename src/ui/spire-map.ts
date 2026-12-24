@@ -9,6 +9,7 @@ import {
   getSpireShapeMeta,
   isCampfireHealBlocked,
   normalizeSchoolId,
+  RUNIC_SLATE_META,
   SCHOOL_DEFS,
   type GameCommand,
 } from '../core/simulation';
@@ -54,7 +55,9 @@ export function renderSpireMapOverlay(
 ): void {
   const sp = state.spire;
   const hasSculptorDraft = Boolean(
-    state.phase === 'PREP' && sp?.pendingSculptorChoices && sp.pendingSculptorChoices.length > 0,
+    (state.phase === 'PLACE_5' || state.phase === 'PREP') &&
+      sp?.pendingSculptorChoices &&
+      sp.pendingSculptorChoices.length > 0,
   );
   if (!sp || (state.phase !== 'SPIRE_MAP' && !hasSculptorDraft) || peekingBoard) {
     container.classList.add('hidden');
@@ -65,20 +68,27 @@ export function renderSpireMapOverlay(
   container.classList.remove('hidden');
 
   if (hasSculptorDraft && sp.pendingSculptorChoices) {
+    const draftCount = sp.pendingSculptorChoices.length;
     const cardsHtml = sp.pendingSculptorChoices
-      .map(
-        (card, idx) => `
-          <button class="spire-choice-btn spire-choice-compact" data-sculptor-idx="${idx}" title="${escAttr(card.description)}">
-            <span class="spire-choice-glyph">${ASTROLABE_ICONS.slate}</span>
+      .map((card, idx) => {
+        const sMeta = card.slateId ? RUNIC_SLATE_META[card.slateId] : null;
+        const glyph = sMeta ? sMeta.badge : ASTROLABE_ICONS.slate;
+        const catPill = sMeta
+          ? `<span class="ui-badge" style="border-color:${sMeta.color};color:${sMeta.color}">${sMeta.category === 'path' ? '路徑' : '祭壇'}</span>`
+          : '';
+        return `
+          <button class="spire-choice-btn spire-choice-compact" data-sculptor-idx="${idx}" title="${escAttr(card.description)}"${sMeta ? ` style="border-color:${sMeta.color}88"` : ''}>
+            <span class="spire-choice-glyph">${glyph}</span>
             <strong>${card.name}</strong>
+            ${catPill}
             ${(card.charges ?? 1) > 1 ? `<span class="ui-badge">×${card.charges}</span>` : ''}
           </button>
-        `,
-      )
+        `;
+      })
       .join('');
     container.innerHTML = `
       <div class="spire-card spire-campfire-card">
-        <h2 class="sculptor-draft-heading">${renderSchoolAvatarHtml('sculptor', 36)}<span class="ui-badge-lg">3 → 1</span></h2>
+        <h2 class="sculptor-draft-heading">${renderSchoolAvatarHtml('sculptor', 36)}<span class="ui-badge-lg">${draftCount} → 1</span></h2>
         <div class="spire-campfire-grid">${cardsHtml}</div>
       </div>
     `;

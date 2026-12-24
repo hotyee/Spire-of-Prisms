@@ -18,10 +18,11 @@ export interface BoardTransform {
 
 export interface RenderInteraction {
   hoverHex: HexCoord | null;
-  mode: 'normal' | 'socket_target' | 'pin_dir' | 'pin_hex' | 'demolish_wall' | 'place_wall' | 'terraform' | 'move_fixture';
+  mode: 'normal' | 'socket_target' | 'pin_dir' | 'pin_hex' | 'demolish_wall' | 'terraform' | 'move_fixture' | 'move_slate';
   hoverDirPreview: number | null;
   activeTerraformCardUid?: string | null;
   movingFixtureFrom?: HexCoord | null;
+  movingSlateFrom?: HexCoord | null;
 }
 
 export type RendererKind = 'pixi' | 'canvas2d';
@@ -52,8 +53,9 @@ export function getTileHoverHint(state: GameState, coord: HexCoord): TileHoverHi
   const slateId = state.slates?.[k];
   if (slateId) {
     const meta = RUNIC_SLATE_META[slateId];
+    const moveNote = state.schoolId === 'sculptor' && canInteract ? '（免費搬移）' : '';
     return {
-      label: `${meta.name} · ${meta.description}`,
+      label: `${meta.name} · ${meta.description}${moveNote}`,
       bgHex: '#1e1b4b',
       textHex: '#f8fafc',
       strokeHex: meta.color,
@@ -151,10 +153,7 @@ export function getTileHoverHint(state: GameState, coord: HexCoord): TileHoverHi
   }
   if (terrain === 'lava') {
     return {
-      label:
-        state.schoolId === 'sculptor'
-          ? '🌋 熔岩裂隙 · 1.25× 地形傷＋強灼燒 (不可建塔；鄰熔岩→星核岩漿，鄰泥沼→蒸汽裂口)'
-          : '🌋 熔岩裂隙 · 怪物每秒灼燒 2.5% 生命 (不可建塔)',
+      label: '🌋 熔岩裂隙 · 怪物每秒灼燒 2.5% 生命 (不可建塔)',
       bgHex: '#431407',
       textHex: '#fdba74',
       strokeHex: '#f97316',
@@ -162,10 +161,7 @@ export function getTileHoverHint(state: GameState, coord: HexCoord): TileHoverHi
   }
   if (terrain === 'mire') {
     return {
-      label:
-        state.schoolId === 'sculptor'
-          ? '🟣 晶化泥沼 · 0.65× 地形傷＋緩速 25%＋毒 (不可建塔；鄰泥沼→時滯沼澤，鄰熔岩→蒸汽裂口)'
-          : '🟣 晶化泥沼 · 怪物移速 -25% (不可建塔)',
+      label: '🟣 晶化泥沼 · 怪物移速 -25% (不可建塔)',
       bgHex: '#2e1065',
       textHex: '#ddd6fe',
       strokeHex: '#8b5cf6',
@@ -197,10 +193,7 @@ export function getTileHoverHint(state: GameState, coord: HexCoord): TileHoverHi
   }
   if (terrain === 'vein' && kind === 'empty') {
     return {
-      label:
-        state.schoolId === 'sculptor'
-          ? '✨ 靈脈 · 放大鄰近 1 環地貌／石板傷 +30%（無直接傷害）'
-          : '✨ 靈脈高台 · 建塔享 +8% 攻速 / +5% 效應',
+      label: '✨ 靈脈高台 · 建塔享 +8% 攻速 / +5% 效應',
       bgHex: '#064e3b',
       textHex: '#a7f3d0',
       strokeHex: '#10b981',

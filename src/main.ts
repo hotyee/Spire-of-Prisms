@@ -589,6 +589,9 @@ function setMode(mode: RenderInteraction['mode']): void {
   if (mode !== 'move_fixture') {
     interaction.movingFixtureFrom = null;
   }
+  if (mode !== 'move_slate') {
+    interaction.movingSlateFrom = null;
+  }
   if (mode === 'normal') {
     clearTouchPreview();
   }

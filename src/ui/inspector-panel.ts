@@ -1,6 +1,6 @@
 import { sound } from '../audio';
 import { AWAKENINGS_BY_ID, ECONOMY, GEM_SPECS, TIER_NAMES } from '../core/data';
-import { HEX_DIR_LABELS } from '../core/hex';
+import { HEX_DIR_LABELS, hexKey } from '../core/hex';
 import {
   canExpandTowerSlot,
   canExtractTowerGem,
@@ -20,6 +20,7 @@ import {
   isTowerOnPlateau,
   isTowerOnVein,
   resolveRefractionForm,
+  RUNIC_SLATE_META,
   type GameCommand,
 } from '../core/simulation';
 import type { GameState, TargetingMode } from '../core/types';
@@ -292,6 +293,15 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
   if (nearPrism) {
     terrainAuraChips.push(
       `<span class="slot-chip ui-btn-inline" style="border-color:#e879f9;color:#f0abfc" title="古代稜鏡光環 +15%傷 / +1射程">${ASTROLABE_ICONS.prism}+15%</span>`,
+    );
+  }
+  const underSlate = state.slates?.[hexKey(tower.coord)];
+  if (underSlate) {
+    const sMeta = RUNIC_SLATE_META[underSlate];
+    const shortName = sMeta.name.replace(/^[^\s]+\s/, '');
+    const scNote = state.schoolId === 'sculptor' ? '（刻紋師 ×1.3）' : '';
+    terrainAuraChips.push(
+      `<span class="slot-chip ui-btn-inline" style="border-color:${sMeta.color};color:${sMeta.color}" title="${sMeta.name} · ${sMeta.description}${scNote}">${sMeta.badge}${shortName}</span>`,
     );
   }
   const terrainAuraRow = terrainAuraChips.length > 0 ? `<div class="slot-row">${terrainAuraChips.join('')}</div>` : '';

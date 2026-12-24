@@ -154,7 +154,7 @@ test.describe('Spire 2.0 Non-Combat Nodes, 4 Schools, Terraform & Meta E2E', () 
     expect(errors).toEqual([]);
   });
 
-  test('School: sculptor (alchemist) enters PREP with 3-pick-1 card draft and auto-Act terrain core badge', async ({
+  test('School: sculptor (alchemist) enters PLACE_5 with Plan B kit, enables #btn-move-slate, and removes legacy wall/core UI', async ({
     page,
   }) => {
     const errors = await openTestMode(page, '&renderer=canvas2d');
@@ -164,11 +164,50 @@ test.describe('Spire 2.0 Non-Combat Nodes, 4 Schools, Terraform & Meta E2E', () 
       drv.startSpireCombat(seed, { lordId: 'alchemist', ascension: 0 });
     }, SEED);
 
-    await expect(page.locator('[data-sculptor-idx]')).toHaveCount(3);
-    await page.locator('[data-sculptor-idx="0"]').click();
-    await expect(page.locator('[data-sculptor-idx]')).toHaveCount(0);
-    await expect(page.locator('#hud-terrain-core')).toBeVisible();
-    await expect(page.locator('#hud-terrain-core')).toContainText('Lv.1');
+    expect(await page.evaluate(() => window.__GAME_DRIVER__!.getPhase())).toBe('PLACE_5');
+    // Plan B start kit: 1 checkpoint + 2 spatial slates = 3 hand cards
+    await expect(page.locator('[data-terraform-uid]')).toHaveCount(3);
+    await expect(page.locator('#btn-place-wall')).toHaveCount(0);
+    await expect(page.locator('#hud-terrain-core')).toHaveCount(0);
+
+    // Move slate button starts disabled until a slate is placed on the board
+    const moveBtn = page.locator('#btn-move-slate');
+    await expect(moveBtn).toBeVisible();
+    await expect(moveBtn).toBeDisabled();
+
+    // Place a slate card using real board dispatch/click so #btn-move-slate activates
+    const firstSlateUid = await page.locator('[data-terraform-uid]').nth(1).getAttribute('data-terraform-uid');
+    expect(firstSlateUid).toBeTruthy();
+    await page.evaluate((uid) => {
+      const drv = window.__GAME_DRIVER__!;
+      const target = drv.getOpenBuildHexes(2)[0]!;
+      drv.dispatch({ type: 'APPLY_TERRAFORM_CARD', cardUid: uid!, coord: target });
+    }, firstSlateUid);
+
+    await expect(moveBtn).toBeEnabled();
+    await expect(moveBtn).toContainText('(1)');
+    await moveBtn.click();
+    await expect(page.locator('#mode-banner')).toContainText('選取石板');
+    await page.locator('#btn-cancel-mode').click();
+    await expect(page.locator('#mode-banner')).toBeHidden();
+
+    // Place 5 candidates and build to enter PREP, verifying #hud-sculptor-kit appears
+    await page.evaluate(() => {
+      const drv = window.__GAME_DRIVER__!;
+      for (let guard = 0; guard < 12 && drv.getPhase() === 'PLACE_5'; guard++) {
+        const hexes = drv.getOpenBuildHexes(5);
+        for (let i = 0; i < 5 && drv.getCandidateCount() < 5; i++) {
+          drv.dispatch({ type: 'PLACE_CANDIDATE', coord: hexes[i]! });
+        }
+        if (drv.getCandidateCount() === 5) {
+          drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
+        }
+      }
+    });
+
+    await expect(page.locator('#hud-sculptor-kit')).toBeVisible();
+    await expect(page.locator('#hud-sculptor-kit')).toContainText('祭壇×1.3');
+    await expect(page.locator('#btn-move-slate')).toBeEnabled();
 
     expect(errors).toEqual([]);
   });

@@ -3,13 +3,13 @@ import { ECONOMY, GEM_SPECS } from '../core/data';
 import { HEX_DIR_LABELS, hexDistance, hexEquals, hexKey, isInBounds } from '../core/hex';
 import {
   canMoveSchoolFixture,
+  canMoveSlate,
   canPlaceTerraformCard,
   countWalls,
   getTowerEffectiveRange,
   getTowerMaxElementSockets,
   previewCandidatePlacement,
   previewDemolishWall,
-  previewSculptorWall,
   WALL_DEMOLISH_COST,
   type GameCommand,
 } from '../core/simulation';
@@ -121,23 +121,36 @@ export function resolveTouchActionForHex(
     };
   }
 
-  if (interaction.mode === 'place_wall') {
-    const prev = previewSculptorWall(state, h);
+  if (interaction.mode === 'move_slate') {
+    if (!interaction.movingSlateFrom) {
+      if (state.slates?.[hk]) {
+        return {
+          text: `${ASTROLABE_ICONS.slate}<span>石板</span>`,
+          confirmLabel: `${ASTROLABE_ICONS.check}<span>選取</span>`,
+          confirmClass: 'btn-gold',
+          onConfirm: () => {
+            interaction.movingSlateFrom = h;
+            setMode('move_slate');
+          },
+        };
+      }
+      return { text: `${ASTROLABE_ICONS.warning}<span>點選石板</span>` };
+    }
+    const from = interaction.movingSlateFrom;
+    if (hexEquals(h, from)) {
+      return { text: `${ASTROLABE_ICONS.rotate}<span>點目標格搬移</span>` };
+    }
+    const prev = canMoveSlate(state, from, h);
     if (!prev.valid) {
       return { text: `${ASTROLABE_ICONS.warning}<span>${prev.reason ?? '×'}</span>` };
     }
-    const rem = state.spire?.sculptorWallsRemaining ?? 0;
-    const delta = prev.deltaSteps >= 0 ? `+${prev.deltaSteps}` : `${prev.deltaSteps}`;
     return {
-      text: `${ASTROLABE_ICONS.wall}<span>${rem} · ${delta}</span>`,
-      confirmLabel: `${ASTROLABE_ICONS.check}<span>建牆</span>`,
+      text: `${ASTROLABE_ICONS.rotate}<span>免費搬移石板</span>`,
+      confirmLabel: `${ASTROLABE_ICONS.check}<span>搬移</span>`,
       confirmClass: 'btn-gold',
       onConfirm: () => {
-        if (dispatch({ type: 'PLACE_SCULPTOR_WALL', coord: h })) {
-          const curState = deps.getState();
-          if ((curState.spire?.sculptorWallsRemaining ?? 0) <= 0) {
-            setMode('normal');
-          }
+        if (dispatch({ type: 'MOVE_SLATE', from, to: h })) {
+          setMode('normal');
         }
       },
     };
@@ -292,6 +305,22 @@ export function resolveTouchActionForHex(
         onConfirm: () => {
           interaction.movingFixtureFrom = h;
           setMode('move_fixture');
+        },
+      };
+    }
+    if (
+      state.phase === 'PREP' &&
+      state.schoolId === 'sculptor' &&
+      state.slates?.[hk] &&
+      !state.towers.some((t) => hexEquals(t.coord, h))
+    ) {
+      return {
+        text: `${ASTROLABE_ICONS.slate}<span>石板</span>`,
+        confirmLabel: `${ASTROLABE_ICONS.rotate}<span>搬移石板</span>`,
+        confirmClass: 'btn-gold',
+        onConfirm: () => {
+          interaction.movingSlateFrom = h;
+          setMode('move_slate');
         },
       };
     }
