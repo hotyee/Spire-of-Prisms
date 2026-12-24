@@ -73,7 +73,7 @@ import {
   ENEMY_VISUAL_SPECS,
   GEM_VISUAL_SPECS,
   getMapBiomeTheme,
-  getTowerRefractionTintHex,
+  getTowerRefractionVisualSpec,
   hexToPixiColor,
   OBSERVATORY_THEME,
   TIER_VISUAL_PROGRESSION,
@@ -1972,6 +1972,12 @@ export class PixiRenderer implements GameRenderer {
     const { x, y } = hexToScreen(tower.coord, tr);
     const isSelected = tower.id === state.selectedTowerId;
     const gemVis = GEM_VISUAL_SPECS[tower.color];
+    const refractSpec = getTowerRefractionVisualSpec(
+      tower.color,
+      tower.elementSockets.map((s) => s.color),
+      tower.tier,
+    );
+    const crystalSpec = refractSpec ?? gemVis;
     const tierProg = TIER_VISUAL_PROGRESSION[tower.tier];
     const awDef = tower.awakeningId ? AWAKENINGS_BY_ID[tower.awakeningId] : undefined;
 
@@ -1987,7 +1993,7 @@ export class PixiRenderer implements GameRenderer {
     const pedBaseY = y + plateauLift;
     const accentColor = awDef
       ? hexToPixiColor(awDef.primaryColor)
-      : hexToPixiColor(gemVis.glowHex);
+      : hexToPixiColor(crystalSpec.glowHex);
     const baseLift = oblique ? drawTowerPedestal25D(shadowG, x, pedBaseY, tr, accentColor) : 0;
     const ringY = pedBaseY + baseLift;
     const hoverBob = oblique && !this.minimalVisual ? Math.sin(state.simTime * 3.2 + tower.id * 1.3) * hexSize * 0.035 : 0;
@@ -2034,7 +2040,7 @@ export class PixiRenderer implements GameRenderer {
         ? hslToPixiColor((state.simTime * 140) % 360, 95, 65)
         : awDef
           ? hexToPixiColor(awDef.primaryColor)
-          : hexToPixiColor(gemVis.glowHex);
+          : hexToPixiColor(crystalSpec.glowHex);
 
     let gemCenterY = y;
     let badgeY = y + 1;
@@ -2047,36 +2053,35 @@ export class PixiRenderer implements GameRenderer {
         ys,
         tower.tier,
         {
-          core: hexToPixiColor(gemVis.coreHex),
-          highlight: hexToPixiColor(gemVis.highlightHex),
-          mid: hexToPixiColor(gemVis.midHex),
-          deep: hexToPixiColor(gemVis.deepHex),
+          core: hexToPixiColor(crystalSpec.coreHex),
+          highlight: hexToPixiColor(crystalSpec.highlightHex),
+          mid: hexToPixiColor(crystalSpec.midHex),
+          deep: hexToPixiColor(crystalSpec.deepHex),
           rim: accentColor,
         },
         {
           recoil,
-          hasHalo: !this.minimalVisual && Boolean(awDef || tower.overcharge > 0 || tower.tier >= 5),
+          hasHalo: !this.minimalVisual && Boolean(refractSpec || awDef || tower.overcharge > 0 || tower.tier >= 5),
           haloColor: glowTint,
         },
       );
       badgeY = ringY + hexSize * 0.28 * ys;
     } else if (spriteIndex >= 0) {
+      const gemTex = refractSpec
+        ? this.textureBank.refractionGems[refractSpec.id][tower.tier]
+        : this.textureBank.gems[tower.color][tower.tier];
       const gemSp = this.acquireSprite(
         this.towerSpritePool,
         spriteIndex,
         this.entitySpriteLayer,
-        this.textureBank.gems[tower.color][tower.tier],
+        gemTex,
       );
       gemSp.position.set(x, y);
       gemSp.zIndex = Math.round(y * 10);
       const spriteSz = hexSize * 1.82 * recoil;
       gemSp.width = spriteSz;
       gemSp.height = spriteSz;
-      const refractionHex = getTowerRefractionTintHex(
-        tower.color,
-        tower.elementSockets.map((s) => s.color),
-      );
-      gemSp.tint = refractionHex ? hexToPixiColor(refractionHex) : 0xffffff;
+      gemSp.tint = 0xffffff;
     }
 
     // 3. Restrained additive bloom aura (hidden in minimalVisual to prevent bright washout)
@@ -2089,14 +2094,9 @@ export class PixiRenderer implements GameRenderer {
     if (this.minimalVisual) {
       glowSp.visible = false;
     } else {
-      const refractionHex = getTowerRefractionTintHex(
-        tower.color,
-        tower.elementSockets.map((s) => s.color),
-      );
-      const blendedTint = refractionHex ? hexToPixiColor(refractionHex) : glowTint;
       glowSp.position.set(x, gemCenterY);
       glowSp.blendMode = 'add';
-      glowSp.tint = blendedTint;
+      glowSp.tint = glowTint;
       const glowSz = hexSize * (1.55 + tierProg.glowAlpha * 0.45 + (awDef ? 0.2 : 0)) * recoil;
       glowSp.width = glowSz;
       glowSp.height = glowSz;

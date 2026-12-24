@@ -3,7 +3,9 @@ import type { GemColor, GemTier } from '../core/types';
 import {
   GEM_VISUAL_SPECS,
   OBSERVATORY_THEME,
+  REFRACTION_VISUAL_SPECS,
   TIER_VISUAL_PROGRESSION,
+  type ActiveRefractionFormId,
   type MapBiomeTheme,
 } from './theme';
 
@@ -27,12 +29,19 @@ export type VfxSpriteTextureKind =
 
 export interface PixiTextureBank {
   gems: Record<GemColor, Record<GemTier, Texture>>;
+  refractionGems: Record<ActiveRefractionFormId, Record<GemTier, Texture>>;
   vfx: Record<VfxSpriteTextureKind, Texture>;
   tiles: Record<HexTileTextureKind, Texture>;
   dispose(): void;
 }
 
 const GEM_COLORS: GemColor[] = ['red', 'blue', 'yellow', 'green', 'purple'];
+const REFRACTION_FORM_IDS: ActiveRefractionFormId[] = [
+  'orange_flare',
+  'green_blight',
+  'purple_shatter',
+  'white_prism',
+];
 const GEM_TIERS: GemTier[] = [1, 2, 3, 4, 5, 6, 7];
 
 function createOffscreenCanvas(size: number): HTMLCanvasElement {
@@ -70,15 +79,21 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
 }
 
-/**
- * Deterministically renders one faceted A+C Hybrid gemstone tower texture (128x128).
- */
-export function drawGemTextureCanvas(color: GemColor, tier: GemTier, size = 128): HTMLCanvasElement {
+interface FacetedGemSpec {
+  coreHex: string;
+  highlightHex: string;
+  midHex: string;
+  deepHex: string;
+  glowHex: string;
+  pedestalTrimHex: string;
+  facetSides: number;
+}
+
+function drawFacetedGemCanvas(spec: FacetedGemSpec, tier: GemTier, size = 128): HTMLCanvasElement {
   const canvas = createOffscreenCanvas(size);
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas;
 
-  const spec = GEM_VISUAL_SPECS[color];
   const prog = TIER_VISUAL_PROGRESSION[tier];
   const cx = size / 2;
   const cy = size / 2;
@@ -210,6 +225,24 @@ export function drawGemTextureCanvas(color: GemColor, tier: GemTier, size = 128)
   }
 
   return canvas;
+}
+
+/**
+ * Deterministically renders one faceted A+C Hybrid gemstone tower texture (128x128).
+ */
+export function drawGemTextureCanvas(color: GemColor, tier: GemTier, size = 128): HTMLCanvasElement {
+  return drawFacetedGemCanvas(GEM_VISUAL_SPECS[color], tier, size);
+}
+
+/**
+ * Deterministically renders one faceted optical-refraction gemstone tower texture (128x128).
+ */
+export function drawRefractionGemTextureCanvas(
+  formId: ActiveRefractionFormId,
+  tier: GemTier,
+  size = 128,
+): HTMLCanvasElement {
+  return drawFacetedGemCanvas(REFRACTION_VISUAL_SPECS[formId], tier, size);
 }
 
 /**
@@ -605,6 +638,14 @@ export function buildPixiTextureBank(biome: MapBiomeTheme): PixiTextureBank {
     }
   }
 
+  const refractionGems = {} as Record<ActiveRefractionFormId, Record<GemTier, Texture>>;
+  for (const formId of REFRACTION_FORM_IDS) {
+    refractionGems[formId] = {} as Record<GemTier, Texture>;
+    for (const tier of GEM_TIERS) {
+      refractionGems[formId][tier] = register(drawRefractionGemTextureCanvas(formId, tier));
+    }
+  }
+
   const tiles = {} as Record<HexTileTextureKind, Texture>;
   for (const kind of TILE_KINDS) {
     tiles[kind] = register(drawHexTileCanvas(kind, biome));
@@ -617,6 +658,7 @@ export function buildPixiTextureBank(biome: MapBiomeTheme): PixiTextureBank {
 
   return {
     gems,
+    refractionGems,
     tiles,
     vfx,
     dispose(): void {
