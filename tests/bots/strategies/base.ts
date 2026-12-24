@@ -4,6 +4,7 @@ import {
   dispatchCommand,
   isAltarSlate,
   isPathSlate,
+  listAllMapHexes,
 } from '../../../src/core/simulation';
 import type { GameState, HexCoord, SchoolId, SpireCampfireChoice, TerraformCard, Tower } from '../../../src/core/types';
 
@@ -56,6 +57,150 @@ export function hasAdjacentFusionPartner(state: GameState, coord: HexCoord, kind
   return false;
 }
 
+/** Count sign flips along the start→goal axis across consecutive non-trivial legs (4 reversals = 5-pass zigzag). */
+export function countAxisReversals(
+  start: HexCoord,
+  checkpoints: HexCoord[],
+  goal: HexCoord,
+): number {
+  const axQ = goal.q - start.q;
+  const axR = goal.r - start.r;
+  const pts = [start, ...checkpoints, goal];
+  let reversals = 0;
+  let lastSign = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i]!;
+    const b = pts[i + 1]!;
+    const delta = (b.q - a.q) * axQ + (b.r - a.r) * axR;
+    // Scale threshold with axis length so noise along perpendicular edges is ignored
+    if (Math.abs(delta) < Math.max(2, Math.abs(axQ) + Math.abs(axR))) continue;
+    const sign = delta > 0 ? 1 : -1;
+    if (lastSign !== 0 && sign !== lastSign) reversals++;
+    lastSign = sign;
+  }
+  return reversals;
+}
+
+export interface CheckpointPlacement {
+  coord: HexCoord;
+  insertIndex?: number;
+  newPathLength: number;
+}
+
+/** Pick the highest-value valid hex for a single checkpoint card, maximizing path length and axis reversals. */
+export function chooseBestCheckpointCoord(
+  state: GameState,
+  cardUid: string,
+): CheckpointPlacement | null {
+  const allHexes = listAllMapHexes(state);
+  const midR = (state.map.start.r + state.map.goal.r) * 0.5;
+  const evaluate = (allowWall: boolean): CheckpointPlacement | null => {
+    let best: CheckpointPlacement | null = null;
+    let bestScore = -1e9;
+    for (const h of allHexes) {
+      const tile = state.tiles[hexKey(h)];
+      if (allowWall ? tile !== 'wall' : tile !== 'empty') continue;
+      const check = canPlaceTerraformCard(state, cardUid, h);
+      if (!check.valid) continue;
+      const insertIdx = check.resolvedInsertIndex ?? state.map.checkpoints.length;
+      const nextCps = [
+        ...state.map.checkpoints.slice(0, insertIdx),
+        h,
+        ...state.map.checkpoints.slice(insertIdx),
+      ];
+      const reversals = countAxisReversals(state.map.start, nextCps, state.map.goal);
+      const poleExtremity = Math.abs(h.r - midR);
+      const pathLen = check.newPathLength ?? 0;
+      const score = pathLen * 100 + reversals * 40 + poleExtremity * 2;
+      if (score > bestScore) {
+        bestScore = score;
+        best = { coord: h, insertIndex: check.resolvedInsertIndex, newPathLength: pathLen };
+      }
+    }
+    return best;
+  };
+  return evaluate(false) ?? evaluate(true);
+}
+
+/**
+ * 2-step lookahead for placing two checkpoint cards simultaneously (Act 3 double grant).
+ * Shortlists top single-card extensions plus start/goal-pole anchors and chooses the pair
+ * that maximizes total path length and opposing axis reversals ("三進三出").
+ */
+export function chooseBestCheckpointPair(
+  state: GameState,
+  firstCardUid: string,
+  secondCardUid: string,
+): Array<{ cardUid: string; coord: HexCoord; insertIndex?: number }> | null {
+  const allHexes = listAllMapHexes(state);
+  const scored: Array<{ coord: HexCoord; insertIndex: number; newPathLength: number }> = [];
+  for (const h of allHexes) {
+    if (state.tiles[hexKey(h)] !== 'empty') continue;
+    const check = canPlaceTerraformCard(state, firstCardUid, h);
+    if (!check.valid) continue;
+    scored.push({
+      coord: h,
+      insertIndex: check.resolvedInsertIndex ?? state.map.checkpoints.length,
+      newPathLength: check.newPathLength ?? 0,
+    });
+  }
+  if (scored.length < 2) return null;
+
+  const shortlistMap = new Map<string, { coord: HexCoord; insertIndex: number; newPathLength: number }>();
+  const add = (item: { coord: HexCoord; insertIndex: number; newPathLength: number }) => {
+    const k = hexKey(item.coord);
+    if (!shortlistMap.has(k)) shortlistMap.set(k, item);
+  };
+
+  const byLen = [...scored].sort((a, b) => b.newPathLength - a.newPathLength);
+  for (const item of byLen.slice(0, 8)) add(item);
+  const byTop = [...scored].sort((a, b) => Math.abs(a.coord.r - state.map.start.r) - Math.abs(b.coord.r - state.map.start.r));
+  for (const item of byTop.slice(0, 3)) add(item);
+  const byBottom = [...scored].sort((a, b) => Math.abs(a.coord.r - state.map.goal.r) - Math.abs(b.coord.r - state.map.goal.r));
+  for (const item of byBottom.slice(0, 3)) add(item);
+
+  const shortlist = [...shortlistMap.values()];
+  let bestScore = -1e9;
+  let bestPair: Array<{ cardUid: string; coord: HexCoord; insertIndex?: number }> | null = null;
+
+  for (const candA of shortlist) {
+    const a = candA.coord;
+    const insertA = candA.insertIndex;
+    const nextCpsA = [
+      ...state.map.checkpoints.slice(0, insertA),
+      a,
+      ...state.map.checkpoints.slice(insertA),
+    ];
+    const simStateA: GameState = {
+      ...state,
+      tiles: { ...state.tiles, [hexKey(a)]: 'checkpoint' },
+      map: { ...state.map, checkpoints: nextCpsA },
+    };
+    for (const candB of shortlist) {
+      const b = candB.coord;
+      if (hexDistance(a, b) < 2) continue;
+      const bCheck = canPlaceTerraformCard(simStateA, secondCardUid, b);
+      if (!bCheck.valid) continue;
+      const insertB = bCheck.resolvedInsertIndex ?? nextCpsA.length;
+      const nextCpsB = [
+        ...nextCpsA.slice(0, insertB),
+        b,
+        ...nextCpsA.slice(insertB),
+      ];
+      const reversals = countAxisReversals(state.map.start, nextCpsB, state.map.goal);
+      const score = (bCheck.newPathLength ?? 0) * 100 + reversals * 120;
+      if (score > bestScore) {
+        bestScore = score;
+        bestPair = [
+          { cardUid: firstCardUid, coord: a, insertIndex: insertA },
+          { cardUid: secondCardUid, coord: b, insertIndex: insertB },
+        ];
+      }
+    }
+  }
+  return bestPair;
+}
+
 /** Shared helper: pick the highest-value valid hex for a terraform card. */
 export function chooseBestTerraformCoord(
   state: GameState,
@@ -64,16 +209,7 @@ export function chooseBestTerraformCoord(
 ): HexCoord | null {
   const path = state.path;
   if (card.kind === 'checkpoint') {
-    let best: HexCoord | null = null;
-    for (let i = Math.floor(path.length * 0.25); i < Math.floor(path.length * 0.8); i++) {
-      const h = path[i];
-      if (!h) continue;
-      if (canPlaceTerraformCard(state, card.uid, h).valid) {
-        best = h;
-        break;
-      }
-    }
-    return best;
+    return chooseBestCheckpointCoord(state, card.uid)?.coord ?? null;
   }
 
   if (card.kind === 'slate' && card.slateId && isPathSlate(card.slateId)) {
@@ -155,15 +291,64 @@ export function applyTerraformCardsFromHand(
   if (!sp || sp.terraformHand.length === 0) {
     return { cardsApplied, slatesPlaced, checkpointsPlaced };
   }
-  for (const card of [...sp.terraformHand]) {
+
+  // 1. Pair-plan unattempted checkpoint cards (e.g., Act 3 double grant -> 5-pass zigzag)
+  const pendingCheckpoints = sp.terraformHand.filter(
+    (c) => c.kind === 'checkpoint' && !ctx.triedCardUids.has(c.uid),
+  );
+  let cpIdx = 0;
+  while (cpIdx + 1 < pendingCheckpoints.length) {
+    const first = pendingCheckpoints[cpIdx]!;
+    const second = pendingCheckpoints[cpIdx + 1]!;
+    const pair = chooseBestCheckpointPair(ctx.state, first.uid, second.uid);
+    if (!pair) break;
+    ctx.triedCardUids.add(first.uid);
+    ctx.triedCardUids.add(second.uid);
+    for (const step of pair) {
+      if (
+        dispatchCommand(ctx.state, {
+          type: 'APPLY_TERRAFORM_CARD',
+          cardUid: step.cardUid,
+          coord: step.coord,
+          insertIndex: step.insertIndex,
+        })
+      ) {
+        cardsApplied++;
+        checkpointsPlaced++;
+      }
+    }
+    cpIdx += 2;
+  }
+
+  // 2. Apply any remaining single unattempted checkpoint cards
+  for (let i = cpIdx; i < pendingCheckpoints.length; i++) {
+    const card = pendingCheckpoints[i]!;
     if (ctx.triedCardUids.has(card.uid)) continue;
+    ctx.triedCardUids.add(card.uid);
+    const placement = chooseBestCheckpointCoord(ctx.state, card.uid);
+    if (!placement) continue;
+    if (
+      dispatchCommand(ctx.state, {
+        type: 'APPLY_TERRAFORM_CARD',
+        cardUid: card.uid,
+        coord: placement.coord,
+        insertIndex: placement.insertIndex,
+      })
+    ) {
+      cardsApplied++;
+      checkpointsPlaced++;
+    }
+  }
+
+  // 3. Apply all other unattempted terraform hand cards
+  for (const card of [...sp.terraformHand]) {
+    if (card.kind === 'checkpoint' || ctx.triedCardUids.has(card.uid)) continue;
     ctx.triedCardUids.add(card.uid);
     const coord = chooseBestTerraformCoord(ctx.state, card, preferFusion);
     if (!coord) continue;
     if (dispatchCommand(ctx.state, { type: 'APPLY_TERRAFORM_CARD', cardUid: card.uid, coord })) {
       cardsApplied++;
       if (card.kind === 'slate') slatesPlaced++;
-      if (card.kind === 'checkpoint') checkpointsPlaced++;
     }
   }
   return { cardsApplied, slatesPlaced, checkpointsPlaced };
