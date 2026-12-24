@@ -1124,6 +1124,8 @@ export class PixiRenderer implements GameRenderer {
     for (const e of state.enemies) {
       enemyHexKeys.add(hexKey(e.currentHex));
     }
+    const checkpointOrderByKey = new Map<string, number>();
+    state.map.checkpoints.forEach((cp, idx) => checkpointOrderByKey.set(hexKey(cp), idx + 1));
 
     const sortedHexes = oblique
       ? [...allHexes].sort((a, b) => hexToScreen(a, tr).y - hexToScreen(b, tr).y)
@@ -1323,14 +1325,17 @@ export class PixiRenderer implements GameRenderer {
           drawDashedCircle(bgOverlay, x, y, hexSize * 0.62, 12, ringCol, 1.3, 0.5, state.simTime * (kind === 'goal' ? -0.65 : 0.65), ys);
         }
 
+        const cpNum = kind === 'checkpoint' ? checkpointOrderByKey.get(k) : undefined;
         const textVal =
           kind === 'start'
             ? state.spire ? '入口' : '起點'
             : kind === 'goal'
               ? state.spire ? '出口' : '終點'
-              : '★';
+              : cpNum !== undefined
+                ? `★${cpNum}`
+                : '★';
         const pillY = y + hexSize * 0.52 * ys;
-        const pillW = kind === 'checkpoint' ? Math.max(18, hexSize * 0.42) : Math.max(28, hexSize * 0.72);
+        const pillW = kind === 'checkpoint' ? Math.max(22, hexSize * 0.54) : Math.max(28, hexSize * 0.72);
         const pillH = Math.max(13, hexSize * 0.34);
         bgOverlay
           .roundRect(x - pillW * 0.5, pillY - pillH * 0.5, pillW, pillH, pillH * 0.5)

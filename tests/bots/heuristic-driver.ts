@@ -32,6 +32,7 @@ import {
 } from '../../src/core/simulation';
 import type { GameState, GemColor, HexCoord, RunConfigInput, SpireCampfireChoice, TerraformCard } from '../../src/core/types';
 import { getBotStrategyForSchool, type SchoolBotStrategy } from './strategies';
+import { chooseBestCheckpointCoord, chooseBestCheckpointPair } from './strategies/base';
 
 export type BotGameMode = 'spire' | 'legacy';
 
@@ -74,6 +75,7 @@ export interface RunSummary {
   mixedColorTowers?: number;
   refractionTowers?: number;
   fusedTerrainCount?: number;
+  finalPathLength?: number;
 }
 
 function getProtectedBlueCorridors(state: GameState, pathSet: Set<string>): Set<string> {
@@ -313,19 +315,10 @@ function chooseTerraformCoord(state: GameState, card: TerraformCard): HexCoord |
     }
   }
 
-  // Checkpoint: pick the legal hex that yields the longest path
+  // Checkpoint: pick the legal hex that maximizes path length and axis reversals
   const allHexes = listAllMapHexes(state);
   if (card.kind === 'checkpoint') {
-    let best: HexCoord | null = null;
-    let bestPathLen = -1;
-    for (const h of allHexes) {
-      const check = canPlaceTerraformCard(state, card.uid, h);
-      if (check.valid && (check.newPathLength ?? 0) > bestPathLen) {
-        bestPathLen = check.newPathLength ?? 0;
-        best = h;
-      }
-    }
-    return best;
+    return chooseBestCheckpointCoord(state, card.uid)?.coord ?? null;
   }
 
   // Skip demolish_kit unless there are many walls
@@ -472,8 +465,52 @@ function stepSpireMapPhase(
 
   // 4. Opportunistically apply terraform hand cards (attempt each UID at most once per visit)
   if (sp.terraformHand.length > 0) {
-    for (const card of [...sp.terraformHand]) {
+    const pendingCheckpoints = sp.terraformHand.filter(
+      (c) => c.kind === 'checkpoint' && !triedCardUids.has(c.uid),
+    );
+    let cpIdx = 0;
+    while (cpIdx + 1 < pendingCheckpoints.length) {
+      const first = pendingCheckpoints[cpIdx]!;
+      const second = pendingCheckpoints[cpIdx + 1]!;
+      const pair = chooseBestCheckpointPair(state, first.uid, second.uid);
+      if (!pair) break;
+      triedCardUids.add(first.uid);
+      triedCardUids.add(second.uid);
+      for (const step of pair) {
+        if (
+          dispatchCommand(state, {
+            type: 'APPLY_TERRAFORM_CARD',
+            cardUid: step.cardUid,
+            coord: step.coord,
+            insertIndex: step.insertIndex,
+          })
+        ) {
+          counters.terraformCardsApplied++;
+          counters.checkpointsPlaced++;
+        }
+      }
+      cpIdx += 2;
+    }
+    for (let i = cpIdx; i < pendingCheckpoints.length; i++) {
+      const card = pendingCheckpoints[i]!;
       if (triedCardUids.has(card.uid)) continue;
+      triedCardUids.add(card.uid);
+      const placement = chooseBestCheckpointCoord(state, card.uid);
+      if (!placement) continue;
+      if (
+        dispatchCommand(state, {
+          type: 'APPLY_TERRAFORM_CARD',
+          cardUid: card.uid,
+          coord: placement.coord,
+          insertIndex: placement.insertIndex,
+        })
+      ) {
+        counters.terraformCardsApplied++;
+        counters.checkpointsPlaced++;
+      }
+    }
+    for (const card of [...sp.terraformHand]) {
+      if (card.kind === 'checkpoint' || triedCardUids.has(card.uid)) continue;
       triedCardUids.add(card.uid);
       const coord = chooseTerraformCoord(state, card);
       if (!coord) continue;
@@ -485,7 +522,6 @@ function stepSpireMapPhase(
       if (applied) {
         counters.terraformCardsApplied++;
         if (card.kind === 'slate') counters.slatesPlaced++;
-        if (card.kind === 'checkpoint') counters.checkpointsPlaced++;
       }
     }
   }
@@ -914,6 +950,7 @@ export function runHeuristicGame(
     mixedColorTowers,
     refractionTowers,
     fusedTerrainCount,
+    finalPathLength: state.path.length,
     ...(mode === 'spire' && state.spire
       ? {
           spireActReached: state.spire.act,

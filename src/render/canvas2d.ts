@@ -789,6 +789,8 @@ export function renderGame(
   for (const e of state.enemies) {
     enemyHexKeys.add(hexKey(e.currentHex));
   }
+  const checkpointOrderByKey = new Map<string, number>();
+  state.map.checkpoints.forEach((cp, idx) => checkpointOrderByKey.set(hexKey(cp), idx + 1));
 
   for (const h of orderedHexes) {
     const k = hexKey(h);
@@ -1210,10 +1212,17 @@ export function renderGame(
       ctx.stroke();
 
       const spireGates = Boolean(state.spire);
+      const cpNum = kind === 'checkpoint' ? checkpointOrderByKey.get(k) : undefined;
       const textVal =
-        kind === 'start' ? (spireGates ? '入口' : '起點') : kind === 'goal' ? (spireGates ? '出口' : '終點') : '★';
+        kind === 'start'
+          ? spireGates ? '入口' : '起點'
+          : kind === 'goal'
+            ? spireGates ? '出口' : '終點'
+            : cpNum !== undefined
+              ? `★${cpNum}`
+              : '★';
       const pillY = y + hexSize * 0.52 * ys;
-      const pillW = kind === 'checkpoint' ? Math.max(18, hexSize * 0.42) : Math.max(28, hexSize * 0.72);
+      const pillW = kind === 'checkpoint' ? Math.max(22, hexSize * 0.54) : Math.max(28, hexSize * 0.72);
       const pillH = Math.max(13, hexSize * 0.34);
       ctx.beginPath();
       ctx.roundRect(x - pillW * 0.5, pillY - pillH * 0.5, pillW, pillH, pillH * 0.5);

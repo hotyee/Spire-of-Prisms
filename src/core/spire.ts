@@ -826,7 +826,10 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shape
   applyEmberMortarActBonus(state);
   applyVoltConductorActBonus(state);
   applyPrismLensActBonus(state);
-  state.spire.terraformHand.push(createTerraformCard(state, 'checkpoint'));
+  const checkpointGrants = nextAct === 3 ? 2 : 1;
+  for (let i = 0; i < checkpointGrants; i++) {
+    state.spire.terraformHand.push(createTerraformCard(state, 'checkpoint'));
+  }
   if (state.relics.includes('S2R-T05')) {
     const eligible = state.towers
       .filter((t) => t.tier < 5)
