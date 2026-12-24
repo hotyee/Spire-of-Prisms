@@ -102,6 +102,15 @@ export function getTowerDistinctColors(tower: Tower): GemColor[] {
   return Array.from(seen);
 }
 
+/** Total gem tier across the base tower and all socketed support gems. */
+export function getTowerTotalGemTier(tower: Tower): number {
+  let total = tower.tier;
+  for (const s of tower.elementSockets) {
+    total += s.tier;
+  }
+  return total;
+}
+
 export function getAwakeningDef(awakeningId: string | null | undefined): AwakeningDef | undefined {
   if (!awakeningId || !Object.prototype.hasOwnProperty.call(AWAKENINGS_BY_ID, awakeningId)) {
     return undefined;

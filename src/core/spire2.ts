@@ -53,27 +53,27 @@ export interface RefractionRecipe {
 export const REFRACTION_RECIPES: readonly RefractionRecipe[] = [
   {
     id: 'orange_flare',
-    name: '橙晶 · 爆裂易傷',
+    name: '橙焰 · 易傷折光',
     requiredPrimaries: ['red', 'yellow'],
     minTier: 3,
     colorHex: '#fb923c',
-    summary: '1 環範圍爆裂＋易傷（對帶狀態目標 +35% 爆發）',
+    summary: '全命中施加易傷（承傷提高，依寶石總階強化）',
   },
   {
     id: 'green_blight',
-    name: '綠晶 · 毒蝕連鎖',
+    name: '翠毒 · 劇毒折光',
     requiredPrimaries: ['blue', 'yellow'],
     minTier: 3,
     colorHex: '#4ade80',
-    summary: '連鎖 1 鄰敵＋疊層劇毒',
+    summary: '全命中疊加真傷劇毒並壓制回血（依塔傷與寶石總階強化）',
   },
   {
     id: 'purple_shatter',
-    name: '紫晶 · 寒霜折光',
+    name: '紫晶 · 破甲折光',
     requiredPrimaries: ['red', 'blue'],
     minTier: 3,
     colorHex: '#c084fc',
-    summary: '緩速 30%＋對緩速與 Boss 額外真傷',
+    summary: '全命中大幅破甲（依寶石總階強化）',
   },
   {
     id: 'white_prism',
@@ -81,7 +81,7 @@ export const REFRACTION_RECIPES: readonly RefractionRecipe[] = [
     requiredPrimaries: ['red', 'yellow', 'blue'],
     minTier: 4,
     colorHex: '#f8fafc',
-    summary: '毒＋緩速＋易傷三全＋全方向折光連鎖真傷',
+    summary: '全命中同時觸發燃燒＋停頓＋緩速＋易傷＋破甲＋中毒',
   },
 ];
 

@@ -180,6 +180,8 @@ export interface Enemy {
   frostAccum: number;
   freezeRemaining: number;
   freezeImmunity: number;
+  stunRemaining?: number;
+  stunImmunity?: number;
   pullImmunity?: number; // 2.0s anti-permalock immunity after AW-BGP gravity pull
   bossTenacityMax: number;
   shockBonus: number; // e.g., 0.24

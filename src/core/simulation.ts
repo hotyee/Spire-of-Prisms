@@ -168,6 +168,7 @@ export {
   getTowerSameColorMaxTier,
   getTowerSameColorPurityBonus,
   getTowerSlate,
+  getTowerTotalGemTier,
   hasFeature,
   hasFlagshipAwakeningOnBoard,
   hasRelic,

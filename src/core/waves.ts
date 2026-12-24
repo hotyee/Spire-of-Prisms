@@ -811,6 +811,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
     }
     if (e.detonateCooldown > 0) e.detonateCooldown = Math.max(0, e.detonateCooldown - dt);
     if (e.freezeImmunity > 0) e.freezeImmunity = Math.max(0, e.freezeImmunity - dt);
+    if ((e.stunImmunity ?? 0) > 0) e.stunImmunity = Math.max(0, e.stunImmunity! - dt);
     if (e.pullImmunity && e.pullImmunity > 0) e.pullImmunity = Math.max(0, e.pullImmunity - dt);
     if (e.collapseCooldown && e.collapseCooldown > 0) e.collapseCooldown = Math.max(0, e.collapseCooldown - dt);
     if (e.prismMarkRemaining && e.prismMarkRemaining > 0) {
@@ -1076,6 +1077,10 @@ export function stepCombatTick(state: GameState, dt: number): void {
 
     if (e.freezeRemaining > 0) {
       e.freezeRemaining = Math.max(0, e.freezeRemaining - dt);
+      continue;
+    }
+    if ((e.stunRemaining ?? 0) > 0) {
+      e.stunRemaining = Math.max(0, e.stunRemaining! - dt);
       continue;
     }
 

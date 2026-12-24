@@ -97,40 +97,188 @@ describe('Pure Primary Colors (Scheme A) & 3-Status Refraction (PR-A)', () => {
     expect(blue.attackSpeed).toBeGreaterThan(red.attackSpeed);
   });
 
-  it.each<GemColor>(['red', 'blue', 'yellow'])(
-    'pure %s tower (unsocketed & same-color socket) deals damage with zero status effects',
-    (color) => {
-      for (const sockets of [[], [{ color, tier: 2 as GemTier }]]) {
-        const state = createSpireRunState(1001, { schoolId: 'tinker' });
-        state.phase = 'COMBAT';
-        const tc = state.map.start;
-        const ec = { q: tc.q + 1, r: tc.r };
-        state.tiles[hexKey(tc)] = 'tower';
-        state.tiles[hexKey(ec)] = 'empty';
-        state.towers.push(makeTower(1, tc, color, 2, sockets));
-        const enemy = makeDummyEnemy(2, ec, 5000);
-        state.enemies.push(enemy);
+  it('pure red tower applies Burn only, scaling with hitDmg and total gem tier', () => {
+    const setup = (tier: GemTier, sockets: Array<{ color: GemColor; tier: GemTier }>) => {
+      const state = createSpireRunState(1001, { schoolId: 'tinker', spire2Mode: true });
+      state.phase = 'COMBAT';
+      const tc = state.map.start;
+      const ec = { q: tc.q + 1, r: tc.r };
+      state.tiles[hexKey(tc)] = 'tower';
+      state.tiles[hexKey(ec)] = 'empty';
+      state.towers.push(makeTower(1, tc, 'red', tier, sockets));
+      const enemy = makeDummyEnemy(2, ec, 5000);
+      state.enemies.push(enemy);
+      stepSimulation(state, FIXED_DT);
+      return enemy;
+    };
 
-        stepSimulation(state, FIXED_DT);
+    const low = setup(2, []);
+    expect(low.burnRemaining).toBeGreaterThan(0);
+    expect(low.burnDps).toBeGreaterThan(0);
+    expect(low.stunRemaining ?? 0).toBe(0);
+    expect(low.chillRemaining).toBe(0);
+    expect(low.vulnRemaining ?? 0).toBe(0);
+    expect(low.shatterRemaining).toBe(0);
+    expect(low.poisonStacks.length).toBe(0);
 
-        expect(enemy.hp).toBeLessThan(5000);
-        expect(enemy.burnRemaining).toBe(0);
-        expect(enemy.burnDps).toBe(0);
-        expect(enemy.chillRemaining).toBe(0);
-        expect(enemy.chillRatio).toBe(0);
-        expect(enemy.frostAccum).toBe(0);
-        expect(enemy.freezeRemaining).toBe(0);
-        expect(enemy.shockRemaining).toBe(0);
-        expect(enemy.shockBonus).toBe(0);
-        expect(enemy.shatterRemaining).toBe(0);
-        expect(enemy.vulnRemaining ?? 0).toBe(0);
-        expect(enemy.poisonStacks.length).toBe(0);
-      }
-    },
-  );
+    const high = setup(3, [{ color: 'red', tier: 3 }]);
+    expect(high.burnDps).toBeGreaterThan(low.burnDps);
+  });
 
-  it('pure primary support procs (red/blue/yellow) deal pure secondary damage with zero status', () => {
-    const state = createSpireRunState(1002, { schoolId: 'tinker' });
+  it('pure yellow tower applies Stun only with anti-permalock immunity and halved boss duration', () => {
+    const state = createSpireRunState(1002, { schoolId: 'tinker', spire2Mode: true });
+    state.phase = 'COMBAT';
+    const tc = state.map.start;
+    const ec = { q: tc.q + 1, r: tc.r };
+    state.tiles[hexKey(tc)] = 'tower';
+    state.tiles[hexKey(ec)] = 'empty';
+    const tower = makeTower(1, tc, 'yellow', 3, []);
+    state.towers.push(tower);
+    const enemy = makeDummyEnemy(2, ec, 5000);
+    state.enemies.push(enemy);
+
+    stepSimulation(state, FIXED_DT);
+    expect(enemy.stunRemaining ?? 0).toBeGreaterThan(0);
+    expect(enemy.stunImmunity ?? 0).toBeGreaterThan(0);
+    expect(enemy.burnRemaining).toBe(0);
+    expect(enemy.chillRemaining).toBe(0);
+    expect(enemy.vulnRemaining ?? 0).toBe(0);
+    expect(enemy.shatterRemaining).toBe(0);
+    expect(enemy.poisonStacks.length).toBe(0);
+
+    // Anti-permalock: hitting while stunImmunity > 0 does not re-apply stun
+    const prevStun = enemy.stunRemaining!;
+    enemy.stunRemaining = 0;
+    tower.cooldown = 0;
+    stepSimulation(state, FIXED_DT);
+    expect(enemy.stunRemaining ?? 0).toBe(0);
+
+    // Boss gets halved stun duration
+    const bossState = createSpireRunState(1003, { schoolId: 'tinker', spire2Mode: true });
+    bossState.phase = 'COMBAT';
+    bossState.tiles[hexKey(tc)] = 'tower';
+    bossState.tiles[hexKey(ec)] = 'empty';
+    bossState.towers.push(makeTower(1, tc, 'yellow', 3, []));
+    const boss = makeDummyEnemy(3, ec, 5000);
+    boss.isBoss = true;
+    bossState.enemies.push(boss);
+    stepSimulation(bossState, FIXED_DT);
+    expect(boss.stunRemaining ?? 0).toBeGreaterThan(0);
+    expect(boss.stunRemaining ?? 0).toBeLessThan(prevStun + 0.02);
+    expect(boss.stunImmunity ?? 0).toBeGreaterThan(3.0);
+  });
+
+  it('pure blue tower applies Chill only (no freeze/frostAccum)', () => {
+    const state = createSpireRunState(1004, { schoolId: 'tinker', spire2Mode: true });
+    state.phase = 'COMBAT';
+    const tc = state.map.start;
+    const ec = { q: tc.q + 1, r: tc.r };
+    state.tiles[hexKey(tc)] = 'tower';
+    state.tiles[hexKey(ec)] = 'empty';
+    state.towers.push(makeTower(1, tc, 'blue', 3, []));
+    const enemy = makeDummyEnemy(2, ec, 5000);
+    state.enemies.push(enemy);
+
+    stepSimulation(state, FIXED_DT);
+    expect(enemy.chillRemaining).toBeGreaterThan(0);
+    expect(enemy.chillRatio).toBeGreaterThan(0);
+    expect(enemy.frostAccum).toBe(0);
+    expect(enemy.freezeRemaining).toBe(0);
+    expect(enemy.burnRemaining).toBe(0);
+    expect(enemy.stunRemaining ?? 0).toBe(0);
+    expect(enemy.vulnRemaining ?? 0).toBe(0);
+    expect(enemy.shatterRemaining).toBe(0);
+    expect(enemy.poisonStacks.length).toBe(0);
+  });
+
+  it('refraction forms replace primary status (Option 1): orange->vuln, purple->shatter, green->poison, white->all 6', () => {
+    const fireOnce = (
+      color: GemColor,
+      tier: GemTier,
+      sockets: Array<{ color: GemColor; tier: GemTier }>,
+      seed: number,
+    ) => {
+      const state = createSpireRunState(seed, { schoolId: 'tinker', spire2Mode: true });
+      state.phase = 'COMBAT';
+      const tc = state.map.start;
+      const ec = { q: tc.q + 1, r: tc.r };
+      state.tiles[hexKey(tc)] = 'tower';
+      state.tiles[hexKey(ec)] = 'empty';
+      state.towers.push(makeTower(1, tc, color, tier, sockets));
+      const enemy = makeDummyEnemy(2, ec, 5000);
+      state.enemies.push(enemy);
+      stepSimulation(state, FIXED_DT);
+      return enemy;
+    };
+
+    const orangeLow = fireOnce('red', 3, [{ color: 'yellow', tier: 1 }], 1010);
+    const orangeHigh = fireOnce('red', 3, [{ color: 'yellow', tier: 4 }], 1011);
+    expect(orangeLow.vulnRemaining ?? 0).toBeGreaterThan(0);
+    expect(orangeHigh.vulnBonus ?? 0).toBeGreaterThan(orangeLow.vulnBonus ?? 0);
+    expect(orangeLow.burnRemaining).toBe(0);
+    expect(orangeLow.stunRemaining ?? 0).toBe(0);
+
+    const purpleLow = fireOnce('red', 3, [{ color: 'blue', tier: 1 }], 1012);
+    const purpleHigh = fireOnce('red', 3, [{ color: 'blue', tier: 4 }], 1013);
+    expect(purpleLow.shatterRemaining).toBeGreaterThan(0);
+    expect(purpleHigh.shatterAmount).toBeGreaterThan(purpleLow.shatterAmount);
+    expect(purpleLow.burnRemaining).toBe(0);
+    expect(purpleLow.chillRemaining).toBe(0);
+
+    const greenLow = fireOnce('blue', 3, [{ color: 'yellow', tier: 1 }], 1014);
+    const greenHigh = fireOnce('blue', 3, [{ color: 'yellow', tier: 4 }], 1015);
+    expect(greenLow.poisonStacks.length).toBeGreaterThan(0);
+    expect(greenHigh.poisonStacks[0]!.dps).toBeGreaterThan(greenLow.poisonStacks[0]!.dps);
+    expect(greenLow.chillRemaining).toBe(0);
+    expect(greenLow.stunRemaining ?? 0).toBe(0);
+
+    const white = fireOnce(
+      'red',
+      4,
+      [
+        { color: 'yellow', tier: 2 },
+        { color: 'blue', tier: 2 },
+      ],
+      1016,
+    );
+    expect(white.burnRemaining).toBeGreaterThan(0);
+    expect(white.stunRemaining ?? 0).toBeGreaterThan(0);
+    expect(white.chillRemaining).toBeGreaterThan(0);
+    expect(white.vulnRemaining ?? 0).toBeGreaterThan(0);
+    expect(white.shatterRemaining).toBeGreaterThan(0);
+    expect(white.poisonStacks.length).toBeGreaterThan(0);
+  });
+
+  it('applies color status to ALL struck enemies and skips legacy support procs in spire2Mode', () => {
+    const state = createSpireRunState(1020, { schoolId: 'tinker', spire2Mode: true });
+    state.phase = 'COMBAT';
+    const tc = state.map.start;
+    const ec = { q: tc.q + 1, r: tc.r };
+    const neighbor = { q: tc.q + 2, r: tc.r };
+    const farBystander = { q: tc.q + 3, r: tc.r };
+    state.tiles[hexKey(tc)] = 'tower';
+    state.tiles[hexKey(ec)] = 'empty';
+    state.tiles[hexKey(neighbor)] = 'empty';
+    state.tiles[hexKey(farBystander)] = 'empty';
+    // Red+Blue T3 -> Purple (shatter), 1-hex splash hits ec and neighbor, should NOT proc blue shockwave onto farBystander
+    state.towers.push(makeTower(1, tc, 'red', 3, [{ color: 'blue', tier: 3 }]));
+    const e1 = makeDummyEnemy(10, ec, 5000);
+    const e2 = makeDummyEnemy(11, neighbor, 5000);
+    const eFar = makeDummyEnemy(12, farBystander, 5000);
+    state.enemies.push(e1, e2, eFar);
+
+    stepSimulation(state, FIXED_DT);
+
+    expect(e1.shatterRemaining).toBeGreaterThan(0);
+    expect(e2.shatterRemaining).toBeGreaterThan(0);
+    expect(e1.burnRemaining).toBe(0);
+    expect(e2.burnRemaining).toBe(0);
+    expect(eFar.hp).toBe(5000);
+    expect(state.visualEvents.some((v) => v.kind === 'ring' && v.color === '#c084fc')).toBe(true);
+  });
+
+  it('legacy triggerSupportGemProcs still deals secondary damage with zero status when called directly', () => {
+    const state = createSpireRunState(1021, { schoolId: 'tinker' });
     const tc = state.map.start;
     const ec = { q: tc.q + 1, r: tc.r };
     const nCoord = { q: tc.q + 2, r: tc.r };
@@ -147,102 +295,8 @@ describe('Pure Primary Colors (Scheme A) & 3-Status Refraction (PR-A)', () => {
     expect(neighbor.hp).toBeLessThan(5000);
     expect(neighbor.burnRemaining).toBe(0);
     expect(neighbor.chillRemaining).toBe(0);
-    expect(neighbor.frostAccum).toBe(0);
-    expect(neighbor.freezeRemaining).toBe(0);
-    expect(neighbor.shockRemaining).toBe(0);
     expect(neighbor.vulnRemaining ?? 0).toBe(0);
     expect(neighbor.poisonStacks.length).toBe(0);
-  });
-
-  it('orange_flare (red+yellow T3) applies Vulnerable only (no burn/chill/shock/shatter)', () => {
-    const state = createSpireRunState(1003, { schoolId: 'tinker' });
-    state.phase = 'COMBAT';
-    const tc = state.map.start;
-    const ec = { q: tc.q + 1, r: tc.r };
-    state.tiles[hexKey(tc)] = 'tower';
-    state.tiles[hexKey(ec)] = 'empty';
-    state.towers.push(makeTower(1, tc, 'red', 3, [{ color: 'yellow', tier: 2 }]));
-    const enemy = makeDummyEnemy(2, ec, 5000);
-    state.enemies.push(enemy);
-
-    stepSimulation(state, FIXED_DT);
-
-    expect(enemy.vulnRemaining ?? 0).toBeGreaterThan(0);
-    expect(enemy.burnRemaining).toBe(0);
-    expect(enemy.chillRemaining).toBe(0);
-    expect(enemy.shockRemaining).toBe(0);
-    expect(enemy.shatterRemaining).toBe(0);
-    expect(enemy.poisonStacks.length).toBe(0);
-  });
-
-  it('green_blight (blue+yellow T3) applies stacking Poison only (no shatter/burn/shock/chill)', () => {
-    const state = createSpireRunState(1004, { schoolId: 'tinker' });
-    state.phase = 'COMBAT';
-    const tc = state.map.start;
-    const ec = { q: tc.q + 1, r: tc.r };
-    state.tiles[hexKey(tc)] = 'tower';
-    state.tiles[hexKey(ec)] = 'empty';
-    state.towers.push(makeTower(1, tc, 'blue', 3, [{ color: 'yellow', tier: 2 }]));
-    const enemy = makeDummyEnemy(2, ec, 5000);
-    state.enemies.push(enemy);
-
-    stepSimulation(state, FIXED_DT);
-
-    expect(enemy.poisonStacks.length).toBeGreaterThan(0);
-    expect(enemy.shatterRemaining).toBe(0);
-    expect(enemy.burnRemaining).toBe(0);
-    expect(enemy.shockRemaining).toBe(0);
-    expect(enemy.chillRemaining).toBe(0);
-    expect(enemy.vulnRemaining ?? 0).toBe(0);
-  });
-
-  it('purple_shatter (red+blue T3) applies pure Chill (no freeze/frostAccum/shatter/burn)', () => {
-    const state = createSpireRunState(1005, { schoolId: 'tinker' });
-    state.phase = 'COMBAT';
-    const tc = state.map.start;
-    const ec = { q: tc.q + 1, r: tc.r };
-    state.tiles[hexKey(tc)] = 'tower';
-    state.tiles[hexKey(ec)] = 'empty';
-    state.towers.push(makeTower(1, tc, 'red', 3, [{ color: 'blue', tier: 2 }]));
-    const enemy = makeDummyEnemy(2, ec, 5000);
-    state.enemies.push(enemy);
-
-    stepSimulation(state, FIXED_DT);
-
-    expect(enemy.chillRemaining).toBeGreaterThan(0);
-    expect(enemy.chillRatio).toBeGreaterThanOrEqual(0.3);
-    expect(enemy.frostAccum).toBe(0);
-    expect(enemy.freezeRemaining).toBe(0);
-    expect(enemy.shatterRemaining).toBe(0);
-    expect(enemy.burnRemaining).toBe(0);
-  });
-
-  it('white_prism (red+yellow+blue T4) applies Poison + Chill + Vulnerable without legacy statuses', () => {
-    const state = createSpireRunState(1006, { schoolId: 'tinker' });
-    state.phase = 'COMBAT';
-    const tc = state.map.start;
-    const ec = { q: tc.q + 1, r: tc.r };
-    state.tiles[hexKey(tc)] = 'tower';
-    state.tiles[hexKey(ec)] = 'empty';
-    state.towers.push(
-      makeTower(1, tc, 'red', 4, [
-        { color: 'yellow', tier: 2 },
-        { color: 'blue', tier: 2 },
-      ]),
-    );
-    const enemy = makeDummyEnemy(2, ec, 5000);
-    state.enemies.push(enemy);
-
-    stepSimulation(state, FIXED_DT);
-
-    expect(enemy.poisonStacks.length).toBeGreaterThan(0);
-    expect(enemy.chillRemaining).toBeGreaterThan(0);
-    expect(enemy.vulnRemaining ?? 0).toBeGreaterThan(0);
-    expect(enemy.burnRemaining).toBe(0);
-    expect(enemy.shockRemaining).toBe(0);
-    expect(enemy.frostAccum).toBe(0);
-    expect(enemy.freezeRemaining).toBe(0);
-    expect(enemy.shatterRemaining).toBe(0);
   });
 
   it('wires S2R-C04 as pure 50% Chill at steps 10/20/30 (no freeze/root, capped at 3 triggers)', () => {

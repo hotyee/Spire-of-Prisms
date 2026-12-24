@@ -139,11 +139,12 @@ describe('Spire School: prism_lens (折光稜鏡師)', () => {
     elite.currentHex = { q: 6, r: 6 };
     s.enemies.push(elite);
 
-    // Without S2R-L04: pure blue bounce deals damage with ZERO status (Scheme A)
+    // Without S2R-L04: pure blue bounce applies Chill only (no vuln/poison/freeze)
     expect(fireTower(s, blue)).toBe(true);
     expect(elite.hp).toBeLessThan(2000);
     expect(elite.vulnRemaining ?? 0).toBe(0);
-    expect(elite.chillRemaining).toBe(0);
+    expect(elite.chillRemaining).toBeGreaterThan(0);
+    expect(elite.freezeRemaining).toBe(0);
     expect(elite.poisonStacks.length).toBe(0);
 
     // With S2R-L01 (+40%), S2R-L03 (endpoint pulse), S2R-L04 (2s Vuln on bounced elite/boss)

@@ -465,6 +465,12 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
     if (e.pullImmunity !== undefined && (!isFiniteNum(e.pullImmunity) || e.pullImmunity < 0)) {
       errors.push(`Enemy id=${e.id} invalid pullImmunity=${String(e.pullImmunity)}`);
     }
+    if (e.stunRemaining !== undefined && (!isFiniteNum(e.stunRemaining) || e.stunRemaining < 0)) {
+      errors.push(`Enemy id=${e.id} invalid stunRemaining=${String(e.stunRemaining)}`);
+    }
+    if (e.stunImmunity !== undefined && (!isFiniteNum(e.stunImmunity) || e.stunImmunity < 0)) {
+      errors.push(`Enemy id=${e.id} invalid stunImmunity=${String(e.stunImmunity)}`);
+    }
     if (e.shieldHp !== undefined && (!isFiniteNum(e.shieldHp) || e.shieldHp < 0)) {
       errors.push(`Enemy id=${e.id} invalid shieldHp=${String(e.shieldHp)}`);
     }
