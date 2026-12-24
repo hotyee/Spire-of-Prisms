@@ -3,7 +3,6 @@ import {
   GEM_SPECS,
   LORDS_BY_ID,
   MAX_GEM_TIER,
-  POOL_LEVELS,
   RULE_CORES,
 } from './data';
 import {
@@ -438,7 +437,8 @@ export function placeCandidate(state: GameState, coord: HexCoord): boolean {
   if (!preview.valid) return false;
 
   const isFifth = state.candidates.length === 4;
-  const poolDef = POOL_LEVELS[state.poolLevel - 1]!;
+  const poolTable = getPoolTableForState(state);
+  const poolDef = poolTable[Math.min(poolTable.length - 1, state.poolLevel - 1)]!;
   let minTier: GemTier = 1;
   for (let i = 0; i < poolDef.odds.length; i++) {
     if (poolDef.odds[i]! > 0) {
@@ -649,6 +649,7 @@ function tryInsertSupportGem(
   state?: GameState,
 ): { ok: true; displaced: SocketedGem | null } | { ok: false } {
   const maxSlots = getTowerMaxElementSockets(target, state);
+  if (maxSlots <= 0) return { ok: false };
   const isBaseColor = gemToSocket.color === target.color;
 
   // M3.24: Base-color support gems can stack across multiple open slots for Same-Color Purity scaling!
@@ -1022,7 +1023,7 @@ export function getMaxPoolLevel(state: GameState): number {
 }
 
 export function getNextPoolUpgradeCost(state: GameState): number | null {
-  if (isSculptorMode(state)) return null;
+  if (state.spire2Mode || isSculptorMode(state)) return null;
   if (state.poolLevel >= getMaxPoolLevel(state)) return null;
   const poolTable = getPoolTableForState(state);
   const base = poolTable[state.poolLevel]!.upgradeCost;
@@ -1033,7 +1034,7 @@ export function getNextPoolUpgradeCost(state: GameState): number | null {
 }
 
 export function upgradePool(state: GameState): boolean {
-  if (isTerminalPhase(state) || isSculptorMode(state)) return false;
+  if (state.spire2Mode || isTerminalPhase(state) || isSculptorMode(state)) return false;
   const cost = getNextPoolUpgradeCost(state);
   if (cost === null || state.gold < cost) return false;
   state.gold -= cost;

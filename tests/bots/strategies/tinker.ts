@@ -34,7 +34,6 @@ export const tinkerStrategy: SchoolBotStrategy = {
     if (state.hp <= Math.floor(state.maxHp * 0.6) && !state.relics.includes('S2R-B01')) {
       return 'rest';
     }
-    if (state.poolLevel < 4) return 'upgrade_pool';
     return 'salvage';
   },
 

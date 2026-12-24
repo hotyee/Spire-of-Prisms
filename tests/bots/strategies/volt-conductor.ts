@@ -1,4 +1,4 @@
-import { dispatchCommand, getMaxElementSockets } from '../../../src/core/simulation';
+import { dispatchCommand, getTowerMaxElementSockets } from '../../../src/core/simulation';
 import { applyTerraformCardsFromHand, type SchoolBotStrategy } from './base';
 
 /**
@@ -23,7 +23,7 @@ export const voltConductorStrategy: SchoolBotStrategy = {
     const c = state.candidates[candidateIndex];
     if (!socketTarget || state.towers.length < 2) return false;
     if (c && c.color !== 'yellow' && socketTarget.color === 'yellow') {
-      return socketTarget.elementSockets.length < getMaxElementSockets(socketTarget.tier);
+      return socketTarget.elementSockets.length < getTowerMaxElementSockets(socketTarget, state);
     }
     return overcharge === 0 && (state.towers.length >= 6 || mergedTier <= socketTarget.tier);
   },
@@ -37,7 +37,6 @@ export const voltConductorStrategy: SchoolBotStrategy = {
     if (state.hp <= Math.floor(state.maxHp * 0.6) && !state.relics.includes('S2R-B01')) {
       return 'rest';
     }
-    if (state.poolLevel < 4) return 'upgrade_pool';
     return 'salvage';
   },
 
@@ -57,9 +56,9 @@ export const voltConductorStrategy: SchoolBotStrategy = {
       if (!gem) continue;
       const target =
         state.towers.find(
-          (t) => t.color === 'yellow' && t.elementSockets.length < getMaxElementSockets(t.tier),
+          (t) => t.color === 'yellow' && t.elementSockets.length < getTowerMaxElementSockets(t, state),
         ) ??
-        state.towers.find((t) => t.elementSockets.length < getMaxElementSockets(t.tier));
+        state.towers.find((t) => t.elementSockets.length < getTowerMaxElementSockets(t, state));
       if (target) {
         dispatchCommand(state, {
           type: 'EQUIP_ELEMENT_SOCKET',

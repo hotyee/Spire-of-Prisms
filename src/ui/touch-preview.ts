@@ -6,6 +6,7 @@ import {
   canPlaceTerraformCard,
   countWalls,
   getTowerEffectiveRange,
+  getTowerMaxElementSockets,
   previewCandidatePlacement,
   previewDemolishWall,
   previewSculptorWall,
@@ -199,6 +200,9 @@ export function resolveTouchActionForHex(
     const clickedTower = state.towers.find((t) => hexEquals(t.coord, h));
     if (!clickedTower) {
       return { text: `${ASTROLABE_ICONS.warning}<span>選塔</span>` };
+    }
+    if (getTowerMaxElementSockets(clickedTower, state) <= 0) {
+      return { text: `${ASTROLABE_ICONS.warning}<span>需 T3+ 塔</span>` };
     }
     const spec = GEM_SPECS[clickedTower.color];
     const candIdx = state.selectedCandidateIndex;

@@ -340,6 +340,7 @@ test.describe('M3.6 Mobile Responsive & Touch UX E2E (Spire 2.0)', () => {
         drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       }
       drv.dispatch({ type: 'CONFIRM_BUILD_TOWER', candidateIndex: 0 });
+      drv.setTowerTierForTest(drv.getTowerIds()[0]!, 3);
       for (let i = 0; i < 5; i++) {
         drv.dispatch({ type: 'PLACE_CANDIDATE', coord: drv.getOpenBuildHexes(1)[0]! });
       }

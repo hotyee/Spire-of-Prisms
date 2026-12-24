@@ -34,14 +34,14 @@ describe('Spire 2.0 M12 Polish — Market Services, Checkpoint Upgrade, Pool Cap
     assertInvariants(state);
   });
 
-  it('caps poolLevel at 4 in Spire 2.0 campfire upgrade_pool and grants +50G overflow', () => {
+  it('clamps poolLevel at 3 in Spire 2.0 campfire upgrade_pool and grants +50G overflow', () => {
     const state = createSpireRunState(20261203, { spire2Mode: true, schoolId: 'tinker' });
-    state.poolLevel = 4;
+    state.poolLevel = 3;
     state.gold = 50;
     state.spire!.pendingCampfire = true;
 
     expect(resolveSpireCampfire(state, 'upgrade_pool')).toBe(true);
-    expect(state.poolLevel).toBe(4);
+    expect(state.poolLevel).toBe(3);
     expect(state.gold).toBe(100);
     assertInvariants(state);
   });

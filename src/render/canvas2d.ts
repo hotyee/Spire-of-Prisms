@@ -14,6 +14,7 @@ import {
   getMergeOutcome,
   getTowerCoveragePreview,
   getTowerEffectiveRange,
+  getTowerMaxElementSockets,
   getTowerSameColorCount,
   listAllMapHexes,
   previewCandidatePlacement,
@@ -1427,7 +1428,7 @@ export function renderGame(
       ctx.stroke();
     }
 
-    if (interaction.mode === 'socket_target') {
+    if (interaction.mode === 'socket_target' && getTowerMaxElementSockets(tower, state) > 0) {
       // Pulse valid socket targets!
       const pulse = 0.88 + 0.1 * Math.sin(state.simTime * 10);
       drawHexPolygon(ctx, x, topY, hexSize * pulse, ys);

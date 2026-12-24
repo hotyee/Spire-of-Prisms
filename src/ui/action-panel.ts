@@ -6,7 +6,8 @@ import {
   countWalls,
   getMergeOutcome,
   getRerollCost,
-  getTerrainCoreUpgradeCost,
+  getTerrainCoreMult,
+  getTowerMaxElementSockets,
   getTransmuteCost,
   getWaveDefForState,
   hasFeature,
@@ -199,7 +200,7 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
     const canLockSel = selLocked || lockedCount < MAX_LOCKED_CANDIDATES;
     const rerollCost = getRerollCost(state);
     const transmuteCost = getTransmuteCost(state);
-    const canSocket = state.towers.length > 0;
+    const canSocket = state.towers.some((t) => getTowerMaxElementSockets(t, state) > 0);
 
     const candButtons = state.candidates
       .map((c) => {
@@ -258,7 +259,7 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
           ${ASTROLABE_ICONS.tower}<span>${canUpgradeSel ? tierShort : '落地'}</span>
         </button>
         <button id="btn-confirm-melt" class="btn-ctrl ui-btn-inline" title="保留此塔，其餘 4 顆熔解為金幣">${ASTROLABE_ICONS.coin}<span>+${4 * SPIRE2_MELT_GOLD_PER_GEM}</span></button>
-        <button id="btn-confirm-socket" class="btn-socket ui-btn-inline" ${canSocket ? '' : 'disabled'} title="鑲嵌進場上現有塔（5格全變石牆）">
+        <button id="btn-confirm-socket" class="btn-socket ui-btn-inline" ${canSocket ? '' : 'disabled'} title="${canSocket ? '鑲嵌進場上現有 T3+ 塔（5格全變石牆）' : '需場上有 T3+ 塔才可鑲嵌（T3 1槽 / T4+ 2槽）'}">
           ${ASTROLABE_ICONS.pool}<span>鑲嵌</span>
         </button>
       </div>
@@ -315,17 +316,11 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
           state.schoolId === 'sculptor'
             ? (() => {
                 const lvl = state.terrainCoreLevel ?? 1;
-                const cost = getTerrainCoreUpgradeCost(state);
                 const wallsRem = state.spire?.sculptorWallsRemaining ?? 0;
                 const wallBtn = `<button id="btn-place-wall" class="ui-btn-inline ${interaction.mode === 'place_wall' ? 'btn-gold' : 'btn-ctrl'}" ${wallsRem <= 0 ? 'disabled' : ''} title="免費建牆 (${wallsRem}/${SCULPTOR_FREE_WALLS_PER_FLOOR})">${ASTROLABE_ICONS.wall}<span>${wallsRem}/${SCULPTOR_FREE_WALLS_PER_FLOOR}</span></button>`;
-                const curMult = (1 + Math.max(0, lvl - 1) * 0.2).toFixed(1);
-                const nextMult = (1 + Math.max(0, lvl) * 0.2).toFixed(1);
-                const coreTitle = `地貌爐心 Lv.${lvl}（真傷 ×${curMult}）`;
-                const coreBtn =
-                  cost === null
-                    ? `<button id="btn-upgrade-terrain-core" class="btn-ctrl ui-btn-inline" title="${coreTitle} MAX" disabled>${ASTROLABE_ICONS.slate}<span>MAX ×${curMult}</span></button>`
-                    : `<button id="btn-upgrade-terrain-core" class="btn-gold ui-btn-inline" title="${coreTitle} → Lv.${lvl + 1} (${cost}G · ×${nextMult})" ${state.gold < cost ? 'disabled' : ''}>${ASTROLABE_ICONS.upgrade}<span>Lv.${lvl + 1} · ${cost}G</span></button>`;
-                return `${wallBtn}${coreBtn}`;
+                const curMult = getTerrainCoreMult(state).toFixed(1);
+                const coreBadge = `<span id="hud-terrain-core" class="ui-badge ui-btn-inline" title="地貌爐心 Lv.${lvl}（隨章節自動升階 · 真傷 ×${curMult}）">${ASTROLABE_ICONS.slate}<span>Lv.${lvl} ×${curMult}</span></span>`;
+                return `${wallBtn}${coreBadge}`;
               })()
             : ''
         }
@@ -344,9 +339,6 @@ export function renderActionPanelView(deps: ActionPanelDeps): void {
     });
     document.getElementById('btn-place-wall')?.addEventListener('click', () => {
       setMode(interaction.mode === 'place_wall' ? 'normal' : 'place_wall');
-    });
-    document.getElementById('btn-upgrade-terrain-core')?.addEventListener('click', () => {
-      dispatch({ type: 'UPGRADE_TERRAIN_CORE' });
     });
     document.getElementById('btn-demolish-wall')?.addEventListener('click', () => {
       setMode(interaction.mode === 'demolish_wall' ? 'normal' : 'demolish_wall');

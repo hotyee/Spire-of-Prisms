@@ -17,6 +17,7 @@ import {
   SPIRE_COLS,
   SPIRE_ROWS,
 } from './spire';
+import { SPIRE2_MAX_TERRAIN_CORE_LEVEL } from './spire2';
 import { SPIRE2_RELICS_BY_ID } from './spire2-relics';
 import {
   getActiveWarpPair,
@@ -528,7 +529,11 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
     }
   }
   if (state.terrainCoreLevel !== undefined) {
-    if (!Number.isInteger(state.terrainCoreLevel) || state.terrainCoreLevel < 1 || state.terrainCoreLevel > 4) {
+    if (
+      !Number.isInteger(state.terrainCoreLevel) ||
+      state.terrainCoreLevel < 1 ||
+      state.terrainCoreLevel > SPIRE2_MAX_TERRAIN_CORE_LEVEL
+    ) {
       errors.push(`Invalid terrainCoreLevel=${String(state.terrainCoreLevel)}`);
     }
   }
