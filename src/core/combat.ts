@@ -2010,6 +2010,91 @@ function executeHit(
   }
 }
 
+/** Deterministically BFS-collects all arc_pylon chains reachable from origin (depth 1..maxPylonHops). */
+function collectReachableArcPylons(
+  state: GameState,
+  origin: HexCoord,
+  directRange: number,
+  pylonRange: number,
+  maxPylonHops: number,
+): Array<{ coord: HexCoord; chain: HexCoord[] }> {
+  if (maxPylonHops <= 0) return [];
+  const allPylons: HexCoord[] = [];
+  for (const [k, kind] of Object.entries(state.tiles)) {
+    if (kind !== 'arc_pylon') continue;
+    const [qStr, rStr] = k.split(',');
+    allPylons.push({ q: Number(qStr), r: Number(rStr) });
+  }
+  if (allPylons.length === 0) return [];
+  allPylons.sort((a, b) => a.q - b.q || a.r - b.r);
+
+  const visited = new Set<string>();
+  const reachable: Array<{ coord: HexCoord; chain: HexCoord[] }> = [];
+  const queue: Array<{ coord: HexCoord; chain: HexCoord[] }> = [];
+
+  for (const p of allPylons) {
+    const d = hexDistance(origin, p);
+    if (d >= 1 && d <= directRange) {
+      visited.add(hexKey(p));
+      const entry = { coord: p, chain: [p] };
+      reachable.push(entry);
+      queue.push(entry);
+    }
+  }
+
+  let head = 0;
+  while (head < queue.length) {
+    const cur = queue[head++]!;
+    if (cur.chain.length >= maxPylonHops) continue;
+    for (const p of allPylons) {
+      const pk = hexKey(p);
+      if (visited.has(pk)) continue;
+      if (hexDistance(cur.coord, p) <= pylonRange) {
+        visited.add(pk);
+        const entry = { coord: p, chain: [...cur.chain, p] };
+        reachable.push(entry);
+        queue.push(entry);
+      }
+    }
+  }
+  return reachable;
+}
+
+function findYellowPylonRelayTarget(
+  state: GameState,
+  tower: Tower,
+  range: number,
+  pylonRange: number,
+  maxPylonHops: number,
+): { relayPylons: HexCoord[]; firstEnemy: Enemy } | null {
+  const reachable = collectReachableArcPylons(state, tower.coord, range, pylonRange, maxPylonHops);
+  if (reachable.length === 0) return null;
+
+  const bestByEnemyId = new Map<number, { chain: HexCoord[]; dist: number; enemy: Enemy }>();
+  for (const r of reachable) {
+    for (const e of state.enemies) {
+      if (e.hp <= 0) continue;
+      const d = hexDistance(r.coord, e.currentHex);
+      if (d > pylonRange) continue;
+      const prev = bestByEnemyId.get(e.id);
+      if (
+        !prev ||
+        r.chain.length < prev.chain.length ||
+        (r.chain.length === prev.chain.length && d < prev.dist)
+      ) {
+        bestByEnemyId.set(e.id, { chain: r.chain, dist: d, enemy: e });
+      }
+    }
+  }
+  if (bestByEnemyId.size === 0) return null;
+
+  const candidates = [...bestByEnemyId.values()].map((v) => v.enemy);
+  const firstEnemy = selectTarget(state, tower, candidates);
+  if (!firstEnemy) return null;
+  const best = bestByEnemyId.get(firstEnemy.id)!;
+  return { relayPylons: best.chain, firstEnemy };
+}
+
 function resolveEmberCrucibleChain(
   state: GameState,
   tower: Tower,
@@ -2430,11 +2515,13 @@ export function fireTower(state: GameState, tower: Tower): boolean {
   }
 
   const inRange = state.enemies.filter((e) => e.hp > 0 && hexDistance(tower.coord, e.currentHex) <= range);
-  const primary = selectTarget(state, tower, inRange);
-  if (!primary) return false;
+  const directPrimary = selectTarget(state, tower, inRange);
+  const canRelayPylon = tower.color === 'yellow' && state.schoolId === 'volt_conductor';
+  if (!directPrimary && !canRelayPylon) return false;
 
   // RED: Hex Ring Splash
   if (tower.color === 'red') {
+    const primary = directPrimary!;
     const sameRedTier = getTowerSameColorMaxTier(tower);
     const outerFalloff = sameRedTier >= 3 ? 0.85 : sameRedTier >= 1 ? 0.75 : 0.6;
     const centerHex = primary.currentHex;
@@ -2505,7 +2592,7 @@ export function fireTower(state: GameState, tower: Tower): boolean {
     return true;
   }
 
-  // YELLOW: Cross-wall Chain Lightning
+  // YELLOW: Cross-wall Chain Lightning (with proactive volt_conductor arc_pylon relay)
   if (tower.color === 'yellow') {
     const sameYellowTier = getTowerSameColorMaxTier(tower);
     let maxBounces = SOCKET_VALUES.yellow.bounces[tower.tier - 1]!;
@@ -2520,21 +2607,59 @@ export function fireTower(state: GameState, tower: Tower): boolean {
     const pylonRange = usePylons ? getVoltConductorPylonRange(state) : jumpDist;
     const pylonBonus = usePylons ? getVoltConductorPylonBonus(state) : 0;
 
-    const hits: Array<{ enemy: Enemy; mult: number }> = [{ enemy: primary, mult: 1.0 }];
-    const visited = new Set<number>([primary.id]);
-    const visitedPylons = new Set<string>();
-    const pts: Array<{ x: number; y: number }> = [
-      { x: originPx.x, y: originPx.y },
-      { x: primary.x, y: primary.y },
-    ];
+    let primary: Enemy;
+    let hits: Array<{ enemy: Enemy; mult: number }>;
+    let visited: Set<number>;
+    let visitedPylons: Set<string>;
+    let pts: Array<{ x: number; y: number }>;
+    let curHex: HexCoord;
+    let curEnemyId: number | null;
+    let curJumpDist: number;
+    let stepsSincePylon: number;
+    let pylonMult: number;
+    let pylonHops: number;
+    let enemyHits: number;
 
-    let curHex: HexCoord = primary.currentHex;
-    let curEnemyId: number | null = primary.id;
-    let curJumpDist = jumpDist;
-    let stepsSincePylon = 0;
-    let pylonMult = 1.0;
-    let pylonHops = 0;
-    let enemyHits = 1;
+    if (directPrimary) {
+      primary = directPrimary;
+      hits = [{ enemy: primary, mult: 1.0 }];
+      visited = new Set<number>([primary.id]);
+      visitedPylons = new Set<string>();
+      pts = [
+        { x: originPx.x, y: originPx.y },
+        { x: primary.x, y: primary.y },
+      ];
+      curHex = primary.currentHex;
+      curEnemyId = primary.id;
+      curJumpDist = jumpDist;
+      stepsSincePylon = 0;
+      pylonMult = 1.0;
+      pylonHops = 0;
+      enemyHits = 1;
+    } else {
+      const relay = findYellowPylonRelayTarget(state, tower, range, pylonRange, maxPylonHops);
+      if (!relay) return false;
+      primary = relay.firstEnemy;
+      visitedPylons = new Set<string>(relay.relayPylons.map(hexKey));
+      pylonHops = relay.relayPylons.length;
+      pylonMult = Math.pow(1 + pylonBonus, pylonHops);
+      pts = [
+        { x: originPx.x, y: originPx.y },
+        ...relay.relayPylons.map((p) => {
+          const px = axialToUnitPixel(p);
+          return { x: px.x, y: px.y };
+        }),
+        { x: primary.x, y: primary.y },
+      ];
+      hits = [{ enemy: primary, mult: pylonMult * Math.max(0.35, Math.pow(bounceDecay, 1)) }];
+      visited = new Set<number>([primary.id]);
+      curHex = primary.currentHex;
+      curEnemyId = primary.id;
+      curJumpDist = pylonRange;
+      stepsSincePylon = 1;
+      enemyHits = 1;
+    }
+
     const maxSteps = maxBounces + maxPylonHops + 2;
 
     for (let step = 0; step < maxSteps && enemyHits < maxBounces; step++) {
@@ -2608,6 +2733,7 @@ export function fireTower(state: GameState, tower: Tower): boolean {
   }
 
   // PURPLE: High-Crit Single Sniper
+  const primary = directPrimary!;
   executeHit(state, tower, primary, baseDmg, 1.0);
   triggerAwakeningOnAttack(state, tower, primary, baseDmg);
   pushVisual(state, {
@@ -2699,6 +2825,30 @@ export function getTowerCoveragePreview(
   }
 
   const disk = nonVoidHexDisk(state, coord, range);
+  if (color === 'yellow' && state.schoolId === 'volt_conductor') {
+    const pylonRange = getVoltConductorPylonRange(state);
+    const maxPylonHops = getVoltConductorMaxPylonHops(state);
+    const reachable = collectReachableArcPylons(state, coord, range, pylonRange, maxPylonHops);
+    if (reachable.length > 0) {
+      const seen = new Set(disk.map(hexKey));
+      const accentSeen = new Set<string>();
+      const accent: HexCoord[] = [];
+      for (const r of reachable) {
+        for (const h of nonVoidHexDisk(state, r.coord, pylonRange)) {
+          const hk = hexKey(h);
+          if (!seen.has(hk)) {
+            seen.add(hk);
+            disk.push(h);
+          }
+          if (!accentSeen.has(hk)) {
+            accentSeen.add(hk);
+            accent.push(h);
+          }
+        }
+      }
+      return { hexes: disk, accentHexes: accent };
+    }
+  }
   if (color === 'green' && pinnedHex) {
     return { hexes: disk, accentHexes: [pinnedHex] };
   }

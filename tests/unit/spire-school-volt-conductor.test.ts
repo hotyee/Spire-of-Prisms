@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fireTower, spawnEnemy } from '../../src/core/combat';
-import { hexDistance, hexKey, hexNeighbors } from '../../src/core/hex';
+import { axialToUnitPixel, hexDistance, hexKey, hexNeighbors } from '../../src/core/hex';
 import {
   VOLT_CONDUCTOR_MAX_PYLON_HOPS,
   VOLT_CONDUCTOR_NON_YELLOW_MULT,
@@ -16,6 +16,8 @@ import {
   deserializeState,
   dispatchCommand,
   getSchoolTowerDamageMult,
+  getTowerCoveragePreview,
+  getTowerEffectiveRange,
   hashState,
   rerollCandidates,
   resolveSpire2EventChoice,
@@ -212,5 +214,122 @@ describe('Spire School: volt_conductor (雷脈導師)', () => {
     expect(resolveSpire2EventChoice(s, 's2e_volt_conductor_spire', 1)).toBe(true);
     expect(s.spire!.terraformHand.filter((c) => c.kind === 'arc_pylon')).toHaveLength(cardsBefore + 2);
     expect(createTerraformCard(s, 'arc_pylon').kind).toBe('arc_pylon');
+  });
+
+  it('proactively fires into an in-range arc_pylon to strike an enemy outside direct range', () => {
+    const s = createSpireRunState(51, { spire2Mode: true, schoolId: 'volt_conductor' });
+    s.phase = 'COMBAT';
+    for (let q = 2; q <= 14; q++) {
+      for (let r = 3; r <= 7; r++) s.tiles[hexKey({ q, r })] = 'empty';
+    }
+    const towerCoord: HexCoord = { q: 3, r: 5 };
+    const tower = makeTower(s, towerCoord, 'yellow', 2);
+    const range = getTowerEffectiveRange(tower, s);
+    const pylonCoord: HexCoord = { q: towerCoord.q + range, r: 5 };
+    const enemyCoord: HexCoord = { q: pylonCoord.q + 2, r: 5 };
+    s.tiles[hexKey(pylonCoord)] = 'arc_pylon';
+
+    expect(hexDistance(towerCoord, pylonCoord)).toBeLessThanOrEqual(range);
+    expect(hexDistance(towerCoord, enemyCoord)).toBeGreaterThan(range);
+    expect(hexDistance(pylonCoord, enemyCoord)).toBeLessThanOrEqual(VOLT_CONDUCTOR_PYLON_RANGE);
+
+    const enemy = spawnEnemy(s, 'GRUNT', 100);
+    enemy.hp = 10000;
+    enemy.maxHp = 10000;
+    enemy.currentHex = enemyCoord;
+    const ePx = axialToUnitPixel(enemyCoord);
+    enemy.x = ePx.x;
+    enemy.y = ePx.y;
+
+    s.visualEvents = [];
+    expect(fireTower(s, tower)).toBe(true);
+    expect(enemy.hp).toBeLessThan(10000);
+
+    const chainVfx = s.visualEvents.find((v) => v.kind === 'chain');
+    expect(chainVfx?.points).toHaveLength(3); // tower -> pylon -> enemy
+    const pylonPx = axialToUnitPixel(pylonCoord);
+    expect(chainVfx!.points![1]!.x).toBeCloseTo(pylonPx.x, 3);
+    expect(chainVfx!.points![1]!.y).toBeCloseTo(pylonPx.y, 3);
+  });
+
+  it('chains through multiple arc_pylons, skips dead-end pylons, and refuses to fire when no enemy is reachable', () => {
+    const s = createSpireRunState(53, { spire2Mode: true, schoolId: 'volt_conductor' });
+    s.phase = 'COMBAT';
+    for (let q = 0; q <= 16; q++) {
+      for (let r = 2; r <= 8; r++) s.tiles[hexKey({ q, r })] = 'empty';
+    }
+    const towerCoord: HexCoord = { q: 4, r: 5 };
+    const tower = makeTower(s, towerCoord, 'yellow', 2);
+    const range = getTowerEffectiveRange(tower, s);
+
+    // Dead-end pylon closer to tower (west)
+    const deadPylon: HexCoord = { q: towerCoord.q - 1, r: 5 };
+    s.tiles[hexKey(deadPylon)] = 'arc_pylon';
+
+    // Live 2-hop relay chain (east)
+    const pylon1: HexCoord = { q: towerCoord.q + range, r: 5 };
+    const pylon2: HexCoord = { q: pylon1.q + 3, r: 5 };
+    const farEnemyCoord: HexCoord = { q: pylon2.q + 2, r: 5 };
+    s.tiles[hexKey(pylon1)] = 'arc_pylon';
+    s.tiles[hexKey(pylon2)] = 'arc_pylon';
+
+    // No enemy -> must not fire into empty pylons
+    expect(fireTower(s, tower)).toBe(false);
+
+    const farEnemy = spawnEnemy(s, 'GRUNT', 100);
+    farEnemy.hp = 10000;
+    farEnemy.maxHp = 10000;
+    farEnemy.currentHex = farEnemyCoord;
+    const fPx = axialToUnitPixel(farEnemyCoord);
+    farEnemy.x = fPx.x;
+    farEnemy.y = fPx.y;
+
+    s.visualEvents = [];
+    expect(fireTower(s, tower)).toBe(true);
+    expect(farEnemy.hp).toBeLessThan(10000);
+    const chainVfx = s.visualEvents.find((v) => v.kind === 'chain');
+    // tower -> pylon1 -> pylon2 -> farEnemy (deadPylon skipped)
+    expect(chainVfx?.points).toHaveLength(4);
+    const p1Px = axialToUnitPixel(pylon1);
+    expect(chainVfx!.points![1]!.x).toBeCloseTo(p1Px.x, 3);
+  });
+
+  it('does not proactively relay through arc_pylons outside volt_conductor', () => {
+    const s = createSpireRunState(59, { spire2Mode: true, schoolId: 'tinker' });
+    s.phase = 'COMBAT';
+    for (let q = 2; q <= 14; q++) {
+      for (let r = 3; r <= 7; r++) s.tiles[hexKey({ q, r })] = 'empty';
+    }
+    const towerCoord: HexCoord = { q: 3, r: 5 };
+    const tower = makeTower(s, towerCoord, 'yellow', 2);
+    const range = getTowerEffectiveRange(tower, s);
+    const pylonCoord: HexCoord = { q: towerCoord.q + range, r: 5 };
+    const enemyCoord: HexCoord = { q: pylonCoord.q + 2, r: 5 };
+    s.tiles[hexKey(pylonCoord)] = 'arc_pylon';
+
+    const enemy = spawnEnemy(s, 'GRUNT', 100);
+    enemy.hp = 10000;
+    enemy.maxHp = 10000;
+    enemy.currentHex = enemyCoord;
+
+    expect(fireTower(s, tower)).toBe(false);
+    expect(enemy.hp).toBe(10000);
+  });
+
+  it('highlights relayed arc_pylon range in getTowerCoveragePreview accentHexes for volt_conductor', () => {
+    const s = createSpireRunState(61, { spire2Mode: true, schoolId: 'volt_conductor' });
+    for (let q = 2; q <= 14; q++) {
+      for (let r = 3; r <= 7; r++) s.tiles[hexKey({ q, r })] = 'empty';
+    }
+    const towerCoord: HexCoord = { q: 3, r: 5 };
+    const tower = makeTower(s, towerCoord, 'yellow', 2);
+    const range = getTowerEffectiveRange(tower, s);
+    const pylonCoord: HexCoord = { q: towerCoord.q + range, r: 5 };
+    const farHex: HexCoord = { q: pylonCoord.q + 2, r: 5 };
+    s.tiles[hexKey(pylonCoord)] = 'arc_pylon';
+
+    const cov = getTowerCoveragePreview(s, towerCoord, 'yellow', 2, null, null, [], 0);
+    expect(cov.accentHexes?.some((h) => h.q === farHex.q && h.r === farHex.r)).toBe(true);
+    expect(cov.hexes.some((h) => h.q === farHex.q && h.r === farHex.r)).toBe(true);
   });
 });
