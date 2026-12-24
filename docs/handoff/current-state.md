@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-24（目前分支 `feat/7-color-unified-status`）
-- **main 最新合併**：`8c4a47e feat(spire): 輔助槽改為 T3 一格／T4 兩格，抽池與地貌爐心隨章節自動進階 (PR-2) (#139)`
+- **快照時間**：2026-12-24（目前分支 `feat/7-color-polish-and-tuning`）
+- **main 最新合併**：`52a4e09 feat(combat): unify 7-color all-hit status system scaled by total gem tier (#141)`
 - **CONFIG_HASH**：`9be4898d`
 - **L2 單元測試檔**：69 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#139 spire、#138 render、#137 spire、#136 volt、#135 spire、#134 spire
+- **最近合併 PR**：#141 combat、#139 spire、#138 render、#137 spire、#136 volt、#135 spire
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）

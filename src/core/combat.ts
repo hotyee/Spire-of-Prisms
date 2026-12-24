@@ -1104,21 +1104,56 @@ function pullEnemyAlongPath(e: Enemy, hexes: number): void {
   e.straightSteps = 0;
 }
 
+export interface TowerColorStatusValues {
+  activeKey: GemColor | import('./spire2').RefractionFormId;
+  totalTier: number;
+  refractMult: number;
+  burnTotalRatio: number;
+  stunDurationSec: number;
+  stunCooldownSec: number;
+  chillRatio: number;
+  vulnBonus: number;
+  shatterAmount: number;
+  poisonDpsRatio: number;
+}
+
+/** Single-source calculation of Spire 2.0 7-color status strengths scaled by total gem tier. */
+export function getTowerColorStatusValues(
+  tower: Tower,
+  state?: GameState,
+): TowerColorStatusValues {
+  const form = resolveRefractionForm(getTowerDistinctColors(tower), tower.tier);
+  const totalTier = getTowerTotalGemTier(tower);
+  const refractMult = form && state ? getPrismWeaverRefractionProcMult(state) : 1;
+  const activeKey = form ? form.id : tower.color;
+
+  return {
+    activeKey,
+    totalTier,
+    refractMult,
+    burnTotalRatio: Math.min(0.65, Math.min(0.55, 0.14 + 0.035 * totalTier) * refractMult),
+    stunDurationSec: Math.min(0.5, Math.min(0.42, 0.11 + 0.022 * totalTier) * refractMult),
+    stunCooldownSec: 2.8,
+    chillRatio: Math.min(0.55, Math.min(0.5, 0.15 + 0.022 * totalTier) * refractMult),
+    vulnBonus: Math.min(0.6, Math.min(0.5, 0.12 + 0.025 * totalTier) * refractMult),
+    shatterAmount: Math.min(90, Math.min(75, 10 + 4.5 * totalTier) * refractMult),
+    poisonDpsRatio: Math.min(0.18, Math.min(0.15, 0.025 + 0.009 * totalTier) * refractMult),
+  };
+}
+
 export function applySpire2ColorStatus(
   state: GameState,
   tower: Tower,
   enemy: Enemy,
   hitDmg: number,
 ): void {
-  const form = resolveRefractionForm(getTowerDistinctColors(tower), tower.tier);
-  const totalTier = getTowerTotalGemTier(tower);
-  const refractMult = form ? getPrismWeaverRefractionProcMult(state) : 1;
-  const activeKey = form ? form.id : tower.color;
+  const v = getTowerColorStatusValues(tower, state);
+  const { activeKey } = v;
   const isWhite = activeKey === 'white_prism';
 
   // RED (燃燒): single-stack high-damage burn DoT proportional to tower hitDmg & total gem tier
   if (activeKey === 'red' || isWhite) {
-    const burnTotal = Math.max(1, hitDmg) * Math.min(0.75, 0.18 + 0.045 * totalTier) * refractMult;
+    const burnTotal = Math.max(1, hitDmg) * v.burnTotalRatio;
     const burnDps = burnTotal / 3.0;
     if (burnDps >= enemy.burnDps || enemy.burnRemaining <= 0) {
       enemy.burnDps = burnDps;
@@ -1129,10 +1164,9 @@ export function applySpire2ColorStatus(
   // YELLOW (停頓): brief stun with anti-permalock immunity cooldown
   if (activeKey === 'yellow' || isWhite) {
     if ((enemy.stunRemaining ?? 0) <= 0 && (enemy.stunImmunity ?? 0) <= 0) {
-      const rawDur = Math.min(0.55, 0.14 + 0.03 * totalTier) * refractMult;
       const isTough = enemy.isBoss || enemy.archetype === 'UNSTOPPABLE';
-      enemy.stunRemaining = Math.min(0.65, isTough ? rawDur * 0.5 : rawDur);
-      enemy.stunImmunity = enemy.isBoss ? 3.5 : 2.5;
+      enemy.stunRemaining = Math.min(0.5, isTough ? v.stunDurationSec * 0.5 : v.stunDurationSec);
+      enemy.stunImmunity = enemy.isBoss ? 4.0 : v.stunCooldownSec;
     }
   }
 
@@ -1140,7 +1174,7 @@ export function applySpire2ColorStatus(
   if (activeKey === 'blue' || isWhite) {
     const isUnstoppable = enemy.archetype === 'UNSTOPPABLE';
     const maxSlow = isUnstoppable ? 0.25 : hasRelic(state, 'RL-09') ? 0.72 : 0.55;
-    const slowAmt = Math.min(maxSlow, (0.16 + 0.025 * totalTier) * refractMult);
+    const slowAmt = Math.min(maxSlow, v.chillRatio);
     enemy.chillRatio = Math.max(enemy.chillRatio, slowAmt);
     const cursedMult = state.spire?.activeAffixes?.includes('cursed_path') ? 0.75 : 1;
     enemy.chillRemaining = Math.max(enemy.chillRemaining, 2.5 * cursedMult);
@@ -1148,16 +1182,14 @@ export function applySpire2ColorStatus(
 
   // ORANGE (易傷): bonus damage taken from all sources
   if (activeKey === 'orange_flare' || isWhite) {
-    const vulnBonus = Math.min(0.7, (0.14 + 0.035 * totalTier) * refractMult);
-    enemy.vulnBonus = Math.max(enemy.vulnBonus ?? 0, vulnBonus);
+    enemy.vulnBonus = Math.max(enemy.vulnBonus ?? 0, v.vulnBonus);
     enemy.vulnRemaining = Math.max(enemy.vulnRemaining ?? 0, 3.5);
   }
 
   // PURPLE (破甲): armor shred
   if (activeKey === 'purple_shatter' || isWhite) {
-    const shred = Math.min(95, (12 + 6 * totalTier) * refractMult);
-    if (shred >= enemy.shatterAmount || enemy.shatterRemaining <= 0) {
-      enemy.shatterAmount = shred;
+    if (v.shatterAmount >= enemy.shatterAmount || enemy.shatterRemaining <= 0) {
+      enemy.shatterAmount = v.shatterAmount;
     }
     enemy.shatterRemaining = Math.max(enemy.shatterRemaining, 4.0);
   }
@@ -1166,7 +1198,7 @@ export function applySpire2ColorStatus(
   if (activeKey === 'green_blight' || isWhite) {
     const maxStacks = getMaxPoisonStacks(state);
     const baseDur = getPoisonDuration(state);
-    const dps = Math.max(1, hitDmg * Math.min(0.2, 0.03 + 0.012 * totalTier) * refractMult);
+    const dps = Math.max(1, hitDmg * v.poisonDpsRatio);
     if (enemy.poisonStacks.length < maxStacks) {
       enemy.poisonStacks.push({ dps, remaining: baseDur });
     } else {
@@ -2668,9 +2700,9 @@ export function fireTower(state: GameState, tower: Tower): boolean {
       duration: 0.3,
     });
 
-    // M3.15 Same-color Red+Red: Double Aftershock ring (45% + tier * 5% fire dmg)
+    // M3.15 Same-color Red+Red: Double Aftershock ring (Spire 2.0 tuned vs legacy Classic)
     if (sameRedTier > 0) {
-      const aftershockDmg = baseDmg * (0.45 + sameRedTier * 0.05);
+      const aftershockDmg = baseDmg * (state.spire2Mode ? 0.32 + sameRedTier * 0.04 : 0.45 + sameRedTier * 0.05);
       for (const e of affected) {
         if (e.hp > 0) {
           dealDamageToEnemy(state, e, aftershockDmg, {

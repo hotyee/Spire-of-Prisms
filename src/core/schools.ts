@@ -86,7 +86,7 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     name: '折光調色師',
     icon: '🎨',
     accent: '#f472b6',
-    shortRule: '跨色混色塔向周圍 1 環釋放折射光環（+18% 傷／+10% 速）＋折光技 +25%',
+    shortRule: '跨色混色塔向周圍 1 環釋放折射光環（+18% 傷／+10% 速）＋折光狀態 +25%',
     tradeoff: '純單色塔（無跨色鑲嵌）傷害降為 80%',
     description: '精研三原色折射的調色師：開局自帶 2 顆異色原晶，透過自由調色與混色變身，讓相鄰塔彼此增幅成萬華光陣。',
   },

@@ -42,7 +42,7 @@
     { "id": "S2R-P01", "name": "調色盤稜鏡", "pool": "school", "schoolId": "prism_weaver", "description": "混色塔周圍 1 環折射光環提升至 +28% 傷害與 +16% 攻速" },
     { "id": "S2R-P02", "name": "白光聚焦鏡", "pool": "school", "schoolId": "prism_weaver", "description": "白光稜鏡塔（三色齊聚）使周圍 1 環所有塔額外 +1 射程" },
     { "id": "S2R-P03", "name": "三色共鳴陣", "pool": "school", "schoolId": "prism_weaver", "description": "場上同時存在 ≥ 2 種不同折光次色／白光時，全場塔傷害 +22%" },
-    { "id": "S2R-P04", "name": "流動鑲嵌鉗", "pool": "school", "schoolId": "prism_weaver", "description": "折光型態（橙／綠／紫／白）觸發傷害再 +25%" },
+    { "id": "S2R-P04", "name": "流動鑲嵌鉗", "pool": "school", "schoolId": "prism_weaver", "description": "折光型態（橙／綠／紫／白）狀態效果再 +25%" },
     { "id": "S2R-P05", "name": "萬華鏡碎晶", "pool": "school", "schoolId": "prism_weaver", "description": "每次跨色鑲嵌變色獲得 +10G（每層上限 3 次）" },
 
     { "id": "S2R-B01", "name": "裂光王冠", "pool": "boss", "description": "每層開局 +35G；禁用星火營地回血" },

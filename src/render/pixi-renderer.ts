@@ -963,8 +963,15 @@ export class PixiRenderer implements GameRenderer {
         .stroke({ width: 2, color: 0xe0f2fe, alpha: 0.92 });
     }
 
-    // Shock micro-arc overlay
-    if (e.shockRemaining > 0) {
+    // Golden stun halo overlay
+    if ((e.stunRemaining ?? 0) > 0) {
+      g.circle(px, py, baseR * 1.18)
+        .fill({ color: 0xfacc15, alpha: 0.18 })
+        .stroke({ width: 2, color: 0xfde047, alpha: 0.95 });
+    }
+
+    // Shock / Stun electric micro-arc overlay
+    if (e.shockRemaining > 0 || (e.stunRemaining ?? 0) > 0) {
       const a = simTime * 12 + e.id;
       const sx1 = px + Math.cos(a) * baseR * 0.95;
       const sy1 = py + Math.sin(a) * baseR * 0.95;
