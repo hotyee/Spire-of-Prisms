@@ -1,4 +1,4 @@
-import { applySculptorHexStepDamage } from './schools';
+import { applySculptorHexStepDamage, getAxisMonolithClusterBonus } from './schools';
 import { handleSpireWaveClear } from './spire';
 import {
   applyShattererOathImmediate,
@@ -8,7 +8,7 @@ import {
   getBlackMarketPriceMult,
   SPIRE2_RELICS_BY_ID,
 } from './spire2-relics';
-import { pruneOrphanFusions, resolveTerrainReaction } from './spire2-world';
+import { pruneOrphanFusions } from './spire2-world';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
 import {
   applyElementalPayloads,
@@ -869,8 +869,10 @@ export function stepCombatTick(state: GameState, dt: number): void {
 
     const curHexKey = hexKey(e.currentHex);
     const curTerrain = state.terrain[curHexKey];
+    const curFusedTick = state.fusedTerrain?.[curHexKey];
     if (curTerrain === 'lava') {
-      const lavaRate = e.isBoss ? 0.01 : 0.025;
+      const magmaMult = curFusedTick === 'magma_core' ? 1.5 : 1.0;
+      const lavaRate = (e.isBoss ? 0.01 : 0.025) * magmaMult;
       dealDamageToEnemy(state, e, e.maxHp * lavaRate * dt, {
         sourceTower: null,
         isFireDamage: true,
@@ -880,62 +882,60 @@ export function stepCombatTick(state: GameState, dt: number): void {
         state.enemies.splice(i, 1);
         continue;
       }
+    } else if (curTerrain === 'mire') {
+      const rawSlow = curFusedTick === 'stasis_bog' ? 0.4 : 0.25;
+      const cap = e.archetype === 'UNSTOPPABLE' ? 0.25 : rawSlow;
+      e.chillRatio = Math.max(e.chillRatio, cap);
+      e.chillRemaining = Math.max(e.chillRemaining, curFusedTick === 'stasis_bog' ? 2.5 : 1.5);
     }
 
     // M3/Spire 2.0: Checkpoints are pure maze-routing waypoints (extra affix effects removed).
 
-    // M3 Spire: Runic Path Slates (vuln / shatter / catalyze)
+    // Overhauled Runic Path Slates (status resonance / shatter armor shred / poison+burn catalyze)
     const curSlate = state.slates?.[curHexKey];
     if (curSlate === 'slate_vuln') {
-      if ((e.vulnRemaining ?? 0) < 1.0) {
+      if ((e.resonanceMarkRemaining ?? 0) < 1.0) {
         pushVisual(state, {
           kind: 'ring',
-          color: '#f59e0b',
+          color: '#facc15',
           x1: e.x,
           y1: e.y,
           hexes: [e.currentHex],
           duration: 0.32,
         });
       }
-      e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 3.5);
-      e.vulnBonus = Math.max(e.vulnBonus ?? 0.25, 0.35);
+      e.resonanceMarkRemaining = Math.max(e.resonanceMarkRemaining ?? 0, 4.0);
     } else if (curSlate === 'slate_shatter') {
-      if (e.chillRemaining < 1.0) {
+      if (e.shatterRemaining < 1.0) {
         pushVisual(state, {
           kind: 'ring',
-          color: '#38bdf8',
+          color: '#c084fc',
           x1: e.x,
           y1: e.y,
           hexes: [e.currentHex],
           duration: 0.36,
         });
       }
-      const cap = e.archetype === 'UNSTOPPABLE' ? 0.25 : 0.45;
-      e.chillRatio = Math.max(e.chillRatio, cap);
-      e.chillRemaining = Math.max(e.chillRemaining, 3.0);
+      e.shatterAmount = Math.max(e.shatterAmount, 40);
+      e.shatterRemaining = Math.max(e.shatterRemaining, 4.0);
     } else if (curSlate === 'slate_catalyze' && (e.slateCatalyzeCd ?? 0) <= 0) {
       e.slateCatalyzeCd = 2.5;
       const pDps = Math.max(6, Math.round(e.maxHp * (e.isBoss ? 0.004 : 0.015)));
       const remPoison = e.poisonStacks.reduce((acc, s) => acc + s.dps * s.remaining, 0);
-      if (remPoison > 0) {
+      const remBurn = e.burnRemaining > 0 ? e.burnDps * e.burnRemaining : 0;
+      const totalRemDot = remPoison + remBurn;
+      if (totalRemDot > 0) {
         const neighbors = hexNeighbors(e.currentHex);
         const hasAdjEcho = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_echo');
-        const hasAdjHaste = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_path_haste');
-        const hasAdjAxis = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_axis');
+        const echoMult = hasAdjEcho ? 1.25 : 1;
+        const axisMult = getAxisMonolithClusterBonus(state, e.currentHex);
         const outerMult = state.relics.includes('S2R-C12') && isHexOnOuterRing(state, e.currentHex) ? 1.25 : 1;
         const sundialMult = state.relics.includes('S2R-B02') ? 1.35 : 1;
         const fusedCount = state.fusedTerrain ? Object.keys(state.fusedTerrain).length : 0;
         const notchMult = state.relics.includes('S2R-S03') ? 1 + Math.min(0.8, fusedCount * 0.2) : 1;
         const burst = Math.max(
           1,
-          remPoison *
-            0.4 *
-            (hasAdjEcho ? 1.35 : 1) *
-            (hasAdjHaste ? 1.25 : 1) *
-            (hasAdjAxis ? 1.2 : 1) *
-            outerMult *
-            sundialMult *
-            notchMult,
+          totalRemDot * 0.4 * echoMult * axisMult * outerMult * sundialMult * notchMult,
         );
         pushVisual(state, {
           kind: 'ring',
@@ -953,12 +953,25 @@ export function stepCombatTick(state: GameState, dt: number): void {
           text: `🔥 催化引爆 ${Math.round(burst)}!`,
           duration: 1.1,
         });
+        const splashDmg = Math.round(burst * 0.5);
+        for (const other of state.enemies) {
+          if (other.id !== e.id && other.hp > 0 && hexDistance(other.currentHex, e.currentHex) <= 1) {
+            dealDamageToEnemy(state, other, splashDmg, {
+              sourceTower: null,
+              isTrueDamage: true,
+              fromDeathChain: true,
+            });
+          }
+        }
         dealDamageToEnemy(state, e, burst, { sourceTower: null, isTrueDamage: true, fromDeathChain: true });
         if (e.hp <= 0) {
           state.enemies.splice(i, 1);
           continue;
         }
-        if (e.poisonStacks.length < 12) {
+        if (e.burnRemaining > 0) {
+          e.burnRemaining = Math.max(e.burnRemaining, 3.0);
+        }
+        if (e.poisonStacks.length > 0 && e.poisonStacks.length < 12) {
           e.poisonStacks.push({ dps: pDps, remaining: 4.5 });
         }
       } else {
@@ -1065,11 +1078,20 @@ export function stepCombatTick(state: GameState, dt: number): void {
         e.vulnBonus = undefined;
       }
     }
+    if ((e.resonanceMarkRemaining ?? 0) > 0) {
+      e.resonanceMarkRemaining = Math.max(0, (e.resonanceMarkRemaining ?? 0) - dt);
+    }
     if ((e.slateCatalyzeCd ?? 0) > 0) {
       e.slateCatalyzeCd = Math.max(0, (e.slateCatalyzeCd ?? 0) - dt);
     }
     if ((e.terrainReactionCd ?? 0) > 0) {
       e.terrainReactionCd = Math.max(0, (e.terrainReactionCd ?? 0) - dt);
+    }
+    if ((e.steamVentCd ?? 0) > 0) {
+      e.steamVentCd = Math.max(0, (e.steamVentCd ?? 0) - dt);
+    }
+    if ((e.stasisExtendCd ?? 0) > 0) {
+      e.stasisExtendCd = Math.max(0, (e.stasisExtendCd ?? 0) - dt);
     }
     if ((e.antiHealRemaining ?? 0) > 0) {
       e.antiHealRemaining = Math.max(0, (e.antiHealRemaining ?? 0) - dt);
@@ -1200,9 +1222,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
           : e.archetype === 'BOSS_KALEIDOSCOPE' && e.bossPhase >= 2
             ? 1.25
             : 1.0;
-    const curFused = state.fusedTerrain?.[curHexKey];
-    const terrainSpeedMult =
-      curFused === 'stasis_bog' ? 0.6 : curTerrain === 'mire' ? 0.75 : curTerrain === 'ice_slide' ? 1.35 : 1.0;
+    const terrainSpeedMult = curTerrain === 'ice_slide' ? 1.35 : 1.0;
     const activeAffixes = state.spire?.activeAffixes;
     const baseChill = e.archetype === 'UNSTOPPABLE' ? Math.min(0.25, e.chillRatio) : e.chillRatio;
     const effectiveChill = activeAffixes?.includes('cursed_path') ? baseChill * 0.75 : baseChill;
@@ -1296,6 +1316,88 @@ export function stepCombatTick(state: GameState, dt: number): void {
           }
         }
 
+        const hk = hexKey(targetHex);
+        const fused = state.fusedTerrain?.[hk];
+        const terr = state.terrain?.[hk];
+        const tile = state.tiles[hk];
+
+        // Unified terrain & fused terrain step-on status application (ALL 6 schools, before Sculptor monoliths)
+        if (e.hp > 0) {
+          if (terr === 'lava' || fused === 'magma_core') {
+            const isMagma = fused === 'magma_core';
+            e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, isMagma ? 4.0 : 2.5);
+            e.vulnBonus = Math.max(e.vulnBonus ?? 0.25, isMagma ? 0.3 : 0.25);
+            const bDps = Math.max(
+              isMagma ? 10 : 6,
+              Math.round(e.maxHp * (e.isBoss ? 0.005 : 0.015) * (isMagma ? 1.5 : 1.0)),
+            );
+            e.burnDps = Math.max(e.burnDps, bDps);
+            e.burnRemaining = Math.max(e.burnRemaining, isMagma ? 4.0 : 3.0);
+          } else if (terr === 'mire' || fused === 'stasis_bog') {
+            const isStasis = fused === 'stasis_bog';
+            const rawSlow = isStasis ? 0.4 : 0.25;
+            const cap = e.archetype === 'UNSTOPPABLE' ? 0.25 : rawSlow;
+            e.chillRatio = Math.max(e.chillRatio, cap);
+            e.chillRemaining = Math.max(e.chillRemaining, isStasis ? 2.5 : 1.5);
+            const pDps = Math.max(4, Math.round(e.maxHp * (e.isBoss ? 0.005 : 0.015)));
+            const stacksToAdd = isStasis ? 2 : 1;
+            const pDur = isStasis ? 5.0 : 4.5;
+            for (let ps = 0; ps < stacksToAdd; ps++) {
+              if (e.poisonStacks.length < 12) {
+                e.poisonStacks.push({ dps: pDps, remaining: pDur });
+              }
+            }
+            if (isStasis && (e.stasisExtendCd ?? 0) <= 0) {
+              e.stasisExtendCd = 2.5;
+              if (e.burnRemaining > 0) e.burnRemaining = Math.min(6.0, e.burnRemaining + 1.0);
+              if ((e.vulnRemaining ?? 0) > 0) {
+                e.vulnRemaining = Math.min(6.0, (e.vulnRemaining ?? 0) + 1.0);
+              }
+              if (e.shatterRemaining > 0) e.shatterRemaining = Math.min(6.0, e.shatterRemaining + 1.0);
+              if ((e.resonanceMarkRemaining ?? 0) > 0) {
+                e.resonanceMarkRemaining = Math.min(6.0, (e.resonanceMarkRemaining ?? 0) + 1.0);
+              }
+              for (const st of e.poisonStacks) {
+                st.remaining = Math.min(6.0, st.remaining + 1.0);
+              }
+            }
+          }
+          if (fused === 'steam_vent') {
+            e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 3.0);
+            e.vulnBonus = Math.max(e.vulnBonus ?? 0.25, 0.25);
+            const sBurnDps = Math.max(6, Math.round(e.maxHp * (e.isBoss ? 0.005 : 0.015)));
+            e.burnDps = Math.max(e.burnDps, sBurnDps);
+            e.burnRemaining = Math.max(e.burnRemaining, 2.5);
+          }
+          if (state.slates?.[hk] === 'slate_shatter') {
+            const wasAlreadyShattered = e.shatterRemaining > 0;
+            e.shatterAmount = Math.max(e.shatterAmount, 40);
+            e.shatterRemaining = Math.max(e.shatterRemaining, 4.0);
+            if (wasAlreadyShattered && e.hp > 0) {
+              const crackDmg = Math.round(
+                Math.min(e.isBoss ? 500 : 200, Math.max(18, e.maxHp * 0.025)),
+              );
+              dealDamageToEnemy(state, e, crackDmg, {
+                sourceTower: null,
+                isTrueDamage: true,
+                fromDeathChain: true,
+              });
+              pushVisual(state, {
+                kind: 'float_text',
+                color: '#c084fc',
+                x1: e.x,
+                y1: e.y - 0.5,
+                text: `🔨 碎甲 ${crackDmg}`,
+                duration: 0.85,
+              });
+            }
+          }
+        }
+
+        if (e.hp <= 0) {
+          break;
+        }
+
         applySculptorHexStepDamage(state, e, targetHex, (target, amount) => {
           if (amount > 0) {
             dealDamageToEnemy(state, target, amount, {
@@ -1305,179 +1407,64 @@ export function stepCombatTick(state: GameState, dt: number): void {
             });
           }
         });
-        const hk = hexKey(targetHex);
-        const fused = state.fusedTerrain?.[hk];
-        const terr = state.terrain?.[hk];
-        const tile = state.tiles[hk];
 
-        // Track riftAmpStacks & non-Sculptor terrain status effects (3-status model)
-        if (e.hp > 0 && state.schoolId !== 'sculptor') {
-          if (terr === 'lava' || fused === 'magma_core') {
-            e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, fused === 'magma_core' ? 4.0 : 2.5);
-          } else if (terr === 'mire' || fused === 'stasis_bog') {
-            const pDps = Math.max(4, Math.round(e.maxHp * 0.015));
-            const stacksToAdd = fused === 'stasis_bog' ? 2 : 1;
-            for (let ps = 0; ps < stacksToAdd; ps++) {
-              if (e.poisonStacks.length < 12) {
-                e.poisonStacks.push({ dps: pDps, remaining: 4.5 });
-              }
-            }
-          }
-          if (terr === 'lava' || terr === 'mire' || Boolean(fused)) {
-            e.riftAmpStacks = Math.min(6, (e.riftAmpStacks ?? 0) + 1);
-          }
-          if (state.slates?.[hk] === 'slate_rift_amp' && (e.riftAmpStacks ?? 0) > 0) {
-            const riftDmg = Math.round(Math.max(12, e.maxHp * 0.015) * (e.riftAmpStacks ?? 0));
-            dealDamageToEnemy(state, e, riftDmg, {
+        // Non-Sculptor steam_vent thermal-shock burst + 65% 1-hex splash (2.0s CD)
+        if (
+          e.hp > 0 &&
+          state.schoolId !== 'sculptor' &&
+          fused === 'steam_vent' &&
+          (e.steamVentCd ?? 0) <= 0
+        ) {
+          e.steamVentCd = 2.0;
+          const outerMult = state.relics.includes('S2R-C12') && isHexOnOuterRing(state, targetHex) ? 1.25 : 1;
+          const pulseMult = state.pulsedHexes?.includes(hk) ? 1.3 : 1;
+          const sundialMult = state.relics.includes('S2R-B02') ? 1.35 : 1;
+          const fusedCount = state.fusedTerrain ? Object.keys(state.fusedTerrain).length : 0;
+          const notchMult = state.relics.includes('S2R-S03') ? 1 + Math.min(0.8, fusedCount * 0.2) : 1;
+          const rulerMult =
+            state.relics.includes('S2R-T01') && state.map.checkpoints.length > 0
+              ? 1 + state.map.checkpoints.length * 0.08
+              : 1;
+          const steamBurst = Math.round(
+            Math.min(e.isBoss ? 900 : 320, Math.max(24, e.maxHp * 0.035)) *
+              pulseMult *
+              sundialMult *
+              notchMult *
+              rulerMult *
+              outerMult,
+          );
+          if (steamBurst > 0) {
+            dealDamageToEnemy(state, e, steamBurst, {
               sourceTower: null,
               isTrueDamage: true,
               fromDeathChain: true,
             });
-            pushVisual(state, {
-              kind: 'float_text',
-              color: '#fb7185',
-              x1: e.x,
-              y1: e.y - 0.5,
-              text: `裂谷 ${riftDmg}`,
-              duration: 0.8,
-            });
-          }
-        }
-
-        if (e.hp > 0) {
-          const stepNeighbors = hexNeighbors(targetHex);
-          const auraReady = (e.terrainReactionCd ?? 0) <= 0;
-          const hasAdjPlateau =
-            auraReady &&
-            stepNeighbors.some((n) => {
-              const nk = hexKey(n);
-              return state.tiles[nk] === 'plateau' || (state.elevation?.[nk] ?? 0) >= 1;
-            });
-          const hasAdjPrismOrAxis =
-            auraReady &&
-            stepNeighbors.some((n) => {
-              const nk = hexKey(n);
-              return state.tiles[nk] === 'ancient_prism' || state.slates?.[nk] === 'slate_axis';
-            });
-          const reaction = resolveTerrainReaction({
-            hasLavaOrMagma: terr === 'lava' || fused === 'magma_core',
-            hasMireOrStasis: terr === 'mire' || fused === 'stasis_bog',
-            hasSteamVent: fused === 'steam_vent',
-            hasPlateau: auraReady && (tile === 'plateau' || hasAdjPlateau),
-            hasPrismOrAxis:
-              auraReady &&
-              (tile === 'ancient_prism' || state.slates?.[hk] === 'slate_axis' || hasAdjPrismOrAxis),
-            isChilled: e.chillRemaining > 0,
-            isPoisoned: e.poisonStacks.length > 0,
-            isVuln: (e.vulnRemaining ?? 0) > 0,
-            maxHp: e.maxHp,
-            isBoss: e.isBoss,
-          });
-          if (reaction) {
-            if (reaction.id === 'cryo_shatter' || reaction.id === 'astral_chain') {
-              e.terrainReactionCd = 2.0;
-            }
-            const neighbors = stepNeighbors;
-            const hasAdjEcho = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_echo');
-            const hasAdjHaste = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_path_haste');
-            const hasAdjAxis = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_axis');
-            const outerMult = state.relics.includes('S2R-C12') && isHexOnOuterRing(state, targetHex) ? 1.25 : 1;
-            const pulseMult = state.pulsedHexes?.includes(hk) ? 1.3 : 1;
-            const sundialMult = state.relics.includes('S2R-B02') ? 1.35 : 1;
-            const fusedCount = state.fusedTerrain ? Object.keys(state.fusedTerrain).length : 0;
-            const notchMult = state.relics.includes('S2R-S03') ? 1 + Math.min(0.8, fusedCount * 0.2) : 1;
-            const rulerMult =
-              state.relics.includes('S2R-T01') && state.map.checkpoints.length > 0
-                ? 1 + state.map.checkpoints.length * 0.08
-                : 1;
-            const bonus = Math.round(
-              reaction.bonusTrueDamage *
-                pulseMult *
-                sundialMult *
-                notchMult *
-                rulerMult *
-                (hasAdjEcho ? 1.35 : 1) *
-                (hasAdjHaste ? 1.25 : 1) *
-                (hasAdjAxis ? 1.2 : 1) *
-                outerMult,
-            );
-            if (bonus > 0) {
-              dealDamageToEnemy(state, e, bonus, {
-                sourceTower: null,
-                isTrueDamage: true,
-                fromDeathChain: true,
-              });
-            }
-            if (reaction.id === 'thermal_shock') {
-              e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 3.0);
-            }
-            if (reaction.splashRadius > 0 && bonus > 0) {
-              const splashDmg = Math.round(bonus * 0.65);
-              for (const other of state.enemies) {
-                if (other.id !== e.id && other.hp > 0 && hexDistance(other.currentHex, targetHex) <= reaction.splashRadius) {
-                  dealDamageToEnemy(state, other, splashDmg, {
-                    sourceTower: null,
-                    isTrueDamage: true,
-                    fromDeathChain: true,
-                  });
-                }
-              }
-              pushVisual(state, {
-                kind: 'ring',
-                color: '#84cc16',
-                x1: e.x,
-                y1: e.y,
-                hexes: [targetHex],
-                duration: 0.4,
-              });
-              pushVisual(state, {
-                kind: 'float_text',
-                color: '#a3e635',
-                x1: e.x,
-                y1: e.y - 0.5,
-                text: `💥 毒焰 ${bonus}`,
-                duration: 0.9,
-              });
-            } else if (reaction.chainTargets > 0 && bonus > 0) {
-              const chainCandidates = state.enemies
-                .filter((other) => other.id !== e.id && other.hp > 0 && hexDistance(other.currentHex, targetHex) <= 3)
-                .sort((a, b) => hexDistance(a.currentHex, targetHex) - hexDistance(b.currentHex, targetHex))
-                .slice(0, reaction.chainTargets);
-              const chainDmg = Math.round(bonus * 0.75);
-              for (const target of chainCandidates) {
-                dealDamageToEnemy(state, target, chainDmg, {
+            const splashDmg = Math.round(steamBurst * 0.65);
+            for (const other of state.enemies) {
+              if (other.id !== e.id && other.hp > 0 && hexDistance(other.currentHex, targetHex) <= 1) {
+                dealDamageToEnemy(state, other, splashDmg, {
                   sourceTower: null,
                   isTrueDamage: true,
                   fromDeathChain: true,
                 });
-                pushVisual(state, {
-                  kind: 'beam',
-                  color: '#38bdf8',
-                  x1: e.x,
-                  y1: e.y,
-                  x2: target.x,
-                  y2: target.y,
-                  duration: 0.3,
-                });
               }
-              pushVisual(state, {
-                kind: 'float_text',
-                color: '#7dd3fc',
-                x1: e.x,
-                y1: e.y - 0.5,
-                text: `⚡ 星鏈 ${bonus}`,
-                duration: 0.9,
-              });
-            } else if (bonus > 0) {
-              pushVisual(state, {
-                kind: 'float_text',
-                color: reaction.id === 'cryo_shatter' ? '#bae6fd' : '#fdba74',
-                x1: e.x,
-                y1: e.y - 0.5,
-                text: reaction.id === 'cryo_shatter' ? `❄ 冰碎 ${bonus}` : `💨 熱震 ${bonus}`,
-                duration: 0.85,
-              });
             }
+            pushVisual(state, {
+              kind: 'ring',
+              color: '#fdba74',
+              x1: e.x,
+              y1: e.y,
+              hexes: [targetHex],
+              duration: 0.36,
+            });
+            pushVisual(state, {
+              kind: 'float_text',
+              color: '#fdba74',
+              x1: e.x,
+              y1: e.y - 0.5,
+              text: `💨 熱震 ${steamBurst}`,
+              duration: 0.85,
+            });
           }
         }
 

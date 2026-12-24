@@ -63,7 +63,7 @@ export const sculptorStrategy: SchoolBotStrategy = {
         else if (c.kind === 'lava') score = existingTerrains.has('mire') ? 100 : 85;
         else if (c.kind === 'mire') score = existingTerrains.has('lava') ? 100 : 75;
         else if (c.kind === 'slate') score = 80;
-        else if (c.kind === 'plateau' || c.kind === 'chasm') score = pathKeys.size < 18 ? 60 : 30;
+        else if (c.kind === 'plateau') score = pathKeys.size < 18 ? 60 : 30;
         if (score > bestScore) {
           bestScore = score;
           bestIdx = i;

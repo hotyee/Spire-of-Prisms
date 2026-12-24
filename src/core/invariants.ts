@@ -553,7 +553,6 @@ const VALID_TERRAFORM_KINDS = new Set([
   'vein',
   'lava',
   'mire',
-  'chasm',
   'ancient_prism',
   'ember_crucible',
   'arc_pylon',

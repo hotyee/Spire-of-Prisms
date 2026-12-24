@@ -2,7 +2,7 @@ import { axialToOffset, findFullPath, hexDistance, hexKey, hexNeighbors } from '
 import { getTerrainCoreMult } from './spire2';
 import { pruneOrphanFusions } from './spire2-world';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
-import { getActiveWarpPair, isHexOnOuterRing, pushSound, recomputePath } from './state';
+import { getActiveWarpPair, isHexOnOuterRing, pushSound, pushVisual, recomputePath } from './state';
 import type { Enemy, GameState, HexCoord, SchoolId, Tower } from './types';
 
 export interface SchoolDef {
@@ -542,11 +542,43 @@ export function pickSculptorCard(state: GameState, choiceIndex: number): boolean
   return true;
 }
 
+const PATH_SLATE_SET = new Set([
+  'slate_vuln',
+  'slate_catalyze',
+  'slate_alchemy',
+  'slate_shatter',
+  'slate_rift_amp',
+]);
+
+/**
+ * 【樞紐碑】(`slate_axis`) cluster multiplier for Sculptor & catalyze bursts:
+ * checks each adjacent `slate_axis` and counts its 6 neighbors holding a fused terrain or path slate.
+ * Takes the best adjacent `slate_axis`, returning `1 + min(4, maxCount) * 0.15` (max `1.60`).
+ */
+export function getAxisMonolithClusterBonus(state: GameState, coord: HexCoord): number {
+  let maxCount = 0;
+  for (const n of hexNeighbors(coord)) {
+    if (state.slates?.[hexKey(n)] !== 'slate_axis') continue;
+    let count = 0;
+    for (const m of hexNeighbors(n)) {
+      const mk = hexKey(m);
+      if (state.fusedTerrain?.[mk] || (state.slates?.[mk] && PATH_SLATE_SET.has(state.slates[mk]!))) {
+        count++;
+      }
+    }
+    if (count > maxCount) maxCount = count;
+  }
+  return 1 + Math.min(4, maxCount) * 0.15;
+}
+
 /**
  * Deterministic terrain resonance step trigger for Sculptor:
  * each modified hex stepped on increments `enemy.terrainResonanceStacks` (up to 20, or 35 with S2R-S01)
  * and deals trap true damage scaled by resonance, Act scaling (Spire 2.0), Terrain Core level,
- * pulsed hex bonus (+30%), plus % max-HP true damage against Bosses (3%, or 5% with S2R-S04).
+ * pulsed hex bonus (+30%), plus % max-HP true damage against Bosses (11.5%, or 13.5% with S2R-S04).
+ *
+ * Unified terrain/fusion statuses (burn, vuln, chill, poison, stasis extension) are applied by `waves.ts`
+ * BEFORE calling this function so Sculptor's monoliths immediately react to them.
  */
 export function applySculptorHexStepDamage(
   state: GameState,
@@ -578,60 +610,43 @@ export function applySculptorHexStepDamage(
   const fusedCount = state.fusedTerrain ? Object.keys(state.fusedTerrain).length : 0;
   const notchMult = state.relics.includes('S2R-S03') ? 1 + Math.min(0.8, fusedCount * 0.2) : 1;
 
-  // Adjacent amplifiers: vein (+30%), slate_echo (+35%), slate_path_haste (+25%), slate_axis (+20%)
+  // Adjacent amplifiers: vein (+30%), 擴散碑 slate_echo (+25% + 45% refract), 樞紐碑 slate_axis (cluster +15%/hex cap +60%)
   const neighbors = hexNeighbors(coord);
   const hasAdjVein = neighbors.some((n) => state.terrain[hexKey(n)] === 'vein');
   const hasAdjEcho = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_echo');
   const hasAdjHaste = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_path_haste');
-  const hasAdjAxis = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_axis');
   const outerMult = state.relics.includes('S2R-C12') && isHexOnOuterRing(state, coord) ? 1.25 : 1;
 
-  // Track terrain/fused steps for slate_rift_amp (cap 6)
+  // Track terrain/fused steps for slate_rift_amp (cap 8)
   if (terr === 'lava' || terr === 'mire' || Boolean(fused)) {
-    enemy.riftAmpStacks = Math.min(6, (enemy.riftAmpStacks ?? 0) + 1);
+    enemy.riftAmpStacks = Math.min(8, (enemy.riftAmpStacks ?? 0) + 1);
   }
   const hasRiftAmp =
     state.slates?.[hk] === 'slate_rift_amp' ||
     neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_rift_amp');
   const riftAmpMult = hasRiftAmp ? 1 + (enemy.riftAmpStacks ?? 0) * 0.15 : 1;
 
-  const ampMult =
-    (hasAdjVein ? 1.3 : 1) *
-    (hasAdjEcho ? 1.35 : 1) *
-    (hasAdjHaste ? 1.25 : 1) *
-    (hasAdjAxis ? 1.2 : 1) *
-    outerMult *
-    riftAmpMult;
+  const echoMult = hasAdjEcho ? 1.25 : 1;
+  const axisMult = getAxisMonolithClusterBonus(state, coord);
+  const ampMult = (hasAdjVein ? 1.3 : 1) * echoMult * axisMult * outerMult * riftAmpMult;
 
   // S2R-S04: 2s anti-heal on Boss/Elite stepping onto modified hex
   if (state.relics.includes('S2R-S04') && (enemy.isBoss || enemy.isElite)) {
     enemy.antiHealRemaining = Math.max(enemy.antiHealRemaining ?? 0, 2.0);
   }
 
-  // Differentiate base & fused terrain roles (3-status model: Poison stacking, Chill, Vulnerable)
+  // Differentiate base & fused terrain step damage multipliers (statuses applied in waves.ts)
   let roleMult = 1.0;
   if (fused === 'magma_core') {
     roleMult = 1.5;
-    enemy.vulnRemaining = Math.max(enemy.vulnRemaining ?? 0, 4.0);
   } else if (fused === 'stasis_bog') {
     roleMult = 0.85;
-    const poisonDps = Math.max(6, Math.round(enemy.maxHp * 0.015));
-    for (let ps = 0; ps < 2; ps++) {
-      if (enemy.poisonStacks.length < 12) {
-        enemy.poisonStacks.push({ dps: poisonDps, remaining: 5.0 });
-      }
-    }
   } else if (fused === 'steam_vent') {
     roleMult = 1.15;
   } else if (terr === 'lava') {
     roleMult = 1.25;
-    enemy.vulnRemaining = Math.max(enemy.vulnRemaining ?? 0, 3.0);
   } else if (terr === 'mire') {
     roleMult = 0.65;
-    const poisonDps = Math.max(4, Math.round(enemy.maxHp * 0.015));
-    if (enemy.poisonStacks.length < 12) {
-      enemy.poisonStacks.push({ dps: poisonDps, remaining: 4.5 });
-    }
   }
 
   const hpBurnPct = enemy.isBoss ? bossPct : 0.045;
@@ -664,8 +679,29 @@ export function applySculptorHexStepDamage(
     }
   }
 
-  // slate_axis refracts 40% of terrain step damage to 1 nearest neighbor enemy within 2 hexes
-  if (hasAdjAxis && dmg > 0) {
+  // 【脈動碑】(`slate_path_haste`): chilled/frozen/stunned enemy takes +35% aftershock damage
+  if (
+    hasAdjHaste &&
+    dmg > 0 &&
+    enemy.hp > 0 &&
+    (enemy.chillRemaining > 0 || enemy.freezeRemaining > 0 || (enemy.stunRemaining ?? 0) > 0)
+  ) {
+    const aftershock = Math.round(dmg * 0.35);
+    if (aftershock > 0) {
+      applyTrueDmg(enemy, aftershock);
+      pushVisual(state, {
+        kind: 'ring',
+        color: '#2dd4bf',
+        x1: enemy.x,
+        y1: enemy.y,
+        hexes: [coord],
+        duration: 0.32,
+      });
+    }
+  }
+
+  // 【擴散碑】(`slate_echo`): refracts 45% of terrain step damage to 1 nearest neighbor enemy within 2 hexes
+  if (hasAdjEcho && dmg > 0) {
     let bestTarget: Enemy | null = null;
     let bestDist = Infinity;
     for (const other of state.enemies) {
@@ -677,7 +713,16 @@ export function applySculptorHexStepDamage(
       }
     }
     if (bestTarget) {
-      applyTrueDmg(bestTarget, Math.round(dmg * 0.4));
+      applyTrueDmg(bestTarget, Math.round(dmg * 0.45));
+      pushVisual(state, {
+        kind: 'beam',
+        color: '#60a5fa',
+        x1: enemy.x,
+        y1: enemy.y,
+        x2: bestTarget.x,
+        y2: bestTarget.y,
+        duration: 0.25,
+      });
     }
   }
 

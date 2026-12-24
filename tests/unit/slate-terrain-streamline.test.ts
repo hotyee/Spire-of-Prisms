@@ -129,67 +129,35 @@ describe('Slate & Terrain Streamline', () => {
     expect(e.poisonStacks.length).toBe(stacksBefore + 1);
   });
 
-  it('triggers cryo_shatter and astral_chain when enemies step adjacent to plateau or ancient_prism', () => {
-    // 1. cryo_shatter via adjacent plateau
-    const s1 = createSpireRunState(3005, { schoolId: 'tinker' });
-    const h0 = s1.path[2]!;
-    const h1 = s1.path[3]!;
-    const h2 = s1.path[4]!;
-    const adjPlateau = hexNeighbors(h1).find((n) => s1.tiles[hexKey(n)] === 'empty' && hexKey(n) !== hexKey(h0))!;
-    s1.tiles[hexKey(adjPlateau)] = 'plateau';
-    s1.elevation[hexKey(adjPlateau)] = 1;
-    s1.phase = 'COMBAT';
-    const px0 = axialToUnitPixel(h0);
-    const e1 = spawnEnemy(s1, 'JUGGER', 1000, {
-      x: px0.x,
-      y: px0.y,
-      path: [h0, h1, h2],
-      pathIndex: 1,
-      progress: 0,
-      currentHex: h0,
-    });
-    e1.chillRemaining = 3.0;
-    e1.chillRatio = 0.4;
-    // Step until enemy crosses into h1
-    for (let i = 0; i < 180 && !(e1.currentHex.q === h1.q && e1.currentHex.r === h1.r); i++) {
-      stepSimulation(s1, FIXED_DT);
+  it('excludes ancient_prism from non-prism_lens generic terrain drafts and keeps it in prism_lens drafts', () => {
+    const tinker = createSpireRunState(3005, { schoolId: 'tinker' });
+    for (let i = 0; i < 60; i++) {
+      const choices = generateTerraformChoices(tinker, 3);
+      for (const c of choices) {
+        expect(c.kind).not.toBe('ancient_prism');
+      }
     }
-    expect(e1.currentHex).toEqual(h1);
-    expect(e1.hp).toBeLessThanOrEqual(950); // cryo_shatter deals 5% maxHp (50) true damage
 
-    // 2. astral_chain via adjacent ancient_prism
-    const s2 = createSpireRunState(3006, { schoolId: 'tinker' });
-    const b0 = s2.path[2]!;
-    const b1 = s2.path[3]!;
-    const b2 = s2.path[4]!;
-    const adjPrism = hexNeighbors(b1).find((n) => s2.tiles[hexKey(n)] === 'empty' && hexKey(n) !== hexKey(b0))!;
-    s2.tiles[hexKey(adjPrism)] = 'ancient_prism';
-    s2.restoredPrisms.push(hexKey(adjPrism));
-    s2.phase = 'COMBAT';
-    const bpx0 = axialToUnitPixel(b0);
-    const bpx1 = axialToUnitPixel(b1);
-    const eMain = spawnEnemy(s2, 'JUGGER', 1000, {
-      x: bpx0.x,
-      y: bpx0.y,
-      path: [b0, b1, b2],
-      pathIndex: 1,
-      progress: 0,
-      currentHex: b0,
-    });
-    eMain.vulnRemaining = 3.0;
-    const eNearby = spawnEnemy(s2, 'GRUNT', 500, {
-      x: bpx1.x,
-      y: bpx1.y,
-      path: [b1, b2, s2.path[5]!],
-      pathIndex: 1,
-      progress: 0,
-      currentHex: b1,
-    });
-    for (let i = 0; i < 180 && !(eMain.currentHex.q === b1.q && eMain.currentHex.r === b1.r); i++) {
-      stepSimulation(s2, FIXED_DT);
+    const lens = createSpireRunState(3006, { schoolId: 'prism_lens' });
+    let sawPrism = false;
+    for (let i = 0; i < 80; i++) {
+      const choices = generateTerraformChoices(lens, 3);
+      if (choices.some((c) => c.kind === 'ancient_prism')) {
+        sawPrism = true;
+        break;
+      }
     }
-    expect(eMain.currentHex).toEqual(b1);
-    expect(eMain.hp).toBeLessThan(1000); // astral_chain deals 3% maxHp (30) * vuln
-    expect(eNearby.hp).toBeLessThan(500); // chained onto nearby enemy
+    expect(sawPrism).toBe(true);
+
+    const h = hexNeighbors(lens.path[3]!).find((n) => lens.tiles[hexKey(n)] === 'empty')!;
+    const k = hexKey(h);
+    lens.terrain[k] = 'lava';
+    lens.slates = { [k]: 'slate_vuln' };
+    const prismCard = createTerraformCard(lens, 'ancient_prism');
+    lens.spire!.terraformHand.push(prismCard);
+    expect(applyTerraformCard(lens, prismCard.uid, h)).toBe(true);
+    expect(lens.tiles[k]).toBe('ancient_prism');
+    expect(lens.terrain[k]).toBeUndefined();
+    expect(lens.slates[k]).toBeUndefined();
   });
 });

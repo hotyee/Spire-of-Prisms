@@ -115,7 +115,9 @@ export function generateTerraformChoices(
   const terrainPool: Array<Exclude<TerraformCardKind, 'checkpoint' | 'slate'>> =
     state.schoolId === 'sculptor'
       ? ['lava', 'mire', 'demolish_kit']
-      : ['plateau', 'lava', 'mire', 'ancient_prism', 'demolish_kit'];
+      : state.schoolId === 'prism_lens'
+        ? ['plateau', 'lava', 'mire', 'ancient_prism', 'demolish_kit']
+        : ['plateau', 'lava', 'mire', 'demolish_kit'];
 
   // Draft offers terrain & slate variety (checkpoints are strictly fixed: Act 1 = 1, Act 2 = +1, Act 3 = +2)
   for (let i = 0; i < count; i++) {
@@ -262,7 +264,6 @@ export function canPlaceTerraformCard(
   // Blocking terrains must not seal the maze path
   if (
     card.kind === 'plateau' ||
-    card.kind === 'chasm' ||
     card.kind === 'ancient_prism' ||
     card.kind === 'ember_crucible' ||
     card.kind === 'arc_pylon'
@@ -325,15 +326,12 @@ export function applyTerraformCard(
       if (state.fusedTerrain) delete state.fusedTerrain[k];
       pruneOrphanFusions(state);
     }
-  } else if (card.kind === 'chasm') {
-    state.tiles[k] = 'chasm';
+  } else if (card.kind === 'ancient_prism') {
+    state.tiles[k] = 'ancient_prism';
     delete state.terrain[k];
     if (state.fusedTerrain) delete state.fusedTerrain[k];
     pruneOrphanFusions(state);
-    delete state.elevation[k];
     if (state.slates) delete state.slates[k];
-  } else if (card.kind === 'ancient_prism') {
-    state.tiles[k] = 'ancient_prism';
     if (!state.restoredPrisms.includes(k)) {
       state.restoredPrisms.push(k);
     }

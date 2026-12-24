@@ -164,8 +164,8 @@ test('M3: All 4 Runic Altar Slates work and can be placed directly under an exis
   assert.ok(e2.hp < 200, 'slate_echo should refract 35% damage to nearby enemy');
 });
 
-test('M3: All 4 Runic Path Slates (vuln, shatter, catalyze, alchemy) function accurately', () => {
-  // 1. slate_vuln (+35% damage taken for 3.5s)
+test('M3: All 4 Runic Path Slates (vuln resonance, shatter armor shred, catalyze, alchemy) function accurately', () => {
+  // 1. slate_vuln (status resonance: +12% per active status, cap 5 = +60%)
   const s1 = createSpireRunState(20260305);
   const pHex = spireHex(6, 6);
   const vulnCard = createTerraformCard(s1, 'slate', { slateId: 'slate_vuln' });
@@ -173,12 +173,14 @@ test('M3: All 4 Runic Path Slates (vuln, shatter, catalyze, alchemy) function ac
   assert.equal(applyTerraformCard(s1, vulnCard.uid, pHex), true);
   s1.phase = 'COMBAT';
   const e1 = spawnEnemy(s1, 'GRUNT', 500, { x: 0, y: 0, path: [pHex, spireHex(7, 6)], pathIndex: 1, progress: 0, currentHex: pHex });
+  e1.burnRemaining = 3.0;
+  e1.chillRemaining = 3.0;
   stepSimulation(s1, FIXED_DT);
-  assert.ok((e1.vulnRemaining ?? 0) > 3.0);
+  assert.ok((e1.resonanceMarkRemaining ?? 0) > 3.0);
   const dealt = dealDamageToEnemy(s1, e1, 100, { sourceTower: null, isTrueDamage: true });
-  assert.ok(Math.abs(dealt - 135) < 0.01, `Expected 135 with +35% vuln, got ${dealt}`);
+  assert.ok(Math.abs(dealt - 124) < 0.01, `Expected 124 with 2 statuses (+24%), got ${dealt}`);
 
-  // 2. slate_shatter (pure 45% chill for 3.0s, no vuln overlap)
+  // 2. slate_shatter (armor shred -40 for 4.0s, no vuln/chill overlap)
   const s2 = createSpireRunState(20260306);
   const shCard = createTerraformCard(s2, 'slate', { slateId: 'slate_shatter' });
   s2.spire!.terraformHand.push(shCard);
@@ -186,7 +188,7 @@ test('M3: All 4 Runic Path Slates (vuln, shatter, catalyze, alchemy) function ac
   s2.phase = 'COMBAT';
   const e2 = spawnEnemy(s2, 'JUGGER', 500, { x: 0, y: 0, path: [pHex, spireHex(7, 6)], pathIndex: 1, progress: 0, currentHex: pHex });
   stepSimulation(s2, FIXED_DT);
-  assert.ok(e2.chillRatio >= 0.45 && (e2.vulnRemaining ?? 0) === 0);
+  assert.ok(e2.shatterAmount >= 40 && e2.shatterRemaining > 3.0 && (e2.vulnRemaining ?? 0) === 0);
 
   // 3. slate_catalyze (detonates 40% of remaining poison as true damage with 2.5s CD)
   const s3 = createSpireRunState(20260307);

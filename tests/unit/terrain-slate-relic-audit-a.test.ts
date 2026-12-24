@@ -140,15 +140,15 @@ describe('Terrain, Slate, Checkpoint & Relic Audit (PR-A)', () => {
     expect(dBog / dMire).toBeCloseTo(0.6 / 0.75, 1);
   });
 
-  it('executes venom_flare splash and astral_chain chain via dealDamageToEnemy', () => {
-    const state = createSpireRunState(107, { schoolId: 'sculptor' });
+  it('executes steam_vent splash (non-Sculptor) and slate_echo refract (Sculptor) via dealDamageToEnemy', () => {
+    const state = createSpireRunState(107, { schoolId: 'tinker' });
     state.phase = 'COMBAT';
     state.wave = 1;
     const targetHex = state.path[2]!;
     const prevHex = state.path[1]!;
     const prevPx = axialToUnitPixel(prevHex);
     const targetPx = axialToUnitPixel(targetHex);
-    const e1 = spawnEnemy(state, 'GRUNT', 2000, {
+    spawnEnemy(state, 'GRUNT', 2000, {
       x: (prevPx.x + targetPx.x) / 2,
       y: (prevPx.y + targetPx.y) / 2,
       path: state.path.slice(),
@@ -156,8 +156,8 @@ describe('Terrain, Slate, Checkpoint & Relic Audit (PR-A)', () => {
       progress: 1.5,
       currentHex: prevHex,
     });
-    e1.poisonStacks.push({ dps: 1, remaining: 5 });
     state.terrain[hexKey(targetHex)] = 'lava';
+    state.fusedTerrain = { [hexKey(targetHex)]: 'steam_vent' };
     const e2 = spawnEnemy(state, 'GRUNT', 2000, {
       x: targetPx.x,
       y: targetPx.y,
@@ -170,18 +170,20 @@ describe('Terrain, Slate, Checkpoint & Relic Audit (PR-A)', () => {
     const hp2Before = e2.hp;
     for (let i = 0; i < 30; i++) stepCombatTick(state, 0.05);
     expect(e2.hp).toBeLessThan(hp2Before);
-    expect(state.visualEvents.some((v) => v.text?.includes('毒焰'))).toBe(true);
+    expect(state.visualEvents.some((v) => v.text?.includes('熱震'))).toBe(true);
 
-    // Astral chain
-    const s2 = createSpireRunState(108, { schoolId: 'tinker' });
+    // Sculptor slate_echo refract
+    const s2 = createSpireRunState(108, { schoolId: 'sculptor' });
     s2.phase = 'COMBAT';
     s2.wave = 1;
     const hTarget = s2.path[2]!;
     const hPrev = s2.path[1]!;
+    const echoHex = hexNeighbors(hTarget).find((n) => s2.tiles[hexKey(n)] === 'empty')!;
     const pPrev = axialToUnitPixel(hPrev);
     const pTarget = axialToUnitPixel(hTarget);
-    s2.slates = { [hexKey(hTarget)]: 'slate_axis' };
-    const a1 = spawnEnemy(s2, 'GRUNT', 2000, {
+    s2.terrain[hexKey(hTarget)] = 'lava';
+    s2.slates = { [hexKey(echoHex)]: 'slate_echo' };
+    spawnEnemy(s2, 'GRUNT', 2000, {
       x: (pPrev.x + pTarget.x) / 2,
       y: (pPrev.y + pTarget.y) / 2,
       path: s2.path.slice(),
@@ -189,7 +191,6 @@ describe('Terrain, Slate, Checkpoint & Relic Audit (PR-A)', () => {
       progress: 1.5,
       currentHex: hPrev,
     });
-    a1.vulnRemaining = 5;
     const a2 = spawnEnemy(s2, 'GRUNT', 2000, {
       x: pTarget.x,
       y: pTarget.y,
@@ -201,7 +202,7 @@ describe('Terrain, Slate, Checkpoint & Relic Audit (PR-A)', () => {
     const a2Before = a2.hp;
     for (let i = 0; i < 30; i++) stepCombatTick(s2, 0.05);
     expect(a2.hp).toBeLessThan(a2Before);
-    expect(s2.visualEvents.some((v) => v.text?.includes('星鏈'))).toBe(true);
+    expect(s2.visualEvents.some((v) => v.kind === 'beam' && v.color === '#60a5fa')).toBe(true);
   });
 
   it('wires S2R-C08 checkpoint pushback once per enemy per checkpoint', () => {
@@ -323,19 +324,24 @@ describe('Terrain, Slate, Checkpoint & Relic Audit (PR-A)', () => {
     const eBase = spawnEnemy(state, 'GRUNT', 10000);
     const dBase = applySculptorHexStepDamage(state, eBase, hex);
 
+    // 脈動碑 (slate_path_haste): +35% aftershock when enemy is chilled/frozen/stunned
     state.slates = { [hexKey(adj)]: 'slate_path_haste' };
     const eHaste = spawnEnemy(state, 'GRUNT', 10000);
-    const dHaste = applySculptorHexStepDamage(state, eHaste, hex);
-    expect(dHaste / dBase).toBeCloseTo(1.25, 2);
+    eHaste.chillRemaining = 2.0;
+    applySculptorHexStepDamage(state, eHaste, hex);
+    expect((10000 - eHaste.hp) / dBase).toBeCloseTo(1.35, 2);
 
+    // 樞紐碑 (slate_axis): +15% per neighbor fused terrain or path slate around the axis (cap +60%)
     state.enemies = [];
-    state.slates = { [hexKey(adj)]: 'slate_axis' };
+    const axisNbrs = hexNeighbors(adj);
+    state.slates = {
+      [hexKey(adj)]: 'slate_axis',
+      [hexKey(axisNbrs[0]!)]: 'slate_vuln',
+      [hexKey(axisNbrs[1]!)]: 'slate_shatter',
+    };
     const eAxis = spawnEnemy(state, 'GRUNT', 10000);
-    const eNeighbor = spawnEnemy(state, 'GRUNT', 10000);
-    eNeighbor.currentHex = hex;
     const dAxis = applySculptorHexStepDamage(state, eAxis, hex);
-    expect(dAxis / dBase).toBeCloseTo(1.2, 2);
-    expect(eNeighbor.hp).toBeLessThan(10000);
+    expect(dAxis / dBase).toBeCloseTo(1.3, 2);
 
     state.slates = { [hexKey(adj)]: 'slate_rift_amp' };
     const eRift = spawnEnemy(state, 'GRUNT', 10000);

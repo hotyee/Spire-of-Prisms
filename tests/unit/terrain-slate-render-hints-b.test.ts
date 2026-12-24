@@ -52,7 +52,7 @@ describe('Terrain, Slate & Fused Hover Hints (PR-B)', () => {
 
     state.slates = { [k]: 'slate_rift_amp' };
     expect(getTileHoverHint(state, c)?.label).toContain('裂谷倍增');
-    expect(getTileHoverHint(state, c)?.label).toContain('上限 6');
+    expect(getTileHoverHint(state, c)?.label).toContain('上限 8');
 
     state.slates = { [k]: 'slate_axis' };
     expect(getTileHoverHint(state, c)?.label).toContain('折光樞紐');

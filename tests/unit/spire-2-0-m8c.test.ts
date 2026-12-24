@@ -5,14 +5,15 @@ import {
   assertInvariants,
   createSpireRunState,
   getAvailableDualSlatesForSchool,
+  getSlateDisplayForSchool,
   hashState,
-  resolveTerrainReaction,
+  previewTerrainFusion,
   tryFuseAdjacentTerrain,
 } from '../../src/core/simulation';
 import { getSpireCenter } from '../../src/core/spire';
 import { hexKey, hexNeighbors } from '../../src/core/hex';
 
-describe('Spire 2.0 M8-C: Dual-mode slates, terrain reactions, pulse & fusion', () => {
+describe('Spire 2.0 M8-C: Dual-mode slates, fusion preview, pulse & fusion', () => {
   it('defines 10 dual-mode slates and excludes tower-only slates from Sculptor pool', () => {
     expect(DUAL_SLATE_IDS.length).toBe(10);
     const tinkerSlates = getAvailableDualSlatesForSchool('tinker');
@@ -26,26 +27,23 @@ describe('Spire 2.0 M8-C: Dual-mode slates, terrain reactions, pulse & fusion', 
     expect(sculptorSlates.some((s) => s.id === 'slate2_rift_amp')).toBe(true);
   });
 
-  it('resolves all 4 cross-terrain reactions cleanly', () => {
-    const base = {
-      hasLavaOrMagma: false,
-      hasMireOrStasis: false,
-      hasSteamVent: false,
-      hasPlateau: false,
-      hasPrismOrAxis: false,
-      isChilled: false,
-      isFrozen: false,
-      isPoisoned: false,
-      isBurning: false,
-      isShocked: false,
-      maxHp: 1000,
-      isBoss: false,
-    };
-    expect(resolveTerrainReaction({ ...base, hasLavaOrMagma: true, hasMireOrStasis: true })?.id).toBe('thermal_shock');
-    expect(resolveTerrainReaction({ ...base, isPoisoned: true, isBurning: true })?.id).toBe('venom_flare');
-    expect(resolveTerrainReaction({ ...base, isFrozen: true, hasPlateau: true })?.id).toBe('cryo_shatter');
-    expect(resolveTerrainReaction({ ...base, isShocked: true, hasPrismOrAxis: true })?.id).toBe('astral_chain');
-    expect(resolveTerrainReaction(base)).toBeNull();
+  it('returns school-appropriate slate display copy and read-only fusion previews', () => {
+    const gemCopy = getSlateDisplayForSchool('slate_axis', 'tinker');
+    const sculptorCopy = getSlateDisplayForSchool('slate_axis', 'sculptor');
+    expect(gemCopy.description).toContain('塔');
+    expect(sculptorCopy.description).toContain('樞紐碑');
+
+    const s = createSpireRunState(1009, { schoolId: 'tinker' });
+    const c = getSpireCenter();
+    const nLava = hexNeighbors(c)[0]!;
+    expect(previewTerrainFusion(s, c, 'lava')).toBeNull();
+    s.terrain![hexKey(nLava)] = 'lava';
+    const magmaPrev = previewTerrainFusion(s, c, 'lava');
+    expect(magmaPrev?.result).toBe('magma_core');
+    expect(s.fusedTerrain?.[hexKey(c)]).toBeUndefined(); // read-only
+    const steamPrev = previewTerrainFusion(s, c, 'mire');
+    expect(steamPrev?.result).toBe('steam_vent');
+    expect(steamPrev?.partners.length).toBe(1);
   });
 
   it('applies merge refraction pulse to 1-ring neighbors and fuses adjacent Sculptor terrain into Tier II', () => {

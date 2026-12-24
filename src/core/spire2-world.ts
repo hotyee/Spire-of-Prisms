@@ -1,7 +1,7 @@
 import { hexKey, hexNeighbors } from './hex';
-import type { GameState, HexCoord, SchoolId } from './types';
+import type { GameState, HexCoord, RunicSlateId, SchoolId } from './types';
 
-// --- 1. 10 Dual-Mode Resonance Slates (Spire 2.0 Master Spec §3.2) ---
+// --- 1. 10 Dual-Mode Resonance Slates (Spire 2.0 Overhaul) ---
 
 export type DualSlateId =
   | 'slate2_vuln'
@@ -29,17 +29,17 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
   slate2_vuln: {
     id: 'slate2_vuln',
     category: 'path',
-    name: '⚡ 易傷石板',
+    name: '⚡ 異常共鳴石板',
     towerEffect: null,
-    terrainEffect: '踏過 3.5s 承受所有傷害 +35%',
+    terrainEffect: '標記敵人 4s，每帶 1 種異常承受所有傷害 +12%（上限 +60%）',
     sculptorAllowed: true,
   },
   slate2_catalyze: {
     id: 'slate2_catalyze',
     category: 'path',
-    name: '☠️ 劇毒催化石板',
+    name: '🔥 異常催化石板',
     towerEffect: null,
-    terrainEffect: '無毒時疊 2 層劇毒；有毒時引爆 40% 剩餘毒傷＋補 1 層（CD 2.5s）',
+    terrainEffect: '引爆 40% 剩餘劇毒＋燃燒（真傷＋1 格 50% 濺射）並刷新時間（CD 2.5s）；無異常則疊 2 層劇毒',
     sculptorAllowed: true,
   },
   slate2_alchemy: {
@@ -53,17 +53,17 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
   slate2_shatter: {
     id: 'slate2_shatter',
     category: 'path',
-    name: '🌀 緩速石板',
+    name: '🔨 破甲石板',
     towerEffect: null,
-    terrainEffect: '施加 3s 強效緩速 45%',
+    terrainEffect: '踩過 4s 護甲 -40；若已破甲再踏入觸發碎甲真傷',
     sculptorAllowed: true,
   },
   slate2_rift_amp: {
     id: 'slate2_rift_amp',
     category: 'path',
-    name: '裂谷倍增板',
+    name: '裂谷倍增石板',
     towerEffect: null,
-    terrainEffect: '依敵人已踏過地貌／融合層數（上限 6），額外 +15%/層 地形傷',
+    terrainEffect: '依敵人已踏過地貌／融合層數（上限 8），額外 +15%/層 地形處決傷',
     sculptorAllowed: true,
     sculptorOnly: true,
   },
@@ -80,14 +80,14 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
     category: 'altar',
     name: '🛣️ 鄰路加速板',
     towerEffect: '鄰近每 1 格路徑 +14% 攻速',
-    terrainEffect: '放大鄰近 1 環地貌與石板傷 +25%',
+    terrainEffect: '【脈動碑】鄰環敵人受緩速／凍結／停頓時追加 35% 餘震傷',
     sculptorAllowed: true,
   },
   slate2_purity: {
     id: 'slate2_purity',
     category: 'altar',
-    name: '💠 三色純度板',
-    towerEffect: '視為額外多鑲嵌 1 顆同色輔助',
+    name: '💠 純度增幅板',
+    towerEffect: '僅純單色塔生效，視為額外多鑲嵌 1 顆同階本色輔助',
     terrainEffect: '（刻紋師池排除）',
     sculptorAllowed: false,
   },
@@ -96,7 +96,7 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
     category: 'altar',
     name: '⛓️ 共振擴散板',
     towerEffect: '直擊對 1 名鄰敵折射 35% 傷',
-    terrainEffect: '放大周圍 1 環地貌／陷阱傷 +35%',
+    terrainEffect: '【擴散碑】鄰環地貌傷 +25% 並對 1 名鄰敵折射 45%',
     sculptorAllowed: true,
   },
   slate2_axis: {
@@ -104,12 +104,40 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
     category: 'altar',
     name: '🪞 折光樞紐板',
     towerEffect: '每鄰接 1 座塔／戰術建築 +12% 傷（上限 +36%）',
-    terrainEffect: '鄰近 1 環地貌傷 +20% 並對 1 名鄰敵折射 40%',
+    terrainEffect: '【樞紐碑】鄰環每格融合地形／路徑石板 +15% 地貌傷（上限 +60%）',
     sculptorAllowed: true,
   },
 };
 
 export const DUAL_SLATE_IDS: readonly DualSlateId[] = Object.keys(DUAL_SLATE_DEFS) as DualSlateId[];
+
+const LEGACY_TO_DUAL_SLATE: Record<RunicSlateId, DualSlateId> = {
+  slate_vuln: 'slate2_vuln',
+  slate_catalyze: 'slate2_catalyze',
+  slate_alchemy: 'slate2_alchemy',
+  slate_shatter: 'slate2_shatter',
+  slate_rift_amp: 'slate2_rift_amp',
+  slate_sniper: 'slate2_sniper',
+  slate_path_haste: 'slate2_haste',
+  slate_purity: 'slate2_purity',
+  slate_echo: 'slate2_echo',
+  slate_axis: 'slate2_axis',
+};
+
+/** Returns school-appropriate slate name and effect copy (tower copy for gem schools, monolith/path copy for Sculptor). */
+export function getSlateDisplayForSchool(
+  slateId: RunicSlateId,
+  schoolId: SchoolId,
+): { name: string; description: string } {
+  const def = DUAL_SLATE_DEFS[LEGACY_TO_DUAL_SLATE[slateId]];
+  if (schoolId === 'sculptor') {
+    return { name: def.name, description: def.terrainEffect };
+  }
+  return {
+    name: def.name,
+    description: def.towerEffect ?? def.terrainEffect,
+  };
+}
 
 /** Returns dual-mode slates legal for the given school (excludes tower-only for Sculptor and Sculptor-only for others). */
 export function getAvailableDualSlatesForSchool(schoolId: SchoolId): DualSlateDef[] {
@@ -118,98 +146,36 @@ export function getAvailableDualSlatesForSchool(schoolId: SchoolId): DualSlateDe
   );
 }
 
-// --- 2. 4 Cross-Terrain Reactions (Spire 2.0 Master Spec §3.2) ---
-
-export type TerrainReactionId = 'thermal_shock' | 'venom_flare' | 'cryo_shatter' | 'astral_chain';
-
-export interface TerrainReactionResult {
-  id: TerrainReactionId;
-  bonusTrueDamage: number;
-  armorShred: number;
-  splashRadius: number;
-  chainTargets: number;
-}
-
-/** Resolves a deterministic cross-terrain reaction from active status flags & hex tile features. */
-export function resolveTerrainReaction(params: {
-  hasLavaOrMagma: boolean;
-  hasMireOrStasis: boolean;
-  hasSteamVent: boolean;
-  hasPlateau: boolean;
-  hasPrismOrAxis: boolean;
-  isChilled: boolean;
-  isFrozen?: boolean;
-  isPoisoned: boolean;
-  isBurning?: boolean;
-  isShocked?: boolean;
-  isVuln?: boolean;
-  maxHp: number;
-  isBoss: boolean;
-}): TerrainReactionResult | null {
-  const {
-    hasLavaOrMagma,
-    hasMireOrStasis,
-    hasSteamVent,
-    hasPlateau,
-    hasPrismOrAxis,
-    isChilled,
-    isFrozen = false,
-    isPoisoned,
-    isBurning = false,
-    isShocked = false,
-    isVuln = false,
-    maxHp,
-    isBoss,
-  } = params;
-
-  if ((isChilled || isFrozen) && (hasPlateau || hasSteamVent)) {
-    return {
-      id: 'cryo_shatter',
-      bonusTrueDamage: Math.round(Math.min(isBoss ? 1500 : maxHp, Math.max(30, maxHp * 0.05))),
-      armorShred: 0,
-      splashRadius: 0,
-      chainTargets: 0,
-    };
-  }
-  if (hasSteamVent || (hasLavaOrMagma && (isChilled || hasMireOrStasis))) {
-    return {
-      id: 'thermal_shock',
-      bonusTrueDamage: Math.round(Math.min(isBoss ? 1200 : 400, Math.max(24, maxHp * 0.04))),
-      armorShred: 0,
-      splashRadius: 0,
-      chainTargets: 0,
-    };
-  }
-  if (isPoisoned && (hasLavaOrMagma || isBurning)) {
-    return {
-      id: 'venom_flare',
-      bonusTrueDamage: Math.round(Math.min(isBoss ? 1000 : 350, Math.max(20, maxHp * 0.035))),
-      armorShred: 0,
-      splashRadius: 1,
-      chainTargets: 0,
-    };
-  }
-  if ((isVuln || isShocked) && hasPrismOrAxis) {
-    return {
-      id: 'astral_chain',
-      bonusTrueDamage: Math.round(Math.min(isBoss ? 800 : 280, Math.max(18, maxHp * 0.03))),
-      armorShred: 0,
-      splashRadius: 0,
-      chainTargets: 2,
-    };
-  }
-  return null;
-}
-
-// --- 3. Merge Refraction Pulse & Sculptor Tier II Terrain Fusion ---
+// --- 2. Merge Refraction Pulse & Unified Tier II Terrain Fusion ---
 
 export type FusedTerrainKind = 'magma_core' | 'stasis_bog' | 'steam_vent';
 
 export const FUSED_TERRAIN_META: Record<FusedTerrainKind, { name: string; summary: string }> = {
-  magma_core: { name: '🌋 星核岩漿', summary: '1.5× 地形傷＋強易傷 4s' },
-  stasis_bog: { name: '🟣 時滯沼澤', summary: '0.85× 地形傷＋緩速 40%＋多層劇毒' },
-  steam_vent: { name: '💨 蒸汽裂口', summary: '1.15× 地形傷＋鄰格 60% 濺射真傷＋熱震易傷' },
+  magma_core: { name: '🌋 星核岩漿', summary: '1.5× 地形火傷＋強易傷 4s (+30%)＋強燃燒' },
+  stasis_bog: { name: '🟣 時滯沼澤', summary: '緩速 40%＋2 層劇毒＋延長既有異常 1s' },
+  steam_vent: { name: '💨 蒸汽裂口', summary: '踏入觸發熱震真傷＋1 格濺射＋易傷 3s（CD 2s）' },
 };
+
+/** Read-only preview of what Tier II terrain fusion would occur if `placedKind` is placed at `coord`. */
+export function previewTerrainFusion(
+  state: GameState,
+  coord: HexCoord,
+  placedKind: 'lava' | 'mire',
+): { result: FusedTerrainKind; partners: HexCoord[] } | null {
+  let result: FusedTerrainKind | null = null;
+  const partners: HexCoord[] = [];
+  for (const n of hexNeighbors(coord)) {
+    const nKind = state.terrain?.[hexKey(n)];
+    if (nKind !== 'lava' && nKind !== 'mire') continue;
+    partners.push(n);
+    const fused: FusedTerrainKind =
+      placedKind !== nKind ? 'steam_vent' : placedKind === 'lava' ? 'magma_core' : 'stasis_bog';
+    if (!result || fused === 'steam_vent') {
+      result = fused;
+    }
+  }
+  return result ? { result, partners } : null;
+}
 
 /** Marks all 1-ring adjacent hexes around a merged tower as charged (+30% next wave). */
 export function applyMergeRefractionPulse(state: GameState, center: HexCoord): number {

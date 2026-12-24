@@ -3,18 +3,18 @@
     "slate_vuln": {
       "id": "slate_vuln",
       "category": "path",
-      "name": "⚡ 易傷石板",
+      "name": "⚡ 異常共鳴石板",
       "badge": "⚡",
       "color": "#facc15",
-      "description": "路徑石板：怪物踩過時 3.5 秒內承受所有傷害 +35%"
+      "description": "路徑石板：標記敵人 4 秒，每帶 1 種異常狀態承受所有傷害 +12%（上限 +60%）"
     },
     "slate_catalyze": {
       "id": "slate_catalyze",
       "category": "path",
-      "name": "☠️ 劇毒催化石板",
+      "name": "🔥 異常催化石板",
       "badge": "🔥",
       "color": "#f97316",
-      "description": "路徑石板：踩過施加 2 層劇毒；若已有劇毒則立即引爆 40% 剩餘毒傷並補毒（CD 2.5s）"
+      "description": "路徑石板：引爆敵人 40% 剩餘劇毒與燃燒（真傷＋1 格濺射）並刷新時間（CD 2.5s）；無異常則疊 2 層劇毒"
     },
     "slate_alchemy": {
       "id": "slate_alchemy",
@@ -27,10 +27,10 @@
     "slate_shatter": {
       "id": "slate_shatter",
       "category": "path",
-      "name": "🌀 緩速石板",
-      "badge": "🌀",
-      "color": "#38bdf8",
-      "description": "路徑石板：踩過時施加 3 秒 45% 強效緩速"
+      "name": "🔨 破甲石板",
+      "badge": "🔨",
+      "color": "#c084fc",
+      "description": "路徑石板：踩過 4 秒護甲 -40；若已處於破甲則額外觸發碎甲真傷"
     },
     "slate_rift_amp": {
       "id": "slate_rift_amp",
@@ -38,7 +38,7 @@
       "name": "裂谷倍增石板",
       "badge": "裂",
       "color": "#f43f5e",
-      "description": "路徑石板：依敵人已踏過地貌／融合層數（上限 6），額外造成 +15%/層 地形傷"
+      "description": "路徑石板（刻紋師專屬）：依敵人已踏過地貌／融合層數（上限 8），額外觸發 +15%/層 地形處決傷"
     },
     "slate_sniper": {
       "id": "slate_sniper",
@@ -54,7 +54,7 @@
       "name": "🛣️ 鄰路加速石板",
       "badge": "🛣",
       "color": "#4ade80",
-      "description": "祭壇石板（可鋪於空地或塔下）：塔鄰近每格路徑 +14% 攻速；地貌鄰環傷 +25%"
+      "description": "祭壇石板：塔鄰近每格路徑 +14% 攻速；刻紋師【脈動碑】鄰環敵人受緩速／停頓時追加 35% 餘震傷"
     },
     "slate_purity": {
       "id": "slate_purity",
@@ -62,7 +62,7 @@
       "name": "💠 純度增幅石板",
       "badge": "💠",
       "color": "#f472b6",
-      "description": "祭壇石板（可鋪於空地或塔下）：此格上的塔視為額外多鑲嵌 1 顆同階本色輔助寶石"
+      "description": "祭壇石板（可鋪於空地或塔下）：僅純單色塔生效，視為額外多鑲嵌 1 顆同階本色輔助寶石"
     },
     "slate_echo": {
       "id": "slate_echo",
@@ -70,7 +70,7 @@
       "name": "⛓️ 共振擴散石板",
       "badge": "⛓",
       "color": "#60a5fa",
-      "description": "祭壇石板（可鋪於空地或塔下）：塔直擊折射 35% 傷；放大鄰環地貌與反應傷 +35%"
+      "description": "祭壇石板：塔直擊對 1 鄰敵折射 35% 傷；刻紋師【擴散碑】鄰環地貌傷 +25% 並對 1 鄰敵折射 45%"
     },
     "slate_axis": {
       "id": "slate_axis",
@@ -78,7 +78,7 @@
       "name": "🪞 折光樞紐石板",
       "badge": "樞",
       "color": "#2dd4bf",
-      "description": "祭壇石板（可鋪於空地或塔下）：每鄰接 1 座塔／戰術建築 +12% 傷（上限 +36%）；鄰環地貌 +20% 並折射 1 鄰敵"
+      "description": "祭壇石板：鄰接每塔／建築 +12% 傷（上限 +36%）；刻紋師【樞紐碑】鄰環每格融合地形／路徑石板使該環地貌傷 +15%（上限 +60%）"
     }
   },
   "terrainCards": {
@@ -97,25 +97,19 @@
     "lava": {
       "name": "🌋 熔岩裂隙",
       "badge": "🌋",
-      "description": "鋪設熔岩帶（每秒 2.5% 最大生命火傷並施加易傷 +25%，可使用 2 次）",
+      "description": "鋪設熔岩帶（施加燃燒＋易傷 +25% 並持續火傷；鄰接熔岩→🌋星核岩漿、鄰接泥沼→💨蒸汽裂口，可使用 2 次）",
       "charges": 2
     },
     "mire": {
       "name": "🟣 晶化泥沼",
       "badge": "🟣",
-      "description": "鋪設泥沼帶（敵人緩速 -25% 並疊加劇毒，可使用 2 次）",
+      "description": "鋪設泥沼帶（緩速 -25% 並疊加劇毒；鄰接泥沼→🟣時滯沼澤、鄰接熔岩→💨蒸汽裂口，可使用 2 次）",
       "charges": 2
-    },
-    "chasm": {
-      "name": "🕳 深淵裂隙",
-      "badge": "🕳",
-      "description": "挖出深淵（阻擋地面怪，藍光貫穿延距 +2 並 +15% 聚焦傷）",
-      "charges": 1
     },
     "ancient_prism": {
       "name": "◇ 古代稜鏡",
       "badge": "✦",
-      "description": "直接立起已覺醒古代稜鏡（2 格內塔 +15% 傷 / +1 射程 / 折射藍光）",
+      "description": "折光稜鏡師建築：2 格內塔 +15% 傷 / +1 射程 / 折射藍光（備戰期可免費搬移）",
       "charges": 1
     },
     "demolish_kit": {

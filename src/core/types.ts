@@ -203,14 +203,17 @@ export interface Enemy {
   collapseCooldown?: number; // M3.20 AW-RBY elemental collapse 2.0s CD
   prismMarkRemaining?: number; // M3.24 AW-PRISM 3.0s mark (+15% dmg from 2/3-color awakened towers)
   // M3 Spire Runic Slates & Checkpoint Affixes
-  vulnRemaining?: number; // slate_vuln / lava / refraction: bonus damage taken
+  vulnRemaining?: number; // lava / magma_core / steam_vent / refraction: bonus damage taken
   vulnBonus?: number; // damage taken multiplier bonus while vulnerable (default 0.25)
+  resonanceMarkRemaining?: number; // slate_vuln: 4.0s status-resonance mark (+12% per status, cap +60%)
   /** M7-C: Sculptor terrain resonance stacks accumulated per modified hex stepped on (0..20). */
   terrainResonanceStacks?: number;
   slateCatalyzeCd?: number; // slate_catalyze: 2.5s per-enemy cooldown
-  terrainReactionCd?: number; // neighbor-aura cryo_shatter / astral_chain: 2.0s per-enemy cooldown
+  terrainReactionCd?: number; // legacy field retained for save compatibility
+  steamVentCd?: number; // steam_vent: 2.0s per-enemy burst cooldown (non-Sculptor)
+  stasisExtendCd?: number; // stasis_bog: 2.5s per-enemy status extension cooldown
   antiHealRemaining?: number; // S2R-S04: blocks healing for 2.0s on Boss/Elite
-  riftAmpStacks?: number; // slate_rift_amp: terrain step stacks (0..6)
+  riftAmpStacks?: number; // slate_rift_amp: terrain step stacks (0..8)
   triggeredCheckpoints?: string[]; // hexKeys of checkpoints already triggered by this enemy
   // Visual flash
   hitFlash: number;
@@ -486,7 +489,6 @@ export type TerraformCardKind =
   | 'vein'
   | 'lava'
   | 'mire'
-  | 'chasm'
   | 'ancient_prism'
   | 'ember_crucible'
   | 'arc_pylon'

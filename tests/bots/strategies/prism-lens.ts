@@ -93,7 +93,7 @@ export const prismLensStrategy: SchoolBotStrategy = {
     if (card.kind === 'ancient_prism') return 95;
     if (card.kind === 'slate') return 80;
     if (card.kind === 'checkpoint' && state.map.checkpoints.length < 2) return 75;
-    if (card.kind === 'chasm' || card.kind === 'plateau' || card.kind === 'vein') return 65;
+    if (card.kind === 'plateau' || card.kind === 'vein') return 65;
     return 35;
   },
 

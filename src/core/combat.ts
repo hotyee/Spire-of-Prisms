@@ -285,6 +285,18 @@ export function applyElementalPayloads(
   return { directDmgBonus, extraCritChance, triggerDetonate };
 }
 
+/** Counts distinct active debuff/status types on an enemy (0..6: burn, stun, chill/freeze, vuln, shatter, poison). */
+export function countEnemyActiveStatuses(enemy: Enemy): number {
+  let count = 0;
+  if (enemy.burnRemaining > 0) count++;
+  if ((enemy.stunRemaining ?? 0) > 0) count++;
+  if (enemy.chillRemaining > 0 || enemy.freezeRemaining > 0) count++;
+  if ((enemy.vulnRemaining ?? 0) > 0) count++;
+  if (enemy.shatterRemaining > 0) count++;
+  if (enemy.poisonStacks.length > 0) count++;
+  return count;
+}
+
 export function dealDamageToEnemy(
   state: GameState,
   enemy: Enemy,
@@ -363,6 +375,10 @@ export function dealDamageToEnemy(
   }
   if ((enemy.vulnRemaining ?? 0) > 0) {
     relicBonus += enemy.vulnBonus ?? 0.25;
+  }
+  if ((enemy.resonanceMarkRemaining ?? 0) > 0) {
+    const statusCount = Math.min(5, countEnemyActiveStatuses(enemy));
+    relicBonus += statusCount * 0.12;
   }
 
   const shockMult = 1 + (enemy.shockRemaining > 0 ? enemy.shockBonus : 0);

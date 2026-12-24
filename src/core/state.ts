@@ -161,6 +161,11 @@ export function getTowerSlate(tower: Tower, state?: GameState): import('./types'
   return state.slates[hexKey(tower.coord)];
 }
 
+/** True when every socketed support gem on the tower matches the tower's base color (or tower has no sockets). */
+export function isPureMonoColorTower(tower: Tower): boolean {
+  return tower.elementSockets.every((s) => s.color === tower.color);
+}
+
 export function getTowerSameColorPurityBonus(
   tower: Tower,
   state?: GameState,
@@ -178,7 +183,10 @@ export function getTowerSameColorPurityBonus(
     }
   }
   const slate = getTowerSlate(tower, state);
-  if (slate === 'slate_purity' || (slate as string | undefined) === 'slate2_purity') {
+  if (
+    (slate === 'slate_purity' || (slate as string | undefined) === 'slate2_purity') &&
+    isPureMonoColorTower(tower)
+  ) {
     count++;
     damageBonus += Math.max(0.08, 0.12 * (tower.tier / 2));
   }
@@ -360,7 +368,11 @@ export function getTowerSameColorCount(tower: Tower, state?: GameState): number 
   for (const s of tower.elementSockets) {
     if (s.color === tower.color) count++;
   }
-  if (getTowerSlate(tower, state) === 'slate_purity') {
+  const slate = getTowerSlate(tower, state);
+  if (
+    (slate === 'slate_purity' || (slate as string | undefined) === 'slate2_purity') &&
+    isPureMonoColorTower(tower)
+  ) {
     count++;
   }
   return count;
