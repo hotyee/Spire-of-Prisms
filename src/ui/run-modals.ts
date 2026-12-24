@@ -186,11 +186,13 @@ export function renderRunModal(deps: RunModalDeps): void {
               .join('')}
           </div>
           ${
-            state.spire && state.spire.terraformHand.length > 0
+            state.spire
               ? (() => {
+                  const serviceable = state.spire.terraformHand.filter((c) => c.kind !== 'checkpoint');
+                  if (serviceable.length === 0) return '';
                   const copyCost = getMarketCopyCost(state);
                   const upgCost = getMarketUpgradeCost(state);
-                  const rows = state.spire.terraformHand
+                  const rows = serviceable
                     .map(
                       (c) => `
                         <div class="shop-service-row">

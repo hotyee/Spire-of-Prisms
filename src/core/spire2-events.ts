@@ -33,6 +33,10 @@ function duplicateCard(state: GameState, src: TerraformCard): TerraformCard {
   return { ...src, uid: `tf_${state.nextEntityId++}` };
 }
 
+function getFirstModifiableCard(hand: readonly TerraformCard[]): TerraformCard | undefined {
+  return hand.find((c) => c.kind !== 'checkpoint');
+}
+
 /** Resolves one of the 12 Spire 2.0 dual-tension events deterministically. */
 export function resolveSpire2EventChoice(
   state: GameState,
@@ -60,8 +64,9 @@ export function resolveSpire2EventChoice(
     case 's2e_eclipse_mirror_hall': {
       if (choiceIndex === 0) {
         const win = withRng(state, (r) => r.next() < 0.5);
-        if (win && sp.terraformHand.length > 0) {
-          sp.terraformHand.push(duplicateCard(state, sp.terraformHand[0]!));
+        const target = getFirstModifiableCard(sp.terraformHand);
+        if (win && target) {
+          sp.terraformHand.push(duplicateCard(state, target));
         } else if (win) {
           sp.terraformHand.push(createTerraformCard(state, 'slate'));
         } else {
@@ -101,9 +106,9 @@ export function resolveSpire2EventChoice(
     }
     case 's2e_forgotten_anvil': {
       if (choiceIndex === 0) {
-        if (sp.terraformHand.length > 0) {
-          const card = sp.terraformHand[0]!;
-          card.charges = (card.charges ?? 1) + 1;
+        const target = getFirstModifiableCard(sp.terraformHand);
+        if (target) {
+          target.charges = (target.charges ?? 1) + 1;
         } else {
           sp.terraformHand.push(createTerraformCard(state, 'slate'));
         }
@@ -256,7 +261,7 @@ export function copyTerraformCardInMarket(state: GameState, cardUid: string): bo
   if (!sp) return false;
   const src = sp.terraformHand.find((c) => c.uid === cardUid);
   const cost = getMarketCopyCost(state);
-  if (!src || state.gold < cost) return false;
+  if (!src || src.kind === 'checkpoint' || state.gold < cost) return false;
   state.gold -= cost;
   sp.terraformHand.push(duplicateCard(state, src));
   pushSound(state, 'merge');
@@ -268,7 +273,7 @@ export function upgradeTerraformCardInMarket(state: GameState, cardUid: string):
   if (!sp) return false;
   const card = sp.terraformHand.find((c) => c.uid === cardUid);
   const cost = getMarketUpgradeCost(state);
-  if (!card || state.gold < cost) return false;
+  if (!card || card.kind === 'checkpoint' || state.gold < cost) return false;
   state.gold -= cost;
   card.charges = (card.charges ?? 1) + 1;
   pushSound(state, 'awakening');
@@ -298,15 +303,16 @@ export function resolveSpire2Campfire(state: GameState, choice: Spire2CampfireCh
     if (isCampfireHealBlocked(state)) return false; // S2R-B01 裂光王冠
     state.hp = Math.min(state.maxHp, state.hp + 5);
   } else if (choice === 'upgrade') {
-    if (sp.terraformHand.length > 0) {
-      const card = sp.terraformHand[0]!;
-      card.charges = (card.charges ?? 1) + 1;
+    const target = getFirstModifiableCard(sp.terraformHand);
+    if (target) {
+      target.charges = (target.charges ?? 1) + 1;
     } else {
       sp.terraformHand.push(createTerraformCard(state, 'slate'));
     }
   } else if (choice === 'copy') {
-    if (sp.terraformHand.length === 0) return false;
-    sp.terraformHand.push(duplicateCard(state, sp.terraformHand[0]!));
+    const target = getFirstModifiableCard(sp.terraformHand);
+    if (!target) return false;
+    sp.terraformHand.push(duplicateCard(state, target));
   } else if (choice === 'salvage') {
     state.gold += 45;
   } else {

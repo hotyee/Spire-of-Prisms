@@ -40,7 +40,7 @@ describe('Spire 2.0 M10-A: End-to-end live cutover integration across all 4 scho
 
       // Black Market copy + upgrade
       s.gold += 200;
-      const firstCard = s.spire!.terraformHand[0]!;
+      const firstCard = s.spire!.terraformHand.find((c) => c.kind !== 'checkpoint')!;
       expect(copyTerraformCardInMarket(s, firstCard.uid)).toBe(true);
       expect(upgradeTerraformCardInMarket(s, firstCard.uid)).toBe(true);
 

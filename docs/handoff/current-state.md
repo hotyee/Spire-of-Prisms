@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-24（目前分支 `feat/7-color-polish-and-tuning`）
-- **main 最新合併**：`52a4e09 feat(combat): unify 7-color all-hit status system scaled by total gem tier (#141)`
+- **快照時間**：2026-12-24（目前分支 `chore/lock-checkpoint-sources`）
+- **main 最新合併**：`dbeb9d4 feat(spire): 七色狀態檢視即時數值、停頓金環電弧、文案對齊與係數微調 (#142)`
 - **CONFIG_HASH**：`9be4898d`
 - **L2 單元測試檔**：69 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#141 combat、#139 spire、#138 render、#137 spire、#136 volt、#135 spire
+- **最近合併 PR**：#142 spire、#141 combat、#139 spire、#138 render、#137 spire、#136 volt
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）

@@ -132,8 +132,9 @@ export function renderSpireMapOverlay(
 
   if (sp.pendingCampfire) {
     const healBlocked = isCampfireHealBlocked(state);
-    const hasCard = sp.terraformHand.length > 0;
-    const firstCardName = hasCard ? sp.terraformHand[0]!.name : '';
+    const firstCard = sp.terraformHand.find((c) => c.kind !== 'checkpoint');
+    const hasCard = Boolean(firstCard);
+    const firstCardName = firstCard ? firstCard.name : '';
     container.innerHTML = `
       <div class="spire-card spire-campfire-card">
         <h2 class="ui-btn-inline" style="justify-content:center">${ASTROLABE_ICONS.campfire}<span>A${sp.act}</span></h2>

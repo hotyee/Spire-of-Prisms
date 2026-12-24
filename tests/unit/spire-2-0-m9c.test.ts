@@ -57,7 +57,7 @@ describe('Spire 2.0 M9-C: 12 dynamic events, market services, campfire 4-pick-1 
   it('supports Black Market copy, upgrade, and remove services with S2R-C10 & S2R-C05 scaling', () => {
     const s = createSpireRunState(200, { spire2Mode: true, schoolId: 'tinker' });
     s.gold = 200;
-    const card = s.spire!.terraformHand[0]!;
+    const card = s.spire!.terraformHand.find((c) => c.kind !== 'checkpoint')!;
     const startHand = s.spire!.terraformHand.length;
     const startCharges = card.charges ?? 1;
 
