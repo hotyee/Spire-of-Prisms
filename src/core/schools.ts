@@ -225,8 +225,7 @@ export function applyPrismWeaverRunStartKit(state: GameState): void {
 }
 
 /**
- * M7-A Tinker ('原典修補匠') Act bonus: +1 free reroll per Act, plus +1 starting checkpoint card
- * on a fresh Spire run.
+ * M7-A Tinker ('原典修補匠') Act bonus: +1 free reroll per Act.
  */
 export function applyTinkerActBonus(state: GameState, _isRunStart = false): void {
   if (state.schoolId !== 'tinker') return;
@@ -445,7 +444,7 @@ export function computeSculptorResonanceMult(stacks: number): number {
 
 export const SCULPTOR_FREE_WALLS_PER_FLOOR = 4;
 
-/** Draws 3 (4 with S2R-S05) free terrain/slate/checkpoint card choices and grants free maze walls for Sculptor. */
+/** Draws 3 (4 with S2R-S05) free terrain/slate card choices and grants free maze walls for Sculptor. */
 export function drawSculptorCardChoices(state: GameState, count = 3): boolean {
   const sp = state.spire;
   if (!isSculptorMode(state) || !sp) return false;

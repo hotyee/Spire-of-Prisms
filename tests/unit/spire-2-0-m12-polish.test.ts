@@ -12,7 +12,7 @@ import { openSpireRewardDraft } from '../../src/core/waves';
 describe('Spire 2.0 M12 Polish — Market Services, Checkpoint Upgrade, Pool Cap & Dual Slates', () => {
   it('supports MARKET_COPY_CARD, MARKET_UPGRADE_CARD, and MARKET_REMOVE_CARD only in shop phase', () => {
     const state = createSpireRunState(20261201, { spire2Mode: true, schoolId: 'tinker' });
-    const card = state.spire!.terraformHand[0]!;
+    const card = state.spire!.terraformHand.find((c) => c.kind !== 'checkpoint')!;
     state.gold = 300;
 
     // Outside shop -> rejected safely

@@ -313,7 +313,7 @@ function generateBetweenMapShop(
     });
   }
 
-  // 3. Spire Black Market exclusive: Runic Floor Slate(s) + 1 Terrain/Checkpoint card!
+  // 3. Spire Black Market exclusive: Runic Floor Slate(s) + 1 Terrain card!
   if (state.spire) {
     const slateCount = 1 + getBlackMarketExtraSlateCount(state);
     for (let si = 0; si < slateCount; si++) {
@@ -326,7 +326,7 @@ function generateBetweenMapShop(
         terraformCard: slateCard,
       });
     }
-    const landCard = generateTerraformChoices(state, 1, rng.next() < 0.45 ? 'checkpoint' : 'terrain')[0];
+    const landCard = generateTerraformChoices(state, 1, 'terrain')[0];
     if (landCard) {
       items.push({
         kind: 'terraform',

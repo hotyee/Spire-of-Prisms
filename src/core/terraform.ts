@@ -106,16 +106,10 @@ export function createTerraformCard(
   };
 }
 
-function createRandomAltarSlateCard(state: GameState): TerraformCard {
-  const altarIds = RUNIC_SLATE_IDS.filter((id) => isAltarSlate(id) && isSlateAllowedForState(state, id));
-  const slateId = withRng(state, (r) => altarIds[Math.floor(r.next() * altarIds.length)]!);
-  return createTerraformCard(state, 'slate', { slateId });
-}
-
 export function generateTerraformChoices(
   state: GameState,
   count = 3,
-  bias?: 'checkpoint' | 'terrain' | 'slate',
+  bias?: 'terrain' | 'slate',
 ): TerraformCard[] {
   const out: TerraformCard[] = [];
   const terrainPool: Array<Exclude<TerraformCardKind, 'checkpoint' | 'slate'>> =
@@ -123,7 +117,7 @@ export function generateTerraformChoices(
       ? ['lava', 'mire', 'demolish_kit']
       : ['plateau', 'lava', 'mire', 'ancient_prism', 'demolish_kit'];
 
-  // Draft offers terrain & slate variety (plain checkpoints are now fixed 1 per Act start)
+  // Draft offers terrain & slate variety (checkpoints are strictly fixed: Act 1 = 1, Act 2 = +1, Act 3 = +2)
   for (let i = 0; i < count; i++) {
     let kind: TerraformCardKind;
     if (bias === 'slate' && i === 0) {
@@ -135,11 +129,7 @@ export function generateTerraformChoices(
     } else {
       kind = withRng(state, (r) => terrainPool[Math.floor(r.next() * terrainPool.length)]!);
     }
-    if (kind === 'slate' && bias === 'checkpoint' && i === 0) {
-      out.push(createRandomAltarSlateCard(state));
-    } else {
-      out.push(createTerraformCard(state, kind));
-    }
+    out.push(createTerraformCard(state, kind));
   }
   return out;
 }
