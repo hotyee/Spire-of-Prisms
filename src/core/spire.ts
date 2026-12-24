@@ -902,17 +902,13 @@ export function selectSpireNode(
     state.prismWeaverShiftsThisWave = 0;
     state.demolishesThisFloor = 0;
     state.meltsThisFloor = 0;
-    if (isSculptorMode(state)) {
-      state.drawsRemainingThisWave = 0;
-      sp.bonusDraws = 0;
+    const baseDraws = sp.totalFloorsCleared === 0 ? 2 : 1;
+    state.drawsRemainingThisWave = baseDraws + sp.bonusDraws;
+    sp.bonusDraws = 0;
+    if (isSculptorMode(state) && sp.totalFloorsCleared > 0 && sp.totalFloorsCleared % 2 === 0) {
       drawSculptorCardChoices(state, 3);
-      state.phase = 'PREP';
-    } else {
-      const baseDraws = sp.totalFloorsCleared === 0 ? 2 : 1;
-      state.drawsRemainingThisWave = baseDraws + sp.bonusDraws;
-      sp.bonusDraws = 0;
-      state.phase = 'PLACE_5';
     }
+    state.phase = 'PLACE_5';
     pushSound(state, 'click');
     return true;
   }

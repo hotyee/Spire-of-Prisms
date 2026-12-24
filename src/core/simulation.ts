@@ -246,7 +246,9 @@ export {
   RUNIC_SLATE_IDS,
   RUNIC_SLATE_META,
   applyTerraformCard,
+  canMoveSlate,
   canPlaceTerraformCard,
+  moveSlate,
   createTerraformCard,
   generateTerraformChoices,
   isAltarSlate,
@@ -339,13 +341,10 @@ export {
   FUSED_TERRAIN_META,
   applyMergeRefractionPulse,
   getAvailableDualSlatesForSchool,
-  resolveTerrainReaction,
   tryFuseAdjacentTerrain,
   type DualSlateDef,
   type DualSlateId,
   type FusedTerrainKind,
-  type TerrainReactionId,
-  type TerrainReactionResult,
 } from './spire2-world';
 export {
   SPIRE2_RELICS,

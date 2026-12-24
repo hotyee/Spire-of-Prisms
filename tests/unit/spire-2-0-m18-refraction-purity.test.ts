@@ -197,7 +197,7 @@ describe('Spire 2.0 M18: Refraction Combat Wiring, Purity Floor & Unlocked Socke
     expect(basePurity.damageBonus).toBeCloseTo(0.08, 4);
 
     state.slates = state.slates ?? {};
-    state.slates[hexKey(coord)] = 'slate2_purity' as unknown as import('../../src/core/types').RunicSlateId;
+    state.slates[hexKey(coord)] = 'slate_purity';
     const withSlate = getTowerSameColorPurityBonus(tower, state);
     expect(withSlate.count).toBe(2);
     expect(withSlate.damageBonus).toBeCloseTo(0.16, 4);

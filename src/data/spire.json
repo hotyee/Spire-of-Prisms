@@ -1,20 +1,36 @@
 {
   "runicSlates": {
-    "slate_vuln": {
-      "id": "slate_vuln",
+    "slate_repulse": {
+      "id": "slate_repulse",
       "category": "path",
-      "name": "⚡ 易傷石板",
-      "badge": "⚡",
-      "color": "#facc15",
-      "description": "路徑石板：怪物踩過時 3.5 秒內承受所有傷害 +35%"
+      "name": "💨 震盪回推板",
+      "badge": "💨",
+      "color": "#38bdf8",
+      "description": "路徑石板：每 3.5s 脈衝將格上敵人沿路徑回推 2 格（Boss 退 1 格，單怪 5s 抗推保護）"
     },
-    "slate_catalyze": {
-      "id": "slate_catalyze",
+    "slate_vortex": {
+      "id": "slate_vortex",
       "category": "path",
-      "name": "☠️ 劇毒催化石板",
-      "badge": "🔥",
-      "color": "#f97316",
-      "description": "路徑石板：踩過施加 2 層劇毒；若已有劇毒則立即引爆 40% 剩餘毒傷並補毒（CD 2.5s）"
+      "name": "🧲 奇點聚怪板",
+      "badge": "🧲",
+      "color": "#a855f7",
+      "description": "路徑石板：每 4.0s 脈衝吸聚周圍 2 格敵人至中心並定身 0.6s（單怪 5s 保護）"
+    },
+    "slate_stasis": {
+      "id": "slate_stasis",
+      "category": "path",
+      "name": "⏳ 凝時沙漏板",
+      "badge": "⏳",
+      "color": "#2dd4bf",
+      "description": "路徑石板：敵人於格上時所有寶石異常計時凍結，踏入並延長既有異常 +2.0s（上限 6s，CD 4s）"
+    },
+    "slate_bend": {
+      "id": "slate_bend",
+      "category": "path",
+      "name": "📐 急彎失衡板",
+      "badge": "📐",
+      "color": "#f59e0b",
+      "description": "路徑石板：敵人於此格轉彎（60°／120° 折角）時失衡 3.5s，承受寶石塔傷害 +40%（直走無效）"
     },
     "slate_alchemy": {
       "id": "slate_alchemy",
@@ -24,61 +40,53 @@
       "color": "#fbbf24",
       "description": "路徑石板：於此格或鄰格被擊殺的敵人額外掉落 +4G"
     },
-    "slate_shatter": {
-      "id": "slate_shatter",
-      "category": "path",
-      "name": "🌀 緩速石板",
-      "badge": "🌀",
-      "color": "#38bdf8",
-      "description": "路徑石板：踩過時施加 3 秒 45% 強效緩速"
-    },
-    "slate_rift_amp": {
-      "id": "slate_rift_amp",
-      "category": "path",
-      "name": "裂谷倍增石板",
-      "badge": "裂",
-      "color": "#f43f5e",
-      "description": "路徑石板：依敵人已踏過地貌／融合層數（上限 6），額外造成 +15%/層 地形傷"
+    "slate_path_haste": {
+      "id": "slate_path_haste",
+      "category": "altar",
+      "name": "🛣️ 鄰路加速板",
+      "badge": "🛣",
+      "color": "#4ade80",
+      "description": "祭壇石板（空地或塔下）：鄰近每 1 格路徑使此塔攻速 +15%（最高 +90%）"
     },
     "slate_sniper": {
       "id": "slate_sniper",
       "category": "altar",
-      "name": "🎯 重砲狙擊石板",
+      "name": "🎯 遠距狙擊板",
       "badge": "🎯",
       "color": "#c084fc",
-      "description": "祭壇石板（可鋪於空地或塔下）：此格上的塔射程 +2、傷害 +40%、攻速 -15%"
+      "description": "祭壇石板（空地或塔下）：射程 +2，且每距目標 1 格傷害 +10%（距離 >1 生效，上限 +60%）"
     },
-    "slate_path_haste": {
-      "id": "slate_path_haste",
+    "slate_solo": {
+      "id": "slate_solo",
       "category": "altar",
-      "name": "🛣️ 鄰路加速石板",
-      "badge": "🛣",
-      "color": "#4ade80",
-      "description": "祭壇石板（可鋪於空地或塔下）：塔鄰近每格路徑 +14% 攻速；地貌鄰環傷 +25%"
-    },
-    "slate_purity": {
-      "id": "slate_purity",
-      "category": "altar",
-      "name": "💠 純度增幅石板",
-      "badge": "💠",
-      "color": "#f472b6",
-      "description": "祭壇石板（可鋪於空地或塔下）：此格上的塔視為額外多鑲嵌 1 顆同階本色輔助寶石"
-    },
-    "slate_echo": {
-      "id": "slate_echo",
-      "category": "altar",
-      "name": "⛓️ 共振擴散石板",
-      "badge": "⛓",
-      "color": "#60a5fa",
-      "description": "祭壇石板（可鋪於空地或塔下）：塔直擊折射 35% 傷；放大鄰環地貌與反應傷 +35%"
+      "name": "🏝️ 孤島獨行板",
+      "badge": "🏝",
+      "color": "#f43f5e",
+      "description": "祭壇石板（空地或塔下）：周圍 1 環無其他塔時，傷害 +45%、攻速 +15%"
     },
     "slate_axis": {
       "id": "slate_axis",
       "category": "altar",
-      "name": "🪞 折光樞紐石板",
-      "badge": "樞",
-      "color": "#2dd4bf",
-      "description": "祭壇石板（可鋪於空地或塔下）：每鄰接 1 座塔／戰術建築 +12% 傷（上限 +36%）；鄰環地貌 +20% 並折射 1 鄰敵"
+      "name": "🪞 鄰塔共振板",
+      "badge": "🪞",
+      "color": "#60a5fa",
+      "description": "祭壇石板（空地或塔下）：每鄰接 1 座塔／戰術建築傷害 +15%（上限 +45%）；滿 3 鄰射程 +1"
+    },
+    "slate_purity": {
+      "id": "slate_purity",
+      "category": "altar",
+      "name": "💠 純度共鳴板",
+      "badge": "💠",
+      "color": "#f472b6",
+      "description": "祭壇石板（空地或塔下）：僅純單色塔生效，視為額外多鑲嵌 1 顆同階本色輔助寶石"
+    },
+    "slate_prism_amp": {
+      "id": "slate_prism_amp",
+      "category": "altar",
+      "name": "🌈 稜鏡增幅板",
+      "badge": "🌈",
+      "color": "#eab308",
+      "description": "祭壇石板（空地或塔下）：此塔每含 1 種不同顏色（主塔＋輔助）傷害 +18%（上限 +54%）"
     }
   },
   "terrainCards": {

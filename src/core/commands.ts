@@ -33,7 +33,7 @@ import {
   removeTerraformCardInMarket,
   upgradeTerraformCardInMarket,
 } from './spire2-events';
-import { applyTerraformCard, pickSpireShrineCard } from './terraform';
+import { applyTerraformCard, moveSlate, pickSpireShrineCard } from './terraform';
 import type { GameState, HexCoord, RunConfigInput, SpireCampfireChoice, SpireShapeId, TargetingMode } from './types';
 import {
   buyShopItem,
@@ -57,6 +57,7 @@ export type GameCommand =
   | { type: 'PLACE_SCULPTOR_WALL'; coord: HexCoord }
   | { type: 'ROTATE_PRISM'; coord: HexCoord; dir?: number }
   | { type: 'MOVE_SCHOOL_FIXTURE'; from: HexCoord; to: HexCoord }
+  | { type: 'MOVE_SLATE'; from: HexCoord; to: HexCoord }
   | { type: 'UPGRADE_TERRAIN_CORE' }
   | { type: 'RESOLVE_SPIRE_EVENT'; choiceIndex: number }
   | { type: 'LEAVE_SPIRE_SHOP' }
@@ -130,6 +131,8 @@ export function dispatchCommand(state: GameState, cmd: GameCommand): boolean {
       return rotatePrism(state, cmd.coord, cmd.dir);
     case 'MOVE_SCHOOL_FIXTURE':
       return moveSchoolFixture(state, cmd.from, cmd.to);
+    case 'MOVE_SLATE':
+      return moveSlate(state, cmd.from, cmd.to);
     case 'UPGRADE_TERRAIN_CORE':
       return upgradeTerrainCore(state);
     case 'RESOLVE_SPIRE_EVENT':

@@ -34,12 +34,12 @@ function makeTower(id: number, color: Tower['color'], tier: Tower['tier'], q = 5
 }
 
 describe('Spire 2.0 M13 Live Relic & Checkpoint Potency Wiring', () => {
-  it('applies S2R-B02 (+15% speed, +35% trap dmg) and S2R-B04 (+12 armor) in live spawnEnemy & trap step', () => {
+  it('applies S2R-B02 (+18% speed) and S2R-B04 (+12 armor) in live spawnEnemy while terrain step damage stays 0', () => {
     const base = createSpireRunState(20261301, { spire2Mode: true, schoolId: 'sculptor' });
     const eBase = spawnEnemy(base, 'SWARM', 1000);
     const hex = base.path[2]!;
     base.terrain[hexKey(hex)] = 'lava';
-    const baseTrap = applySculptorHexStepDamage(base, eBase, hex);
+    expect(applySculptorHexStepDamage(base, eBase, hex)).toBe(0);
 
     const boosted = createSpireRunState(20261301, { spire2Mode: true, schoolId: 'sculptor' });
     boosted.relics.push('S2R-B02', 'S2R-B04');
@@ -48,9 +48,7 @@ describe('Spire 2.0 M13 Live Relic & Checkpoint Potency Wiring', () => {
     expect(eBoost.baseArmor).toBe(eBase.baseArmor + 12);
 
     boosted.terrain[hexKey(hex)] = 'lava';
-    const boostedTrap = applySculptorHexStepDamage(boosted, eBoost, hex);
-    expect(boostedTrap).toBeGreaterThan(baseTrap);
-    expect(boostedTrap).toBe(Math.round(baseTrap * 1.35));
+    expect(applySculptorHexStepDamage(boosted, eBoost, hex)).toBe(0);
   });
 
   it('applies S2R-C03 (4 expansion options), S2R-C09 (+15G extra flawless), and S2R-T05 (upgrade lowest tier)', () => {

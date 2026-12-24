@@ -39,32 +39,37 @@ function makeBasicTower(id: number, coord: { q: number; r: number }): Tower {
 }
 
 describe('Slate & Terrain Streamline', () => {
-  it('excludes vein, chasm, and slate_rift_amp from non-Sculptor drafts and excludes plateau/chasm from Sculptor drafts', () => {
+  it('drafts 100% spatial slates with no duplicates across all schools', () => {
     const tinker = createSpireRunState(3001, { schoolId: 'tinker' });
     for (let i = 0; i < 60; i++) {
       const choices = generateTerraformChoices(tinker, 3);
+      expect(choices.length).toBeGreaterThan(0);
+      const ids = new Set<string>();
       for (const c of choices) {
-        expect(c.kind).not.toBe('vein');
-        expect(c.kind).not.toBe('chasm');
-        if (c.kind === 'slate') {
-          expect(c.slateId).not.toBe('slate_rift_amp');
-        }
+        expect(c.kind).toBe('slate');
+        expect(c.slateId).toBeTruthy();
+        expect(ids.has(c.slateId!)).toBe(false);
+        ids.add(c.slateId!);
       }
     }
 
     const sculptor = createSpireRunState(3002, { schoolId: 'sculptor' });
-    let sawRiftAmp = false;
+    const seen = new Set<string>();
     for (let i = 0; i < 80; i++) {
       const choices = generateTerraformChoices(sculptor, 3);
+      expect(choices.length).toBeGreaterThan(0);
+      const ids = new Set<string>();
       for (const c of choices) {
-        expect(c.kind).not.toBe('vein');
-        expect(c.kind).not.toBe('chasm');
-        expect(c.kind).not.toBe('plateau');
-        expect(c.kind).not.toBe('ancient_prism');
-        if (c.kind === 'slate' && c.slateId === 'slate_rift_amp') sawRiftAmp = true;
+        expect(c.kind).toBe('slate');
+        expect(c.slateId).toBeTruthy();
+        expect(ids.has(c.slateId!)).toBe(false);
+        ids.add(c.slateId!);
+        seen.add(c.slateId!);
       }
     }
-    expect(sawRiftAmp).toBe(true);
+    expect(seen.has('slate_repulse')).toBe(true);
+    expect(seen.has('slate_vortex')).toBe(true);
+    expect(seen.has('slate_axis')).toBe(true);
   });
 
   it('allows plateau card to elevate an existing tower directly and preserves tower/slate while rejecting re-elevation', () => {
@@ -96,13 +101,13 @@ describe('Slate & Terrain Streamline', () => {
     assertInvariants(state);
   });
 
-  it('makes slate_catalyze self-sufficient: applies 2 poison stacks when unpoisoned, then detonates 40% + refreshes', () => {
+  it('makes slate_stasis zero-damage: extends active soft-debuffs on entry and freezes decay without freezing stun/freeze', () => {
     const state = createSpireRunState(3004, { schoolId: 'tinker' });
     const pHex = state.path[2]!;
     const nextHex = state.path[3]!;
-    const catCard = createTerraformCard(state, 'slate', { slateId: 'slate_catalyze' });
-    state.spire!.terraformHand.push(catCard);
-    expect(applyTerraformCard(state, catCard.uid, pHex)).toBe(true);
+    const stasisCard = createTerraformCard(state, 'slate', { slateId: 'slate_stasis' });
+    state.spire!.terraformHand.push(stasisCard);
+    expect(applyTerraformCard(state, stasisCard.uid, pHex)).toBe(true);
 
     state.phase = 'COMBAT';
     const px = axialToUnitPixel(pHex);
@@ -114,23 +119,20 @@ describe('Slate & Terrain Streamline', () => {
       progress: 0,
       currentHex: pHex,
     });
-    expect(e.poisonStacks).toHaveLength(0);
+    e.vulnRemaining = 2.0;
+    e.stunRemaining = 1.0;
 
-    stepSimulation(state, FIXED_DT);
-    expect(e.poisonStacks).toHaveLength(2);
-    expect((e.slateCatalyzeCd ?? 0)).toBeGreaterThan(2.0);
-
-    // Once CD expires, stepping on catalyze detonates 40% remaining poison and adds 1 refresh stack
-    e.slateCatalyzeCd = 0;
     const hpBefore = e.hp;
-    const stacksBefore = e.poisonStacks.length;
     stepSimulation(state, FIXED_DT);
-    expect(e.hp).toBeLessThan(hpBefore - 15);
-    expect(e.poisonStacks.length).toBe(stacksBefore + 1);
+    expect(e.hp).toBe(hpBefore);
+    // Entry extends active soft-debuff by +2.0s (capped at 6.0s) and freezes decay on hex
+    expect(e.vulnRemaining).toBeGreaterThanOrEqual(3.9);
+    expect((e.stasisExtendCd ?? 0)).toBeGreaterThan(3.0);
+    // Hard CC (stun/freeze) continues ticking down to avoid permanent softlock
+    expect(e.stunRemaining).toBeLessThan(1.0);
   });
 
-  it('triggers cryo_shatter and astral_chain when enemies step adjacent to plateau or ancient_prism', () => {
-    // 1. cryo_shatter via adjacent plateau
+  it('no longer deals hidden cross-terrain reaction damage adjacent to plateau or ancient_prism', () => {
     const s1 = createSpireRunState(3005, { schoolId: 'tinker' });
     const h0 = s1.path[2]!;
     const h1 = s1.path[3]!;
@@ -150,14 +152,12 @@ describe('Slate & Terrain Streamline', () => {
     });
     e1.chillRemaining = 3.0;
     e1.chillRatio = 0.4;
-    // Step until enemy crosses into h1
     for (let i = 0; i < 180 && !(e1.currentHex.q === h1.q && e1.currentHex.r === h1.r); i++) {
       stepSimulation(s1, FIXED_DT);
     }
     expect(e1.currentHex).toEqual(h1);
-    expect(e1.hp).toBeLessThanOrEqual(950); // cryo_shatter deals 5% maxHp (50) true damage
+    expect(e1.hp).toBe(1000);
 
-    // 2. astral_chain via adjacent ancient_prism
     const s2 = createSpireRunState(3006, { schoolId: 'tinker' });
     const b0 = s2.path[2]!;
     const b1 = s2.path[3]!;
@@ -189,7 +189,7 @@ describe('Slate & Terrain Streamline', () => {
       stepSimulation(s2, FIXED_DT);
     }
     expect(eMain.currentHex).toEqual(b1);
-    expect(eMain.hp).toBeLessThan(1000); // astral_chain deals 3% maxHp (30) * vuln
-    expect(eNearby.hp).toBeLessThan(500); // chained onto nearby enemy
+    expect(eMain.hp).toBe(1000);
+    expect(eNearby.hp).toBe(500);
   });
 });

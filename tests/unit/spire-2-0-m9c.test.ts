@@ -49,8 +49,12 @@ describe('Spire 2.0 M9-C: 12 dynamic events, market services, campfire 4-pick-1 
     expect(resolveSpire2EventChoice(s, 's2e_astrolabe_rewriter', 0)).toBe(true);
     expect(s.spire!.terraformHand.length).toBe(handBefore + 1);
 
+    const steleHandBefore = s.spire!.terraformHand.length;
     expect(resolveSpire2EventChoice(s, 's2e_earth_awakening_stele', 0)).toBe(true);
-    expect(Object.keys(s.terrain ?? {}).length).toBeGreaterThanOrEqual(1);
+    expect(s.spire!.terraformHand.slice(steleHandBefore).map((c) => c.slateId)).toEqual([
+      'slate_bend',
+      'slate_stasis',
+    ]);
     assertInvariants(s);
   });
 
@@ -94,7 +98,7 @@ describe('Spire 2.0 M9-C: 12 dynamic events, market services, campfire 4-pick-1 
     assertInvariants(s);
   });
 
-  it('spawns deterministic expansion landmarks inside newly added cells', () => {
+  it('keeps Act 2/3 expansion rings clean with zero random landmarks', () => {
     const s1 = createSpireRunState(400, { spire2Mode: true, schoolId: 'sculptor' });
     const s2 = createSpireRunState(400, { spire2Mode: true, schoolId: 'sculptor' });
     const c = getSpireCenter();
@@ -102,8 +106,8 @@ describe('Spire 2.0 M9-C: 12 dynamic events, market services, campfire 4-pick-1 
 
     const l1 = spawnExpansionLandmarks(s1, candidates, 3);
     const l2 = spawnExpansionLandmarks(s2, candidates, 3);
-    expect(l1.length).toBe(3);
-    expect(l1).toEqual(l2);
+    expect(l1).toEqual([]);
+    expect(l2).toEqual([]);
     expect(hashState(JSON.parse(JSON.stringify(s1)))).toBe(hashState(s1));
     assertInvariants(s1);
   });

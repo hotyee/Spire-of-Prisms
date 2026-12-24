@@ -74,20 +74,30 @@ describe('Spire M7-D1: End-to-end 4-school wiring', () => {
     assertInvariants(s);
   });
 
-  it('wires sculptor start kit, PREP 3-pick-1 card flow on combat floor, and hex-step trap damage', () => {
+  it('wires Plan B Sculptor start kit, PLACE_5 flow, every-2-floors bonus draft, and zero-damage terrain decoupling', () => {
     const s = createSpireRunState(404, { schoolId: 'sculptor' });
-    const addedKinds = s.spire!.terraformHand.slice(-3).map((c) => c.kind);
-    expect(addedKinds).toEqual(['slate', 'lava', 'mire']);
+    expect(s.spire!.terraformHand.filter((c) => c.kind === 'slate')).toHaveLength(2);
+    expect(s.spire!.terraformHand.filter((c) => c.kind === 'checkpoint')).toHaveLength(1);
 
     const firstNode = getSelectableSpireNodeIds(s)[0]!;
     expect(selectSpireNode(s, firstNode)).toBe(true);
-    expect(s.phase).toBe('PREP');
+    expect(s.phase).toBe('PLACE_5');
+
+    // Bonus 3-pick-1 spatial slate draft triggers after every 2 cleared floors
+    s.spire!.totalFloorsCleared = 2;
+    s.spire!.currentNodeId = firstNode;
+    s.phase = 'SPIRE_MAP';
+    const nextId = getSelectableSpireNodeIds(s)[0]!;
+    const nextNode = s.spire!.graph.find((n) => n.id === nextId)!;
+    nextNode.kind = 'combat';
+    nextNode.waveDef = s.spire!.graph.find((n) => n.id === firstNode)!.waveDef;
+    expect(selectSpireNode(s, nextId)).toBe(true);
     expect(s.spire!.pendingSculptorChoices?.length).toBe(3);
 
     expect(dispatchCommand(s, { type: 'PICK_SCULPTOR_CARD', choiceIndex: 0 })).toBe(true);
     expect(s.spire!.pendingSculptorChoices).toBeUndefined();
 
-    // Place lava on the second path hex and verify enemy takes trap damage when stepping on it
+    // Terrain deals zero direct step damage in Spire Plan B
     const targetHex = s.path[1]!;
     s.terrain![hexKey(targetHex)] = 'lava';
     const e = spawnEnemy(s, 'GRUNT', 500);
@@ -97,11 +107,10 @@ describe('Spire M7-D1: End-to-end 4-school wiring', () => {
     s.spawnQueue = [];
     s.phase = 'COMBAT';
     const hpBefore = e.hp;
-    for (let i = 0; i < 60 && (e.terrainResonanceStacks ?? 0) === 0; i++) {
+    for (let i = 0; i < 30; i++) {
       stepCombatTick(s, 0.05);
     }
-    expect(e.terrainResonanceStacks ?? 0).toBeGreaterThanOrEqual(1);
-    expect(e.hp).toBeLessThan(hpBefore);
+    expect(e.hp).toBe(hpBefore);
     assertInvariants(s);
   });
 });

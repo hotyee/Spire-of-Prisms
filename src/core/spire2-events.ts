@@ -1,4 +1,3 @@
-import { hexKey } from './hex';
 import { getActiveSchoolId } from './schools';
 import {
   drawSpire2RelicChoices,
@@ -7,7 +6,6 @@ import {
   isCampfireHealBlocked,
 } from './spire2-relics';
 import { pushSound, withRng } from './state';
-import { tryFuseAdjacentTerrain } from './spire2-world';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
 import { SPIRE2_EVENTS_DATA, type Spire2EventDef } from '../data/spire-v2-schema';
 import type { GameState, HexCoord, TerraformCard } from './types';
@@ -121,16 +119,10 @@ export function resolveSpire2EventChoice(
       if (choiceIndex === 0) {
         if (state.hp <= 2) return false;
         state.hp = Math.max(1, state.hp - 2);
-        const empties = state.path.filter((h) => state.tiles[hexKey(h)] === 'empty');
-        if (!state.terrain) state.terrain = {};
-        if (empties[0]) {
-          state.terrain[hexKey(empties[0])] = 'lava';
-          tryFuseAdjacentTerrain(state, empties[0], 'lava');
-        }
-        if (empties[1]) {
-          state.terrain[hexKey(empties[1])] = 'mire';
-          tryFuseAdjacentTerrain(state, empties[1], 'mire');
-        }
+        sp.terraformHand.push(
+          createTerraformCard(state, 'slate', { slateId: 'slate_repulse' }),
+          createTerraformCard(state, 'slate', { slateId: 'slate_vortex' }),
+        );
       } else {
         state.hp = Math.min(state.maxHp, state.hp + 3);
       }
@@ -206,15 +198,12 @@ export function resolveSpire2EventChoice(
     }
     case 's2e_earth_awakening_stele': {
       if (choiceIndex === 0) {
-        const empties = state.path.filter((h) => state.tiles[hexKey(h)] === 'empty').slice(0, 3);
-        if (!state.terrain) state.terrain = {};
-        empties.forEach((h, i) => {
-          const kind = i % 2 === 0 ? 'lava' : 'mire';
-          state.terrain![hexKey(h)] = kind;
-          tryFuseAdjacentTerrain(state, h, kind);
-        });
+        sp.terraformHand.push(
+          createTerraformCard(state, 'slate', { slateId: 'slate_bend' }),
+          createTerraformCard(state, 'slate', { slateId: 'slate_stasis' }),
+        );
       } else {
-        const cards = generateTerraformChoices(state, 2, 'terrain');
+        const cards = generateTerraformChoices(state, 2);
         sp.terraformHand.push(...cards);
       }
       break;
@@ -334,32 +323,10 @@ export function resolveSpire2Campfire(state: GameState, choice: Spire2CampfireCh
 export type ExpansionLandmarkKind = 'plateau' | 'vein' | 'ancient_prism';
 
 export function spawnExpansionLandmarks(
-  state: GameState,
-  addedCells: readonly HexCoord[],
-  count = 3,
+  _state: GameState,
+  _addedCells: readonly HexCoord[],
+  _count = 3,
 ): Array<{ coord: HexCoord; kind: ExpansionLandmarkKind }> {
-  const empties = addedCells.filter((h) => state.tiles[hexKey(h)] === 'empty');
-  if (empties.length === 0) return [];
-  const take = Math.min(count, empties.length);
-  const picked = withRng(state, (rng) => rng.sample(empties, take));
-  const kinds: readonly ExpansionLandmarkKind[] = ['plateau', 'vein', 'ancient_prism'];
-  const out: Array<{ coord: HexCoord; kind: ExpansionLandmarkKind }> = [];
-
-  if (!state.terrain) state.terrain = {};
-  if (!state.elevation) state.elevation = {};
-
-  picked.forEach((coord, i) => {
-    const kind = kinds[i % kinds.length]!;
-    const k = hexKey(coord);
-    if (kind === 'plateau') {
-      state.tiles[k] = 'plateau';
-      state.elevation![k] = 1;
-    } else if (kind === 'vein') {
-      state.terrain![k] = 'vein';
-    } else {
-      state.tiles[k] = 'ancient_prism';
-    }
-    out.push({ coord, kind });
-  });
-  return out;
+  // Spatial Slates overhaul: Act 2/3 expansion tiles remain 100% clean empty hexes.
+  return [];
 }

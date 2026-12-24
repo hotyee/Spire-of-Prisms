@@ -1,8 +1,7 @@
-import { axialToOffset, findFullPath, hexDistance, hexKey, hexNeighbors } from './hex';
-import { getTerrainCoreMult } from './spire2';
+import { findFullPath, hexKey } from './hex';
 import { pruneOrphanFusions } from './spire2-world';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
-import { getActiveWarpPair, isHexOnOuterRing, pushSound, recomputePath } from './state';
+import { getActiveWarpPair, pushSound, recomputePath, withRng } from './state';
 import type { Enemy, GameState, HexCoord, SchoolId, Tower } from './types';
 
 export interface SchoolDef {
@@ -95,9 +94,9 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     name: '萬象刻紋師',
     icon: '🪨',
     accent: '#5ec98f',
-    shortRule: '禁用寶石塔 · 每層免費 3 選 1 地貌／石板／牆體卡＋地紋共振',
-    tradeoff: '無寶石塔、無合成／覺醒（純機關設計）',
-    description: '不立一座寶石塔的異端雕塑家：以熔岩、沼澤、法則石板與純中繼點交織出越走越致命的死亡地毯，含對 Boss 百分比灼燒。',
+    shortRule: '空間石板專家：開局送 2 石板、每 2 層再抽、備戰期免費搬移石板；觸發空間失衡 +35% 傷且祭壇強化 +30%',
+    tradeoff: '寶石塔基礎傷害 -12%',
+    description: '精通空間法則的機關建築師：以寶石塔搭配回推、聚怪、凝時、急彎失衡等純空間石板改寫戰場幾何。',
   },
 };
 
@@ -119,6 +118,24 @@ export const PRISM_LENS_BOUNCE_BONUS = 0.25;
 export const PRISM_LENS_MAX_BOUNCES = 4;
 export const PRISM_LENS_MAX_HITS_PER_ENEMY = 3;
 
+export const SCULPTOR_TOWER_DAMAGE_MULT = 0.88;
+export const SCULPTOR_ALTAR_SLATE_MULT = 1.3;
+export const SCULPTOR_SPATIAL_IMBALANCE_BONUS = 0.35;
+
+/** Altar slate bonus amplifier (`1.3` for Plan B Sculptor, `1.0` for all other schools). */
+export function getAltarSlatePowerMult(state?: GameState): number {
+  return state?.schoolId === 'sculptor' ? SCULPTOR_ALTAR_SLATE_MULT : 1.0;
+}
+
+/** Applies Sculptor's 4.0s Spatial Imbalance mark (+35% gem tower dmg, plus 3.0s anti-heal with S2R-S04). */
+export function markSpatialImbalance(state: GameState, enemy: Enemy): void {
+  if (state.schoolId !== 'sculptor') return;
+  enemy.spatialImbalanceRemaining = Math.max(enemy.spatialImbalanceRemaining ?? 0, 4.0);
+  if (state.relics.includes('S2R-S04') && (enemy.isBoss || enemy.isElite)) {
+    enemy.antiHealRemaining = Math.max(enemy.antiHealRemaining ?? 0, 3.0);
+  }
+}
+
 /** Returns the active SchoolId for a run state (falls back to legacy runConfig.lordId mapping). */
 export function getActiveSchoolId(state: GameState): SchoolId {
   return state.schoolId ? normalizeSchoolId(state.schoolId) : normalizeSchoolId(state.runConfig.lordId);
@@ -133,6 +150,8 @@ export function getSchoolTowerDamageMult(state: GameState, tower: Tower): number
     mult = VOLT_CONDUCTOR_NON_YELLOW_MULT;
   } else if (state.schoolId === 'prism_lens' && tower.color !== 'blue') {
     mult = PRISM_LENS_NON_BLUE_MULT;
+  } else if (state.schoolId === 'sculptor') {
+    mult = SCULPTOR_TOWER_DAMAGE_MULT;
   }
   if (state.relics.includes('S2R-T01') && state.map.checkpoints.length > 0) {
     mult *= 1 + state.map.checkpoints.length * 0.08;
@@ -230,11 +249,6 @@ export function applyPrismWeaverRunStartKit(state: GameState): void {
 export function applyTinkerActBonus(state: GameState, _isRunStart = false): void {
   if (state.schoolId !== 'tinker') return;
   state.freeRerollsLeftThisMap += 1;
-}
-
-function isInGrid(state: GameState, h: HexCoord): boolean {
-  const { col, row } = axialToOffset(h);
-  return col >= 0 && col < state.map.cols && row >= 0 && row < state.map.rows;
 }
 
 /** Grants 2 ancient_prism cards at run start for prism_lens (blue spawn rate is boosted in candidate draws). */
@@ -416,14 +430,34 @@ export function isSculptorMode(state: GameState): boolean {
   return state.schoolId === 'sculptor';
 }
 
-/** Grants the Sculptor starting toolkit (plus fusion-ready mire/lava in Spire 2.0). */
+/** Grants Plan B Sculptor starting toolkit: 1 random path spatial slate + 1 random altar spatial slate. */
 export function applySculptorRunStartKit(state: GameState): void {
   if (!isSculptorMode(state) || !state.spire) return;
+  const pathSlate = withRng(state, (r) => {
+    const ids: Array<'slate_repulse' | 'slate_vortex' | 'slate_stasis' | 'slate_bend' | 'slate_alchemy'> = [
+      'slate_repulse',
+      'slate_vortex',
+      'slate_stasis',
+      'slate_bend',
+      'slate_alchemy',
+    ];
+    return ids[Math.floor(r.next() * ids.length)]!;
+  });
+  const altarSlate = withRng(state, (r) => {
+    const ids: Array<'slate_path_haste' | 'slate_sniper' | 'slate_solo' | 'slate_axis' | 'slate_purity' | 'slate_prism_amp'> = [
+      'slate_path_haste',
+      'slate_sniper',
+      'slate_solo',
+      'slate_axis',
+      'slate_purity',
+      'slate_prism_amp',
+    ];
+    return ids[Math.floor(r.next() * ids.length)]!;
+  });
+  state.spire.terraformHand = state.spire.terraformHand.filter((c) => c.kind !== 'slate');
   state.spire.terraformHand.push(
-    createTerraformCard(state, 'lava'),
-    createTerraformCard(state, 'slate'),
-    createTerraformCard(state, 'lava'),
-    createTerraformCard(state, 'mire'),
+    createTerraformCard(state, 'slate', { slateId: pathSlate }),
+    createTerraformCard(state, 'slate', { slateId: altarSlate }),
   );
 }
 
@@ -436,99 +470,38 @@ export function isModifiedTerrainHex(state: GameState, coord: HexCoord): boolean
   return false;
 }
 
-/** Deterministic damage multiplier from an enemy's accumulated terrain resonance stacks. */
+/** Deterministic damage multiplier from an enemy's accumulated terrain resonance stacks (legacy helper). */
 export function computeSculptorResonanceMult(stacks: number): number {
   const clamped = Math.max(0, Math.min(SCULPTOR_RESONANCE_MAX_STACKS, Math.floor(stacks)));
   return 1 + clamped * SCULPTOR_RESONANCE_PER_STACK;
 }
 
-export const SCULPTOR_FREE_WALLS_PER_FLOOR = 4;
+export const SCULPTOR_FREE_WALLS_PER_FLOOR = 0;
 
-/** Draws 3 (4 with S2R-S05) free terrain/slate card choices and grants free maze walls for Sculptor. */
+/** Draws 3 (4 with S2R-S05) bonus spatial slate choices for Plan B Sculptor (does not interrupt PLACE_5). */
 export function drawSculptorCardChoices(state: GameState, count = 3): boolean {
   const sp = state.spire;
   if (!isSculptorMode(state) || !sp) return false;
   const effectiveCount = state.relics.includes('S2R-S05') ? Math.max(count, 4) : count;
   sp.pendingSculptorChoices = generateTerraformChoices(state, effectiveCount);
-  sp.sculptorWallsRemaining = SCULPTOR_FREE_WALLS_PER_FLOOR;
-  state.candidates = [];
-  state.selectedCandidateIndex = null;
-  state.drawsRemainingThisWave = 0;
-  state.phase = 'PREP';
+  sp.sculptorWallsRemaining = 0;
   return true;
 }
 
-/** Previews placing a free maze wall for Sculptor during PREP (with anti-block check). */
+/** Legacy stub: Plan B Sculptor builds normal gem towers instead of free maze walls. */
 export function previewSculptorWall(
-  state: GameState,
-  coord: HexCoord,
+  _state: GameState,
+  _coord: HexCoord,
 ): { valid: boolean; reason?: string; deltaSteps: number; newPathLength?: number } {
-  const sp = state.spire;
-  if (!isSculptorMode(state) || !sp) {
-    return { valid: false, reason: '僅限萬象刻紋師使用', deltaSteps: 0 };
-  }
-  if (state.phase !== 'PREP') {
-    return { valid: false, reason: '僅限開波前（PREP）建牆造迷宮', deltaSteps: 0 };
-  }
-  if ((sp.sculptorWallsRemaining ?? 0) <= 0) {
-    return { valid: false, reason: '本波免費石牆已用完', deltaSteps: 0 };
-  }
-  if (!isInGrid(state, coord)) {
-    return { valid: false, reason: '超出地圖範圍', deltaSteps: 0 };
-  }
-  const k = hexKey(coord);
-  if (state.tiles[k] !== 'empty') {
-    return { valid: false, reason: '只能於空地建立石牆', deltaSteps: 0 };
-  }
-  if (state.slates?.[k]) {
-    return { valid: false, reason: '石板上不可建牆', deltaSteps: 0 };
-  }
-  if (state.terrain[k] && state.terrain[k] !== 'vein') {
-    return { valid: false, reason: '特殊地形上不可建牆', deltaSteps: 0 };
-  }
-  if (
-    k === hexKey(state.map.start) ||
-    k === hexKey(state.map.goal) ||
-    state.map.checkpoints.some((cp) => hexKey(cp) === k)
-  ) {
-    return { valid: false, reason: '不可封鎖起點、終點或中繼點', deltaSteps: 0 };
-  }
-  const prev = state.tiles[k];
-  state.tiles[k] = 'wall';
-  const path = findFullPath(
-    state.map.start,
-    state.map.checkpoints,
-    state.map.goal,
-    state.tiles,
-    state.map.cols,
-    state.map.rows,
-    undefined,
-    getActiveWarpPair(state),
-  );
-  state.tiles[k] = prev!;
-  if (!path || path.length === 0) {
-    return { valid: false, reason: '不可完全堵死路徑', deltaSteps: 0 };
-  }
-  return {
-    valid: true,
-    deltaSteps: path.length - state.path.length,
-    newPathLength: path.length,
-  };
+  return { valid: false, reason: '刻紋師已改為空間石板流派，不再提供免費石牆', deltaSteps: 0 };
 }
 
-/** Places a free maze wall for Sculptor during PREP and decrements sculptorWallsRemaining. */
-export function placeSculptorWall(state: GameState, coord: HexCoord): boolean {
-  const check = previewSculptorWall(state, coord);
-  if (!check.valid || !state.spire) return false;
-  const k = hexKey(coord);
-  state.tiles[k] = 'wall';
-  state.spire.sculptorWallsRemaining = Math.max(0, (state.spire.sculptorWallsRemaining ?? 0) - 1);
-  recomputePath(state);
-  pushSound(state, 'click');
-  return true;
+/** Legacy stub: Plan B Sculptor builds normal gem towers instead of free maze walls. */
+export function placeSculptorWall(_state: GameState, _coord: HexCoord): boolean {
+  return false;
 }
 
-/** Picks one of Sculptor's pending free terrain/slate cards and adds it to terraformHand. */
+/** Picks one of Sculptor's pending bonus spatial slate cards and adds it to terraformHand. */
 export function pickSculptorCard(state: GameState, choiceIndex: number): boolean {
   const sp = state.spire;
   if (!isSculptorMode(state) || !sp || !sp.pendingSculptorChoices?.length) return false;
@@ -542,144 +515,12 @@ export function pickSculptorCard(state: GameState, choiceIndex: number): boolean
   return true;
 }
 
-/**
- * Deterministic terrain resonance step trigger for Sculptor:
- * each modified hex stepped on increments `enemy.terrainResonanceStacks` (up to 20, or 35 with S2R-S01)
- * and deals trap true damage scaled by resonance, Act scaling (Spire 2.0), Terrain Core level,
- * pulsed hex bonus (+30%), plus % max-HP true damage against Bosses (3%, or 5% with S2R-S04).
- */
+/** Zero-damage overhaul: slates and terrain no longer deal direct step damage. */
 export function applySculptorHexStepDamage(
-  state: GameState,
-  enemy: Enemy,
-  coord: HexCoord,
-  dealDmgFn?: (target: Enemy, amount: number) => void,
+  _state: GameState,
+  _enemy: Enemy,
+  _coord: HexCoord,
+  _dealDmgFn?: (target: Enemy, amount: number) => void,
 ): number {
-  if (!isSculptorMode(state) || !isModifiedTerrainHex(state, coord)) return 0;
-  const hk = hexKey(coord);
-  const terr = state.terrain[hk];
-  const fused = state.fusedTerrain?.[hk];
-
-  // Vein is a pure amplifier support hex (no direct trap damage)
-  if (terr === 'vein' && !fused && !state.slates?.[hk]) {
-    return 0;
-  }
-
-  const cap = state.relics.includes('S2R-S01') ? 35 : SCULPTOR_RESONANCE_MAX_STACKS;
-  const perStack = state.relics.includes('S2R-S01') ? 0.3 : SCULPTOR_RESONANCE_PER_STACK;
-  const bossPct = state.relics.includes('S2R-S04') ? 0.135 : SCULPTOR_BOSS_BURN_PCT;
-  const nextStacks = Math.min(cap, (enemy.terrainResonanceStacks ?? 0) + 1);
-  enemy.terrainResonanceStacks = nextStacks;
-  const mult = 1 + nextStacks * perStack;
-  const act = state.spire?.act ?? 1;
-  const s2BaseMult = 3.6 * (1 + (act - 1) * 0.55);
-  const coreMult = getTerrainCoreMult(state);
-  const pulseMult = state.pulsedHexes?.includes(hk) ? 1.3 : 1;
-  const sundialMult = state.relics.includes('S2R-B02') ? 1.35 : 1;
-  const fusedCount = state.fusedTerrain ? Object.keys(state.fusedTerrain).length : 0;
-  const notchMult = state.relics.includes('S2R-S03') ? 1 + Math.min(0.8, fusedCount * 0.2) : 1;
-
-  // Adjacent amplifiers: vein (+30%), slate_echo (+35%), slate_path_haste (+25%), slate_axis (+20%)
-  const neighbors = hexNeighbors(coord);
-  const hasAdjVein = neighbors.some((n) => state.terrain[hexKey(n)] === 'vein');
-  const hasAdjEcho = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_echo');
-  const hasAdjHaste = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_path_haste');
-  const hasAdjAxis = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_axis');
-  const outerMult = state.relics.includes('S2R-C12') && isHexOnOuterRing(state, coord) ? 1.25 : 1;
-
-  // Track terrain/fused steps for slate_rift_amp (cap 6)
-  if (terr === 'lava' || terr === 'mire' || Boolean(fused)) {
-    enemy.riftAmpStacks = Math.min(6, (enemy.riftAmpStacks ?? 0) + 1);
-  }
-  const hasRiftAmp =
-    state.slates?.[hk] === 'slate_rift_amp' ||
-    neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_rift_amp');
-  const riftAmpMult = hasRiftAmp ? 1 + (enemy.riftAmpStacks ?? 0) * 0.15 : 1;
-
-  const ampMult =
-    (hasAdjVein ? 1.3 : 1) *
-    (hasAdjEcho ? 1.35 : 1) *
-    (hasAdjHaste ? 1.25 : 1) *
-    (hasAdjAxis ? 1.2 : 1) *
-    outerMult *
-    riftAmpMult;
-
-  // S2R-S04: 2s anti-heal on Boss/Elite stepping onto modified hex
-  if (state.relics.includes('S2R-S04') && (enemy.isBoss || enemy.isElite)) {
-    enemy.antiHealRemaining = Math.max(enemy.antiHealRemaining ?? 0, 2.0);
-  }
-
-  // Differentiate base & fused terrain roles (3-status model: Poison stacking, Chill, Vulnerable)
-  let roleMult = 1.0;
-  if (fused === 'magma_core') {
-    roleMult = 1.5;
-    enemy.vulnRemaining = Math.max(enemy.vulnRemaining ?? 0, 4.0);
-  } else if (fused === 'stasis_bog') {
-    roleMult = 0.85;
-    const poisonDps = Math.max(6, Math.round(enemy.maxHp * 0.015));
-    for (let ps = 0; ps < 2; ps++) {
-      if (enemy.poisonStacks.length < 12) {
-        enemy.poisonStacks.push({ dps: poisonDps, remaining: 5.0 });
-      }
-    }
-  } else if (fused === 'steam_vent') {
-    roleMult = 1.15;
-  } else if (terr === 'lava') {
-    roleMult = 1.25;
-    enemy.vulnRemaining = Math.max(enemy.vulnRemaining ?? 0, 3.0);
-  } else if (terr === 'mire') {
-    roleMult = 0.65;
-    const poisonDps = Math.max(4, Math.round(enemy.maxHp * 0.015));
-    if (enemy.poisonStacks.length < 12) {
-      enemy.poisonStacks.push({ dps: poisonDps, remaining: 4.5 });
-    }
-  }
-
-  const hpBurnPct = enemy.isBoss ? bossPct : 0.045;
-  const bossBonus = enemy.maxHp * hpBurnPct;
-  const dmg = Math.max(
-    0,
-    Math.round(
-      (SCULPTOR_BASE_TRAP_DAMAGE * s2BaseMult * mult + bossBonus) *
-        coreMult *
-        pulseMult *
-        sundialMult *
-        notchMult *
-        ampMult *
-        roleMult,
-    ),
-  );
-  const applyTrueDmg = (target: Enemy, amount: number): void => {
-    if (dealDmgFn) dealDmgFn(target, amount);
-    else target.hp = Math.max(0, target.hp - amount);
-  };
-  applyTrueDmg(enemy, dmg);
-
-  // Steam vent splashes adjacent enemies (60% trap dmg)
-  if (fused === 'steam_vent' && dmg > 0) {
-    const splashDmg = Math.round(dmg * 0.6);
-    for (const other of state.enemies) {
-      if (other.id !== enemy.id && other.hp > 0 && hexDistance(other.currentHex, coord) <= 1) {
-        applyTrueDmg(other, splashDmg);
-      }
-    }
-  }
-
-  // slate_axis refracts 40% of terrain step damage to 1 nearest neighbor enemy within 2 hexes
-  if (hasAdjAxis && dmg > 0) {
-    let bestTarget: Enemy | null = null;
-    let bestDist = Infinity;
-    for (const other of state.enemies) {
-      if (other.id === enemy.id || other.hp <= 0) continue;
-      const d = hexDistance(other.currentHex, coord);
-      if (d <= 2 && d < bestDist) {
-        bestDist = d;
-        bestTarget = other;
-      }
-    }
-    if (bestTarget) {
-      applyTrueDmg(bestTarget, Math.round(dmg * 0.4));
-    }
-  }
-
-  return dmg;
+  return 0;
 }

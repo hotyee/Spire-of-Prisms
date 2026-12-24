@@ -519,10 +519,7 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
 
   // 8. M7-B Resonance Alchemist chain counter invariant
 
-  // 9. M7-C Sculptor zero-gem invariants
-  if (state.schoolId === 'sculptor' && state.towers.length > 0) {
-    errors.push(`Sculptor mode forbids gem towers, found ${state.towers.length}`);
-  }
+  // 9. Plan B Sculptor builds gem towers alongside spatial slates.
   for (const e of state.enemies) {
     if (e.terrainResonanceStacks !== undefined) {
       if (
@@ -561,16 +558,17 @@ const VALID_TERRAFORM_KINDS = new Set([
   'slate',
 ]);
 const VALID_SLATE_IDS = new Set([
-  'slate_vuln',
-  'slate_catalyze',
+  'slate_repulse',
+  'slate_vortex',
+  'slate_stasis',
+  'slate_bend',
   'slate_alchemy',
-  'slate_shatter',
-  'slate_rift_amp',
-  'slate_sniper',
   'slate_path_haste',
-  'slate_purity',
-  'slate_echo',
+  'slate_sniper',
+  'slate_solo',
   'slate_axis',
+  'slate_purity',
+  'slate_prism_amp',
 ]);
 
 function checkSpireInvariants(state: GameState, errors: string[]): void {

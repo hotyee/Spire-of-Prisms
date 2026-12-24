@@ -1,15 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { hexKey } from '../../src/core/hex';
 import {
-  SCULPTOR_BASE_TRAP_DAMAGE,
-  SCULPTOR_BOSS_BURN_PCT,
-  SCULPTOR_RESONANCE_MAX_STACKS,
   applySculptorHexStepDamage,
   applySculptorRunStartKit,
   assertInvariants,
   checkInvariants,
-  computeSculptorResonanceMult,
-  confirmBuildTower,
   createSpireRunState,
   deserializeState,
   dispatchCommand,
@@ -71,31 +66,30 @@ function makeTestEnemy(maxHp: number, isBoss = false): Enemy {
   };
 }
 
-describe('Spire M7-C: Sculptor (萬象刻紋師 — zero-gem pure terrain/slate)', () => {
-  it('forbids gem tower placement and building completely', () => {
+describe('Spire M7-C: Sculptor (萬象刻紋師 — Plan B gem towers + spatial slates)', () => {
+  it('allows gem tower placement and building normally in Plan B', () => {
     const s = createSpireRunState(42);
     s.schoolId = 'sculptor';
     expect(isSculptorMode(s)).toBe(true);
     const c = getSpireCenter();
     s.phase = 'PLACE_5';
-    expect(placeCandidate(s, c)).toBe(false);
-    expect(confirmBuildTower(s, 0)).toBe(false);
-    expect(s.towers).toHaveLength(0);
+    expect(placeCandidate(s, c)).toBe(true);
     assertInvariants(s);
   });
 
-  it('grants starting toolkit (lava + slate + lava + mire) and supports free 3-pick-1 card choice', () => {
+  it('grants starting toolkit (2 spatial slates replacing starter slate) and supports free 3-pick-1 card choice', () => {
     const s = createSpireRunState(42);
     s.schoolId = 'sculptor';
-    const initialCount = s.spire!.terraformHand.length;
     applySculptorRunStartKit(s);
-    const addedKinds = s.spire!.terraformHand.slice(initialCount).map((c) => c.kind);
-    expect(addedKinds).toEqual(['lava', 'slate', 'lava', 'mire']);
+    const slateCards = s.spire!.terraformHand.filter((c) => c.kind === 'slate');
+    const cpCards = s.spire!.terraformHand.filter((c) => c.kind === 'checkpoint');
+    expect(slateCards).toHaveLength(2);
+    expect(cpCards).toHaveLength(1);
 
-    // Draw 3 free terrain/slate choices and pick via command
+    // Draw 3 free spatial slate choices and pick via command (keeps PLACE_5 phase in Plan B)
+    s.phase = 'PLACE_5';
     expect(drawSculptorCardChoices(s, 3)).toBe(true);
-    expect(s.phase).toBe('PREP');
-    expect(s.drawsRemainingThisWave).toBe(0);
+    expect(s.phase).toBe('PLACE_5');
     expect(s.spire!.pendingSculptorChoices).toHaveLength(3);
 
     // Invalid indices safely rejected
@@ -111,7 +105,7 @@ describe('Spire M7-C: Sculptor (萬象刻紋師 — zero-gem pure terrain/slate)
     assertInvariants(s);
   });
 
-  it('stacks terrain resonance on modified hexes and deals %HP true damage to Bosses', () => {
+  it('decouples terrain hex step damage to 0 for both Grunts and Bosses', () => {
     const s = createSpireRunState(42);
     s.schoolId = 'sculptor';
     const c = getSpireCenter();
@@ -120,33 +114,12 @@ describe('Spire M7-C: Sculptor (萬象刻紋師 — zero-gem pure terrain/slate)
     expect(isModifiedTerrainHex(s, c)).toBe(true);
 
     const grunt = makeTestEnemy(1000, false);
-    const d1 = applySculptorHexStepDamage(s, grunt, c);
-    expect(grunt.terrainResonanceStacks).toBe(1);
-    expect(d1).toBeGreaterThan(Math.round(SCULPTOR_BASE_TRAP_DAMAGE * computeSculptorResonanceMult(1)));
+    expect(applySculptorHexStepDamage(s, grunt, c)).toBe(0);
+    expect(grunt.hp).toBe(1000);
 
-    const d2 = applySculptorHexStepDamage(s, grunt, c);
-    expect(grunt.terrainResonanceStacks).toBe(2);
-    expect(d2).toBeGreaterThan(d1);
-
-    // Unmodified hex never triggers resonance damage
-    const plain = { q: c.q + 1, r: c.r };
-    expect(applySculptorHexStepDamage(s, grunt, plain)).toBe(0);
-    expect(grunt.terrainResonanceStacks).toBe(2);
-
-    // Boss takes %maxHP true damage in addition to resonance-scaled trap dmg
     const boss = makeTestEnemy(10000, true);
-    const bd = applySculptorHexStepDamage(s, boss, c);
-    expect(bd).toBeGreaterThan(
-      Math.round(
-        SCULPTOR_BASE_TRAP_DAMAGE * computeSculptorResonanceMult(1) + 10000 * SCULPTOR_BOSS_BURN_PCT,
-      ),
-    );
-    expect(boss.hp).toBe(10000 - bd);
-
-    // Hard cap at 20 stacks
-    grunt.terrainResonanceStacks = SCULPTOR_RESONANCE_MAX_STACKS;
-    applySculptorHexStepDamage(s, grunt, c);
-    expect(grunt.terrainResonanceStacks).toBe(SCULPTOR_RESONANCE_MAX_STACKS);
+    expect(applySculptorHexStepDamage(s, boss, c)).toBe(0);
+    expect(boss.hp).toBe(10000);
   });
 
   it('survives bit-exact serialize/deserialize round trips with pending cards', () => {
@@ -159,7 +132,7 @@ describe('Spire M7-C: Sculptor (萬象刻紋師 — zero-gem pure terrain/slate)
     expect(restored.spire!.pendingSculptorChoices).toHaveLength(3);
   });
 
-  it('invariants catch towers placed in sculptor mode and invalid resonance stacks (red team)', () => {
+  it('allows gem towers in Plan B while still catching invalid resonance stacks in invariants', () => {
     const s = createSpireRunState(42);
     s.schoolId = 'sculptor';
     const c = getSpireCenter();
@@ -181,9 +154,11 @@ describe('Spire M7-C: Sculptor (萬象刻紋師 — zero-gem pure terrain/slate)
       lastFireAngle: 0,
       lastFireTime: -99,
     });
-    expect(checkInvariants(s).some((e) => e.includes('Sculptor mode forbids gem towers'))).toBe(true);
+    s.tiles[hexKey(c)] = 'tower';
+    expect(checkInvariants(s).some((e) => e.includes('Sculptor mode forbids gem towers'))).toBe(false);
 
     s.towers = [];
+    s.tiles[hexKey(c)] = 'empty';
     const badEnemy = makeTestEnemy(100, false);
     badEnemy.terrainResonanceStacks = 99;
     s.enemies.push(badEnemy);

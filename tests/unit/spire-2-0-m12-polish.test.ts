@@ -46,13 +46,17 @@ describe('Spire 2.0 M12 Polish — Market Services, Checkpoint Upgrade, Pool Cap
     assertInvariants(state);
   });
 
-  it('filters out tower-only slates for Sculptor in Spire 2.0 and populates dual-mode descriptions', () => {
+  it('offers unified 11 zero-damage spatial slates to Sculptor without dual-mode descriptions', () => {
     const state = createSpireRunState(20261204, { spire2Mode: true, schoolId: 'sculptor' });
-    for (let i = 0; i < 40; i++) {
+    const seen = new Set<string>();
+    for (let i = 0; i < 80; i++) {
       const c = createTerraformCard(state, 'slate');
-      expect(c.slateId).not.toBe('slate_sniper');
-      expect(c.slateId).not.toBe('slate_purity');
-      expect(c.description).toContain('地形：');
+      expect(c.slateId).toBeTruthy();
+      expect(c.description).not.toContain('地形：');
+      seen.add(c.slateId!);
     }
+    expect(seen.has('slate_sniper')).toBe(true);
+    expect(seen.has('slate_purity')).toBe(true);
+    expect(seen.has('slate_repulse')).toBe(true);
   });
 });

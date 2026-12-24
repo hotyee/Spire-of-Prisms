@@ -203,14 +203,20 @@ export interface Enemy {
   collapseCooldown?: number; // M3.20 AW-RBY elemental collapse 2.0s CD
   prismMarkRemaining?: number; // M3.24 AW-PRISM 3.0s mark (+15% dmg from 2/3-color awakened towers)
   // M3 Spire Runic Slates & Checkpoint Affixes
-  vulnRemaining?: number; // slate_vuln / lava / refraction: bonus damage taken
+  vulnRemaining?: number; // refraction / relic bonus damage taken
   vulnBonus?: number; // damage taken multiplier bonus while vulnerable (default 0.25)
-  /** M7-C: Sculptor terrain resonance stacks accumulated per modified hex stepped on (0..20). */
+  /** M7-C legacy field retained for save compatibility. */
   terrainResonanceStacks?: number;
-  slateCatalyzeCd?: number; // slate_catalyze: 2.5s per-enemy cooldown
-  terrainReactionCd?: number; // neighbor-aura cryo_shatter / astral_chain: 2.0s per-enemy cooldown
-  antiHealRemaining?: number; // S2R-S04: blocks healing for 2.0s on Boss/Elite
-  riftAmpStacks?: number; // slate_rift_amp: terrain step stacks (0..6)
+  slateCatalyzeCd?: number; // legacy field retained for save compatibility
+  terrainReactionCd?: number; // legacy field retained for save compatibility
+  repulseImmunity?: number; // slate_repulse: 5.0s pushback immunity
+  vortexImmunity?: number; // slate_vortex: 5.0s pull immunity
+  displacementCount?: number; // total spatial slate push/pull count (cap: Boss 2, normal 3)
+  stasisExtendCd?: number; // slate_stasis: 4.0s status-extension cooldown
+  bendImbalanceRemaining?: number; // slate_bend: 3.5s (+40% gem tower damage taken)
+  spatialImbalanceRemaining?: number; // Sculptor passive: 4.0s (+35% gem tower damage taken)
+  antiHealRemaining?: number; // S2R-S04: blocks healing on Boss/Elite during spatial imbalance
+  riftAmpStacks?: number; // legacy field retained for save compatibility
   triggeredCheckpoints?: string[]; // hexKeys of checkpoints already triggered by this enemy
   // Visual flash
   hitFlash: number;
@@ -469,16 +475,17 @@ export type SpireCampfireChoice =
   | 'salvage';
 
 export type RunicSlateId =
-  | 'slate_vuln'
-  | 'slate_catalyze'
+  | 'slate_repulse'
+  | 'slate_vortex'
+  | 'slate_stasis'
+  | 'slate_bend'
   | 'slate_alchemy'
-  | 'slate_shatter'
-  | 'slate_sniper'
   | 'slate_path_haste'
+  | 'slate_sniper'
+  | 'slate_solo'
+  | 'slate_axis'
   | 'slate_purity'
-  | 'slate_echo'
-  | 'slate_rift_amp'
-  | 'slate_axis';
+  | 'slate_prism_amp';
 
 export type TerraformCardKind =
   | 'checkpoint'
@@ -599,8 +606,10 @@ export interface GameState {
   pulsedHexes?: string[];
   /** Spire 2.0 M8-C: Sculptor Tier II fused terrain by hexKey. */
   fusedTerrain?: Record<string, 'magma_core' | 'stasis_bog' | 'steam_vent'>;
-  /** S2R-S02: temporary terrain hexKeys that clear at wave end. */
+  /** S2R-S02: legacy field retained for save compatibility. */
   tempTerrainKeys?: string[];
+  /** Deterministic cooldown timers (seconds) for pulsing path slates (`slate_repulse`, `slate_vortex`). */
+  slatePulseTimers?: Record<string, number>;
   hp: number;
   maxHp: number;
   tempShield: number; // from RL-14

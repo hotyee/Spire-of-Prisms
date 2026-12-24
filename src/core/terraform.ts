@@ -1,8 +1,6 @@
 import { SPIRE_DATA } from './data';
 import { axialToUnitPixel, findFullPath, hexDistance, hexEquals, hexKey } from './hex';
 import {
-  DUAL_SLATE_DEFS,
-  type DualSlateId,
   pruneOrphanFusions,
   tryFuseAdjacentTerrain,
 } from './spire2-world';
@@ -36,24 +34,8 @@ export function isPathSlate(slateId: RunicSlateId | undefined): boolean {
   return Boolean(slateId && RUNIC_SLATE_META[slateId]?.category === 'path');
 }
 
-const RUNIC_SLATE_DUAL_MAP: Record<RunicSlateId, DualSlateId> = {
-  slate_vuln: 'slate2_vuln',
-  slate_catalyze: 'slate2_catalyze',
-  slate_alchemy: 'slate2_alchemy',
-  slate_shatter: 'slate2_shatter',
-  slate_rift_amp: 'slate2_rift_amp',
-  slate_sniper: 'slate2_sniper',
-  slate_path_haste: 'slate2_haste',
-  slate_purity: 'slate2_purity',
-  slate_echo: 'slate2_echo',
-  slate_axis: 'slate2_axis',
-};
-
-/** Returns false for tower-only slates on Sculptor, and false for Sculptor-only slates on other schools. */
-export function isSlateAllowedForState(state: GameState, slateId: RunicSlateId): boolean {
-  const dual = DUAL_SLATE_DEFS[RUNIC_SLATE_DUAL_MAP[slateId]];
-  if (state.schoolId === 'sculptor') return dual.sculptorAllowed;
-  return !dual.sculptorOnly;
+export function isSlateAllowedForState(_state: GameState, slateId: RunicSlateId): boolean {
+  return Boolean(RUNIC_SLATE_META[slateId]);
 }
 
 export function createTerraformCard(
@@ -73,24 +55,17 @@ export function createTerraformCard(
     };
   }
   if (kind === 'slate') {
-    const legalSlateIds = RUNIC_SLATE_IDS.filter((id) => isSlateAllowedForState(state, id));
     const slateId =
-      opts?.slateId && isSlateAllowedForState(state, opts.slateId)
+      opts?.slateId && RUNIC_SLATE_META[opts.slateId]
         ? opts.slateId
-        : withRng(state, (r) => legalSlateIds[Math.floor(r.next() * legalSlateIds.length)]!);
+        : withRng(state, (r) => RUNIC_SLATE_IDS[Math.floor(r.next() * RUNIC_SLATE_IDS.length)]!);
     const meta = RUNIC_SLATE_META[slateId];
-    const dual = DUAL_SLATE_DEFS[RUNIC_SLATE_DUAL_MAP[slateId]];
-    const description = dual
-      ? dual.towerEffect
-        ? `塔：${dual.towerEffect} ｜ 地形：${dual.terrainEffect}`
-        : `地形：${dual.terrainEffect}`
-      : meta.description;
     return {
       uid,
       kind: 'slate',
-      name: dual ? dual.name : meta.name,
+      name: meta.name,
       badge: meta.badge,
-      description,
+      description: meta.description,
       slateId,
       charges: 1,
     };
@@ -106,32 +81,73 @@ export function createTerraformCard(
   };
 }
 
+/**
+ * Generates distinct Spatial Slate draft choices across all 6 schools (terrain cards retired).
+ * Mixes path and altar slates without duplicates in a single offer.
+ */
 export function generateTerraformChoices(
   state: GameState,
   count = 3,
-  bias?: 'terrain' | 'slate',
+  _bias?: 'terrain' | 'slate',
 ): TerraformCard[] {
+  const pathIds = RUNIC_SLATE_IDS.filter((id) => isPathSlate(id));
+  const altarIds = RUNIC_SLATE_IDS.filter((id) => isAltarSlate(id));
+  const picked = new Set<RunicSlateId>();
   const out: TerraformCard[] = [];
-  const terrainPool: Array<Exclude<TerraformCardKind, 'checkpoint' | 'slate'>> =
-    state.schoolId === 'sculptor'
-      ? ['lava', 'mire', 'demolish_kit']
-      : ['plateau', 'lava', 'mire', 'ancient_prism', 'demolish_kit'];
 
-  // Draft offers terrain & slate variety (checkpoints are strictly fixed: Act 1 = 1, Act 2 = +1, Act 3 = +2)
   for (let i = 0; i < count; i++) {
-    let kind: TerraformCardKind;
-    if (bias === 'slate' && i === 0) {
-      kind = 'slate';
-    } else if (bias === 'terrain' || i === 0 || i === 2) {
-      kind = withRng(state, (r) => terrainPool[Math.floor(r.next() * terrainPool.length)]!);
-    } else if (i === 1) {
-      kind = 'slate';
-    } else {
-      kind = withRng(state, (r) => terrainPool[Math.floor(r.next() * terrainPool.length)]!);
-    }
-    out.push(createTerraformCard(state, kind));
+    const preferPath = i % 2 === 0;
+    const primary = (preferPath ? pathIds : altarIds).filter((id) => !picked.has(id));
+    const fallback = RUNIC_SLATE_IDS.filter((id) => !picked.has(id));
+    const pool = primary.length > 0 ? primary : fallback.length > 0 ? fallback : RUNIC_SLATE_IDS;
+    const chosen = withRng(state, (r) => pool[Math.floor(r.next() * pool.length)]!);
+    picked.add(chosen);
+    out.push(createTerraformCard(state, 'slate', { slateId: chosen }));
   }
   return out;
+}
+
+/** Validates whether Sculptor can relocate an existing slate during non-combat phases. */
+export function canMoveSlate(
+  state: GameState,
+  from: HexCoord,
+  to: HexCoord,
+): { valid: boolean; reason?: string } {
+  if (!state.spire) return { valid: false, reason: '僅限尖塔模式使用' };
+  if (state.schoolId !== 'sculptor') return { valid: false, reason: '僅限萬象刻紋師免費搬移石板' };
+  if (state.phase !== 'SPIRE_MAP' && state.phase !== 'PLACE_5' && state.phase !== 'PREP') {
+    return { valid: false, reason: '僅限非戰鬥期搬移石板' };
+  }
+  const fromKey = hexKey(from);
+  const toKey = hexKey(to);
+  if (fromKey === toKey) return { valid: false, reason: '不可搬移至原格' };
+  const slateId = state.slates?.[fromKey];
+  if (!slateId) return { valid: false, reason: '起點沒有石板' };
+  const toTile = state.tiles[toKey];
+  if (!toTile || toTile === 'void') return { valid: false, reason: '此格尚未解封' };
+  if (toTile === 'start' || toTile === 'goal' || toTile === 'checkpoint') {
+    return { valid: false, reason: '無法搬移至起點、終點或中繼點' };
+  }
+  if (state.slates?.[toKey]) return { valid: false, reason: '目標格已有石板' };
+  if (isPathSlate(slateId) && toTile !== 'empty') {
+    return { valid: false, reason: '路徑石板只能搬移至空地' };
+  }
+  if (isAltarSlate(slateId) && toTile !== 'empty' && toTile !== 'plateau' && toTile !== 'tower') {
+    return { valid: false, reason: '祭壇石板只能搬移至空地、高台或既有塔下' };
+  }
+  return { valid: true };
+}
+
+/** Relocates an existing slate for free (Sculptor only). */
+export function moveSlate(state: GameState, from: HexCoord, to: HexCoord): boolean {
+  const check = canMoveSlate(state, from, to);
+  if (!check.valid || !state.slates) return false;
+  const fromKey = hexKey(from);
+  const toKey = hexKey(to);
+  state.slates[toKey] = state.slates[fromKey]!;
+  delete state.slates[fromKey];
+  pushSound(state, 'click');
+  return true;
 }
 
 function findBestCheckpointInsertIndex(
@@ -334,6 +350,10 @@ export function applyTerraformCard(
     if (state.slates) delete state.slates[k];
   } else if (card.kind === 'ancient_prism') {
     state.tiles[k] = 'ancient_prism';
+    delete state.terrain[k];
+    if (state.fusedTerrain) delete state.fusedTerrain[k];
+    pruneOrphanFusions(state);
+    if (state.slates) delete state.slates[k];
     if (!state.restoredPrisms.includes(k)) {
       state.restoredPrisms.push(k);
     }

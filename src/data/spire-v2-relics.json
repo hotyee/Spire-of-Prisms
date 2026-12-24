@@ -33,11 +33,11 @@
     { "id": "S2R-V02", "name": "高壓矩陣", "pool": "school", "schoolId": "volt_conductor", "description": "單鏈最大導雷樁接力數 3 → 5，接力跳距 3 → 4 格" },
     { "id": "S2R-V03", "name": "避雷工坊", "pool": "school", "schoolId": "volt_conductor", "description": "獲得時立即贈 1 張導雷樁卡，且每次進入新 Act 額外 +1 張" },
 
-    { "id": "S2R-S01", "name": "地脈裂紋", "pool": "school", "schoolId": "sculptor", "description": "「地紋共振」疊層上限 20 → 35，每層增傷 25% → 30%" },
-    { "id": "S2R-S02", "name": "熔岩蔓延", "pool": "school", "schoolId": "sculptor", "description": "敵人死於熔岩／泥沼／蒸汽裂口時，鄰近 1 個空格化為同類地形 1 波" },
-    { "id": "S2R-S03", "name": "共振刻痕", "pool": "school", "schoolId": "sculptor", "description": "場上每有 1 格熔合地形，全場地貌與跨地形反應傷 +20%（上限 +80%）" },
-    { "id": "S2R-S04", "name": "泰坦熔爐", "pool": "school", "schoolId": "sculptor", "description": "Boss 與菁英踏上改造格的真傷 11.5% → 13.5% maxHp 並禁療 2s" },
-    { "id": "S2R-S05", "name": "匠心重鑄", "pool": "school", "schoolId": "sculptor", "description": "每層免費 3 選 1 地貌卡升級為 4 選 1，熔合 Tier II 機率額外提升" },
+    { "id": "S2R-S01", "name": "空間節拍", "pool": "school", "schoolId": "sculptor", "description": "路徑空間石板（回推／聚怪）脈衝冷卻 -30%" },
+    { "id": "S2R-S02", "name": "重力衝擊", "pool": "school", "schoolId": "sculptor", "description": "敵人被震盪回推或奇點吸聚時，額外附帶 0.6s 停頓" },
+    { "id": "S2R-S03", "name": "萬象刻紋", "pool": "school", "schoolId": "sculptor", "description": "場上每鋪設 1 種不同石板，全體寶石塔攻速 +6%（上限 +36%）" },
+    { "id": "S2R-S04", "name": "禁療失衡", "pool": "school", "schoolId": "sculptor", "description": "「空間失衡」對 Boss 與菁英額外附帶 3s 禁療" },
+    { "id": "S2R-S05", "name": "匠心重鑄", "pool": "school", "schoolId": "sculptor", "description": "刻紋師額外石板選牌由 3 選 1 升級為 4 選 1" },
 
     { "id": "S2R-P01", "name": "調色盤稜鏡", "pool": "school", "schoolId": "prism_weaver", "description": "混色塔周圍 1 環折射光環提升至 +28% 傷害與 +16% 攻速" },
     { "id": "S2R-P02", "name": "白光聚焦鏡", "pool": "school", "schoolId": "prism_weaver", "description": "白光稜鏡塔（三色齊聚）使周圍 1 環所有塔額外 +1 射程" },

@@ -1,5 +1,5 @@
 import { ECONOMY, ENEMY_META, GEM_COLORS, GEM_SPECS, LORDS_BY_ID, SOCKET_VALUES } from './data';
-import { getPrismWeaverRefractionProcMult, getSchoolTowerDamageMult } from './schools';
+import { getAltarSlatePowerMult, getPrismWeaverRefractionProcMult, getSchoolTowerDamageMult } from './schools';
 import {
   getEmberCrucibleBonus,
   getEmberMortarMaxChains,
@@ -13,7 +13,6 @@ import {
   hasPrismLensBounceVuln,
   hasPrismLensEndpointPulse,
 } from './spire2-school-relics';
-import { tryFuseAdjacentTerrain } from './spire2-world';
 import { getSpireActiveAffixBonuses } from './spire';
 import { resolveRefractionForm } from './spire2';
 import {
@@ -364,6 +363,20 @@ export function dealDamageToEnemy(
   if ((enemy.vulnRemaining ?? 0) > 0) {
     relicBonus += enemy.vulnBonus ?? 0.25;
   }
+  if (options.sourceTower) {
+    if (getTowerSlate(options.sourceTower, state) === 'slate_sniper') {
+      const dist = hexDistance(options.sourceTower.coord, enemy.currentHex);
+      if (dist > 1) {
+        relicBonus += Math.min(6, dist) * 0.1 * getAltarSlatePowerMult(state);
+      }
+    }
+    if ((enemy.bendImbalanceRemaining ?? 0) > 0) {
+      relicBonus += 0.4;
+    }
+    if ((enemy.spatialImbalanceRemaining ?? 0) > 0) {
+      relicBonus += 0.35;
+    }
+  }
 
   const shockMult = 1 + (enemy.shockRemaining > 0 ? enemy.shockBonus : 0);
   const auraMult = options.ignoreAura ? 1.0 : 1 - enemy.auraDamageReduction;
@@ -478,32 +491,6 @@ export function dealDamageToEnemy(
         duration: 0.2,
       });
       dealDamageToEnemy(state, target, rawDamage * 0.45, {
-        sourceTower: options.sourceTower,
-        fromDeathChain: true,
-      });
-    }
-  }
-
-  // M3 Spire: slate_echo (共振擴散石板) refracts 35% rawDamage to 1 nearby enemy within 2 hexes
-  if (
-    !options.fromDeathChain &&
-    options.sourceTower &&
-    getTowerSlate(options.sourceTower, state) === 'slate_echo'
-  ) {
-    const echoTarget = state.enemies.find(
-      (other) => other.id !== enemy.id && other.hp > 0 && hexDistance(other.currentHex, enemy.currentHex) <= 2,
-    );
-    if (echoTarget) {
-      pushVisual(state, {
-        kind: 'chain',
-        color: '#60a5fa',
-        x1: enemy.x,
-        y1: enemy.y,
-        x2: echoTarget.x,
-        y2: echoTarget.y,
-        duration: 0.2,
-      });
-      dealDamageToEnemy(state, echoTarget, rawDamage * 0.35, {
         sourceTower: options.sourceTower,
         fromDeathChain: true,
       });
@@ -702,22 +689,6 @@ function onEnemyKilled(
     if (state.maxHp < 21) {
       state.maxHp += 1;
       state.hp = Math.min(state.maxHp, state.hp + 1);
-    }
-  }
-  if (state.relics.includes('S2R-S02')) {
-    const curTerr = state.terrain[hexKey(enemy.currentHex)];
-    if (curTerr === 'lava' || curTerr === 'mire') {
-      const target = hexNeighbors(enemy.currentHex).find((n) => {
-        const nk = hexKey(n);
-        return state.tiles[nk] === 'empty' && !state.terrain[nk];
-      });
-      if (target) {
-        const tk = hexKey(target);
-        state.terrain[tk] = curTerr;
-        if (!state.tempTerrainKeys) state.tempTerrainKeys = [];
-        if (!state.tempTerrainKeys.includes(tk)) state.tempTerrainKeys.push(tk);
-        tryFuseAdjacentTerrain(state, target, curTerr);
-      }
     }
   }
   if (state.slates) {
