@@ -118,7 +118,7 @@ export function getTileHoverHint(state: GameState, coord: HexCoord): TileHoverHi
   }
   if (kind === 'arc_pylon') {
     return {
-      label: '⚡ 導雷樁 · 黃電弧跳過延距 3 格並 +20% 增傷（可免費搬移）',
+      label: '⚡ 導雷樁 · 黃塔可主動導電延距 3 格並 +20% 增傷（可免費搬移）',
       bgHex: '#422006',
       textHex: '#fef08a',
       strokeHex: '#facc15',
