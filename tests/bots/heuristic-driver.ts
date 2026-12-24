@@ -20,8 +20,6 @@ import {
   getTowerCoveragePreview,
   getTowerEffectiveRange,
   getTowerMaxElementSockets,
-  isAltarSlate,
-  isPathSlate,
   isRuleCoreEquippedElsewhere,
   listAllMapHexes,
   previewCandidatePlacement,
@@ -31,7 +29,11 @@ import {
 } from '../../src/core/simulation';
 import type { GameState, GemColor, HexCoord, RunConfigInput, SpireCampfireChoice, TerraformCard } from '../../src/core/types';
 import { getBotStrategyForSchool, type SchoolBotStrategy } from './strategies';
-import { chooseBestCheckpointCoord, chooseBestCheckpointPair } from './strategies/base';
+import {
+  chooseBestCheckpointCoord,
+  chooseBestCheckpointPair,
+  chooseBestTerraformCoord,
+} from './strategies/base';
 
 export type BotGameMode = 'spire' | 'legacy';
 
@@ -292,22 +294,13 @@ function assertSpireExpansionPreserved(prev: SpireBoardSnapshot, state: GameStat
 function chooseTerraformCoord(state: GameState, card: TerraformCard): HexCoord | null {
   const pathSet = new Set(state.path.map((h) => hexKey(h)));
 
-  // Altar slates prefer strongest existing tower without a slate
-  if (card.kind === 'slate' && isAltarSlate(card.slateId)) {
-    const towersByPower = [...state.towers].sort((a, b) => b.tier - a.tier || b.totalDamage - a.totalDamage);
-    for (const t of towersByPower) {
-      if (!state.slates?.[hexKey(t.coord)] && canPlaceTerraformCard(state, card.uid, t.coord).valid) {
-        return t.coord;
-      }
-    }
+  // Slates: delegate strictly to shared spatial placement scorer (do not waste on empty hexes before towers exist)
+  if (card.kind === 'slate') {
+    return chooseBestTerraformCoord(state, card);
   }
 
-  // Path slates / lava / mire prefer interior path hexes
-  if (
-    (card.kind === 'slate' && isPathSlate(card.slateId)) ||
-    card.kind === 'lava' ||
-    card.kind === 'mire'
-  ) {
+  // Lava / mire prefer interior path hexes
+  if (card.kind === 'lava' || card.kind === 'mire') {
     for (let i = 1; i < state.path.length - 1; i++) {
       const h = state.path[i]!;
       if (canPlaceTerraformCard(state, card.uid, h).valid) return h;

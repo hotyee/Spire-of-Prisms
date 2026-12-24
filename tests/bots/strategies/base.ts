@@ -1,12 +1,22 @@
-import { hexDistance, hexKey, hexNeighbors } from '../../../src/core/hex';
+import { hexDirectionIndex, hexDistance, hexKey, hexNeighbors } from '../../../src/core/hex';
 import {
   canPlaceTerraformCard,
   dispatchCommand,
+  getTowerEffectiveRange,
   isAltarSlate,
   isPathSlate,
   listAllMapHexes,
 } from '../../../src/core/simulation';
-import type { GameState, HexCoord, SchoolId, SpireCampfireChoice, TerraformCard, Tower } from '../../../src/core/types';
+import { getTowerDistinctColorCount, isPureMonoColorTower } from '../../../src/core/state';
+import type {
+  GameState,
+  HexCoord,
+  RunicSlateId,
+  SchoolId,
+  SpireCampfireChoice,
+  TerraformCard,
+  Tower,
+} from '../../../src/core/types';
 
 export interface BotDecisionContext {
   state: GameState;
@@ -201,6 +211,151 @@ export function chooseBestCheckpointPair(
   return bestPair;
 }
 
+/** Score an interior path hex for a path spatial slate. */
+export function scorePathSlateHex(
+  state: GameState,
+  slateId: RunicSlateId,
+  pathIndex: number,
+): number {
+  const path = state.path;
+  if (pathIndex <= 0 || pathIndex >= path.length - 1) return -Infinity;
+  const h = path[pathIndex]!;
+  let coverage = 0;
+  for (const t of state.towers) {
+    if (hexDistance(t.coord, h) <= getTowerEffectiveRange(t, state)) {
+      coverage += t.tier;
+    }
+  }
+  const progress = pathIndex / Math.max(1, path.length - 1);
+  const prev = path[pathIndex - 1]!;
+  const next = path[pathIndex + 1]!;
+  const isTurn = hexDirectionIndex(prev, h) !== hexDirectionIndex(h, next);
+
+  switch (slateId) {
+    case 'slate_bend':
+      if (!isTurn) return -Infinity;
+      return 100 + coverage * 10 + progress * 5;
+    case 'slate_repulse': {
+      if (pathIndex < 2) return -Infinity;
+      let backCoverage = 0;
+      const b1 = path[pathIndex - 1]!;
+      const b2 = path[pathIndex - 2]!;
+      for (const t of state.towers) {
+        const range = getTowerEffectiveRange(t, state);
+        if (hexDistance(t.coord, b1) <= range) backCoverage += t.tier;
+        if (hexDistance(t.coord, b2) <= range) backCoverage += t.tier;
+      }
+      return coverage * 10 + backCoverage * 6 + progress * 4;
+    }
+    case 'slate_vortex': {
+      let nearbyPath = 0;
+      for (let pi = 0; pi < path.length; pi++) {
+        if (pi !== pathIndex && hexDistance(h, path[pi]!) <= 2) nearbyPath++;
+      }
+      return coverage * 10 + nearbyPath * 4;
+    }
+    case 'slate_stasis':
+      return coverage * 10 + (progress >= 0.25 ? 20 : 0) + progress * 8;
+    case 'slate_alchemy':
+      return coverage * 8 + (progress >= 0.35 ? 25 : 0) + progress * 12;
+    default:
+      return coverage * 5;
+  }
+}
+
+/** Pick the highest-scoring legal interior path hex for a path spatial slate. */
+export function chooseBestPathSlateCoord(
+  state: GameState,
+  slateId: RunicSlateId,
+  isLegal: (h: HexCoord) => boolean,
+): HexCoord | null {
+  if (state.towers.length === 0) return null;
+  let bestHex: HexCoord | null = null;
+  let bestScore = 0;
+  for (let i = 1; i < state.path.length - 1; i++) {
+    const h = state.path[i]!;
+    if (state.slates?.[hexKey(h)] || !isLegal(h)) continue;
+    const score = scorePathSlateHex(state, slateId, i);
+    if (score > bestScore) {
+      bestScore = score;
+      bestHex = h;
+    }
+  }
+  return bestHex;
+}
+
+/** Score a tower for an altar spatial slate. */
+export function scoreAltarSlateTower(
+  state: GameState,
+  slateId: RunicSlateId,
+  t: Tower,
+  pathSet: Set<string>,
+): number {
+  const ns = hexNeighbors(t.coord);
+  switch (slateId) {
+    case 'slate_path_haste': {
+      const adjPath = ns.filter((n) => pathSet.has(hexKey(n))).length;
+      if (adjPath < 1) return -Infinity;
+      return adjPath * 25 + t.tier * 8;
+    }
+    case 'slate_sniper': {
+      let minPathDist = 99;
+      for (const p of state.path) {
+        const d = hexDistance(t.coord, p);
+        if (d < minPathDist) minPathDist = d;
+      }
+      return (minPathDist >= 2 ? 30 : 0) + Math.min(5, minPathDist) * 10 + t.tier * 10;
+    }
+    case 'slate_solo': {
+      const hasAdjTower = ns.some((n) => state.tiles[hexKey(n)] === 'tower');
+      if (hasAdjTower) return -Infinity;
+      return 60 + t.tier * 12;
+    }
+    case 'slate_axis': {
+      let adj = 0;
+      for (const n of ns) {
+        const nt = state.tiles[hexKey(n)];
+        if (nt === 'tower' || nt === 'ancient_prism' || nt === 'ember_crucible' || nt === 'arc_pylon') {
+          adj++;
+        }
+      }
+      if (adj < 1 && state.towers.length < 4) return -Infinity;
+      return Math.min(3, adj) * 30 + (adj >= 3 ? 25 : 0) + t.tier * 8;
+    }
+    case 'slate_purity':
+      if (!isPureMonoColorTower(t)) return -Infinity;
+      return 60 + t.tier * 15;
+    case 'slate_prism_amp': {
+      const colors = Math.min(3, getTowerDistinctColorCount(t));
+      if (colors < 2 && state.towers.length < 4) return -Infinity;
+      return colors * 30 + t.tier * 8;
+    }
+    default:
+      return t.tier * 5;
+  }
+}
+
+/** Pick the highest-scoring legal tower hex for an altar spatial slate. */
+export function chooseBestAltarSlateCoord(
+  state: GameState,
+  slateId: RunicSlateId,
+  isLegal: (h: HexCoord) => boolean,
+): HexCoord | null {
+  if (state.towers.length === 0) return null;
+  const pathSet = new Set(state.path.map(hexKey));
+  let bestCoord: HexCoord | null = null;
+  let bestScore = 0;
+  for (const t of state.towers) {
+    if (state.slates?.[hexKey(t.coord)] || !isLegal(t.coord)) continue;
+    const score = scoreAltarSlateTower(state, slateId, t, pathSet);
+    if (score > bestScore) {
+      bestScore = score;
+      bestCoord = t.coord;
+    }
+  }
+  return bestCoord;
+}
+
 /** Shared helper: pick the highest-value valid hex for a terraform card. */
 export function chooseBestTerraformCoord(
   state: GameState,
@@ -213,59 +368,19 @@ export function chooseBestTerraformCoord(
   }
 
   if (card.kind === 'slate' && card.slateId && isPathSlate(card.slateId)) {
-    for (let i = 1; i < path.length - 1; i++) {
-      const h = path[i]!;
-      if (canPlaceTerraformCard(state, card.uid, h).valid) return h;
-    }
-    return null;
+    return chooseBestPathSlateCoord(
+      state,
+      card.slateId,
+      (h) => canPlaceTerraformCard(state, card.uid, h).valid,
+    );
   }
 
   if (card.kind === 'slate' && card.slateId && isAltarSlate(card.slateId)) {
-    if (state.schoolId === 'sculptor' || state.towers.length === 0) {
-      let bestHex: HexCoord | null = null;
-      let bestScore = -1;
-      for (const [k, tile] of Object.entries(state.tiles)) {
-        if (tile !== 'empty' || state.terrain[k] || state.slates?.[k]) continue;
-        const [qStr, rStr] = k.split(',');
-        const h = { q: Number(qStr), r: Number(rStr) };
-        if (!canPlaceTerraformCard(state, card.uid, h).valid) continue;
-        let score = 0;
-        for (const n of hexNeighbors(h)) {
-          const nk = hexKey(n);
-          if (state.fusedTerrain?.[nk]) score += 4;
-          else if (state.terrain[nk] === 'lava' || state.terrain[nk] === 'mire') score += 3;
-          else if (state.slates?.[nk]) score += 2;
-        }
-        if (score > bestScore) {
-          bestScore = score;
-          bestHex = h;
-        }
-      }
-      return bestScore > 0 ? bestHex : null;
-    }
-    if (card.slateId === 'slate_axis') {
-      let bestTower: Tower | null = null;
-      let bestAdj = -1;
-      for (const t of state.towers) {
-        if (!canPlaceTerraformCard(state, card.uid, t.coord).valid) continue;
-        let adj = 0;
-        for (const n of hexNeighbors(t.coord)) {
-          const nt = state.tiles[hexKey(n)];
-          if (nt === 'tower' || nt === 'ancient_prism' || nt === 'ember_crucible' || nt === 'arc_pylon') {
-            adj++;
-          }
-        }
-        if (adj > bestAdj || (adj === bestAdj && bestTower && t.tier > bestTower.tier)) {
-          bestAdj = adj;
-          bestTower = t;
-        }
-      }
-      return bestTower?.coord ?? null;
-    }
-    for (const t of state.towers) {
-      if (canPlaceTerraformCard(state, card.uid, t.coord).valid) return t.coord;
-    }
-    return null;
+    return chooseBestAltarSlateCoord(
+      state,
+      card.slateId,
+      (h) => canPlaceTerraformCard(state, card.uid, h).valid,
+    );
   }
 
   if (card.kind === 'lava' || card.kind === 'mire') {
