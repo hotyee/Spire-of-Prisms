@@ -19,8 +19,9 @@ import {
   getOuterRingEffectMult,
   getSharpTurnVulnBonus,
   getSpire2ExpansionOptionCount,
+  getSundialAltarSlateMult,
   getSundialEnemySpeedMult,
-  getSundialTerrainMult,
+  getSundialSlateCooldownMult,
   hasOmniprismSigil,
   hashState,
   isCampfireHealBlocked,
@@ -106,7 +107,8 @@ describe('Spire 2.0 M9-A: 36 zero-dead-slot relic pool, 12 shared relics & 4 Bos
     s.relics.push('S2R-B01', 'S2R-B02', 'S2R-B03', 'S2R-B04');
     expect(getCrownFloorStartGold(s)).toBe(35);
     expect(isCampfireHealBlocked(s)).toBe(true);
-    expect(getSundialTerrainMult(s)).toBeCloseTo(1.35);
+    expect(getSundialAltarSlateMult(s)).toBeCloseTo(1.4);
+    expect(getSundialSlateCooldownMult(s)).toBeCloseTo(0.8);
     expect(getSundialEnemySpeedMult(s)).toBeCloseTo(1.18);
     expect(hasOmniprismSigil(s)).toBe(true);
     expect(getOmniprismEnemyArmorBonus(s)).toBe(12);

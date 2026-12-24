@@ -82,14 +82,14 @@ describe('Spire 2.0 M17 — 2-Socket Cap & Clean Expansion Rewards', () => {
     });
     expect(confirmSocketIntoTower(s2, 0, t2.id)).toBe(false);
 
-    // Old-save migration: clamp poolLevel=4->3, terrainCoreLevel=4->3, pop excess socket from T2 to gemBag
+    // Old-save migration: clamp poolLevel=4->3, strip deprecated terrainCoreLevel, pop excess socket from T2 to gemBag
     const raw = JSON.parse(serializeState(s2));
     raw.state.poolLevel = 4;
     raw.state.terrainCoreLevel = 4;
     raw.state.towers[0].elementSockets = [{ color: 'blue', tier: 2 }];
     const migrated = deserializeState(JSON.stringify(raw));
     expect(migrated.poolLevel).toBe(3);
-    expect(migrated.terrainCoreLevel).toBe(3);
+    expect((migrated as unknown as Record<string, unknown>).terrainCoreLevel).toBeUndefined();
     expect(migrated.towers[0]!.elementSockets).toHaveLength(0);
     expect(migrated.gemBag.some((g) => g.color === 'blue' && g.tier === 2)).toBe(true);
   });

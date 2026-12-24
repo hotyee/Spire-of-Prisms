@@ -205,10 +205,7 @@ export interface Enemy {
   // M3 Spire Runic Slates & Checkpoint Affixes
   vulnRemaining?: number; // refraction / relic bonus damage taken
   vulnBonus?: number; // damage taken multiplier bonus while vulnerable (default 0.25)
-  /** M7-C legacy field retained for save compatibility. */
-  terrainResonanceStacks?: number;
   slateCatalyzeCd?: number; // legacy field retained for save compatibility
-  terrainReactionCd?: number; // legacy field retained for save compatibility
   repulseImmunity?: number; // slate_repulse: 5.0s pushback immunity
   vortexImmunity?: number; // slate_vortex: 5.0s pull immunity
   displacementCount?: number; // total spatial slate push/pull count (cap: Boss 2, normal 3)
@@ -216,7 +213,6 @@ export interface Enemy {
   bendImbalanceRemaining?: number; // slate_bend: 3.5s (+40% gem tower damage taken)
   spatialImbalanceRemaining?: number; // Sculptor passive: 4.0s (+35% gem tower damage taken)
   antiHealRemaining?: number; // S2R-S04: blocks healing on Boss/Elite during spatial imbalance
-  riftAmpStacks?: number; // legacy field retained for save compatibility
   triggeredCheckpoints?: string[]; // hexKeys of checkpoints already triggered by this enemy
   // Visual flash
   hitFlash: number;
@@ -453,7 +449,7 @@ export type SpireAffixId =
   | 'rally'
   | 'fortified_boss'
   | 'cursed_path';
-export type SpireRewardKind = 'gold' | 'relic' | 'gem' | 'checkpoint' | 'terrain' | 'slate';
+export type SpireRewardKind = 'gold' | 'relic' | 'gem' | 'checkpoint' | 'slate';
 export type SpireShapeId =
   | 'ring'
   | 'wing_nw'
@@ -489,15 +485,9 @@ export type RunicSlateId =
 
 export type TerraformCardKind =
   | 'checkpoint'
-  | 'plateau'
-  | 'vein'
-  | 'lava'
-  | 'mire'
-  | 'chasm'
   | 'ancient_prism'
   | 'ember_crucible'
   | 'arc_pylon'
-  | 'demolish_kit'
   | 'slate';
 
 export interface TerraformCard {
@@ -551,10 +541,8 @@ export interface SpireRunState {
   activeAffixes: SpireAffixId[];
   pendingCampfire: boolean;
   pendingShrineChoices?: TerraformCard[];
-  /** M7-C: Sculptor free 3-pick-1 terrain/slate/wall card choices offered at floor start. */
+  /** M7-C: Sculptor free 3-pick-1 spatial slate card choices offered at floor start. */
   pendingSculptorChoices?: TerraformCard[];
-  /** Sculptor free maze wall placements remaining for the current PREP floor. */
-  sculptorWallsRemaining?: number;
   pendingEventId?: SpireEventId;
   /** Spire 2.0 M11-A: active dynamic event id from spire-v2-events.json. */
   pendingSpire2EventId?: string;
@@ -598,16 +586,10 @@ export interface GameState {
   meltsThisFloor?: number;
   /** Spire 2.0 M8-A: enables 3 primary colors, 4-tier streamlined pool, and 15 HP pacing. */
   spire2Mode?: boolean;
-  /** Spire 2.0 M8-A: Sculptor Terrain Core level (1..4), replacing gem pool upgrades. */
-  terrainCoreLevel?: number;
   /** Spire 2.0 M8-B: HP snapshot at wave start for flawless wave-clear bonus (+15G). */
   waveStartHp?: number;
   /** Spire 2.0 M8-C: hexKeys charged by a merge Refraction Pulse (+30% next wave). */
   pulsedHexes?: string[];
-  /** Spire 2.0 M8-C: Sculptor Tier II fused terrain by hexKey. */
-  fusedTerrain?: Record<string, 'magma_core' | 'stasis_bog' | 'steam_vent'>;
-  /** S2R-S02: legacy field retained for save compatibility. */
-  tempTerrainKeys?: string[];
   /** Deterministic cooldown timers (seconds) for pulsing path slates (`slate_repulse`, `slate_vortex`). */
   slatePulseTimers?: Record<string, number>;
   hp: number;

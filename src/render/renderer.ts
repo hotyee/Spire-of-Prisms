@@ -1,6 +1,5 @@
 import { ECONOMY } from '../core/data';
 import { HEX_DIR_LABELS, hexKey } from '../core/hex';
-import { FUSED_TERRAIN_META } from '../core/spire2-world';
 import { RUNIC_SLATE_META } from '../core/terraform';
 import type { GameState, HexCoord } from '../core/types';
 import type { ViewMode } from './projection';
@@ -47,7 +46,6 @@ export function getTileHoverHint(state: GameState, coord: HexCoord): TileHoverHi
   const k = hexKey(coord);
   const kind = state.tiles[k];
   const terrain = state.terrain[k];
-  const fused = state.fusedTerrain?.[k];
   const canInteract = state.phase === 'PLACE_5' || state.phase === 'PREP';
 
   const slateId = state.slates?.[k];
@@ -136,19 +134,6 @@ export function getTileHoverHint(state: GameState, coord: HexCoord): TileHoverHi
       bgHex: '#0f172a',
       textHex: '#93c5fd',
       strokeHex: '#6366f1',
-    };
-  }
-  if (fused) {
-    const meta = FUSED_TERRAIN_META[fused];
-    const palette =
-      fused === 'magma_core'
-        ? { bgHex: '#5c1206', textHex: '#fef08a', strokeHex: '#fbbf24' }
-        : fused === 'stasis_bog'
-          ? { bgHex: '#3b0764', textHex: '#f5d0fe', strokeHex: '#e879f9' }
-          : { bgHex: '#134e4a', textHex: '#cffafe', strokeHex: '#67e8f9' };
-    return {
-      label: `${meta.name}（融合）· ${meta.summary} (不可建塔)`,
-      ...palette,
     };
   }
   if (terrain === 'lava') {

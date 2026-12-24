@@ -123,9 +123,13 @@ export function isCampfireHealBlocked(state: GameState): boolean {
   return hasS2Relic(state, 'S2R-B01');
 }
 
-/** S2R-B02 無盡日晷: +35% terrain, fusion & reaction potency; +18% enemy speed. */
-export function getSundialTerrainMult(state: GameState): number {
-  return hasS2Relic(state, 'S2R-B02') ? 1.35 : 1;
+/** S2R-B02 無盡日晷: +40% altar slate potency, -20% path slate pulse cooldown; +18% enemy speed. */
+export function getSundialAltarSlateMult(state: GameState): number {
+  return hasS2Relic(state, 'S2R-B02') ? 1.4 : 1;
+}
+
+export function getSundialSlateCooldownMult(state: GameState): number {
+  return hasS2Relic(state, 'S2R-B02') ? 0.8 : 1;
 }
 
 export function getSundialEnemySpeedMult(state: GameState): number {

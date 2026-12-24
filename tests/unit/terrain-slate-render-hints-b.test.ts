@@ -1,27 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { hexKey } from '../../src/core/hex';
 import { createSpireRunState } from '../../src/core/simulation';
-import { FUSED_TERRAIN_META } from '../../src/core/spire2-world';
 import { getTileHoverHint } from '../../src/render/renderer';
 
-describe('Terrain, Slate & Fused Hover Hints (PR-B)', () => {
-  it('shows accurate hover hints for all 3 fused terrains', () => {
-    const state = createSpireRunState(201, { schoolId: 'sculptor' });
-    const coord = { q: 5, r: 5 };
-    const k = hexKey(coord);
-    state.tiles[k] = 'empty';
-    state.terrain[k] = 'lava';
-
-    for (const kind of ['magma_core', 'stasis_bog', 'steam_vent'] as const) {
-      state.fusedTerrain = { [k]: kind };
-      const hint = getTileHoverHint(state, coord);
-      expect(hint).not.toBeNull();
-      expect(hint!.label).toContain(FUSED_TERRAIN_META[kind].name);
-      expect(hint!.label).toContain(FUSED_TERRAIN_META[kind].summary);
-      expect(hint!.label).toContain('融合');
-    }
-  });
-
+describe('Classic Terrain & Spatial Slate Hover Hints (PR-B)', () => {
   it('shows unified hints for lava, mire, and vein across schools, and plain hint for checkpoint', () => {
     const state = createSpireRunState(202, { schoolId: 'sculptor' });
     const c = { q: 5, r: 5 };

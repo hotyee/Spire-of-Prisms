@@ -58,8 +58,8 @@ export function renderModeBannerPanel(deps: ModeBannerDeps): void {
     content = `${ASTROLABE_ICONS.trash}<span>${WALL_DEMOLISH_COST}G</span>`;
     tip = `拆牆模式（${WALL_DEMOLISH_COST}G/格）：點黃框石牆還原`;
   } else if (interaction.mode === 'terraform') {
-    content = `${ASTROLABE_ICONS.slate}<span>地貌</span>`;
-    tip = '點合法六角格鋪設地貌或石板';
+    content = `${ASTROLABE_ICONS.slate}<span>石板</span>`;
+    tip = '點合法六角格鋪設空間石板、中繼點或建築';
   } else if (interaction.mode === 'pin_dir') {
     const dirLabel = interaction.hoverDirPreview !== null ? HEX_DIR_LABELS[interaction.hoverDirPreview] : '—';
     content = `${ASTROLABE_ICONS.ray}<span>60° · ${dirLabel}</span>`;

@@ -291,27 +291,17 @@ test('M3: All 5 Spatial Path Slates (repulse, vortex, stasis, bend, alchemy) fun
   assert.equal(s4.gold, goldBefore + e4.rewardGold + 4);
 });
 
-test('M3: Terrain cards support 點石成地貌, multi-charge consumption, and Save/Load round-trip', () => {
+test('M3: Fixture cards support placing on walls, and Save/Load round-trip preserves slates & hand', () => {
   const state = createSpireRunState(20260309);
   const wallCoord = spireHex(5, 4);
   state.tiles[hexKey(wallCoord)] = 'wall';
 
-  // Plateau card has 2 charges and can convert a wall directly into a plateau!
-  const plat = createTerraformCard(state, 'plateau');
-  state.spire!.terraformHand.push(plat);
-  assert.equal(plat.charges, 2);
-  assert.equal(applyTerraformCard(state, plat.uid, wallCoord), true);
-  assert.equal(state.tiles[hexKey(wallCoord)], 'plateau');
-  assert.equal(state.elevation[hexKey(wallCoord)], 1);
-  assert.equal(plat.charges, 1);
-
-  // Ancient prism is immediately restored
-  const prismCoord = spireHex(8, 4);
+  // Ancient prism is immediately restored and can replace a wall directly
   const prism = createTerraformCard(state, 'ancient_prism');
   state.spire!.terraformHand.push(prism);
-  assert.equal(applyTerraformCard(state, prism.uid, prismCoord), true);
-  assert.equal(state.tiles[hexKey(prismCoord)], 'ancient_prism');
-  assert.ok(state.restoredPrisms.includes(hexKey(prismCoord)));
+  assert.equal(applyTerraformCard(state, prism.uid, wallCoord), true);
+  assert.equal(state.tiles[hexKey(wallCoord)], 'ancient_prism');
+  assert.ok(state.restoredPrisms.includes(hexKey(wallCoord)));
 
   // Save/Load round-trip preserves slates and terraformHand
   const slateCard = createTerraformCard(state, 'slate', { slateId: RUNIC_SLATE_IDS[0]! });

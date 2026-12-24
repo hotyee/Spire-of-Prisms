@@ -28,10 +28,6 @@ export const SPIRE2_POOL_LEVELS: readonly PoolLevelDef[] = [
 
 export const SPIRE2_MAX_POOL_LEVEL = SPIRE2_POOL_LEVELS.length;
 
-/** Sculptor counterpart to pool levels: auto-advancing Terrain Core Lv.1 -> Lv.3 (Act 1..3). */
-export const SPIRE2_TERRAIN_CORE_COSTS: readonly number[] = [0, 0, 0];
-export const SPIRE2_MAX_TERRAIN_CORE_LEVEL = 3;
-
 export type RefractionFormId =
   | 'red'
   | 'yellow'
@@ -118,22 +114,6 @@ export function resolveRefractionForm(
     if (hasR && hasB) return REFRACTION_RECIPES[2]!;
   }
   return null;
-}
-
-/** Terrain Core now auto-advances with each Act (Lv.1 -> Lv.3); manual upgrades are removed. */
-export function getTerrainCoreUpgradeCost(_state: GameState): number | null {
-  return null;
-}
-
-/** Damage/potency multiplier provided by Sculptor's Terrain Core level (Lv.1=1.40, Lv.2=1.55, Lv.3=1.70). */
-export function getTerrainCoreMult(state: GameState): number {
-  const lvl = state.terrainCoreLevel ?? 1;
-  return 1.4 + Math.max(0, lvl - 1) * 0.15;
-}
-
-/** Disabled: Terrain Core auto-advances on Act expansion. */
-export function upgradeTerrainCore(_state: GameState): boolean {
-  return false;
 }
 
 // --- M8-B: Act pacing, Flawless Bonus & Melt ---

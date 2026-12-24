@@ -43,8 +43,8 @@ const FTUE_COPY: Record<FtueStepId, FtueStepDef> = {
   use_terraform: {
     id: 'use_terraform',
     badge: '引導 4/4',
-    title: '雕塑星盤：地貌手牌',
-    body: '你獲得了地貌卡／石板／中繼點！在非戰鬥期間點擊卡片即可即時預覽路徑並鋪設。',
+    title: '雕塑星盤：空間石板與中繼點',
+    body: '你獲得了空間石板／中繼點！在非戰鬥期間點擊卡片即可即時預覽路徑並鋪設。',
   },
 };
 

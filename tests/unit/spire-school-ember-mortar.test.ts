@@ -357,18 +357,10 @@ describe('Spire School: ember_mortar (熔核砲匠)', () => {
       [toKey]: 'lava',
       [adjKey]: 'mire',
     };
-    s.fusedTerrain = {
-      ...(s.fusedTerrain ?? {}),
-      [toKey]: 'magma_core',
-      [adjKey]: 'magma_core',
-    };
 
     expect(dispatchCommand(s, { type: 'MOVE_SCHOOL_FIXTURE', from, to })).toBe(true);
     expect(s.tiles[toKey]).toBe('ember_crucible');
     expect(s.terrain?.[toKey]).toBeUndefined();
-    expect(s.fusedTerrain?.[toKey]).toBeUndefined();
-    // Neighbor `adj` lost its only adjacent lava/mire partner -> pruned as orphan
-    expect(s.fusedTerrain?.[adjKey]).toBeUndefined();
     assertInvariants(s);
   });
 });

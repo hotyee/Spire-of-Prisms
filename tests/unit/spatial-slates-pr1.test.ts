@@ -17,7 +17,6 @@ import {
   stepSimulation,
 } from '../../src/core/simulation';
 import { isPureMonoColorTower } from '../../src/core/state';
-import { spawnExpansionLandmarks } from '../../src/core/spire2-events';
 import { pickSculptorCard } from '../../src/core/schools';
 import type { Tower } from '../../src/core/types';
 
@@ -45,7 +44,7 @@ function makeTower(id: number, coord: { q: number; r: number }, color: Tower['co
 }
 
 describe('Zero-Damage Spatial Slates (11 Slates) & Plan B Sculptor (PR-1)', () => {
-  it('generateTerraformChoices drafts 100% distinct Spatial Slates and expansion tiles are clean empty hexes', () => {
+  it('generateTerraformChoices drafts 100% distinct Spatial Slates across all schools', () => {
     for (const schoolId of ['tinker', 'ember_mortar', 'volt_conductor', 'prism_lens', 'prism_weaver', 'sculptor'] as const) {
       const s = createSpireRunState(5100, { schoolId });
       for (let i = 0; i < 20; i++) {
@@ -54,7 +53,6 @@ describe('Zero-Damage Spatial Slates (11 Slates) & Plan B Sculptor (PR-1)', () =
         expect(choices.every((c) => c.kind === 'slate')).toBe(true);
         expect(new Set(choices.map((c) => c.slateId)).size).toBe(3);
       }
-      expect(spawnExpansionLandmarks(s, s.path.slice(1, 5), 3)).toEqual([]);
     }
   });
 

@@ -131,7 +131,7 @@
       "name": "制高星象儀",
       "category": "maze",
       "unlockTier": "starter",
-      "description": "位於「高台」或「古代稜鏡 2 格內」的塔傷害 +25%、射程 +1，且免疫干擾降速"
+      "description": "位於「古代稜鏡 2 格內」的塔傷害 +25%、射程 +1，且免疫干擾降速"
     },
     "RL-24": {
       "id": "RL-24",

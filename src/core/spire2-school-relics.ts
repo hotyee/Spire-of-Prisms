@@ -8,10 +8,8 @@ import {
   VOLT_CONDUCTOR_MAX_PYLON_HOPS,
   VOLT_CONDUCTOR_PYLON_BONUS,
   VOLT_CONDUCTOR_PYLON_RANGE,
-  SCULPTOR_BOSS_BURN_PCT,
-  SCULPTOR_RESONANCE_MAX_STACKS,
-  SCULPTOR_RESONANCE_PER_STACK,
 } from './schools';
+import { getSundialSlateCooldownMult } from './spire2-relics';
 import type { GameState, GemTier, Tower } from './types';
 
 function hasS2Relic(state: GameState, id: string): boolean {
@@ -154,9 +152,10 @@ export function hasVoltConductorWorkshopRelic(state: GameState): boolean {
 // 🪨 Sculptor (萬象刻紋師 — 方案 B 空間石板專家) — S2R-S01 .. S2R-S05
 // =========================================================================
 
-/** S2R-S01 空間節拍: pulsing path slate cooldown multiplier (0.7x = -30%). */
+/** S2R-S01 空間節拍 & S2R-B02 無盡日晷: pulsing path slate cooldown multiplier. */
 export function getSpatialSlatePulseCooldownMult(state: GameState): number {
-  return hasS2Relic(state, 'S2R-S01') ? 0.7 : 1.0;
+  const s01 = hasS2Relic(state, 'S2R-S01') ? 0.7 : 1.0;
+  return s01 * getSundialSlateCooldownMult(state);
 }
 
 /** S2R-S02 重力衝擊: repulse/vortex also applies 0.6s stun. */
@@ -179,27 +178,4 @@ export function getSpatialImbalanceAntiHealSec(state: GameState): number {
 /** S2R-S05 匠心重鑄: upgrades Sculptor's bonus slate draft from 3-pick-1 to 4-pick-1. */
 export function getSculptorDraftChoiceCountWithRelic(state: GameState): number {
   return hasS2Relic(state, 'S2R-S05') ? 4 : 3;
-}
-
-/** Legacy exports kept compile-safe until PR-2 cleans up unused references. */
-export function getSculptorResonanceCapWithRelic(state: GameState): number {
-  return hasS2Relic(state, 'S2R-S01') ? 35 : SCULPTOR_RESONANCE_MAX_STACKS;
-}
-export function getSculptorResonancePerStackWithRelic(state: GameState): number {
-  return hasS2Relic(state, 'S2R-S01') ? 0.3 : SCULPTOR_RESONANCE_PER_STACK;
-}
-export function hasTerrainSpreadRelic(_state: GameState): boolean {
-  return false;
-}
-export function getFusedTerrainDamageMult(_state: GameState): number {
-  return 1;
-}
-export function getExtraCheckpointTrueDmgPct(_state: GameState, _checkpointIndex: number): number {
-  return 0;
-}
-export function getSculptorBossBurnPctWithRelic(_state: GameState): number {
-  return SCULPTOR_BOSS_BURN_PCT;
-}
-export function getTitanForgeAntiHealSec(state: GameState): number {
-  return getSpatialImbalanceAntiHealSec(state);
 }

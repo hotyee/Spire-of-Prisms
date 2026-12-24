@@ -44,7 +44,6 @@ export const emberMortarStrategy: SchoolBotStrategy = {
     if (card.kind === 'ember_crucible') return 95;
     if (card.kind === 'slate') return 80;
     if (card.kind === 'checkpoint' && state.map.checkpoints.length < 2) return 75;
-    if (card.kind === 'lava' || card.kind === 'plateau' || card.kind === 'vein') return 65;
     return 35;
   },
 

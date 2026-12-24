@@ -299,27 +299,13 @@ function chooseTerraformCoord(state: GameState, card: TerraformCard): HexCoord |
     return chooseBestTerraformCoord(state, card);
   }
 
-  // Lava / mire prefer interior path hexes
-  if (card.kind === 'lava' || card.kind === 'mire') {
-    for (let i = 1; i < state.path.length - 1; i++) {
-      const h = state.path[i]!;
-      if (canPlaceTerraformCard(state, card.uid, h).valid) return h;
-    }
-  }
-
   // Checkpoint: pick the legal hex that maximizes path length and axis reversals
   const allHexes = listAllMapHexes(state);
   if (card.kind === 'checkpoint') {
     return chooseBestCheckpointCoord(state, card.uid)?.coord ?? null;
   }
 
-  // Skip demolish_kit unless there are many walls
-  if (card.kind === 'demolish_kit') {
-    const wallKeys = Object.entries(state.tiles).filter(([, kind]) => kind === 'wall');
-    if (wallKeys.length < 8) return null;
-  }
-
-  // General terrain / altar slate fallback: prefer legal hex near current path
+  // General fixture/card fallback: prefer legal hex near current path
   let bestHex: HexCoord | null = null;
   let bestScore = -1e9;
   for (const h of allHexes) {
@@ -907,7 +893,7 @@ export function runHeuristicGame(
   const refractionTowers = state.towers.filter(
     (t) => resolveRefractionForm([t.color, ...t.elementSockets.map((s) => s.color)], t.tier) !== null,
   ).length;
-  const fusedTerrainCount = Object.keys(state.fusedTerrain ?? {}).length;
+  const fusedTerrainCount = 0;
   assertInvariants(state);
   return {
     mode,

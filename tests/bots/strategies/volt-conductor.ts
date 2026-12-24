@@ -44,7 +44,6 @@ export const voltConductorStrategy: SchoolBotStrategy = {
     if (card.kind === 'arc_pylon') return 95;
     if (card.kind === 'slate') return 80;
     if (card.kind === 'checkpoint' && state.map.checkpoints.length < 2) return 75;
-    if (card.kind === 'plateau' || card.kind === 'vein' || card.kind === 'mire') return 65;
     return 35;
   },
 

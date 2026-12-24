@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { spawnEnemy } from '../../src/core/combat';
-import { hexKey } from '../../src/core/hex';
 import {
-  applySculptorHexStepDamage,
-  applyTerraformCard,
   assertInvariants,
   buyShopItem,
   createSpireRunState,
@@ -18,18 +14,8 @@ import {
   SPIRE2_FLOORS_PER_ACT,
   SPIRE2_RELICS_BY_ID,
 } from '../../src/core/simulation';
+import { hexKey } from '../../src/core/hex';
 import { openSpireRewardDraft } from '../../src/core/waves';
-import type { Enemy, GameState } from '../../src/core/types';
-
-function makeTestEnemy(state: GameState, opts?: { isBoss?: boolean; hp?: number }): Enemy {
-  const e = spawnEnemy(state, 'SWARM', opts?.hp ?? 1000);
-  if (opts?.isBoss) {
-    e.isBoss = true;
-    e.maxHp = opts.hp ?? 1000;
-    e.hp = opts.hp ?? 1000;
-  }
-  return e;
-}
 
 describe('Spire 2.0 M11 Live Integration', () => {
   it('generates true 7-floor Acts in spire2Mode (21 total) while legacy stays 9 floors', () => {
@@ -115,35 +101,8 @@ describe('Spire 2.0 M11 Live Integration', () => {
     expect(state.hp).toBe(8); // +2 HP from S2R-B03
   });
 
-  it('decouples Terrain Core hex step damage to 0 for Sculptor in Plan B', () => {
-    const state = createSpireRunState(20261106, { spire2Mode: true, schoolId: 'sculptor' });
-    const hex = state.path[2]!;
-    const hk = hexKey(hex);
-    state.terrain[hk] = 'lava';
-    state.terrainCoreLevel = 1;
-    const e1 = makeTestEnemy(state, { hp: 2000 });
-    expect(applySculptorHexStepDamage(state, e1, hex)).toBe(0);
-
-    state.terrainCoreLevel = 4;
-    state.pulsedHexes = [hk];
-    state.relics.push('S2R-S01', 'S2R-S04');
-    const e2 = makeTestEnemy(state, { hp: 2000, isBoss: true });
-    expect(applySculptorHexStepDamage(state, e2, hex)).toBe(0);
-  });
-
-  it('fuses adjacent lava tiles into magma_core via applyTerraformCard and overflows checkpoints to terrain for Sculptor', () => {
+  it('keeps checkpoints unlimited and plain in Spire 2.0', () => {
     const state = createSpireRunState(20261107, { spire2Mode: true, schoolId: 'sculptor' });
-    const a = state.path[2]!;
-    const b = state.path[3]!;
-    state.terrain[hexKey(a)] = 'lava';
-
-    const card = createTerraformCard(state, 'lava');
-    state.spire!.terraformHand.push(card);
-    expect(applyTerraformCard(state, card.uid, b)).toBe(true);
-    expect(state.fusedTerrain?.[hexKey(a)]).toBe('magma_core');
-    expect(state.fusedTerrain?.[hexKey(b)]).toBe('magma_core');
-
-    // Checkpoints are unlimited and plain
     for (let i = 0; i < 3; i++) {
       const cp = state.path[5 + i]!;
       state.tiles[hexKey(cp)] = 'checkpoint';

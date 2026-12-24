@@ -18,7 +18,7 @@ describe('Spire 2.0 P0 Invariant Fixes (M15)', () => {
     expect(() => assertInvariants(state)).not.toThrow();
   });
 
-  it('accepts valid prismDirs on ancient_prism tiles and clears via demolish_kit', () => {
+  it('accepts valid prismDirs on ancient_prism tiles and clears when overwritten by another fixture', () => {
     const state = createSpireRunState(20261602, { spire2Mode: true, schoolId: 'prism_lens' });
     const target = state.path.find((h) => state.tiles[hexKey(h)] === 'empty')!;
     const k = hexKey(target);
@@ -29,16 +29,10 @@ describe('Spire 2.0 P0 Invariant Fixes (M15)', () => {
     state.prismDirs = { [k]: 3 };
     expect(() => assertInvariants(state)).not.toThrow();
 
-    const demolish = createTerraformCard(state, 'demolish_kit');
-    state.spire!.terraformHand.push(demolish);
-    const cleared = applyTerraformCard(state, demolish.uid, target);
-    if (cleared) {
-      expect(state.prismDirs[k]).toBeUndefined();
-      expect(() => assertInvariants(state)).not.toThrow();
-    } else {
-      // Non-demolishable landmark keeps valid prismDirs intact
-      expect(state.tiles[k]).toBe('ancient_prism');
-      expect(state.prismDirs[k]).toBe(3);
-    }
+    const slateCard = createTerraformCard(state, 'slate', { slateId: 'slate_sniper' });
+    state.spire!.terraformHand.push(slateCard);
+    expect(applyTerraformCard(state, slateCard.uid, target)).toBe(false);
+    expect(state.tiles[k]).toBe('ancient_prism');
+    expect(state.prismDirs[k]).toBe(3);
   });
 });

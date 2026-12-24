@@ -431,19 +431,17 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
       const spots = drv.getOpenBuildHexes(3);
       for (const c of spots) drv.dispatch({ type: 'PLACE_CANDIDATE', coord: c });
 
-      // Inject terrain + fused terrain into active run save and reload via continueSavedRun
+      // Inject spatial slates into active run save and reload via continueSavedRun
       const raw = window.localStorage.getItem('spire_of_prisms_v1_active_run');
       if (!raw) throw new Error('Expected active run save');
       const parsed = JSON.parse(raw) as {
         state: {
-          terrain?: Record<string, string>;
-          fusedTerrain?: Record<string, string>;
+          slates?: Record<string, string>;
         };
       };
       const k0 = `${spots[0]!.q},${spots[0]!.r}`;
       const k1 = `${spots[1]!.q},${spots[1]!.r}`;
-      parsed.state.terrain = { ...(parsed.state.terrain ?? {}), [k0]: 'lava', [k1]: 'mire' };
-      parsed.state.fusedTerrain = { ...(parsed.state.fusedTerrain ?? {}), [k0]: 'magma_core' };
+      parsed.state.slates = { ...(parsed.state.slates ?? {}), [k0]: 'slate_repulse', [k1]: 'slate_vortex' };
       window.localStorage.setItem('spire_of_prisms_v1_active_run', JSON.stringify(parsed));
       drv.continueSavedRun();
       const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;

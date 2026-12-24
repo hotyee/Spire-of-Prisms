@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { spawnEnemy } from '../../src/core/combat';
 import { axialToUnitPixel, hexKey, hexNeighbors } from '../../src/core/hex';
-import { assertInvariants, checkInvariants } from '../../src/core/invariants';
-import { applySculptorHexStepDamage, previewSculptorWall } from '../../src/core/schools';
 import { createSpireRunState, getTowerBaseDamage } from '../../src/core/simulation';
 import { resolveSpire2EventChoice } from '../../src/core/spire2-events';
-import { tryFuseAdjacentTerrain } from '../../src/core/spire2-world';
 import {
-  applyTerraformCard,
-  canPlaceTerraformCard,
   createTerraformCard,
   RUNIC_SLATE_IDS,
 } from '../../src/core/terraform';
@@ -39,7 +34,7 @@ function makeTower(id: number, coord: HexCoord): Tower {
   };
 }
 
-describe('Terrain, Slate, Checkpoint & Relic Audit (PR-A)', () => {
+describe('Spatial Slate, Checkpoint & Relic Audit (PR-A)', () => {
   it('exposes 11 playable spatial slates including slate_prism_amp and slate_axis', () => {
     expect(RUNIC_SLATE_IDS).toHaveLength(11);
     expect(RUNIC_SLATE_IDS).toContain('slate_prism_amp');
@@ -56,62 +51,7 @@ describe('Terrain, Slate, Checkpoint & Relic Audit (PR-A)', () => {
     expect(axis.slateId).toBe('slate_axis');
   });
 
-  it('blocks ground terrain cards (lava, mire, vein) on wall tiles', () => {
-    const state = createSpireRunState(102, { schoolId: 'sculptor' });
-    const wallCoord = { q: 5, r: 5 };
-    state.tiles[hexKey(wallCoord)] = 'wall';
-    for (const kind of ['lava', 'mire', 'vein'] as const) {
-      const card = createTerraformCard(state, kind);
-      state.spire!.terraformHand.push(card);
-      const res = canPlaceTerraformCard(state, card.uid, wallCoord);
-      expect(res.valid).toBe(false);
-      expect(res.reason).toContain('空地');
-      expect(state.tiles[hexKey(wallCoord)]).toBe('wall');
-    }
-  });
-
-  it('fuses all adjacent lava/mire neighbors and prunes orphan fusedTerrain on overwrite', () => {
-    const state = createSpireRunState(103, { schoolId: 'sculptor' });
-    const center = Object.keys(state.tiles)
-      .filter((k) => state.tiles[k] === 'empty')
-      .map((k) => {
-        const [q, r] = k.split(',').map(Number);
-        return { q: q!, r: r! };
-      })
-      .find((c) => {
-        const ns = hexNeighbors(c);
-        return state.tiles[hexKey(ns[0]!)] === 'empty' && state.tiles[hexKey(ns[1]!)] === 'empty';
-      })!;
-    expect(center).toBeTruthy();
-    const n1 = hexNeighbors(center)[0]!;
-    const n2 = hexNeighbors(center)[1]!;
-    state.terrain[hexKey(n1)] = 'lava';
-    state.terrain[hexKey(n2)] = 'mire';
-    state.terrain[hexKey(center)] = 'lava';
-
-    const result = tryFuseAdjacentTerrain(state, center, 'lava');
-    expect(result).toBe('steam_vent');
-    expect(state.fusedTerrain?.[hexKey(center)]).toBe('steam_vent');
-    expect(state.fusedTerrain?.[hexKey(n1)]).toBe('magma_core');
-    expect(state.fusedTerrain?.[hexKey(n2)]).toBe('steam_vent');
-    assertInvariants(state);
-
-    // Overwrite center with plateau -> center removed, n1 and n2 pruned only if isolated
-    const plat = createTerraformCard(state, 'plateau');
-    state.spire!.terraformHand.push(plat);
-    expect(applyTerraformCard(state, plat.uid, center)).toBe(true);
-    expect(state.fusedTerrain?.[hexKey(center)]).toBeUndefined();
-    const errs = checkInvariants(state);
-    expect(errs).toEqual([]);
-  });
-
-  it('rejects orphan or invalid fusedTerrain in checkInvariants', () => {
-    const state = createSpireRunState(104, { schoolId: 'sculptor' });
-    state.fusedTerrain = { [hexKey({ q: 5, r: 5 })]: 'magma_core' };
-    expect(checkInvariants(state).some((e) => e.includes('Orphan fusedTerrain'))).toBe(true);
-  });
-
-  it('spawns spatial slates in s2e_blood_moon_tide instead of fused terrain', () => {
+  it('spawns spatial slates in s2e_blood_moon_tide', () => {
     const state = createSpireRunState(105, { schoolId: 'sculptor' });
     state.hp = 20;
     const empties = state.path.filter((h) => state.tiles[hexKey(h)] === 'empty');
@@ -120,30 +60,6 @@ describe('Terrain, Slate, Checkpoint & Relic Audit (PR-A)', () => {
     expect(resolveSpire2EventChoice(state, 's2e_blood_moon_tide', 0)).toBe(true);
     const added = state.spire!.terraformHand.slice(handBefore);
     expect(added.map((c) => c.slateId)).toEqual(['slate_repulse', 'slate_vortex']);
-    expect(Object.keys(state.fusedTerrain ?? {})).toHaveLength(0);
-  });
-
-  it('applies stasis_bog 40% slow (faster than 25% mire slow)', () => {
-    const sMire = createSpireRunState(106, { schoolId: 'sculptor' });
-    const sBog = createSpireRunState(106, { schoolId: 'sculptor' });
-    sMire.phase = 'COMBAT';
-    sBog.phase = 'COMBAT';
-    sMire.wave = 1;
-    sBog.wave = 1;
-
-    const eMire = spawnEnemy(sMire, 'GRUNT', 10000);
-    const eBog = spawnEnemy(sBog, 'GRUNT', 10000);
-    const k = hexKey(eMire.currentHex);
-    sMire.terrain[k] = 'mire';
-    sBog.terrain[k] = 'mire';
-    sBog.fusedTerrain = { [k]: 'stasis_bog' };
-
-    const p0 = eMire.progress;
-    stepCombatTick(sMire, 0.1);
-    stepCombatTick(sBog, 0.1);
-    const dMire = eMire.progress - p0;
-    const dBog = eBog.progress - p0;
-    expect(dBog / dMire).toBeCloseTo(0.6 / 0.75, 1);
   });
 
   it('no longer triggers hidden venom_flare or astral_chain cross-terrain damage', () => {
@@ -238,7 +154,7 @@ describe('Terrain, Slate, Checkpoint & Relic Audit (PR-A)', () => {
     expect(enemy.pathIndex).toBeLessThanOrEqual(2);
   });
 
-  it('wires S2R-C12 outer ring bonus on tower damage while terrain step damage stays 0', () => {
+  it('wires S2R-C12 outer ring bonus on tower damage', () => {
     const state = createSpireRunState(110, { schoolId: 'sculptor' });
     const outer = Object.keys(state.tiles)
       .filter((k) => state.tiles[k] === 'empty')
@@ -254,10 +170,6 @@ describe('Terrain, Slate, Checkpoint & Relic Audit (PR-A)', () => {
     state.relics.push('S2R-C12');
     const dmgWith = getTowerBaseDamage(tower, state);
     expect(dmgWith / dmgWithout).toBeCloseTo(1.25, 2);
-
-    state.terrain[hexKey(outer)] = 'lava';
-    const eWith = spawnEnemy(state, 'GRUNT', 5000);
-    expect(applySculptorHexStepDamage(state, eWith, outer)).toBe(0);
   });
 
   it('wires S2R-S04 3s anti-heal against BOSS_SLAGCORE when spatial imbalance triggers', () => {
@@ -276,14 +188,14 @@ describe('Terrain, Slate, Checkpoint & Relic Audit (PR-A)', () => {
     });
     boss.hp = 5000;
     stepCombatTick(state, 0.05);
-    expect((boss.antiHealRemaining ?? 0)).toBeGreaterThan(2.5);
+    expect(boss.antiHealRemaining ?? 0).toBeGreaterThan(2.5);
 
     const hpAfterStep = boss.hp;
     stepCombatTick(state, 0.5);
     expect(boss.hp).toBeLessThanOrEqual(hpAfterStep);
   });
 
-  it('wires S2R-S02 +0.6s stun on repulse pulse without spawning terrain', () => {
+  it('wires S2R-S02 +0.6s stun on repulse pulse', () => {
     const state = createSpireRunState(112, { schoolId: 'sculptor' });
     state.phase = 'COMBAT';
     state.wave = 1;
@@ -299,7 +211,6 @@ describe('Terrain, Slate, Checkpoint & Relic Audit (PR-A)', () => {
     });
     stepCombatTick(state, 0.05);
     expect(enemy.stunRemaining).toBeGreaterThan(0.4);
-    expect(state.tempTerrainKeys?.length ?? 0).toBe(0);
   });
 
   it('wires slate_axis adjacent resonance bonus (+15%/neighbor, cap +45%, +1 range at >=3)', () => {
@@ -319,17 +230,5 @@ describe('Terrain, Slate, Checkpoint & Relic Audit (PR-A)', () => {
     state.tiles[hexKey(adjList[2]!)] = 'arc_pylon';
     state.tiles[hexKey(adjList[3]!)] = 'ancient_prism';
     expect(getTowerBaseDamage(t, state) / tBase).toBeCloseTo(1.45, 2);
-  });
-
-  it('rejects legacy Sculptor wall placement unconditionally in Plan B', () => {
-    const state = createSpireRunState(114, { schoolId: 'sculptor' });
-    state.phase = 'PREP';
-    state.spire!.sculptorWallsRemaining = 2;
-    const hex = { q: 5, r: 5 };
-    state.tiles[hexKey(hex)] = 'empty';
-    state.slates = { [hexKey(hex)]: 'slate_repulse' };
-
-    const check = previewSculptorWall(state, hex);
-    expect(check.valid).toBe(false);
   });
 });
