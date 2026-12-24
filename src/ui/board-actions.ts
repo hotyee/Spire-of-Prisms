@@ -1,8 +1,10 @@
 import { sound } from '../audio';
 import { hexEquals, hexKey, isInBounds } from '../core/hex';
 import {
+  canMoveSchoolFixture,
   countWalls,
   getDirectionIndexFromTowerToPixel,
+  isMovableSchoolFixture,
   WALL_DEMOLISH_COST,
   type GameCommand,
 } from '../core/simulation';
@@ -118,7 +120,36 @@ export function executeBoardClickAction(
     return;
   }
 
-  // Interactive Ancient Landmarks (Excavatable Crystal Mines & Ancient Prisms)
+  // Mode: Free move of school fixtures (ember_crucible / arc_pylon / restored Spire ancient_prism)
+  if (interaction.mode === 'move_fixture' && interaction.movingFixtureFrom) {
+    const from = interaction.movingFixtureFrom;
+    if (hexEquals(h, from)) {
+      if (state.tiles[hk] === 'ancient_prism' && state.schoolId === 'prism_lens') {
+        dispatch({ type: 'ROTATE_PRISM', coord: h });
+        sound.play('click');
+      } else {
+        setMode('normal');
+      }
+      return;
+    }
+    if (canMoveSchoolFixture(state, from, h).valid) {
+      dispatch({ type: 'MOVE_SCHOOL_FIXTURE', from, to: h });
+      setMode('normal');
+      return;
+    }
+    if (isMovableSchoolFixture(state, h)) {
+      interaction.movingFixtureFrom = h;
+      if (state.tiles[hk] === 'ancient_prism' && state.schoolId === 'prism_lens') {
+        dispatch({ type: 'ROTATE_PRISM', coord: h });
+      }
+      sound.play('click');
+      return;
+    }
+    setMode('normal');
+    return;
+  }
+
+  // Interactive Ancient Landmarks & School Fixtures
   if (state.phase === 'PLACE_5' || state.phase === 'PREP') {
     if (state.tiles[hk] === 'mine') {
       dispatch({ type: 'EXCAVATE_MINE', coord: h });
@@ -131,9 +162,19 @@ export function executeBoardClickAction(
       }
       if (state.schoolId === 'prism_lens') {
         dispatch({ type: 'ROTATE_PRISM', coord: h });
-        sound.play('click');
-        return;
       }
+      if (state.spire) {
+        interaction.movingFixtureFrom = h;
+        setMode('move_fixture');
+      }
+      sound.play('click');
+      return;
+    }
+    if (isMovableSchoolFixture(state, h)) {
+      interaction.movingFixtureFrom = h;
+      setMode('move_fixture');
+      sound.play('click');
+      return;
     }
   }
 

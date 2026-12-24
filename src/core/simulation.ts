@@ -295,6 +295,8 @@ export {
   getSchoolTowerDamageMult,
   isModifiedTerrainHex,
   isSculptorMode,
+  canMoveSchoolFixture,
+  isMovableSchoolFixture,
   moveSchoolFixture,
   normalizeSchoolId,
   pickSculptorCard,

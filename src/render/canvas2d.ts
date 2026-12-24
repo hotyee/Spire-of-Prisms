@@ -4,6 +4,7 @@ import {
   HEX_DIRS,
   hexDisk,
   hexDistance,
+  hexEquals,
   hexKey,
   SQRT3,
   unitPixelToAxial,
@@ -16,6 +17,7 @@ import {
   getTowerSameColorCount,
   listAllMapHexes,
   previewCandidatePlacement,
+  canMoveSchoolFixture,
   previewDemolishWall,
   RESTORE_PRISM_COST,
   RUNIC_SLATE_META,
@@ -1614,6 +1616,21 @@ export function renderGame(
       ctx.strokeStyle = inRange ? '#4ade80' : '#f43f5e';
       ctx.lineWidth = 2.5;
       ctx.stroke();
+    } else if (interaction.mode === 'move_fixture' && interaction.movingFixtureFrom) {
+      const fp = hexToScreen(interaction.movingFixtureFrom, tr);
+      drawHexPolygon(ctx, fp.x, fp.y, hexSize * 0.94, ys);
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+      if (!hexEquals(interaction.hoverHex, interaction.movingFixtureFrom)) {
+        const prev = canMoveSchoolFixture(state, interaction.movingFixtureFrom, interaction.hoverHex);
+        drawHexPolygon(ctx, x, y, hexSize * 0.92, ys);
+        ctx.fillStyle = prev.valid ? 'rgba(34, 197, 94, 0.24)' : 'rgba(244, 63, 94, 0.28)';
+        ctx.strokeStyle = prev.valid ? '#4ade80' : '#f43f5e';
+        ctx.lineWidth = 2.4;
+        ctx.fill();
+        ctx.stroke();
+      }
     } else if (interaction.mode === 'normal' && !candidateByKey.has(hk) && !towerByKey.has(hk)) {
       const tileHint = getTileHoverHint(state, interaction.hoverHex);
       if (tileHint) {

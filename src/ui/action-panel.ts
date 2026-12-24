@@ -1,6 +1,6 @@
 import { sound } from '../audio';
 import { ECONOMY, GEM_SPECS } from '../core/data';
-import { HEX_DIR_LABELS } from '../core/hex';
+import { HEX_DIR_LABELS, hexKey } from '../core/hex';
 import {
   countLockedCandidates,
   countWalls,
@@ -26,6 +26,7 @@ function escAttr(text: string): string {
 
 export interface ModeBannerDeps {
   modeBanner: HTMLElement;
+  state: GameState;
   interaction: RenderInteraction;
   setMode: (mode: RenderInteraction['mode']) => void;
 }
@@ -61,6 +62,19 @@ export function renderModeBannerPanel(deps: ModeBannerDeps): void {
   } else if (interaction.mode === 'pin_hex') {
     content = `${ASTROLABE_ICONS.poison}<span>毒池</span>`;
     tip = '點擊射程內任一六角格作為固定毒池格';
+  } else if (interaction.mode === 'move_fixture') {
+    const from = interaction.movingFixtureFrom;
+    const isPrismLensPrism =
+      from &&
+      deps.state.schoolId === 'prism_lens' &&
+      deps.state.tiles[hexKey(from)] === 'ancient_prism';
+    if (isPrismLensPrism) {
+      content = `${ASTROLABE_ICONS.prism}<span>搬移 / 旋轉</span>`;
+      tip = '點空地免費搬移；再點此稜鏡旋轉 60°';
+    } else {
+      content = `${ASTROLABE_ICONS.rotate}<span>搬移建築</span>`;
+      tip = '點擊空地免費搬移建築（防堵死）';
+    }
   } else {
     modeBanner.classList.add('hidden');
     return;

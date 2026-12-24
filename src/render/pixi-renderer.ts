@@ -1,6 +1,6 @@
 import { Application, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { AWAKENINGS_BY_ID, GEM_SPECS } from '../core/data';
-import { axialToUnitPixel, HEX_DIRS, hexDisk, hexDistance, hexKey, SQRT3 } from '../core/hex';
+import { axialToUnitPixel, HEX_DIRS, hexDisk, hexDistance, hexEquals, hexKey, SQRT3 } from '../core/hex';
 import {
   EXCAVATE_MINE_COST,
   getMergeOutcome,
@@ -9,6 +9,7 @@ import {
   getTowerSameColorCount,
   listAllMapHexes,
   previewCandidatePlacement,
+  canMoveSchoolFixture,
   previewDemolishWall,
   RESTORE_PRISM_COST,
   RUNIC_SLATE_META,
@@ -2238,6 +2239,24 @@ export class PixiRenderer implements GameRenderer {
         color: inRange ? 0x4ade80 : 0xf43f5e,
         alpha: 0.96,
       });
+    } else if (interaction.mode === 'move_fixture' && interaction.movingFixtureFrom) {
+      const fp = hexToScreen(interaction.movingFixtureFrom, tr);
+      og.poly(buildHexPoints(fp.x, fp.y, hexSize * 0.94, ys), true).stroke({
+        width: 2.8,
+        color: 0xfacc15,
+        alpha: 0.98,
+      });
+      if (!hexEquals(interaction.hoverHex, interaction.movingFixtureFrom)) {
+        const prev = canMoveSchoolFixture(state, interaction.movingFixtureFrom, interaction.hoverHex);
+        og.poly(buildHexPoints(x, y, hexSize * 0.92, ys), true)
+          .fill({ color: prev.valid ? 0x22c55e : 0xf43f5e, alpha: prev.valid ? 0.24 : 0.28 })
+          .stroke({ width: 2.4, color: prev.valid ? 0x4ade80 : 0xf43f5e, alpha: 0.96 });
+        if (prev.valid && prev.newPathLength !== undefined) {
+          drawBadge(`搬移 → 路徑 ${prev.newPathLength}`, 0x064e3b, '#a7f3d0', 110);
+        } else if (!prev.valid && prev.reason) {
+          drawBadge(prev.reason, 0x4c0519, '#fecdd3', 100);
+        }
+      }
     } else if (interaction.mode === 'normal' && !candidateByKey.has(hk) && !towerByKey.has(hk)) {
       const tileHint = getTileHoverHint(state, interaction.hoverHex);
       if (tileHint) {

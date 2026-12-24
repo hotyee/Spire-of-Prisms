@@ -1,5 +1,6 @@
 import { axialToOffset, findFullPath, hexDistance, hexKey, hexNeighbors } from './hex';
 import { getTerrainCoreMult } from './spire2';
+import { pruneOrphanFusions } from './spire2-world';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
 import { getActiveWarpPair, isHexOnOuterRing, pushSound, recomputePath } from './state';
 import type { Enemy, GameState, HexCoord, SchoolId, Tower } from './types';
@@ -324,17 +325,36 @@ export function applyVoltConductorActBonus(state: GameState): void {
   }
 }
 
-/** Moves an ember_crucible or arc_pylon fixture freely during PREP/PLACE_5 without sealing the path. */
-export function moveSchoolFixture(state: GameState, from: HexCoord, to: HexCoord): boolean {
-  if (state.phase !== 'PREP' && state.phase !== 'PLACE_5') return false;
+/** True if `coord` holds a school fixture eligible for free moving during PREP/PLACE_5. */
+export function isMovableSchoolFixture(state: GameState, coord: HexCoord): boolean {
+  const k = hexKey(coord);
+  const kind = state.tiles[k];
+  if (kind === 'ember_crucible' || kind === 'arc_pylon') return true;
+  if (kind === 'ancient_prism' && Boolean(state.spire) && state.restoredPrisms.includes(k)) {
+    return true;
+  }
+  return false;
+}
+
+/** Validates moving a school fixture freely during PREP/PLACE_5 without sealing the path. */
+export function canMoveSchoolFixture(
+  state: GameState,
+  from: HexCoord,
+  to: HexCoord,
+): { valid: boolean; reason?: string; newPathLength?: number } {
+  if (state.phase !== 'PREP' && state.phase !== 'PLACE_5') {
+    return { valid: false, reason: '僅限備戰期搬移' };
+  }
   const fromKey = hexKey(from);
   const toKey = hexKey(to);
-  if (fromKey === toKey) return false;
-  const fixtureKind = state.tiles[fromKey];
-  if (fixtureKind !== 'ember_crucible' && fixtureKind !== 'arc_pylon') return false;
-  if (state.tiles[toKey] !== 'empty') return false;
-  if (state.candidates.some((c) => hexKey(c.coord) === toKey)) return false;
+  if (fromKey === toKey) return { valid: false, reason: '目標格相同' };
+  if (!isMovableSchoolFixture(state, from)) return { valid: false, reason: '此建築不可搬移' };
+  if (state.tiles[toKey] !== 'empty') return { valid: false, reason: '只能搬移至空地' };
+  if (state.candidates.some((c) => hexKey(c.coord) === toKey)) {
+    return { valid: false, reason: '此格有候選寶石' };
+  }
 
+  const fixtureKind = state.tiles[fromKey]!;
   const simTiles = { ...state.tiles, [fromKey]: 'empty' as const, [toKey]: fixtureKind };
   const testPath = findFullPath(
     state.map.start,
@@ -346,13 +366,39 @@ export function moveSchoolFixture(state: GameState, from: HexCoord, to: HexCoord
     undefined,
     getActiveWarpPair(state),
   );
-  if (!testPath) return false;
+  if (!testPath) return { valid: false, reason: '不可封死怪物路徑' };
+  return { valid: true, newPathLength: testPath.length };
+}
+
+/** Moves an ember_crucible, arc_pylon, or restored Spire ancient_prism freely during PREP/PLACE_5 without sealing the path. */
+export function moveSchoolFixture(state: GameState, from: HexCoord, to: HexCoord): boolean {
+  if (!canMoveSchoolFixture(state, from, to).valid) return false;
+  const fromKey = hexKey(from);
+  const toKey = hexKey(to);
+  const fixtureKind = state.tiles[fromKey]!;
 
   state.tiles[fromKey] = 'empty';
   state.tiles[toKey] = fixtureKind;
   if (state.terrain?.[toKey]) delete state.terrain[toKey];
   if (state.fusedTerrain?.[toKey]) delete state.fusedTerrain[toKey];
+  pruneOrphanFusions(state);
   if (state.slates?.[toKey]) delete state.slates[toKey];
+
+  if (fixtureKind === 'ancient_prism') {
+    state.restoredPrisms = state.restoredPrisms.filter((pk) => pk !== fromKey && pk !== toKey);
+    state.restoredPrisms.push(toKey);
+    if (state.map.ancientPrisms) {
+      state.map = {
+        ...state.map,
+        ancientPrisms: state.map.ancientPrisms.map((p) => (hexKey(p) === fromKey ? { ...to } : p)),
+      };
+    }
+    if (state.prismDirs && state.prismDirs[fromKey] !== undefined) {
+      state.prismDirs[toKey] = state.prismDirs[fromKey]!;
+      delete state.prismDirs[fromKey];
+    }
+  }
+
   recomputePath(state);
   pushSound(state, 'place');
   return true;

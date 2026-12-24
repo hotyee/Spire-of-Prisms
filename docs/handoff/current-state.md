@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-24（目前分支 `fix/volt-tower-proactive-pylon-relay`）
-- **main 最新合併**：`9f9c339 feat(spire): streamline slates & terrains, elevate towers with plateau, fix reaction CD (#135)`
+- **快照時間**：2026-12-24（目前分支 `feat/school-fixtures-move-and-crucible-relay`）
+- **main 最新合併**：`ad9c457 fix(volt): allow yellow towers to proactively fire into arc_pylon relays (#136)`
 - **CONFIG_HASH**：`e1500c79`
 - **L2 單元測試檔**：68 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#135 spire、#134 spire、#133 spire2、#132 render,core、#131 render、#130 render
+- **最近合併 PR**：#136 volt、#135 spire、#134 spire、#133 spire2、#132 render,core、#131 render
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
