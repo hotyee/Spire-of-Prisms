@@ -16,7 +16,8 @@ describe('Spire 2.0 M8-C: Dual-mode slates, terrain reactions, pulse & fusion', 
   it('defines 10 dual-mode slates and excludes tower-only slates from Sculptor pool', () => {
     expect(DUAL_SLATE_IDS.length).toBe(10);
     const tinkerSlates = getAvailableDualSlatesForSchool('tinker');
-    expect(tinkerSlates.length).toBe(10);
+    expect(tinkerSlates.length).toBe(9);
+    expect(tinkerSlates.some((s) => s.id === 'slate2_rift_amp')).toBe(false);
 
     const sculptorSlates = getAvailableDualSlatesForSchool('sculptor');
     expect(sculptorSlates.every((s) => s.sculptorAllowed)).toBe(true);

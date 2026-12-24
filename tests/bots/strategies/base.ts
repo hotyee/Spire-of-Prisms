@@ -243,6 +243,25 @@ export function chooseBestTerraformCoord(
       }
       return bestScore > 0 ? bestHex : null;
     }
+    if (card.slateId === 'slate_axis') {
+      let bestTower: Tower | null = null;
+      let bestAdj = -1;
+      for (const t of state.towers) {
+        if (!canPlaceTerraformCard(state, card.uid, t.coord).valid) continue;
+        let adj = 0;
+        for (const n of hexNeighbors(t.coord)) {
+          const nt = state.tiles[hexKey(n)];
+          if (nt === 'tower' || nt === 'ancient_prism' || nt === 'ember_crucible' || nt === 'arc_pylon') {
+            adj++;
+          }
+        }
+        if (adj > bestAdj || (adj === bestAdj && bestTower && t.tier > bestTower.tier)) {
+          bestAdj = adj;
+          bestTower = t;
+        }
+      }
+      return bestTower?.coord ?? null;
+    }
     for (const t of state.towers) {
       if (canPlaceTerraformCard(state, card.uid, t.coord).valid) return t.coord;
     }
@@ -262,6 +281,13 @@ export function chooseBestTerraformCoord(
       }
     }
     return bestFusion ?? firstValid;
+  }
+
+  if (card.kind === 'plateau') {
+    const byTier = [...state.towers].sort((a, b) => b.tier - a.tier || a.id - b.id);
+    for (const t of byTier) {
+      if (canPlaceTerraformCard(state, card.uid, t.coord).valid) return t.coord;
+    }
   }
 
   if (card.kind === 'plateau' || card.kind === 'vein' || card.kind === 'ancient_prism') {

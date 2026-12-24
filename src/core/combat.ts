@@ -361,7 +361,7 @@ export function dealDamageToEnemy(
     }
   }
   if ((enemy.vulnRemaining ?? 0) > 0) {
-    relicBonus += 0.25;
+    relicBonus += enemy.vulnBonus ?? 0.25;
   }
 
   const shockMult = 1 + (enemy.shockRemaining > 0 ? enemy.shockBonus : 0);

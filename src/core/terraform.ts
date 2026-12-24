@@ -49,10 +49,11 @@ const RUNIC_SLATE_DUAL_MAP: Record<RunicSlateId, DualSlateId> = {
   slate_axis: 'slate2_axis',
 };
 
-/** Returns false for tower-only slates when playing Sculptor. */
+/** Returns false for tower-only slates on Sculptor, and false for Sculptor-only slates on other schools. */
 export function isSlateAllowedForState(state: GameState, slateId: RunicSlateId): boolean {
-  if (state.schoolId !== 'sculptor') return true;
-  return DUAL_SLATE_DEFS[RUNIC_SLATE_DUAL_MAP[slateId]].sculptorAllowed;
+  const dual = DUAL_SLATE_DEFS[RUNIC_SLATE_DUAL_MAP[slateId]];
+  if (state.schoolId === 'sculptor') return dual.sculptorAllowed;
+  return !dual.sculptorOnly;
 }
 
 export function createTerraformCard(
@@ -119,8 +120,8 @@ export function generateTerraformChoices(
   const out: TerraformCard[] = [];
   const terrainPool: Array<Exclude<TerraformCardKind, 'checkpoint' | 'slate'>> =
     state.schoolId === 'sculptor'
-      ? ['plateau', 'lava', 'mire', 'chasm', 'demolish_kit']
-      : ['plateau', 'vein', 'lava', 'mire', 'chasm', 'ancient_prism', 'demolish_kit'];
+      ? ['lava', 'mire', 'demolish_kit']
+      : ['plateau', 'lava', 'mire', 'ancient_prism', 'demolish_kit'];
 
   // Draft offers terrain & slate variety (plain checkpoints are now fixed 1 per Act start)
   for (let i = 0; i < count; i++) {
@@ -213,6 +214,15 @@ export function canPlaceTerraformCard(
 
   if ((card.kind === 'vein' || card.kind === 'lava' || card.kind === 'mire') && tile === 'wall') {
     return { valid: false, reason: '地貌卡只能鋪設於空地上（如需拆牆請先拆除）' };
+  }
+
+  if (card.kind === 'plateau') {
+    if ((state.elevation[k] ?? 0) >= 1) {
+      return { valid: false, reason: '此格已是高台' };
+    }
+    if (tile === 'tower') {
+      return { valid: true };
+    }
   }
 
   // Blocking cards (checkpoint/plateau/chasm/ancient_prism) support "點石成地貌" (empty or wall)
@@ -318,11 +328,13 @@ export function applyTerraformCard(
       ],
     };
   } else if (card.kind === 'plateau') {
-    state.tiles[k] = 'plateau';
     state.elevation[k] = 1;
-    delete state.terrain[k];
-    if (state.fusedTerrain) delete state.fusedTerrain[k];
-    pruneOrphanFusions(state);
+    if (prevTile !== 'tower') {
+      state.tiles[k] = 'plateau';
+      delete state.terrain[k];
+      if (state.fusedTerrain) delete state.fusedTerrain[k];
+      pruneOrphanFusions(state);
+    }
   } else if (card.kind === 'chasm') {
     state.tiles[k] = 'chasm';
     delete state.terrain[k];

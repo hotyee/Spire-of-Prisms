@@ -896,7 +896,8 @@ export function stepCombatTick(state: GameState, dt: number): void {
           duration: 0.32,
         });
       }
-      e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 3.0);
+      e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 3.5);
+      e.vulnBonus = Math.max(e.vulnBonus ?? 0.25, 0.35);
     } else if (curSlate === 'slate_shatter') {
       if (e.chillRemaining < 1.0) {
         pushVisual(state, {
@@ -908,15 +909,14 @@ export function stepCombatTick(state: GameState, dt: number): void {
           duration: 0.36,
         });
       }
-      const cap = e.archetype === 'UNSTOPPABLE' ? 0.25 : 0.35;
+      const cap = e.archetype === 'UNSTOPPABLE' ? 0.25 : 0.45;
       e.chillRatio = Math.max(e.chillRatio, cap);
-      e.chillRemaining = Math.max(e.chillRemaining, 2.5);
-      e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 2.5);
+      e.chillRemaining = Math.max(e.chillRemaining, 3.0);
     } else if (curSlate === 'slate_catalyze' && (e.slateCatalyzeCd ?? 0) <= 0) {
+      e.slateCatalyzeCd = 2.5;
+      const pDps = Math.max(6, Math.round(e.maxHp * (e.isBoss ? 0.004 : 0.015)));
       const remPoison = e.poisonStacks.reduce((acc, s) => acc + s.dps * s.remaining, 0);
-      const totalRem = remPoison;
-      if (totalRem > 0) {
-        e.slateCatalyzeCd = 2.5;
+      if (remPoison > 0) {
         const neighbors = hexNeighbors(e.currentHex);
         const hasAdjEcho = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_echo');
         const hasAdjHaste = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_path_haste');
@@ -927,7 +927,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
         const notchMult = state.relics.includes('S2R-S03') ? 1 + Math.min(0.8, fusedCount * 0.2) : 1;
         const burst = Math.max(
           1,
-          totalRem *
+          remPoison *
             0.4 *
             (hasAdjEcho ? 1.35 : 1) *
             (hasAdjHaste ? 1.25 : 1) *
@@ -957,6 +957,31 @@ export function stepCombatTick(state: GameState, dt: number): void {
           state.enemies.splice(i, 1);
           continue;
         }
+        if (e.poisonStacks.length < 12) {
+          e.poisonStacks.push({ dps: pDps, remaining: 4.5 });
+        }
+      } else {
+        for (let ps = 0; ps < 2; ps++) {
+          if (e.poisonStacks.length < 12) {
+            e.poisonStacks.push({ dps: pDps, remaining: 4.5 });
+          }
+        }
+        pushVisual(state, {
+          kind: 'ring',
+          color: '#84cc16',
+          x1: e.x,
+          y1: e.y,
+          hexes: [e.currentHex],
+          duration: 0.36,
+        });
+        pushVisual(state, {
+          kind: 'float_text',
+          color: '#a3e635',
+          x1: e.x,
+          y1: e.y - 0.55,
+          text: '☠️ 劇毒 +2',
+          duration: 0.9,
+        });
       }
     }
 
@@ -1035,9 +1060,15 @@ export function stepCombatTick(state: GameState, dt: number): void {
     }
     if ((e.vulnRemaining ?? 0) > 0) {
       e.vulnRemaining = Math.max(0, (e.vulnRemaining ?? 0) - dt);
+      if (e.vulnRemaining <= 0) {
+        e.vulnBonus = undefined;
+      }
     }
     if ((e.slateCatalyzeCd ?? 0) > 0) {
       e.slateCatalyzeCd = Math.max(0, (e.slateCatalyzeCd ?? 0) - dt);
+    }
+    if ((e.terrainReactionCd ?? 0) > 0) {
+      e.terrainReactionCd = Math.max(0, (e.terrainReactionCd ?? 0) - dt);
     }
     if ((e.antiHealRemaining ?? 0) > 0) {
       e.antiHealRemaining = Math.max(0, (e.antiHealRemaining ?? 0) - dt);
@@ -1309,12 +1340,28 @@ export function stepCombatTick(state: GameState, dt: number): void {
         }
 
         if (e.hp > 0) {
+          const stepNeighbors = hexNeighbors(targetHex);
+          const auraReady = (e.terrainReactionCd ?? 0) <= 0;
+          const hasAdjPlateau =
+            auraReady &&
+            stepNeighbors.some((n) => {
+              const nk = hexKey(n);
+              return state.tiles[nk] === 'plateau' || (state.elevation?.[nk] ?? 0) >= 1;
+            });
+          const hasAdjPrismOrAxis =
+            auraReady &&
+            stepNeighbors.some((n) => {
+              const nk = hexKey(n);
+              return state.tiles[nk] === 'ancient_prism' || state.slates?.[nk] === 'slate_axis';
+            });
           const reaction = resolveTerrainReaction({
             hasLavaOrMagma: terr === 'lava' || fused === 'magma_core',
             hasMireOrStasis: terr === 'mire' || fused === 'stasis_bog',
             hasSteamVent: fused === 'steam_vent',
-            hasPlateau: tile === 'plateau',
-            hasPrismOrAxis: tile === 'ancient_prism' || state.slates?.[hk] === 'slate_axis',
+            hasPlateau: auraReady && (tile === 'plateau' || hasAdjPlateau),
+            hasPrismOrAxis:
+              auraReady &&
+              (tile === 'ancient_prism' || state.slates?.[hk] === 'slate_axis' || hasAdjPrismOrAxis),
             isChilled: e.chillRemaining > 0,
             isPoisoned: e.poisonStacks.length > 0,
             isVuln: (e.vulnRemaining ?? 0) > 0,
@@ -1322,7 +1369,10 @@ export function stepCombatTick(state: GameState, dt: number): void {
             isBoss: e.isBoss,
           });
           if (reaction) {
-            const neighbors = hexNeighbors(targetHex);
+            if (reaction.id === 'cryo_shatter' || reaction.id === 'astral_chain') {
+              e.terrainReactionCd = 2.0;
+            }
+            const neighbors = stepNeighbors;
             const hasAdjEcho = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_echo');
             const hasAdjHaste = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_path_haste');
             const hasAdjAxis = neighbors.some((n) => state.slates?.[hexKey(n)] === 'slate_axis');

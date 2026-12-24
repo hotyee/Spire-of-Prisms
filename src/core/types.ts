@@ -201,10 +201,12 @@ export interface Enemy {
   collapseCooldown?: number; // M3.20 AW-RBY elemental collapse 2.0s CD
   prismMarkRemaining?: number; // M3.24 AW-PRISM 3.0s mark (+15% dmg from 2/3-color awakened towers)
   // M3 Spire Runic Slates & Checkpoint Affixes
-  vulnRemaining?: number; // slate_vuln: +25% damage taken for 3.0s
+  vulnRemaining?: number; // slate_vuln / lava / refraction: bonus damage taken
+  vulnBonus?: number; // damage taken multiplier bonus while vulnerable (default 0.25)
   /** M7-C: Sculptor terrain resonance stacks accumulated per modified hex stepped on (0..20). */
   terrainResonanceStacks?: number;
   slateCatalyzeCd?: number; // slate_catalyze: 2.5s per-enemy cooldown
+  terrainReactionCd?: number; // neighbor-aura cryo_shatter / astral_chain: 2.0s per-enemy cooldown
   antiHealRemaining?: number; // S2R-S04: blocks healing for 2.0s on Boss/Elite
   riftAmpStacks?: number; // slate_rift_amp: terrain step stacks (0..6)
   triggeredCheckpoints?: string[]; // hexKeys of checkpoints already triggered by this enemy

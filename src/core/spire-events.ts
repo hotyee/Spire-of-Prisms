@@ -99,7 +99,7 @@ const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
         apply: (s) => {
           s.gold -= 40;
           s.spire?.terraformHand.push(
-            createTerraformCard(s, s.schoolId === 'sculptor' ? 'plateau' : 'ancient_prism'),
+            createTerraformCard(s, s.schoolId === 'sculptor' ? 'lava' : 'ancient_prism'),
           );
           s.spire?.terraformHand.push(createTerraformCard(s, 'slate'));
         },

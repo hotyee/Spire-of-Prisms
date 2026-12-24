@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-24（目前分支 `feat/act3-two-checkpoints-and-zigzag-bot`）
-- **main 最新合併**：`be72677 feat(spire2): remove paid awakenings, mastery, and 3rd socket; keep Refraction Forms (#133)`
+- **快照時間**：2026-12-24（目前分支 `feat/streamline-slates-and-terrains`）
+- **main 最新合併**：`d03c812 feat(spire): grant 2 checkpoints on Act 3 and upgrade Bot to 5-pass zigzag mazes (#134)`
 - **CONFIG_HASH**：`e1500c79`
-- **L2 單元測試檔**：67 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#133 spire2、#132 render,core、#131 render、#130 render、#125、#129 render
+- **L2 單元測試檔**：68 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#134 spire、#133 spire2、#132 render,core、#131 render、#130 render、#125
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
