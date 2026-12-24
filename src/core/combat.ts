@@ -39,6 +39,7 @@ import {
   getTowerSameColorCount,
   getTowerSameColorMaxTier,
   getTowerSlate,
+  getTowerTotalGemTier,
   hasRelic,
   isCoordNearRestoredPrism,
   isCoordOnPlateau,
@@ -1103,102 +1104,77 @@ function pullEnemyAlongPath(e: Enemy, hexes: number): void {
   e.straightSteps = 0;
 }
 
-function triggerSpire2RefractionOnAttack(
+export function applySpire2ColorStatus(
   state: GameState,
   tower: Tower,
-  primary: Enemy,
-  rawBaseDmg: number,
+  enemy: Enemy,
+  hitDmg: number,
 ): void {
   const form = resolveRefractionForm(getTowerDistinctColors(tower), tower.tier);
-  if (!form) return;
-  const eff = getTowerEffectiveness(tower, state);
-  rawBaseDmg *= getPrismWeaverRefractionProcMult(state);
+  const totalTier = getTowerTotalGemTier(tower);
+  const refractMult = form ? getPrismWeaverRefractionProcMult(state) : 1;
+  const activeKey = form ? form.id : tower.color;
+  const isWhite = activeKey === 'white_prism';
 
-  if (form.id === 'orange_flare') {
-    const centerHex = primary.currentHex;
-    const affected = state.enemies.filter((e) => e.hp > 0 && hexDistance(e.currentHex, centerHex) <= 1);
-    for (const e of affected) {
-      if (e.hp <= 0) continue;
-      const synergy =
-        e.chillRemaining > 0 || e.poisonStacks.length > 0 || (e.vulnRemaining ?? 0) > 0 ? 1.35 : 1;
-      e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 3.0);
-      dealDamageToEnemy(state, e, rawBaseDmg * 0.42 * synergy, {
-        sourceTower: tower,
-        isFireDamage: true,
-        extraBonusMult: getTowerModifierBonusForEnemy(state, tower, e),
-      });
+  // RED (燃燒): single-stack high-damage burn DoT proportional to tower hitDmg & total gem tier
+  if (activeKey === 'red' || isWhite) {
+    const burnTotal = Math.max(1, hitDmg) * Math.min(0.75, 0.18 + 0.045 * totalTier) * refractMult;
+    const burnDps = burnTotal / 3.0;
+    if (burnDps >= enemy.burnDps || enemy.burnRemaining <= 0) {
+      enemy.burnDps = burnDps;
     }
-    const cPx = axialToUnitPixel(centerHex);
-    pushVisual(state, { kind: 'ring', color: form.colorHex, x1: cPx.x, y1: cPx.y, duration: 0.22 });
-    return;
+    enemy.burnRemaining = Math.max(enemy.burnRemaining, 3.0);
   }
 
-  if (form.id === 'green_blight') {
-    const next = state.enemies.find(
-      (e) => e.hp > 0 && e.id !== primary.id && hexDistance(primary.currentHex, e.currentHex) <= 3,
-    );
-    const targets = next ? [primary, next] : [primary];
-    for (const e of targets) {
-      if (e.hp <= 0) continue;
-      applyElementalPayloads(state, e, tower, eff, [{ color: 'green', tier: tower.tier }]);
-      if (e.id !== primary.id) {
-        dealDamageToEnemy(state, e, rawBaseDmg * 0.48, {
-          sourceTower: tower,
-          extraBonusMult: getTowerModifierBonusForEnemy(state, tower, e),
-        });
-      }
+  // YELLOW (停頓): brief stun with anti-permalock immunity cooldown
+  if (activeKey === 'yellow' || isWhite) {
+    if ((enemy.stunRemaining ?? 0) <= 0 && (enemy.stunImmunity ?? 0) <= 0) {
+      const rawDur = Math.min(0.55, 0.14 + 0.03 * totalTier) * refractMult;
+      const isTough = enemy.isBoss || enemy.archetype === 'UNSTOPPABLE';
+      enemy.stunRemaining = Math.min(0.65, isTough ? rawDur * 0.5 : rawDur);
+      enemy.stunImmunity = enemy.isBoss ? 3.5 : 2.5;
     }
-    if (next) {
-      pushVisual(state, {
-        kind: 'chain',
-        color: form.colorHex,
-        x1: primary.x,
-        y1: primary.y,
-        points: [{ x: primary.x, y: primary.y }, { x: next.x, y: next.y }],
-        duration: 0.2,
-      });
-    }
-    return;
   }
 
-  if (form.id === 'purple_shatter') {
-    if (primary.hp <= 0) return;
-    const isUnstoppable = primary.archetype === 'UNSTOPPABLE';
-    const maxSlow = isUnstoppable ? 0.25 : hasRelic(state, 'RL-09') ? 0.72 : 0.6;
-    const slowAmt = Math.min(maxSlow, 0.3);
-    primary.chillRatio = Math.max(primary.chillRatio, slowAmt);
+  // BLUE (緩速): pure chill slow (no freeze/frostAccum)
+  if (activeKey === 'blue' || isWhite) {
+    const isUnstoppable = enemy.archetype === 'UNSTOPPABLE';
+    const maxSlow = isUnstoppable ? 0.25 : hasRelic(state, 'RL-09') ? 0.72 : 0.55;
+    const slowAmt = Math.min(maxSlow, (0.16 + 0.025 * totalTier) * refractMult);
+    enemy.chillRatio = Math.max(enemy.chillRatio, slowAmt);
     const cursedMult = state.spire?.activeAffixes?.includes('cursed_path') ? 0.75 : 1;
-    primary.chillRemaining = Math.max(primary.chillRemaining, 2.5 * cursedMult);
-    const chilledOrBoss = primary.chillRemaining > 0 || primary.isBoss ? 1.4 : 1;
-    dealDamageToEnemy(state, primary, rawBaseDmg * 0.3 * chilledOrBoss, {
-      sourceTower: tower,
-      isTrueDamage: true,
-      extraBonusMult: getTowerModifierBonusForEnemy(state, tower, primary),
-    });
-    return;
+    enemy.chillRemaining = Math.max(enemy.chillRemaining, 2.5 * cursedMult);
   }
 
-  if (form.id === 'white_prism') {
-    const extraTargets = state.enemies
-      .filter((e) => e.hp > 0 && e.id !== primary.id && hexDistance(primary.currentHex, e.currentHex) <= 3)
-      .slice(0, 2);
-    const cursedMult = state.spire?.activeAffixes?.includes('cursed_path') ? 0.75 : 1;
-    for (const e of [primary, ...extraTargets]) {
-      if (e.hp <= 0) continue;
-      applyElementalPayloads(state, e, tower, eff, [{ color: 'green', tier: tower.tier }]);
-      const isUnstoppable = e.archetype === 'UNSTOPPABLE';
-      const maxSlow = isUnstoppable ? 0.25 : hasRelic(state, 'RL-09') ? 0.72 : 0.6;
-      e.chillRatio = Math.max(e.chillRatio, Math.min(maxSlow, 0.32));
-      e.chillRemaining = Math.max(e.chillRemaining, 2.5 * cursedMult);
-      e.vulnRemaining = Math.max(e.vulnRemaining ?? 0, 3.5);
-      dealDamageToEnemy(state, e, rawBaseDmg * (e.id === primary.id ? 0.36 : 0.46), {
-        sourceTower: tower,
-        isTrueDamage: true,
-        extraBonusMult: getTowerModifierBonusForEnemy(state, tower, e),
-      });
+  // ORANGE (易傷): bonus damage taken from all sources
+  if (activeKey === 'orange_flare' || isWhite) {
+    const vulnBonus = Math.min(0.7, (0.14 + 0.035 * totalTier) * refractMult);
+    enemy.vulnBonus = Math.max(enemy.vulnBonus ?? 0, vulnBonus);
+    enemy.vulnRemaining = Math.max(enemy.vulnRemaining ?? 0, 3.5);
+  }
+
+  // PURPLE (破甲): armor shred
+  if (activeKey === 'purple_shatter' || isWhite) {
+    const shred = Math.min(95, (12 + 6 * totalTier) * refractMult);
+    if (shred >= enemy.shatterAmount || enemy.shatterRemaining <= 0) {
+      enemy.shatterAmount = shred;
     }
-    const cPx = axialToUnitPixel(primary.currentHex);
-    pushVisual(state, { kind: 'ring', color: form.colorHex, x1: cPx.x, y1: cPx.y, duration: 0.25 });
+    enemy.shatterRemaining = Math.max(enemy.shatterRemaining, 4.0);
+  }
+
+  // GREEN (中毒): stacking true-damage poison DoT proportional to tower hitDmg & total gem tier
+  if (activeKey === 'green_blight' || isWhite) {
+    const maxStacks = getMaxPoisonStacks(state);
+    const baseDur = getPoisonDuration(state);
+    const dps = Math.max(1, hitDmg * Math.min(0.2, 0.03 + 0.012 * totalTier) * refractMult);
+    if (enemy.poisonStacks.length < maxStacks) {
+      enemy.poisonStacks.push({ dps, remaining: baseDur });
+    } else {
+      enemy.poisonStacks[0] = { dps: Math.max(enemy.poisonStacks[0]!.dps, dps), remaining: baseDur };
+    }
+    for (const st of enemy.poisonStacks) {
+      st.remaining = Math.min(baseDur, st.remaining + 1.5);
+    }
   }
 }
 
@@ -1208,7 +1184,6 @@ function triggerAwakeningOnAttack(
   primary: Enemy,
   rawBaseDmg: number,
 ): void {
-  triggerSpire2RefractionOnAttack(state, tower, primary, rawBaseDmg);
   const aw = tower.awakeningId;
   if (!aw) return;
   const baseDmg = rawBaseDmg * getTowerMasteryProcMult(tower);
@@ -1900,6 +1875,10 @@ function executeHit(
   const wasShocked = enemy.shockRemaining > 0;
   let railCritDmg = 0;
 
+  if (state.spire2Mode) {
+    applySpire2ColorStatus(state, tower, enemy, rawDmg * shapeFalloff);
+  }
+
   dealDamageToEnemy(state, enemy, rawDmg, {
     sourceTower: tower,
     ignoreArmorRatio: towerHasCore(tower, 'RC-05') ? 0.5 : 0,
@@ -1918,8 +1897,10 @@ function executeHit(
         : undefined,
   });
 
-  // M3.15 PoE-style visual support gem procs (splash, frost nova, lightning arc, poison pool)
-  triggerSupportGemProcs(state, tower, enemy, rawDmg * shapeFalloff);
+  // M3.15 PoE-style visual support gem procs (legacy non-Spire2 mode only)
+  if (!state.spire2Mode) {
+    triggerSupportGemProcs(state, tower, enemy, rawDmg * shapeFalloff);
+  }
 
   // AW-YP 超導雷軌砲: on Crit, discharge 50% armor-piercing rail arc to up to 2 targets within 3 hexes
   if (tower.awakeningId === 'AW-YP' && railCritDmg > 0) {
@@ -2246,6 +2227,9 @@ function resolveEmberCrucibleChain(
       if (prevHits >= maxHitsPerEnemy) continue;
       enemyHits.set(e.id, prevHits + 1);
       const falloff = dist === 0 ? 1.0 : dist === 1 ? 0.75 : 0.45;
+      if (state.spire2Mode) {
+        applySpire2ColorStatus(state, tower, e, blastBase * falloff);
+      }
       dealDamageToEnemy(state, e, blastBase * falloff, {
         sourceTower: tower,
         isFireDamage: true,
@@ -2253,10 +2237,11 @@ function resolveEmberCrucibleChain(
       });
     }
 
+    const crucibleForm = resolveRefractionForm(getTowerDistinctColors(tower), tower.tier);
     const cPx = axialToUnitPixel(crucibleHex);
     pushVisual(state, {
       kind: 'ring',
-      color: '#f97316',
+      color: crucibleForm ? crucibleForm.colorHex : '#f97316',
       x1: cPx.x,
       y1: cPx.y,
       hexes: disk,
@@ -2306,6 +2291,8 @@ function selectTarget(_state: GameState, tower: Tower, candidates: Enemy[]): Ene
 export function fireTower(state: GameState, tower: Tower): boolean {
   if (state.enemies.length === 0) return false;
   const spec = GEM_SPECS[tower.color];
+  const refractionForm = resolveRefractionForm(getTowerDistinctColors(tower), tower.tier);
+  const attackVfxColor = refractionForm ? refractionForm.colorHex : spec.hexGlow;
   const range = getTowerEffectiveRange(tower, state);
   const baseDmg = getTowerBaseDamage(tower, state);
   const originPx = axialToUnitPixel(tower.coord);
@@ -2397,7 +2384,7 @@ export function fireTower(state: GameState, tower: Tower): boolean {
         const segEndPx = axialToUnitPixel(segEndHex);
         pushVisual(state, {
           kind: 'beam',
-          color: seg.bounceIndex >= 1 ? '#e0f2fe' : spec.hexGlow,
+          color: seg.bounceIndex >= 1 ? '#e0f2fe' : attackVfxColor,
           x1: segOriginPx.x,
           y1: segOriginPx.y,
           x2: segEndPx.x,
@@ -2512,7 +2499,7 @@ export function fireTower(state: GameState, tower: Tower): boolean {
     const endPx = axialToUnitPixel(endHex);
     pushVisual(state, {
       kind: 'beam',
-      color: spec.hexGlow,
+      color: attackVfxColor,
       x1: originPx.x,
       y1: originPx.y,
       x2: endPx.x,
@@ -2643,7 +2630,7 @@ export function fireTower(state: GameState, tower: Tower): boolean {
       const cPx = axialToUnitPixel(relay.startCrucible);
       pushVisual(state, {
         kind: 'sniper',
-        color: spec.hexGlow,
+        color: attackVfxColor,
         x1: originPx.x,
         y1: originPx.y,
         x2: cPx.x,
@@ -2674,7 +2661,7 @@ export function fireTower(state: GameState, tower: Tower): boolean {
     const cPx = axialToUnitPixel(centerHex);
     pushVisual(state, {
       kind: 'ring',
-      color: spec.hexGlow,
+      color: attackVfxColor,
       x1: cPx.x,
       y1: cPx.y,
       hexes: ringHexes,
@@ -2856,7 +2843,7 @@ export function fireTower(state: GameState, tower: Tower): boolean {
 
     pushVisual(state, {
       kind: 'chain',
-      color: spec.hexGlow,
+      color: attackVfxColor,
       x1: originPx.x,
       y1: originPx.y,
       points: pts,
@@ -2873,7 +2860,7 @@ export function fireTower(state: GameState, tower: Tower): boolean {
   triggerAwakeningOnAttack(state, tower, primary, baseDmg);
   pushVisual(state, {
     kind: 'sniper',
-    color: spec.hexGlow,
+    color: attackVfxColor,
     x1: originPx.x,
     y1: originPx.y,
     x2: primary.x,

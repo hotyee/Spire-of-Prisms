@@ -1017,7 +1017,8 @@ export class PixiRenderer implements GameRenderer {
     const statusDots: number[] = [];
     if (e.burnRemaining > 0) statusDots.push(hexToPixiColor(VFX_PALETTE.burn));
     if (e.freezeRemaining > 0 || e.chillRemaining > 0) statusDots.push(hexToPixiColor(VFX_PALETTE.chill));
-    if (e.shockRemaining > 0) statusDots.push(hexToPixiColor(VFX_PALETTE.shock));
+    if (e.shockRemaining > 0 || (e.stunRemaining ?? 0) > 0) statusDots.push(hexToPixiColor(VFX_PALETTE.shock));
+    if ((e.vulnRemaining ?? 0) > 0) statusDots.push(0xfb923c);
     if (e.poisonStacks.length > 0) statusDots.push(hexToPixiColor(VFX_PALETTE.poison));
     if (e.shatterRemaining > 0) statusDots.push(hexToPixiColor(VFX_PALETTE.shatter));
 

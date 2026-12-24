@@ -611,7 +611,8 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, tr: BoardTransform, 
   const dots: string[] = [];
   if (e.freezeRemaining > 0 || e.chillRemaining > 0) dots.push('#38bdf8');
   if (e.poisonStacks.length > 0) dots.push('#22c55e');
-  if (e.shockRemaining > 0) dots.push('#facc15');
+  if (e.shockRemaining > 0 || (e.stunRemaining ?? 0) > 0) dots.push('#facc15');
+  if ((e.vulnRemaining ?? 0) > 0) dots.push('#fb923c');
   if (e.shatterRemaining > 0) dots.push('#a855f7');
   if (e.burnRemaining > 0) dots.push('#f43f5e');
   if (dots.length > 0) {

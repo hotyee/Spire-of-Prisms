@@ -108,20 +108,33 @@ describe('Spire 2.0 M18: Refraction Combat Wiring, Purity Floor & Unlocked Socke
     tower.cooldown = 0;
     expect(resolveRefractionForm(getTowerDistinctColors(tower), tower.tier)?.id).toBe('purple_shatter');
     stepSimulation(state, FIXED_DT);
-    expect(enemy.chillRemaining).toBeGreaterThan(0);
-    expect(enemy.chillRatio).toBeGreaterThanOrEqual(0.3);
+    expect(enemy.shatterRemaining).toBeGreaterThan(0);
+    expect(enemy.shatterAmount).toBeGreaterThan(0);
 
-    // Tier 4 + red + yellow + blue -> white_prism
+    // Tier 4 + red + yellow + blue -> white_prism (all 6 statuses)
     tower.tier = 4;
     tower.elementSockets = [
       { color: 'yellow', tier: 2 },
       { color: 'blue', tier: 2 },
     ];
     tower.cooldown = 0;
+    enemy.burnRemaining = 0;
+    enemy.stunRemaining = 0;
+    enemy.stunImmunity = 0;
+    enemy.chillRemaining = 0;
+    enemy.vulnRemaining = 0;
+    enemy.shatterRemaining = 0;
+    enemy.poisonStacks = [];
     state.visualEvents = [];
     expect(resolveRefractionForm(getTowerDistinctColors(tower), tower.tier)?.id).toBe('white_prism');
     stepSimulation(state, FIXED_DT);
     expect(state.visualEvents.some((v) => v.kind === 'ring' && v.color === '#f8fafc')).toBe(true);
+    expect(enemy.burnRemaining).toBeGreaterThan(0);
+    expect(enemy.stunRemaining ?? 0).toBeGreaterThan(0);
+    expect(enemy.chillRemaining).toBeGreaterThan(0);
+    expect(enemy.vulnRemaining ?? 0).toBeGreaterThan(0);
+    expect(enemy.shatterRemaining).toBeGreaterThan(0);
+    expect(enemy.poisonStacks.length).toBeGreaterThan(0);
   });
 
   it('unlocks awakening sockets in spire2Mode while keeping legacy lock intact', () => {
