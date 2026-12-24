@@ -304,17 +304,15 @@ export function getTowerBaseDamage(tower: Tower, state?: GameState): number {
     base *= 1.4;
   }
   if (state && slate === 'slate_axis') {
-    const o = axialToOffset(tower.coord);
-    const centerCol = Math.floor(state.map.cols / 2);
-    const onCenterAxis = Math.abs(o.col - centerCol) <= 1;
-    const mirrorCol = 2 * centerCol - o.col;
-    const hasSymmetricTower = state.towers.some((other) => {
-      if (other.id === tower.id) return false;
-      const oo = axialToOffset(other.coord);
-      return oo.col === mirrorCol && oo.row === o.row;
-    });
-    if (onCenterAxis || hasSymmetricTower) {
-      base *= 1.25;
+    let adjResonance = 0;
+    for (const n of hexNeighbors(tower.coord)) {
+      const nt = state.tiles[hexKey(n)];
+      if (nt === 'tower' || nt === 'ancient_prism' || nt === 'ember_crucible' || nt === 'arc_pylon') {
+        adjResonance++;
+      }
+    }
+    if (adjResonance > 0) {
+      base *= 1 + Math.min(3, adjResonance) * 0.12;
     }
   }
   const nearPrism = isTowerNearRestoredPrism(tower, state);

@@ -22,6 +22,7 @@ export interface DualSlateDef {
   towerEffect: string | null;
   terrainEffect: string;
   sculptorAllowed: boolean;
+  sculptorOnly?: boolean;
 }
 
 export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
@@ -30,15 +31,15 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
     category: 'path',
     name: '⚡ 易傷石板',
     towerEffect: null,
-    terrainEffect: '踏過 3s 承受所有傷害 +25%',
+    terrainEffect: '踏過 3.5s 承受所有傷害 +35%',
     sculptorAllowed: true,
   },
   slate2_catalyze: {
     id: 'slate2_catalyze',
     category: 'path',
-    name: '🔥 催化石板',
+    name: '☠️ 劇毒催化石板',
     towerEffect: null,
-    terrainEffect: '引爆 40% 剩餘劇毒總傷＋地紋共振層數（CD 2.5s）',
+    terrainEffect: '無毒時疊 2 層劇毒；有毒時引爆 40% 剩餘毒傷＋補 1 層（CD 2.5s）',
     sculptorAllowed: true,
   },
   slate2_alchemy: {
@@ -52,9 +53,9 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
   slate2_shatter: {
     id: 'slate2_shatter',
     category: 'path',
-    name: '🌀 緩速易傷板',
+    name: '🌀 緩速石板',
     towerEffect: null,
-    terrainEffect: '施加 2.5s 緩速 35% 與易傷 +25%',
+    terrainEffect: '施加 3s 強效緩速 45%',
     sculptorAllowed: true,
   },
   slate2_rift_amp: {
@@ -64,6 +65,7 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
     towerEffect: null,
     terrainEffect: '依敵人已踏過地貌／融合層數（上限 6），額外 +15%/層 地形傷',
     sculptorAllowed: true,
+    sculptorOnly: true,
   },
   slate2_sniper: {
     id: 'slate2_sniper',
@@ -101,7 +103,7 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
     id: 'slate2_axis',
     category: 'altar',
     name: '🪞 折光樞紐板',
-    towerEffect: '跨鏡軸或對稱位額外 +25% 傷',
+    towerEffect: '每鄰接 1 座塔／戰術建築 +12% 傷（上限 +36%）',
     terrainEffect: '鄰近 1 環地貌傷 +20% 並對 1 名鄰敵折射 40%',
     sculptorAllowed: true,
   },
@@ -109,10 +111,10 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
 
 export const DUAL_SLATE_IDS: readonly DualSlateId[] = Object.keys(DUAL_SLATE_DEFS) as DualSlateId[];
 
-/** Returns dual-mode slates legal for the given school (excludes tower-only slates for Sculptor). */
+/** Returns dual-mode slates legal for the given school (excludes tower-only for Sculptor and Sculptor-only for others). */
 export function getAvailableDualSlatesForSchool(schoolId: SchoolId): DualSlateDef[] {
-  return DUAL_SLATE_IDS.map((id) => DUAL_SLATE_DEFS[id]).filter(
-    (s) => schoolId !== 'sculptor' || s.sculptorAllowed,
+  return DUAL_SLATE_IDS.map((id) => DUAL_SLATE_DEFS[id]).filter((s) =>
+    schoolId === 'sculptor' ? s.sculptorAllowed : !s.sculptorOnly,
   );
 }
 
@@ -160,6 +162,15 @@ export function resolveTerrainReaction(params: {
     isBoss,
   } = params;
 
+  if ((isChilled || isFrozen) && (hasPlateau || hasSteamVent)) {
+    return {
+      id: 'cryo_shatter',
+      bonusTrueDamage: Math.round(Math.min(isBoss ? 1500 : maxHp, Math.max(30, maxHp * 0.05))),
+      armorShred: 0,
+      splashRadius: 0,
+      chainTargets: 0,
+    };
+  }
   if (hasSteamVent || (hasLavaOrMagma && (isChilled || hasMireOrStasis))) {
     return {
       id: 'thermal_shock',
@@ -175,15 +186,6 @@ export function resolveTerrainReaction(params: {
       bonusTrueDamage: Math.round(Math.min(isBoss ? 1000 : 350, Math.max(20, maxHp * 0.035))),
       armorShred: 0,
       splashRadius: 1,
-      chainTargets: 0,
-    };
-  }
-  if ((isChilled || isFrozen) && (hasPlateau || hasSteamVent)) {
-    return {
-      id: 'cryo_shatter',
-      bonusTrueDamage: Math.round(Math.min(isBoss ? 1500 : maxHp, Math.max(30, maxHp * 0.05))),
-      armorShred: 0,
-      splashRadius: 0,
       chainTargets: 0,
     };
   }

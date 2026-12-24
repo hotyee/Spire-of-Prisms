@@ -26,6 +26,8 @@ describe('Sculptor slate filtering & free maze walls', () => {
       const choices = generateTerraformChoices(state, 3);
       for (const c of choices) {
         expect(c.kind).not.toBe('vein');
+        expect(c.kind).not.toBe('chasm');
+        expect(c.kind).not.toBe('plateau');
         expect(c.kind).not.toBe('ancient_prism');
         if (c.kind === 'slate') {
           expect(c.slateId).not.toBe('slate_sniper');
@@ -62,7 +64,7 @@ describe('Sculptor slate filtering & free maze walls', () => {
     expect(resolveSpireEvent(s2, 0)).toBe(true);
     const added2 = s2.spire!.terraformHand.slice(beforeLen);
     expect(added2.some((c) => c.kind === 'ancient_prism')).toBe(false);
-    expect(added2.some((c) => c.kind === 'plateau')).toBe(true);
+    expect(added2.some((c) => c.kind === 'lava')).toBe(true);
 
     const s3 = createSculptorPrepState(33);
     s3.phase = 'SPIRE_MAP';

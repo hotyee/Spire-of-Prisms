@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dealDamageToEnemy, spawnEnemy } from '../../src/core/combat';
-import { axialToOffset, axialToUnitPixel, hexKey, hexNeighbors } from '../../src/core/hex';
+import { axialToUnitPixel, hexKey, hexNeighbors } from '../../src/core/hex';
 import { assertInvariants, checkInvariants } from '../../src/core/invariants';
 import { applySculptorHexStepDamage, previewSculptorWall } from '../../src/core/schools';
 import { createSpireRunState, getTowerBaseDamage } from '../../src/core/simulation';
@@ -344,17 +344,22 @@ describe('Terrain, Slate, Checkpoint & Relic Audit (PR-A)', () => {
     // Step increments stacks 3 -> 4 => 1 + 4*0.15 = 1.6x
     expect(dRift / dBase).toBeCloseTo(1.6, 2);
 
-    // Tower slate_axis center bonus check
-    const centerHex = Object.keys(state.tiles)
-      .map((k) => {
-        const [q, r] = k.split(',').map(Number);
-        return { q: q!, r: r! };
-      })
-      .find((c) => Math.abs(axialToOffset(c).col - Math.floor(state.map.cols / 2)) <= 1)!;
-    const t = makeTower(1, centerHex);
+    // Tower slate_axis adjacent resonance bonus check (+12% per neighbor tower/fixture, cap +36%)
+    const axisHex = { q: 5, r: 5 };
+    const t = makeTower(1, axisHex);
     const tBase = getTowerBaseDamage(t, state);
-    state.slates = { [hexKey(centerHex)]: 'slate_axis' };
-    expect(getTowerBaseDamage(t, state) / tBase).toBeCloseTo(1.25, 2);
+    state.slates = { [hexKey(axisHex)]: 'slate_axis' };
+    const adjList = hexNeighbors(axisHex);
+    for (const ah of adjList) state.tiles[hexKey(ah)] = 'empty';
+    expect(getTowerBaseDamage(t, state) / tBase).toBeCloseTo(1.0, 2);
+
+    state.tiles[hexKey(adjList[0]!)] = 'tower';
+    expect(getTowerBaseDamage(t, state) / tBase).toBeCloseTo(1.12, 2);
+    state.tiles[hexKey(adjList[1]!)] = 'ember_crucible';
+    expect(getTowerBaseDamage(t, state) / tBase).toBeCloseTo(1.24, 2);
+    state.tiles[hexKey(adjList[2]!)] = 'arc_pylon';
+    state.tiles[hexKey(adjList[3]!)] = 'ancient_prism';
+    expect(getTowerBaseDamage(t, state) / tBase).toBeCloseTo(1.36, 2);
   });
 
   it('rejects Sculptor wall placement on slates', () => {

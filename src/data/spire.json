@@ -6,15 +6,15 @@
       "name": "⚡ 易傷石板",
       "badge": "⚡",
       "color": "#facc15",
-      "description": "路徑石板：怪物踩過時 3 秒內承受所有傷害 +25%"
+      "description": "路徑石板：怪物踩過時 3.5 秒內承受所有傷害 +35%"
     },
     "slate_catalyze": {
       "id": "slate_catalyze",
       "category": "path",
-      "name": "🔥 催化石板",
+      "name": "☠️ 劇毒催化石板",
       "badge": "🔥",
       "color": "#f97316",
-      "description": "路徑石板：踩過時立即引爆 40% 剩餘劇毒總傷為真傷（每怪 CD 2.5s）"
+      "description": "路徑石板：踩過施加 2 層劇毒；若已有劇毒則立即引爆 40% 剩餘毒傷並補毒（CD 2.5s）"
     },
     "slate_alchemy": {
       "id": "slate_alchemy",
@@ -27,10 +27,10 @@
     "slate_shatter": {
       "id": "slate_shatter",
       "category": "path",
-      "name": "🌀 緩速易傷石板",
+      "name": "🌀 緩速石板",
       "badge": "🌀",
       "color": "#38bdf8",
-      "description": "路徑石板：踩過時施加 2.5 秒 35% 緩速與易傷 +25%"
+      "description": "路徑石板：踩過時施加 3 秒 45% 強效緩速"
     },
     "slate_rift_amp": {
       "id": "slate_rift_amp",
@@ -78,14 +78,14 @@
       "name": "🪞 折光樞紐石板",
       "badge": "樞",
       "color": "#2dd4bf",
-      "description": "祭壇石板（可鋪於空地或塔下）：塔跨鏡軸／中軸 +25% 傷；鄰環地貌 +20% 並折射 1 鄰敵"
+      "description": "祭壇石板（可鋪於空地或塔下）：每鄰接 1 座塔／戰術建築 +12% 傷（上限 +36%）；鄰環地貌 +20% 並折射 1 鄰敵"
     }
   },
   "terrainCards": {
     "plateau": {
       "name": "⛰ 隆起高台",
       "badge": "⛰",
-      "description": "將空地或石牆隆起為 2.5D 戰術高台（+1 射程、+10% 傷、阻擋地面怪）",
+      "description": "將空地、石牆或既有塔隆起為 2.5D 戰術高台（+1 射程、+10% 傷，可使用 2 次）",
       "charges": 2
     },
     "vein": {
