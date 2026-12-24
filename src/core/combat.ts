@@ -2095,11 +2095,121 @@ function findYellowPylonRelayTarget(
   return { relayPylons: best.chain, firstEnemy };
 }
 
+/** Deterministically BFS-collects ember_crucibles chained from `startCrucible` within blast radius 2. */
+function collectCrucibleChainFrom(
+  state: GameState,
+  startCrucible: HexCoord,
+  maxChains: number,
+): HexCoord[] {
+  if (maxChains <= 0) return [];
+  const visited = new Set<string>([hexKey(startCrucible)]);
+  const queue: HexCoord[] = [startCrucible];
+  const out: HexCoord[] = [];
+  while (queue.length > 0 && out.length < maxChains) {
+    const cur = queue.shift()!;
+    out.push(cur);
+    for (const h of nonVoidHexDisk(state, cur, 2)) {
+      const k = hexKey(h);
+      if (state.tiles[k] === 'ember_crucible' && !visited.has(k)) {
+        visited.add(k);
+        queue.push(h);
+      }
+    }
+  }
+  return out;
+}
+
+/** Deterministically BFS-collects all ember_crucibles reachable from `origin` (direct `range`, chain radius 2). */
+function collectReachableEmberCrucibles(
+  state: GameState,
+  origin: HexCoord,
+  directRange: number,
+  maxChains: number,
+): HexCoord[] {
+  if (maxChains <= 0) return [];
+  const allCrucibles: HexCoord[] = [];
+  for (const [k, kind] of Object.entries(state.tiles)) {
+    if (kind !== 'ember_crucible') continue;
+    const [qStr, rStr] = k.split(',');
+    allCrucibles.push({ q: Number(qStr), r: Number(rStr) });
+  }
+  if (allCrucibles.length === 0) return [];
+  allCrucibles.sort((a, b) => a.q - b.q || a.r - b.r);
+
+  const visited = new Set<string>();
+  const out: HexCoord[] = [];
+  for (const c of allCrucibles) {
+    const d = hexDistance(origin, c);
+    if (d < 1 || d > directRange) continue;
+    for (const ch of collectCrucibleChainFrom(state, c, maxChains)) {
+      const ck = hexKey(ch);
+      if (!visited.has(ck)) {
+        visited.add(ck);
+        out.push(ch);
+      }
+    }
+  }
+  return out;
+}
+
+function findRedCrucibleRelayTarget(
+  state: GameState,
+  tower: Tower,
+  range: number,
+  maxChains: number,
+): { startCrucible: HexCoord; primaryEnemy: Enemy } | null {
+  if (maxChains <= 0) return null;
+  const starts: HexCoord[] = [];
+  for (const [k, kind] of Object.entries(state.tiles)) {
+    if (kind !== 'ember_crucible') continue;
+    const [qStr, rStr] = k.split(',');
+    const h = { q: Number(qStr), r: Number(rStr) };
+    const d = hexDistance(tower.coord, h);
+    if (d >= 1 && d <= range) starts.push(h);
+  }
+  if (starts.length === 0) return null;
+  starts.sort((a, b) => a.q - b.q || a.r - b.r);
+
+  let bestCrucible: HexCoord | null = null;
+  let bestEnemies: Enemy[] = [];
+  let bestScore = -1;
+
+  for (const startCrucible of starts) {
+    const chain = collectCrucibleChainFrom(state, startCrucible, maxChains);
+    const seenIds = new Set<number>();
+    const enemiesHit: Enemy[] = [];
+    let maxProgress = 0;
+    for (const ch of chain) {
+      for (const e of state.enemies) {
+        if (e.hp <= 0 || seenIds.has(e.id)) continue;
+        if (hexDistance(e.currentHex, ch) <= 2) {
+          seenIds.add(e.id);
+          enemiesHit.push(e);
+          if (e.progress > maxProgress) maxProgress = e.progress;
+        }
+      }
+    }
+    if (enemiesHit.length === 0) continue;
+    const score = enemiesHit.length * 1000 + maxProgress;
+    if (score > bestScore) {
+      bestScore = score;
+      bestCrucible = startCrucible;
+      bestEnemies = enemiesHit;
+    }
+  }
+
+  if (!bestCrucible || bestEnemies.length === 0) return null;
+  const primaryEnemy = selectTarget(state, tower, bestEnemies);
+  if (!primaryEnemy) return null;
+  return { startCrucible: bestCrucible, primaryEnemy };
+}
+
 function resolveEmberCrucibleChain(
   state: GameState,
   tower: Tower,
   impactHex: HexCoord,
   baseDmg: number,
+  directCrucibleHex?: HexCoord,
 ): void {
   const maxChains = getEmberMortarMaxChains(state);
   const maxHitsPerEnemy = getEmberMortarMaxHitsPerEnemy(state);
@@ -2108,11 +2218,16 @@ function resolveEmberCrucibleChain(
   const enemyHits = new Map<number, number>();
   const queue: HexCoord[] = [];
 
-  for (const h of nonVoidHexDisk(state, impactHex, 1)) {
-    const k = hexKey(h);
-    if (state.tiles[k] === 'ember_crucible' && !triggered.has(k)) {
-      triggered.add(k);
-      queue.push(h);
+  if (directCrucibleHex) {
+    triggered.add(hexKey(directCrucibleHex));
+    queue.push(directCrucibleHex);
+  } else {
+    for (const h of nonVoidHexDisk(state, impactHex, 1)) {
+      const k = hexKey(h);
+      if (state.tiles[k] === 'ember_crucible' && !triggered.has(k)) {
+        triggered.add(k);
+        queue.push(h);
+      }
     }
   }
 
@@ -2517,11 +2632,31 @@ export function fireTower(state: GameState, tower: Tower): boolean {
   const inRange = state.enemies.filter((e) => e.hp > 0 && hexDistance(tower.coord, e.currentHex) <= range);
   const directPrimary = selectTarget(state, tower, inRange);
   const canRelayPylon = tower.color === 'yellow' && state.schoolId === 'volt_conductor';
-  if (!directPrimary && !canRelayPylon) return false;
+  const canRelayCrucible = tower.color === 'red' && state.schoolId === 'ember_mortar';
+  if (!directPrimary && !canRelayPylon && !canRelayCrucible) return false;
 
-  // RED: Hex Ring Splash
+  // RED: Hex Ring Splash (with proactive ember_mortar crucible detonation)
   if (tower.color === 'red') {
-    const primary = directPrimary!;
+    if (!directPrimary) {
+      const relay = findRedCrucibleRelayTarget(state, tower, range, getEmberMortarMaxChains(state));
+      if (!relay) return false;
+      const cPx = axialToUnitPixel(relay.startCrucible);
+      pushVisual(state, {
+        kind: 'sniper',
+        color: spec.hexGlow,
+        x1: originPx.x,
+        y1: originPx.y,
+        x2: cPx.x,
+        y2: cPx.y,
+        duration: 0.22,
+      });
+      resolveEmberCrucibleChain(state, tower, relay.startCrucible, baseDmg, relay.startCrucible);
+      triggerAwakeningOnAttack(state, tower, relay.primaryEnemy, baseDmg);
+      pushSound(state, 'splash');
+      tower.lastFireTime = state.simTime;
+      return true;
+    }
+    const primary = directPrimary;
     const sameRedTier = getTowerSameColorMaxTier(tower);
     const outerFalloff = sameRedTier >= 3 ? 0.85 : sameRedTier >= 1 ? 0.75 : 0.6;
     const centerHex = primary.currentHex;
@@ -2835,6 +2970,28 @@ export function getTowerCoveragePreview(
       const accent: HexCoord[] = [];
       for (const r of reachable) {
         for (const h of nonVoidHexDisk(state, r.coord, pylonRange)) {
+          const hk = hexKey(h);
+          if (!seen.has(hk)) {
+            seen.add(hk);
+            disk.push(h);
+          }
+          if (!accentSeen.has(hk)) {
+            accentSeen.add(hk);
+            accent.push(h);
+          }
+        }
+      }
+      return { hexes: disk, accentHexes: accent };
+    }
+  }
+  if (color === 'red' && state.schoolId === 'ember_mortar') {
+    const crucibles = collectReachableEmberCrucibles(state, coord, range, getEmberMortarMaxChains(state));
+    if (crucibles.length > 0) {
+      const seen = new Set(disk.map(hexKey));
+      const accentSeen = new Set<string>();
+      const accent: HexCoord[] = [];
+      for (const c of crucibles) {
+        for (const h of nonVoidHexDisk(state, c, 2)) {
           const hk = hexKey(h);
           if (!seen.has(hk)) {
             seen.add(hk);

@@ -210,7 +210,7 @@ describe('Spire School: prism_lens (折光稜鏡師)', () => {
 
     const hint = getTileHoverHint(s, p1);
     expect(hint?.label).toContain('折光稜鏡');
-    expect(hint?.label).toContain('免費旋轉');
+    expect(hint?.label).toContain('旋轉／搬移');
 
     // Cross-school isolation: tinker does not emit bounced accentHexes
     s.schoolId = 'tinker';
@@ -250,5 +250,73 @@ describe('Spire School: prism_lens (折光稜鏡師)', () => {
     }
     expect(lensBlue / (rounds * 5)).toBeGreaterThan(0.42);
     expect(lensBlue).toBeGreaterThan(tinkerBlue + 20);
+  });
+
+  it('moves restored Spire ancient_prism via MOVE_SCHOOL_FIXTURE and keeps metadata, aura, and save/load in sync', async () => {
+    const { hexDistance, hexNeighbors } = await import('../../src/core/hex');
+    const { getTowerEffectiveRange } = await import('../../src/core/simulation');
+    const s = createSpireRunState(3030, { spire2Mode: true, schoolId: 'prism_lens' });
+    s.phase = 'PREP';
+    const empties: HexCoord[] = Object.entries(s.tiles)
+      .filter(([, v]) => v === 'empty')
+      .map(([k]) => {
+        const [q, r] = k.split(',').map(Number);
+        return { q: q!, r: r! };
+      });
+    const isEmpty = (c: HexCoord) => s.tiles[hexKey(c)] === 'empty';
+    let picked: { from: HexCoord; nearFrom: HexCoord; to: HexCoord; nearTo: HexCoord } | null = null;
+    for (const from of empties) {
+      const nearFrom = hexNeighbors(from).find(isEmpty);
+      if (!nearFrom) continue;
+      for (const to of empties) {
+        if (hexKey(to) === hexKey(from) || hexKey(to) === hexKey(nearFrom)) continue;
+        if (hexDistance(to, nearFrom) <= 2) continue;
+        const nearTo = hexNeighbors(to).find(
+          (n) =>
+            isEmpty(n) &&
+            hexKey(n) !== hexKey(from) &&
+            hexKey(n) !== hexKey(nearFrom) &&
+            hexDistance(from, n) > 2,
+        );
+        if (nearTo) {
+          picked = { from, nearFrom, to, nearTo };
+          break;
+        }
+      }
+      if (picked) break;
+    }
+    expect(picked).not.toBeNull();
+    const { from, nearFrom, to, nearTo } = picked!;
+    const nearFromTower = makeBlueTower(s, nearFrom);
+    const nearToTower = makeBlueTower(s, nearTo);
+
+    const fromKey = hexKey(from);
+    const toKey = hexKey(to);
+    s.tiles[fromKey] = 'ancient_prism';
+    s.restoredPrisms.push(fromKey);
+    s.map = { ...s.map, ancientPrisms: [...(s.map.ancientPrisms ?? []), { ...from }] };
+    s.prismDirs = { ...(s.prismDirs ?? {}), [fromKey]: 4 };
+
+    const rangeFromBefore = getTowerEffectiveRange(nearFromTower, s);
+    const rangeToBefore = getTowerEffectiveRange(nearToTower, s);
+    expect(rangeFromBefore).toBe(rangeToBefore + 1); // 2-hex aura grants +1 range near `from`
+
+    expect(dispatchCommand(s, { type: 'MOVE_SCHOOL_FIXTURE', from, to })).toBe(true);
+    expect(s.tiles[fromKey]).toBe('empty');
+    expect(s.tiles[toKey]).toBe('ancient_prism');
+    expect(s.restoredPrisms).not.toContain(fromKey);
+    expect(s.restoredPrisms).toContain(toKey);
+    expect(s.map.ancientPrisms?.some((p) => hexKey(p) === fromKey)).toBe(false);
+    expect(s.map.ancientPrisms?.some((p) => hexKey(p) === toKey)).toBe(true);
+    expect(s.prismDirs?.[fromKey]).toBeUndefined();
+    expect(s.prismDirs?.[toKey]).toBe(4);
+
+    // Aura moved with the prism
+    expect(getTowerEffectiveRange(nearFromTower, s)).toBe(rangeToBefore);
+    expect(getTowerEffectiveRange(nearToTower, s)).toBe(rangeFromBefore);
+
+    assertInvariants(s);
+    const restored = deserializeState(serializeState(s));
+    expect(hashState(restored)).toBe(hashState(s));
   });
 });

@@ -589,6 +589,9 @@ window.addEventListener('beforeunload', () => {
 function setMode(mode: RenderInteraction['mode']): void {
   interaction.mode = mode;
   interaction.hoverDirPreview = null;
+  if (mode !== 'move_fixture') {
+    interaction.movingFixtureFrom = null;
+  }
   if (mode === 'normal') {
     clearTouchPreview();
   }
@@ -1065,6 +1068,7 @@ window.addEventListener('keydown', (ev) => {
 function renderModeBanner(): void {
   renderModeBannerPanel({
     modeBanner,
+    state,
     interaction,
     setMode,
   });

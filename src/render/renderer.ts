@@ -18,9 +18,10 @@ export interface BoardTransform {
 
 export interface RenderInteraction {
   hoverHex: HexCoord | null;
-  mode: 'normal' | 'socket_target' | 'pin_dir' | 'pin_hex' | 'demolish_wall' | 'place_wall' | 'terraform';
+  mode: 'normal' | 'socket_target' | 'pin_dir' | 'pin_hex' | 'demolish_wall' | 'place_wall' | 'terraform' | 'move_fixture';
   hoverDirPreview: number | null;
   activeTerraformCardUid?: string | null;
+  movingFixtureFrom?: HexCoord | null;
 }
 
 export type RendererKind = 'pixi' | 'canvas2d';
@@ -84,15 +85,18 @@ export function getTileHoverHint(state: GameState, coord: HexCoord): TileHoverHi
       if (state.schoolId === 'prism_lens') {
         const curDir = state.prismDirs?.[k];
         const dirText = curDir !== undefined ? HEX_DIR_LABELS[curDir]! : '自動順轉 +60°';
+        const moveHint = state.spire ? '旋轉／搬移' : '免費旋轉';
         return {
-          label: `🔷 折光稜鏡 · 出射 ${dirText} · ${canInteract ? '點擊免費旋轉' : '備戰階段可旋轉'}`,
+          label: `🔷 折光稜鏡 · 出射 ${dirText} · ${canInteract ? `點擊${moveHint}` : '備戰階段可調整'}`,
           bgHex: '#0c4a6e',
           textHex: '#e0f2fe',
           strokeHex: '#38bdf8',
         };
       }
       return {
-        label: '✦ 已覺醒稜鏡 · 2格 +15%傷/+1射程 · 折射藍光',
+        label: state.spire
+          ? '✦ 已覺醒稜鏡 · 2格 +15%傷/+1射程 · 折射藍光（可免費搬移）'
+          : '✦ 已覺醒稜鏡 · 2格 +15%傷/+1射程 · 折射藍光',
         bgHex: '#3b0764',
         textHex: '#f0abfc',
         strokeHex: '#e879f9',
@@ -110,7 +114,7 @@ export function getTileHoverHint(state: GameState, coord: HexCoord): TileHoverHi
   }
   if (kind === 'ember_crucible') {
     return {
-      label: '🔥 炎心爐 · 紅環爆波及引發半徑 2 格熔核共振（可免費搬移）',
+      label: '🔥 炎心爐 · 紅塔可主動引爆半徑 2 格熔核共振（可免費搬移）',
       bgHex: '#450a0a',
       textHex: '#fed7aa',
       strokeHex: '#f97316',

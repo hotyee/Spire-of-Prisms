@@ -2,6 +2,7 @@ import { sound } from '../audio';
 import { ECONOMY, GEM_SPECS } from '../core/data';
 import { HEX_DIR_LABELS, hexDistance, hexEquals, hexKey, isInBounds } from '../core/hex';
 import {
+  canMoveSchoolFixture,
   canPlaceTerraformCard,
   countWalls,
   getTowerEffectiveRange,
@@ -21,6 +22,9 @@ export interface TouchConfirmAction {
   confirmLabel?: string;
   confirmClass?: string;
   onConfirm?: () => void;
+  secondaryLabel?: string;
+  secondaryClass?: string;
+  onSecondary?: () => void;
 }
 
 export interface ResolveTouchActionDeps {
@@ -159,6 +163,38 @@ export function resolveTouchActionForHex(
     };
   }
 
+  if (interaction.mode === 'move_fixture' && interaction.movingFixtureFrom) {
+    const from = interaction.movingFixtureFrom;
+    if (hexEquals(h, from)) {
+      if (state.tiles[hk] === 'ancient_prism' && state.schoolId === 'prism_lens') {
+        return {
+          text: `${ASTROLABE_ICONS.prism}<span>旋轉</span>`,
+          confirmLabel: `${ASTROLABE_ICONS.rotate}<span>60°</span>`,
+          confirmClass: 'btn-primary',
+          onConfirm: () => {
+            dispatch({ type: 'ROTATE_PRISM', coord: h });
+          },
+        };
+      }
+      return { text: `${ASTROLABE_ICONS.rotate}<span>點空地搬移</span>` };
+    }
+    const prev = canMoveSchoolFixture(state, from, h);
+    if (!prev.valid) {
+      return { text: `${ASTROLABE_ICONS.warning}<span>${prev.reason ?? '×'}</span>` };
+    }
+    const lenNote = prev.newPathLength !== undefined ? ` · ${prev.newPathLength}` : '';
+    return {
+      text: `${ASTROLABE_ICONS.rotate}<span>搬移${lenNote}</span>`,
+      confirmLabel: `${ASTROLABE_ICONS.check}<span>搬移</span>`,
+      confirmClass: 'btn-gold',
+      onConfirm: () => {
+        if (dispatch({ type: 'MOVE_SCHOOL_FIXTURE', from, to: h })) {
+          setMode('normal');
+        }
+      },
+    };
+  }
+
   if (interaction.mode === 'socket_target' && state.selectedCandidateIndex !== null) {
     const clickedTower = state.towers.find((t) => hexEquals(t.coord, h));
     if (!clickedTower) {
@@ -219,8 +255,41 @@ export function resolveTouchActionForHex(
           onConfirm: () => {
             dispatch({ type: 'ROTATE_PRISM', coord: h });
           },
+          ...(state.spire
+            ? {
+                secondaryLabel: `<span>搬移</span>`,
+                secondaryClass: 'btn-gold',
+                onSecondary: () => {
+                  interaction.movingFixtureFrom = h;
+                  setMode('move_fixture');
+                },
+              }
+            : {}),
         };
       }
+      if (state.spire) {
+        return {
+          text: `${ASTROLABE_ICONS.prism}<span>稜鏡</span>`,
+          confirmLabel: `<span>搬移</span>`,
+          confirmClass: 'btn-gold',
+          onConfirm: () => {
+            interaction.movingFixtureFrom = h;
+            setMode('move_fixture');
+          },
+        };
+      }
+    }
+    if (state.tiles[hk] === 'ember_crucible' || state.tiles[hk] === 'arc_pylon') {
+      const label = state.tiles[hk] === 'ember_crucible' ? '🔥 炎心爐' : '⚡ 導雷樁';
+      return {
+        text: `<span>${label}</span>`,
+        confirmLabel: `<span>搬移</span>`,
+        confirmClass: 'btn-gold',
+        onConfirm: () => {
+          interaction.movingFixtureFrom = h;
+          setMode('move_fixture');
+        },
+      };
     }
   }
 
@@ -294,7 +363,8 @@ export function renderTouchActionBarView(deps: TouchActionBarDeps): string {
   }
 
   const hasConfirm = Boolean(action.confirmLabel && action.onConfirm);
-  const nextKey = `${action.text}|${hasConfirm ? action.confirmLabel : ''}|${action.confirmClass ?? ''}`;
+  const hasSecondary = Boolean(action.secondaryLabel && action.onSecondary);
+  const nextKey = `${action.text}|${hasConfirm ? action.confirmLabel : ''}|${action.confirmClass ?? ''}|${hasSecondary ? action.secondaryLabel : ''}|${action.secondaryClass ?? ''}`;
   touchActionBar.classList.remove('hidden');
   if (nextKey === lastKey) return lastKey;
 
@@ -306,6 +376,11 @@ export function renderTouchActionBarView(deps: TouchActionBarDeps): string {
           ? `<button id="btn-touch-confirm" class="ui-btn-inline ${action.confirmClass ?? 'btn-primary'}">${action.confirmLabel}</button>`
           : ''
       }
+      ${
+        hasSecondary
+          ? `<button id="btn-touch-secondary" class="ui-btn-inline ${action.secondaryClass ?? 'btn-gold'}">${action.secondaryLabel}</button>`
+          : ''
+      }
       <button id="btn-touch-cancel" class="touch-action-cancel ui-icon-btn" aria-label="取消預覽">${ASTROLABE_ICONS.close}</button>
     </span>
   `;
@@ -314,6 +389,13 @@ export function renderTouchActionBarView(deps: TouchActionBarDeps): string {
     const act = curHex ? resolveTouchActionForHex(deps, curHex, getPendingDir()) : null;
     clearTouchPreview();
     act?.onConfirm?.();
+    onFlushIfTestMode();
+  });
+  document.getElementById('btn-touch-secondary')?.addEventListener('click', () => {
+    const curHex = getPendingHex();
+    const act = curHex ? resolveTouchActionForHex(deps, curHex, getPendingDir()) : null;
+    clearTouchPreview();
+    act?.onSecondary?.();
     onFlushIfTestMode();
   });
   document.getElementById('btn-touch-cancel')?.addEventListener('click', () => {
