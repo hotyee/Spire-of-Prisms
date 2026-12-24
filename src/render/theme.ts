@@ -1,3 +1,4 @@
+import { resolveRefractionForm } from '../core/spire2';
 import type { EnemyArchetype, GemColor, GemTier } from '../core/types';
 
 export interface MapBiomeTheme {
@@ -821,23 +822,90 @@ export function hexToPixiColor(hex: string): number {
   return Number.isFinite(parsed) ? parsed : 0xffffff;
 }
 
+export type ActiveRefractionFormId =
+  | 'orange_flare'
+  | 'green_blight'
+  | 'purple_shatter'
+  | 'white_prism';
+
+export interface RefractionVisualSpec {
+  id: ActiveRefractionFormId;
+  coreHex: string;
+  highlightHex: string;
+  midHex: string;
+  deepHex: string;
+  glowHex: string;
+  pedestalTrimHex: string;
+  facetSides: number;
+}
+
+export const REFRACTION_VISUAL_SPECS: Record<ActiveRefractionFormId, RefractionVisualSpec> = {
+  orange_flare: {
+    id: 'orange_flare',
+    coreHex: '#fff7ed',
+    highlightHex: '#fed7aa',
+    midHex: '#f97316',
+    deepHex: '#9a3412',
+    glowHex: '#fb923c',
+    pedestalTrimHex: '#fdba74',
+    facetSides: 6,
+  },
+  green_blight: {
+    id: 'green_blight',
+    coreHex: '#f0fdf4',
+    highlightHex: '#bbf7d0',
+    midHex: '#22c55e',
+    deepHex: '#14532d',
+    glowHex: '#4ade80',
+    pedestalTrimHex: '#86efac',
+    facetSides: 6,
+  },
+  purple_shatter: {
+    id: 'purple_shatter',
+    coreHex: '#faf5ff',
+    highlightHex: '#e9d5ff',
+    midHex: '#a855f7',
+    deepHex: '#4c1d95',
+    glowHex: '#c084fc',
+    pedestalTrimHex: '#d8b4fe',
+    facetSides: 6,
+  },
+  white_prism: {
+    id: 'white_prism',
+    coreHex: '#ffffff',
+    highlightHex: '#f8fafc',
+    midHex: '#cbd5e1',
+    deepHex: '#64748b',
+    glowHex: '#f8fafc',
+    pedestalTrimHex: '#e2e8f0',
+    facetSides: 8,
+  },
+};
+
 /**
- * Returns the optical refraction tint hex for a tower based on its primary color
- * and socketed colors, or null when only a single primary color is present.
+ * Returns the full crystal visual palette for an active optical refraction form
+ * once the tower meets the `resolveRefractionForm` tier threshold (T3+ 2-color, T4+ 3-color).
+ */
+export function getTowerRefractionVisualSpec(
+  primaryColor: GemColor,
+  socketColors: readonly GemColor[],
+  tier: GemTier,
+): RefractionVisualSpec | null {
+  if (socketColors.length === 0) return null;
+  const form = resolveRefractionForm([primaryColor, ...socketColors], tier);
+  if (!form) return null;
+  return REFRACTION_VISUAL_SPECS[form.id as ActiveRefractionFormId] ?? null;
+}
+
+/**
+ * Returns the optical refraction tint hex for a tower when its refraction form is active,
+ * or null when only a single primary color is present or below tier threshold.
  */
 export function getTowerRefractionTintHex(
   primaryColor: GemColor,
   socketColors: readonly GemColor[],
+  tier: GemTier,
 ): string | null {
-  if (socketColors.length === 0) return null;
-  const present = new Set<string>([primaryColor, ...socketColors]);
-  const hasR = present.has('red');
-  const hasY = present.has('yellow');
-  const hasB = present.has('blue');
-  if (hasR && hasY && hasB) return '#f8fafc';
-  if (hasR && hasY) return '#fb923c';
-  if (hasB && hasY) return '#4ade80';
-  if (hasR && hasB) return '#c084fc';
-  return null;
+  return getTowerRefractionVisualSpec(primaryColor, socketColors, tier)?.glowHex ?? null;
 }
 

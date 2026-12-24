@@ -25,7 +25,13 @@ import {
   type PlacementPreview,
 } from '../core/simulation';
 import type { Enemy, GameState, GemColor, GemTier, HexCoord, Tower } from '../core/types';
-import { getMapBiomeTheme, getTowerRefractionTintHex, OBSERVATORY_THEME } from './theme';
+import {
+  getMapBiomeTheme,
+  getTowerRefractionTintHex,
+  getTowerRefractionVisualSpec,
+  OBSERVATORY_THEME,
+  type RefractionVisualSpec,
+} from './theme';
 import {
   applyCameraToTransform,
   clampCamera,
@@ -167,6 +173,7 @@ function drawCrystalSpireCanvas2D(
   color: GemColor,
   tier: GemTier,
   scale = 1,
+  refractSpec?: RefractionVisualSpec | null,
 ): void {
   const spec = GEM_SPECS[color];
   const spireH = hexSize * (0.76 + Math.min(tier, 7) * 0.11) * scale;
@@ -190,7 +197,7 @@ function drawCrystalSpireCanvas2D(
   ctx.lineTo(x, apexY);
   ctx.lineTo(x, footY);
   ctx.closePath();
-  ctx.fillStyle = spec.hexGlow;
+  ctx.fillStyle = refractSpec ? refractSpec.highlightHex : spec.hexGlow;
   ctx.fill();
 
   // Right shadow facet
@@ -200,10 +207,15 @@ function drawCrystalSpireCanvas2D(
   ctx.lineTo(x + halfW * 0.74, shoulderY);
   ctx.lineTo(x + halfW, waistY);
   ctx.closePath();
-  ctx.fillStyle = spec.hexFill;
-  ctx.fill();
-  ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
-  ctx.fill();
+  if (refractSpec) {
+    ctx.fillStyle = refractSpec.deepHex;
+    ctx.fill();
+  } else {
+    ctx.fillStyle = spec.hexFill;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
+    ctx.fill();
+  }
 
   // Front diamond facet
   ctx.beginPath();
@@ -212,7 +224,7 @@ function drawCrystalSpireCanvas2D(
   ctx.lineTo(x, footY);
   ctx.lineTo(x - halfW * 0.44, waistY);
   ctx.closePath();
-  ctx.fillStyle = spec.hexFill;
+  ctx.fillStyle = refractSpec ? refractSpec.midHex : spec.hexFill;
   ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.75)';
   ctx.lineWidth = 1.1;
@@ -236,6 +248,7 @@ function drawGemCrystal(
   tier: GemTier,
   alpha = 1,
   overcharge = 0,
+  refractSpec?: RefractionVisualSpec | null,
 ): void {
   const spec = GEM_SPECS[color];
   ctx.save();
@@ -254,9 +267,11 @@ function drawGemCrystal(
             ? '#f472b6'
             : tier >= 5
               ? '#fde047'
-              : spec.hexGlow;
+              : refractSpec
+                ? refractSpec.glowHex
+                : spec.hexGlow;
   ctx.shadowBlur = 8 + (tier + overcharge) * 3.8;
-  ctx.fillStyle = spec.hexFill;
+  ctx.fillStyle = refractSpec ? refractSpec.midHex : spec.hexFill;
   ctx.strokeStyle =
     overcharge >= 2
       ? '#f0abfc'
@@ -350,6 +365,7 @@ function drawTowerExtras(
   const blend = getTowerRefractionTintHex(
     tower.color,
     tower.elementSockets.map((s) => s.color),
+    tower.tier,
   );
   if (blend) {
     ctx.save();
@@ -1425,10 +1441,15 @@ export function renderGame(
       ctx.stroke();
     }
 
+    const refractSpec = getTowerRefractionVisualSpec(
+      tower.color,
+      tower.elementSockets.map((s) => s.color),
+      tower.tier,
+    );
     if (oblique) {
-      drawCrystalSpireCanvas2D(ctx, x, topY, hexSize, ys, tower.color, tower.tier, 1);
+      drawCrystalSpireCanvas2D(ctx, x, topY, hexSize, ys, tower.color, tower.tier, 1, refractSpec);
     } else {
-      drawGemCrystal(ctx, x, y, hexSize * 0.78, tower.color, tower.tier, 1, tower.overcharge);
+      drawGemCrystal(ctx, x, y, hexSize * 0.78, tower.color, tower.tier, 1, tower.overcharge, refractSpec);
     }
     drawTowerExtras(ctx, tower, x, topY, hexSize * 0.82, state.simTime, ys);
     ctx.restore();
