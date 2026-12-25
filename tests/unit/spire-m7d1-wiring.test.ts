@@ -77,7 +77,7 @@ describe('Spire M7-D1: End-to-end 4-school wiring', () => {
   it('wires Plan B Sculptor start kit, PLACE_5 flow, every-2-floors bonus draft, and zero-damage terrain decoupling', () => {
     const s = createSpireRunState(404, { schoolId: 'sculptor' });
     expect(s.spire!.terraformHand.filter((c) => c.kind === 'slate')).toHaveLength(2);
-    expect(s.spire!.terraformHand.filter((c) => c.kind === 'checkpoint')).toHaveLength(1);
+    expect(s.spire!.terraformHand.filter((c) => c.kind === 'checkpoint')).toHaveLength(2);
 
     const firstNode = getSelectableSpireNodeIds(s)[0]!;
     expect(selectSpireNode(s, firstNode)).toBe(true);

@@ -55,9 +55,10 @@ function addTestTower(
 test('M3: Spire starts with starter terraformHand and Shrine 3-choice draft works', () => {
   const state = createSpireRunState(20260301);
   assert.ok(state.spire);
-  assert.equal(state.spire.terraformHand.length, 2);
+  assert.equal(state.spire.terraformHand.length, 3);
   assert.equal(state.spire.terraformHand[0]!.kind, 'checkpoint');
-  assert.equal(state.spire.terraformHand[1]!.kind, 'slate');
+  assert.equal(state.spire.terraformHand[1]!.kind, 'checkpoint');
+  assert.equal(state.spire.terraformHand[2]!.kind, 'slate');
 
   // Force a shrine node to be selectable and test 3-choice draft
   const f0 = state.spire.graph.find((n) => n.floor === 0)!;

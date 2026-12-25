@@ -33,7 +33,7 @@ describe('Spire M7-C: Sculptor (萬象刻紋師 — Plan B gem towers + spatial 
     const slateCards = s.spire!.terraformHand.filter((c) => c.kind === 'slate');
     const cpCards = s.spire!.terraformHand.filter((c) => c.kind === 'checkpoint');
     expect(slateCards).toHaveLength(2);
-    expect(cpCards).toHaveLength(1);
+    expect(cpCards).toHaveLength(2);
 
     // Draw 3 free spatial slate choices and pick via command (keeps PLACE_5 phase in Plan B)
     s.phase = 'PLACE_5';

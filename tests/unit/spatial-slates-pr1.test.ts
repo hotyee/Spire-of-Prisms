@@ -336,9 +336,9 @@ describe('Zero-Damage Spatial Slates (11 Slates) & Plan B Sculptor (PR-1)', () =
 
   it('Plan B Sculptor builds gem towers, starts with 2 slates, moves slates freely, gets 1.3x altar & +35% imbalance, -12% base dmg, and S2R-S01..S05', () => {
     const s = createSpireRunState(5106, { schoolId: 'sculptor' });
-    // Start kit: 1 checkpoint + 2 spatial slates
+    // Start kit: 2 checkpoints + 2 spatial slates
     expect(s.spire!.terraformHand.filter((c) => c.kind === 'slate')).toHaveLength(2);
-    expect(s.spire!.terraformHand.filter((c) => c.kind === 'checkpoint')).toHaveLength(1);
+    expect(s.spire!.terraformHand.filter((c) => c.kind === 'checkpoint')).toHaveLength(2);
 
     // Can place gem towers normally (enters PLACE_5)
     const f0 = s.spire!.graph.find((n) => n.floor === 0)!;

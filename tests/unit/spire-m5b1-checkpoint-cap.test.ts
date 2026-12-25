@@ -13,7 +13,7 @@ import {
 
 import { applyTerraformCardsFromHand, countAxisReversals } from '../bots/strategies/base';
 
-describe('Spire Checkpoints: unlimited, plain (no affix), 1 on Act 1 & Act 2, 2 on Act 3 -> 4 total', () => {
+describe('Spire Checkpoints: unlimited, plain (no affix), 2 on Act 1, 1 on Act 2 & Act 3 -> 4 total', () => {
   it('allows placing 4+ checkpoints with no cap', () => {
     const state = createSpireRunState(20260521);
     const coords = [
@@ -44,9 +44,9 @@ describe('Spire Checkpoints: unlimited, plain (no affix), 1 on Act 1 & Act 2, 2 
     expect(shrineChoices.some((c) => c.kind === 'checkpoint')).toBe(false);
   });
 
-  it('grants 1 checkpoint on Act 2 expansion and 2 checkpoints on Act 3 expansion (4 total per run)', () => {
+  it('grants 2 checkpoints on Act 1, 1 on Act 2 expansion, and 1 on Act 3 expansion (4 total per run)', () => {
     const state = createSpireRunState(20260523);
-    expect(state.spire!.terraformHand.filter((c) => c.kind === 'checkpoint')).toHaveLength(1);
+    expect(state.spire!.terraformHand.filter((c) => c.kind === 'checkpoint')).toHaveLength(2);
 
     const cps = [
       spireHex(4, 3),
@@ -67,7 +67,7 @@ describe('Spire Checkpoints: unlimited, plain (no affix), 1 on Act 1 & Act 2, 2 
 
     expect(expandSpireBoardToAct(state, 3, 'ring')).toBe(true);
     const cpAfterAct3 = state.spire!.terraformHand.filter((c) => c.kind === 'checkpoint').length;
-    expect(cpAfterAct3).toBe(cpAfterAct2 + 2);
+    expect(cpAfterAct3).toBe(cpAfterAct2 + 1);
     expect(cpAfterAct3).toBe(4);
   });
 
@@ -75,16 +75,16 @@ describe('Spire Checkpoints: unlimited, plain (no affix), 1 on Act 1 & Act 2, 2 
     const state = createSpireRunState(20260524, { schoolId: 'tinker' });
     const triedCardUids = new Set<string>();
 
-    // Act 1: 1 checkpoint
-    applyTerraformCardsFromHand({ state, seed: 20260524, triedCardUids });
-    expect(state.map.checkpoints).toHaveLength(1);
-
-    // Act 2: +1 checkpoint (2 total)
-    expect(expandSpireBoardToAct(state, 2, 'ring')).toBe(true);
+    // Act 1: 2 checkpoints
     applyTerraformCardsFromHand({ state, seed: 20260524, triedCardUids });
     expect(state.map.checkpoints).toHaveLength(2);
 
-    // Act 3: +2 checkpoints (4 total)
+    // Act 2: +1 checkpoint (3 total)
+    expect(expandSpireBoardToAct(state, 2, 'ring')).toBe(true);
+    applyTerraformCardsFromHand({ state, seed: 20260524, triedCardUids });
+    expect(state.map.checkpoints).toHaveLength(3);
+
+    // Act 3: +1 checkpoint (4 total)
     expect(expandSpireBoardToAct(state, 3, 'ring')).toBe(true);
     applyTerraformCardsFromHand({ state, seed: 20260524, triedCardUids });
     expect(state.map.checkpoints).toHaveLength(4);
