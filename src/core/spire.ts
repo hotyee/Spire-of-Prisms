@@ -371,8 +371,9 @@ function buildSpireWaveDef(
   affixes: SpireAffixId[],
   ascension: number,
   pattern: SpirePacingPattern = 'steady',
+  floorsPerAct = SPIRE_FLOORS_PER_ACT,
 ): WaveDef {
-  const globalFloor = (act - 1) * SPIRE_FLOORS_PER_ACT + floor + 1; // 1..27
+  const globalFloor = (act - 1) * floorsPerAct + floor + 1; // 1..21 in Spire 2.0 (7/act), 1..27 in legacy 9/act
   const ascHpMult = 1 + ascension * 0.08;
   const affixHpMult = affixes.reduce((acc, a) => acc * SPIRE_AFFIX_META[a].hpMult, 1);
   const affixGoldMult = affixes.reduce((acc, a) => acc * SPIRE_AFFIX_META[a].goldMult, 1);
@@ -593,7 +594,16 @@ export function generateSpireActGraph(
           node.affixes = [];
           node.rewardKind = 'relic';
           node.rewardLabel = act < 3 ? '🌌 外環擴張＋Boss遺物' : '🏆 登頂勝利';
-          node.waveDef = buildSpireWaveDef(act, f, 'boss', node.enemyArchetypes, [], ascension);
+          node.waveDef = buildSpireWaveDef(
+            act,
+            f,
+            'boss',
+            node.enemyArchetypes,
+            [],
+            ascension,
+            'steady',
+            floorsPerAct,
+          );
         } else {
           const rawPool = kind === 'elite' && floorEliteLegions.length > 0 ? floorEliteLegions : floorLegions;
           const freshPool = rawPool.filter((l) => !prevFloorLegionNames.has(l.name) && !curFloorLegionNames.has(l.name));
@@ -642,7 +652,16 @@ export function generateSpireActGraph(
           node.pacingPattern = pacingPattern;
           node.rewardKind = rewardKind;
           node.rewardLabel = REWARD_LABELS[rewardKind];
-          node.waveDef = buildSpireWaveDef(act, f, kind, legion.archetypes, affixes, ascension, pacingPattern);
+          node.waveDef = buildSpireWaveDef(
+            act,
+            f,
+            kind,
+            legion.archetypes,
+            affixes,
+            ascension,
+            pacingPattern,
+            floorsPerAct,
+          );
         }
       } else if (kind === 'shrine') {
         node.rewardLabel = '🪨 免費空間石板雕塑';

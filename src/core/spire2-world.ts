@@ -48,7 +48,7 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
     category: 'path',
     name: '⏳ 凝時沙漏板',
     towerEffect: null,
-    terrainEffect: '敵人於格上時凍結所有寶石異常計時，踏入延長既有異常 +2.0s（上限 6s，CD 4s）',
+    terrainEffect: '敵人於格上時暫停所有寶石異常計時，踏入延長既有異常 +2.0s（上限 6s，CD 4s）',
     sculptorAllowed: true,
   },
   slate2_bend: {
