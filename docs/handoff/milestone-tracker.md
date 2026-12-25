@@ -32,11 +32,12 @@
 | **學派立繪 & 全頁面極簡圖示化**（插單） | 四學派立繪導入＋極簡零文字圖示化 UI＋留白收緊 | 四學派《斷光紀》立繪套用至標題／HUD（#104–#105）；極簡圖示化 Gate 2 Spec（#106）、PR-1～PR-4（#107–#110）、留白收緊 `sidebar 276px` 與 7 張核准黃金截圖更新（#111） | ✅ 完成 | Gate 2 核准；PR #104–#111 全合併（`98775f7`，L1/L2/L5 CI 全綠） |
 | **純空間法則石板 × 方案 B 刻紋師**（插單） | 拔除地形與隱藏反應、11 張零直傷空間石板（5 路徑＋6 祭壇）、方案 B 刻紋師（寶石塔＋免費搬移石板＋空間失衡）＋乾淨擴張（取代 PR #144） | Spec `spatial-slates-and-sculptor-b.md`（PR-1 `#145` ✅ → PR-2 `#146` ✅ → PR-3 `#147` ✅） | ✅ 完成 | 6 流派 `N=200` 全數 `57.5%–88.5%`（`sculptor 67.5%`）；`CONFIG_HASH 9be4898d` |
 | **徹底清除 Spire 地形殘留**（插單） | 移除 6 張退役地形卡、融合地形、`terrainCoreLevel`、`PLACE_SCULPTOR_WALL`、`spawnExpansionLandmarks`、`terrain` 獎勵與 Spire 地形文案；重製 Boss 遺物 `S2R-B02` 為石板強化；保留經典 `!state.spire` 地圖相容與存檔自動遷移 | PR `#148` `0965d3a` | ✅ 完成 | `CONFIG_HASH 0e5770b5`；L1–L5 CI 全綠 |
-| **中繼點改為 2 / 1 / 1**（插單） | 調整 Spire 中繼點發放節奏為 Act 1 開局 2、Act 2 擴張 +1、Act 3 擴張 +1（總計維持 4 顆，零其他來源） | 分支 `feat/checkpoints-2-1-1` | ⏳ 待審（完整 QA） | `CONFIG_HASH 0e5770b5`；L1 ✅ / L2 `344/344` ✅ / L3 `N=200 strict` `64.5%` ✅ / L4 PASS ✅ |
+| **中繼點改為 2 / 1 / 1**（插單） | 調整 Spire 中繼點發放節奏為 Act 1 開局 2、Act 2 擴張 +1、Act 3 擴張 +1（總計維持 4 顆，零其他來源） | PR `#149` `12a8407` | ✅ 完成 | `CONFIG_HASH 0e5770b5`；L1–L4 CI 全綠（`64.5%`） |
+| **方案 A 跨章節步長＋凍結／真傷清理**（插單） | 修正 `buildSpireWaveDef` 改用 `floorsPerAct`（消除跳 2 層斷層）；Spire 2.0 封鎖舊 `RL-18`、`BOSS_PALEASTRAL` 改 `stunRemaining`、黃晶停頓互動 `PHASER`／`BOSS_PRISMDEVOURER`；清理過時文案 | 分支 `feat/curve-step7-freeze-cleanup` | ⏳ 待審（完整 QA） | `CONFIG_HASH b335bced`；L1 ✅ / L2 `348/348` ✅ / L3 `N=200` `91%`（非 Boss 0 敗） / L4 PASS ✅ |
 | **Spire M8+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
 
 > **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。
-> **平衡鎖定**：現行 `CONFIG_HASH 0e5770b5`（`feat/checkpoints-2-1-1` L3 N=200 strict `64.5%`；前代 `0965d3a` `69.5%` / `9be4898d`）。
+> **平衡鎖定**：現行 `CONFIG_HASH b335bced`（`feat/curve-step7-freeze-cleanup` 方案 A L3 N=200 `91%`；前代 `12a8407` `64.5%` / `0e5770b5`）。
 
 ---
 

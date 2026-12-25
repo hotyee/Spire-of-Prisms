@@ -120,7 +120,8 @@ describe('Spire Act Boss variety (2 bosses per Act)', () => {
     // Break starting shield with true damage
     dealDamageToEnemy(state, boss, 350, { sourceTower: null, isTrueDamage: true });
     expect(boss.shieldHp).toBe(0);
-    expect(boss.freezeRemaining).toBeGreaterThanOrEqual(1.5);
+    expect(boss.stunRemaining).toBeGreaterThanOrEqual(1.5);
+    expect(boss.freezeRemaining).toBe(0);
     expect(boss.vulnRemaining).toBeGreaterThanOrEqual(3.0);
 
     // Drop below 2/3 HP (from 950 -> 600) to trigger Phase 2 shield refresh + ally rally

@@ -41,7 +41,7 @@
         "name": "👑 相位編織者",
         "escort": "PHASER",
         "escorts": ["PHASER", "AEGIS", "CHARGER"],
-        "phaseHint": "穿牆前躍（穿牆受 1.5x 真傷）"
+        "phaseHint": "穿牆前躍（每穿 1 格牆自損 6% 真傷）"
       },
       {
         "archetype": "BOSS_OBSERVER",

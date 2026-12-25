@@ -346,7 +346,7 @@ export function dealDamageToEnemy(
   if (hasRelic(state, 'RL-15') && (enemy.isElite || enemy.isBoss)) {
     relicBonus += 0.22;
   }
-  if (hasRelic(state, 'RL-18') && enemy.freezeRemaining > 0) {
+  if (!state.spire2Mode && hasRelic(state, 'RL-18') && enemy.freezeRemaining > 0) {
     relicBonus += 0.35;
   }
   if (hasRelic(state, 'RL-20') && enemy.maxHp > 0) {
@@ -413,7 +413,7 @@ export function dealDamageToEnemy(
       brokeShield = true;
       pushSound(state, 'shield_break');
       if (enemy.archetype === 'BOSS_PALEASTRAL' && enemy.hp > 0) {
-        enemy.freezeRemaining = Math.max(enemy.freezeRemaining, 1.5);
+        enemy.stunRemaining = Math.max(enemy.stunRemaining ?? 0, 1.5);
         enemy.vulnRemaining = Math.max(enemy.vulnRemaining ?? 0, 3.0);
         pushVisual(state, {
           kind: 'float_text',
@@ -877,12 +877,12 @@ function onEnemyKilled(
   const overkillRadius = isEmberReaper ? 2 : 1;
   const canOverkillSplash = Boolean(((isPurpleKiller || isEmberReaper) && overkill > 5) || (hasRC05 && overkill > 8));
   const canShockChain = hasRelic(state, 'RL-10') && enemy.shockRemaining > 0;
-  const canCryoShatter = hasRelic(state, 'RL-18') && enemy.freezeRemaining > 0;
+  const canCryoShatter = !state.spire2Mode && hasRelic(state, 'RL-18') && enemy.freezeRemaining > 0;
   if (!fromDeathChain && (canOverkillSplash || canShockChain || canCryoShatter)) {
     const queue: Array<{ enemy: Enemy; overkill: number }> = [{ enemy, overkill }];
     const processed = new Set<number>([enemy.id]);
     const hasRL10 = hasRelic(state, 'RL-10');
-    const hasRL18 = hasRelic(state, 'RL-18');
+    const hasRL18 = !state.spire2Mode && hasRelic(state, 'RL-18');
 
     while (queue.length > 0 && processed.size <= 64) {
       const { enemy: src, overkill: srcOverkill } = queue.shift()!;
@@ -1137,7 +1137,11 @@ export function applySpire2ColorStatus(
     if ((enemy.stunRemaining ?? 0) <= 0 && (enemy.stunImmunity ?? 0) <= 0) {
       const isTough = enemy.isBoss || enemy.archetype === 'UNSTOPPABLE';
       enemy.stunRemaining = Math.min(0.5, isTough ? v.stunDurationSec * 0.5 : v.stunDurationSec);
-      enemy.stunImmunity = enemy.isBoss ? 4.0 : v.stunCooldownSec;
+      const bossStunCd = enemy.archetype === 'BOSS_PRISMDEVOURER' && enemy.bossPhase >= 3 ? 6.0 : 4.0;
+      enemy.stunImmunity = enemy.isBoss ? bossStunCd : v.stunCooldownSec;
+      if (enemy.archetype === 'PHASER') {
+        enemy.blinkCooldown = Math.min(3.5, (enemy.blinkCooldown ?? 0) + 1.0);
+      }
     }
   }
 

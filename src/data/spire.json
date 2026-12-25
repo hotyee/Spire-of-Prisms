@@ -22,7 +22,7 @@
       "name": "⏳ 凝時沙漏板",
       "badge": "⏳",
       "color": "#2dd4bf",
-      "description": "路徑石板：敵人於格上時所有寶石異常計時凍結，踏入並延長既有異常 +2.0s（上限 6s，CD 4s）"
+      "description": "路徑石板：敵人於格上時所有寶石異常計時暫停，踏入並延長既有異常 +2.0s（上限 6s，CD 4s）"
     },
     "slate_bend": {
       "id": "slate_bend",
