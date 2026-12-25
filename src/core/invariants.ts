@@ -450,6 +450,21 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
     if (e.stunImmunity !== undefined && (!isFiniteNum(e.stunImmunity) || e.stunImmunity < 0)) {
       errors.push(`Enemy id=${e.id} invalid stunImmunity=${String(e.stunImmunity)}`);
     }
+    if (e.hardenHits !== undefined && (!isFiniteNum(e.hardenHits) || e.hardenHits < 0)) {
+      errors.push(`Enemy id=${e.id} invalid hardenHits=${String(e.hardenHits)}`);
+    }
+    if (e.hardenArmor !== undefined && (!isFiniteNum(e.hardenArmor) || e.hardenArmor < 0)) {
+      errors.push(`Enemy id=${e.id} invalid hardenArmor=${String(e.hardenArmor)}`);
+    }
+    if (e.kineticTime !== undefined && (!isFiniteNum(e.kineticTime) || e.kineticTime < 0)) {
+      errors.push(`Enemy id=${e.id} invalid kineticTime=${String(e.kineticTime)}`);
+    }
+    if (e.chantCooldown !== undefined && (!isFiniteNum(e.chantCooldown) || e.chantCooldown < 0)) {
+      errors.push(`Enemy id=${e.id} invalid chantCooldown=${String(e.chantCooldown)}`);
+    }
+    if (e.chantCastRemaining !== undefined && (!isFiniteNum(e.chantCastRemaining) || e.chantCastRemaining < 0)) {
+      errors.push(`Enemy id=${e.id} invalid chantCastRemaining=${String(e.chantCastRemaining)}`);
+    }
     if (e.shieldHp !== undefined && (!isFiniteNum(e.shieldHp) || e.shieldHp < 0)) {
       errors.push(`Enemy id=${e.id} invalid shieldHp=${String(e.shieldHp)}`);
     }

@@ -12,6 +12,8 @@ const AffixIdSchema = z.enum([
   'rally',
   'fortified_boss',
   'cursed_path',
+  'hardened_carapace',
+  'kinetic_rush',
 ]);
 
 const AffixMetaSchema = z.object({
@@ -38,6 +40,8 @@ const EnemyArchetypeSchema = z.enum([
   'HEALER',
   'UNSTOPPABLE',
   'JAMMER',
+  'CHANTER',
+  'PRISM_SHELL',
   'BOSS_STONEHIDE',
   'BOSS_PHASEWEAVER',
   'BOSS_PRISMDEVOURER',

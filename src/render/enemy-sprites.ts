@@ -13,7 +13,8 @@ export interface EnemySpriteFrame {
   readonly anchorY: number;
 }
 
-export const ENEMY_SPRITE_FRAMES: Record<EnemyArchetype, EnemySpriteFrame> = {
+export const ENEMY_SPRITE_FRAMES: Record<Exclude<EnemyArchetype, 'CHANTER' | 'PRISM_SHELL'>, EnemySpriteFrame> &
+  Partial<Record<'CHANTER' | 'PRISM_SHELL', EnemySpriteFrame>> = {
   GRUNT: { x: 0, y: 0, w: 128, h: 128, scaleHex: 1.5, anchorY: 0.88 },
   SWARM: { x: 128, y: 0, w: 128, h: 128, scaleHex: 1.24, anchorY: 0.82 },
   CHARGER: { x: 256, y: 0, w: 128, h: 128, scaleHex: 1.56, anchorY: 0.86 },
@@ -41,7 +42,7 @@ export const ENEMY_SPRITE_FRAMES: Record<EnemyArchetype, EnemySpriteFrame> = {
 
 let cachedImage: HTMLImageElement | null = null;
 let imagePromise: Promise<HTMLImageElement | null> | null = null;
-let cachedPixiTextures: Record<EnemyArchetype, Texture> | null = null;
+let cachedPixiTextures: Partial<Record<EnemyArchetype, Texture>> | null = null;
 
 /**
  * Loads the packed RGBA WebP enemy sprite atlas once and caches the HTMLImageElement.
@@ -76,16 +77,17 @@ export function getCachedEnemyAtlasImage(): HTMLImageElement | null {
 }
 
 /**
- * Slices all 11 enemy archetypes from the shared WebP atlas into PixiJS v8 Textures.
+ * Slices all available enemy archetypes from the shared WebP atlas into PixiJS v8 Textures.
  */
-export async function loadPixiEnemyTextures(): Promise<Record<EnemyArchetype, Texture> | null> {
+export async function loadPixiEnemyTextures(): Promise<Partial<Record<EnemyArchetype, Texture>> | null> {
   if (cachedPixiTextures) return cachedPixiTextures;
   const img = await loadEnemyAtlasImage();
   if (!img) return null;
 
   const source = new ImageSource({ resource: img });
-  const out = {} as Record<EnemyArchetype, Texture>;
-  for (const [arch, frame] of Object.entries(ENEMY_SPRITE_FRAMES) as Array<[EnemyArchetype, EnemySpriteFrame]>) {
+  const out: Partial<Record<EnemyArchetype, Texture>> = {};
+  for (const [arch, frame] of Object.entries(ENEMY_SPRITE_FRAMES) as Array<[EnemyArchetype, EnemySpriteFrame | undefined]>) {
+    if (!frame) continue;
     out[arch] = new Texture({
       source,
       frame: new Rectangle(frame.x, frame.y, frame.w, frame.h),

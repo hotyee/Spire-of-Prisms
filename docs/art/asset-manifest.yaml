@@ -201,6 +201,10 @@ enemies:
       silhouette: titan_colossus
     - id: BOSS_KALEIDOSCOPE
       silhouette: tri_phase_devourer
+    - id: CHANTER
+      silhouette: spectral_wraith
+    - id: PRISM_SHELL
+      silhouette: hex_bastion
 
 audio:
   engine: web-audio-procedural-synth-reverb-adaptive-bgm
