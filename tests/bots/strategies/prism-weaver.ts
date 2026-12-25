@@ -1,5 +1,10 @@
 import { dispatchCommand, getTowerMaxElementSockets } from '../../../src/core/simulation';
-import { applyTerraformCardsFromHand, countAdjacentTowers, type SchoolBotStrategy } from './base';
+import {
+  applyTerraformCardsFromHand,
+  countAdjacentTowers,
+  equipGemBagSmart,
+  type SchoolBotStrategy,
+} from './base';
 
 /**
  * 折光調色師 (Prism Weaver) bot strategy:
@@ -94,6 +99,7 @@ export const prismWeaverStrategy: SchoolBotStrategy = {
         }
       }
     }
+    equipGemBagSmart(state);
     return applyTerraformCardsFromHand(ctx, false);
   },
 };
