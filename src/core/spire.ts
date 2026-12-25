@@ -728,6 +728,7 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
   const graph = generateSpireActGraph(seed, 1, base.runConfig.ascension);
   const starterHand = [
     createTerraformCard(base, 'checkpoint'),
+    createTerraformCard(base, 'checkpoint'),
     createTerraformCard(base, 'slate'),
   ];
   base.spire = {
@@ -827,10 +828,7 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shape
   applyEmberMortarActBonus(state);
   applyVoltConductorActBonus(state);
   applyPrismLensActBonus(state);
-  const checkpointGrants = nextAct === 3 ? 2 : 1;
-  for (let i = 0; i < checkpointGrants; i++) {
-    state.spire.terraformHand.push(createTerraformCard(state, 'checkpoint'));
-  }
+  state.spire.terraformHand.push(createTerraformCard(state, 'checkpoint'));
   if (state.relics.includes('S2R-T05')) {
     const eligible = state.towers
       .filter((t) => t.tier < 5)

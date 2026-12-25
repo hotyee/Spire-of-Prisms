@@ -62,15 +62,15 @@ describe('Spire checkpoint audit cleanup (PR-1)', () => {
     expect(getDistinctSlateHasteBonus(s)).toBeCloseTo(0.36, 5);
   });
 
-  it('grants strictly 1 (Act 1) + 1 (Act 2) + 2 (Act 3) = 4 checkpoints across ALL 6 schools', () => {
+  it('grants strictly 2 (Act 1) + 1 (Act 2) + 1 (Act 3) = 4 checkpoints across ALL 6 schools', () => {
     for (const schoolId of SCHOOL_IDS) {
       const s = createSpireRunState(404, { schoolId });
       const act1Count = s.spire!.terraformHand.filter((c) => c.kind === 'checkpoint').length;
-      expect(act1Count, `${schoolId} Act 1`).toBe(1);
+      expect(act1Count, `${schoolId} Act 1`).toBe(2);
 
       expect(expandSpireBoardToAct(s, 2, 'ring')).toBe(true);
       const act2Count = s.spire!.terraformHand.filter((c) => c.kind === 'checkpoint').length;
-      expect(act2Count, `${schoolId} Act 2`).toBe(2);
+      expect(act2Count, `${schoolId} Act 2`).toBe(3);
 
       expect(expandSpireBoardToAct(s, 3, 'ring')).toBe(true);
       const act3Count = s.spire!.terraformHand.filter((c) => c.kind === 'checkpoint').length;
@@ -163,15 +163,15 @@ describe('Spire checkpoint audit cleanup (PR-1)', () => {
     const cp = s.spire!.terraformHand.find((c) => c.kind === 'checkpoint')!;
     expect(copyTerraformCardInMarket(s, cp.uid)).toBe(false);
     expect(upgradeTerraformCardInMarket(s, cp.uid)).toBe(false);
-    expect(countCharges(s.spire!.terraformHand)).toBe(1);
+    expect(countCharges(s.spire!.terraformHand)).toBe(2);
 
-    // Campfire with [checkpoint, slate] upgrades/copies the slate, never the checkpoint
+    // Campfire with [checkpoint, checkpoint, slate] upgrades/copies the slate, never the checkpoint
     const slate = s.spire!.terraformHand.find((c) => c.kind === 'slate')!;
     expect(resolveSpire2Campfire(s, 'upgrade')).toBe(true);
     expect(slate.charges).toBe(2);
-    expect(countCharges(s.spire!.terraformHand)).toBe(1);
+    expect(countCharges(s.spire!.terraformHand)).toBe(2);
     expect(resolveSpire2Campfire(s, 'copy')).toBe(true);
-    expect(countCharges(s.spire!.terraformHand)).toBe(1);
+    expect(countCharges(s.spire!.terraformHand)).toBe(2);
 
     // Campfire with ONLY [checkpoint] falls back to slate on upgrade and rejects copy
     s.spire!.terraformHand = [cp];
