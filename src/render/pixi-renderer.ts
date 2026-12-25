@@ -225,7 +225,7 @@ export class PixiRenderer implements GameRenderer {
   private readonly app: Application;
   private readonly feel: GameFeelController;
   private textureBank: PixiTextureBank;
-  private readonly enemyTextures: Partial<Record<EnemyArchetype, Texture>> | null;
+  private readonly enemyTextures: Record<EnemyArchetype, Texture> | null;
   private biome: MapBiomeTheme;
   private baseTransform: BoardTransform;
   private camera: CameraState = { ...DEFAULT_CAMERA };
@@ -286,7 +286,7 @@ export class PixiRenderer implements GameRenderer {
     canvas: HTMLCanvasElement,
     app: Application,
     initialState: GameState,
-    enemyTextures: Partial<Record<EnemyArchetype, Texture>> | null,
+    enemyTextures: Record<EnemyArchetype, Texture> | null,
     options: { testMode: boolean; screenShakeEnabled: boolean },
   ) {
     this.canvas = canvas;
@@ -984,6 +984,35 @@ export class PixiRenderer implements GameRenderer {
         .stroke({ width: 1.5, color: hexToPixiColor(VFX_PALETTE.shock), alpha: 0.9 });
     }
 
+    // CHANTER active channeling ring & bright progress arc
+    if (e.archetype === 'CHANTER' && (e.chantCastRemaining ?? 0) > 0) {
+      const chantProg = Math.max(0, Math.min(1, 1 - (e.chantCastRemaining ?? 0) / 1.5));
+      drawDashedCircle(g, px, py, baseR * 1.42, 16, 0xfbbf24, 1.6, 0.82, simTime * 1.8);
+      const segs = Math.max(2, Math.ceil(chantProg * 24));
+      const arcR = baseR * 1.42;
+      const startA = -Math.PI / 2;
+      const sweep = chantProg * Math.PI * 2;
+      g.moveTo(px + Math.cos(startA) * arcR, py + Math.sin(startA) * arcR);
+      for (let i = 1; i <= segs; i++) {
+        const ang = startA + (sweep * i) / segs;
+        g.lineTo(px + Math.cos(ang) * arcR, py + Math.sin(ang) * arcR);
+      }
+      g.stroke({ width: 2.6, color: 0xfef08a, alpha: 0.98, cap: 'round' });
+    }
+
+    // PRISM_SHELL faceted crystal aura (cyan normally, fractured amber when vulnerable)
+    if (e.archetype === 'PRISM_SHELL') {
+      const isVuln = (e.vulnRemaining ?? 0) > 0;
+      const auraR = baseR * (isVuln ? 1.2 : 1.16);
+      const rot = simTime * (isVuln ? 2.2 : 0.75);
+      if (isVuln) {
+        drawDashedCircle(g, px, py, auraR, 12, 0xfb923c, 2.2, 0.92, rot);
+      } else {
+        const shellPts = buildPolygonPoints(px, py, auraR, 6, rot);
+        g.poly(shellPts, true).stroke({ width: 1.7, color: 0x22d3ee, alpha: 0.78 });
+      }
+    }
+
     // HP Bar
     const barW = e.isBoss ? this.transform.hexSize * 1.55 : Math.max(18, baseR * 2.2);
     const barH = e.isBoss ? 6.5 : 4;
@@ -1001,6 +1030,18 @@ export class PixiRenderer implements GameRenderer {
       g.rect(bx, by, barW * hpRatio, barH).fill({ color: hpColor, alpha: 1 });
     }
 
+    // Hardening armor pips below HP bar (JUGGER / hardened_carapace)
+    if ((e.hardenArmor ?? 0) > 0) {
+      const pips = Math.min(5, Math.ceil((e.hardenArmor ?? 0) / 8));
+      const pipY = by + barH + 3.5;
+      for (let i = 0; i < pips; i++) {
+        const dx = px + (i - (pips - 1) / 2) * 5.8;
+        g.poly([dx, pipY - 2.3, dx + 2.3, pipY, dx, pipY + 2.3, dx - 2.3, pipY], true)
+          .fill({ color: 0xcbd5e1, alpha: 1 })
+          .stroke({ width: 0.8, color: 0x0f172a, alpha: 0.95 });
+      }
+    }
+
     // Boss HP phase notches
     if (e.archetype === 'BOSS_STONEHIDE') {
       for (const frac of [0.25, 0.5, 0.75]) {
@@ -1012,13 +1053,16 @@ export class PixiRenderer implements GameRenderer {
       }
     }
 
-    // M3.16: AEGIS active cyan-gold Shield Bar above HP bar
+    // M3.16: AEGIS active cyan-gold Shield Bar above HP bar (orange highlight when pierced by vulnerable)
     const hasShield = (e.shieldHp ?? 0) > 0 && (e.shieldMax ?? 0) > 0;
     if (hasShield) {
       const shRatio = Math.max(0, Math.min(1, (e.shieldHp ?? 0) / Math.max(1, e.shieldMax ?? 1)));
       const sby = by - 4;
       g.rect(bx - 1, sby - 1, barW + 2, 4).fill({ color: 0x050814, alpha: 0.9 });
       g.rect(bx, sby, barW * shRatio, 2.5).fill({ color: 0x38bdf8, alpha: 1 });
+      if ((e.vulnRemaining ?? 0) > 0) {
+        g.rect(bx - 1, sby - 1, barW + 2, 4.5).stroke({ width: 1.2, color: 0xfb923c, alpha: 0.95 });
+      }
     }
 
     // 5 Status micro-badges above HP/Shield bar (Burn / Chill-Freeze / Shock / Poison / Shatter)

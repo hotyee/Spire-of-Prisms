@@ -606,6 +606,41 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, tr: BoardTransform, 
     ctx.stroke();
   }
 
+  // CHANTER active channeling ring & progress arc
+  if (e.archetype === 'CHANTER' && (e.chantCastRemaining ?? 0) > 0) {
+    const chantProg = Math.max(0, Math.min(1, 1 - (e.chantCastRemaining ?? 0) / 1.5));
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.lineDashOffset = -simTime * 22;
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, baseR * 1.42, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, baseR * 1.42, -Math.PI / 2, -Math.PI / 2 + chantProg * Math.PI * 2);
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // PRISM_SHELL faceted crystal aura (cyan normally, fractured amber when vulnerable)
+  if (e.archetype === 'PRISM_SHELL') {
+    const isVuln = (e.vulnRemaining ?? 0) > 0;
+    ctx.save();
+    ctx.translate(pos.x, pos.y);
+    ctx.rotate(simTime * (isVuln ? 2.2 : 0.75));
+    if (isVuln) ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    drawHexPolygon(ctx, 0, 0, baseR * (isVuln ? 1.2 : 1.16));
+    ctx.strokeStyle = isVuln ? 'rgba(251, 146, 60, 0.92)' : 'rgba(34, 211, 238, 0.75)';
+    ctx.lineWidth = isVuln ? 2.2 : 1.6;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // HP Bar
   const barW = e.isBoss ? tr.hexSize * 1.45 : Math.max(18, baseR * 2.2);
   const barH = e.isBoss ? 6 : 4;
@@ -617,7 +652,27 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, tr: BoardTransform, 
   ctx.fillStyle = e.isBoss ? '#fb7185' : hpRatio > 0.45 ? '#4ade80' : '#f97316';
   ctx.fillRect(bx, by, barW * hpRatio, barH);
 
-  // M3.16: AEGIS active cyan Shield Bar above HP bar
+  // Hardening armor pips below HP bar (JUGGER / hardened_carapace)
+  if ((e.hardenArmor ?? 0) > 0) {
+    const pips = Math.min(5, Math.ceil((e.hardenArmor ?? 0) / 8));
+    const pipY = by + barH + 3.5;
+    for (let i = 0; i < pips; i++) {
+      const px = pos.x + (i - (pips - 1) / 2) * 5.8;
+      ctx.beginPath();
+      ctx.moveTo(px, pipY - 2.3);
+      ctx.lineTo(px + 2.3, pipY);
+      ctx.lineTo(px, pipY + 2.3);
+      ctx.lineTo(px - 2.3, pipY);
+      ctx.closePath();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+  }
+
+  // M3.16: AEGIS active cyan Shield Bar above HP bar (orange outline when pierced by vulnerable)
   const hasShield = (e.shieldHp ?? 0) > 0 && (e.shieldMax ?? 0) > 0;
   if (hasShield) {
     const shRatio = Math.max(0, Math.min(1, (e.shieldHp ?? 0) / Math.max(1, e.shieldMax ?? 1)));
@@ -626,6 +681,11 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, tr: BoardTransform, 
     ctx.fillRect(bx - 1, sby - 1, barW + 2, 4);
     ctx.fillStyle = '#38bdf8';
     ctx.fillRect(bx, sby, barW * shRatio, 2.5);
+    if ((e.vulnRemaining ?? 0) > 0) {
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(bx - 1, sby - 1, barW + 2, 4.5);
+    }
   }
 
   // Status micro dots above HP/Shield bar
