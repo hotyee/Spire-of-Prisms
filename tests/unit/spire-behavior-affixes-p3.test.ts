@@ -5,9 +5,9 @@ import { SPIRE_ENCOUNTERS } from '../../src/data/spire-encounters-schema';
 import type { SpireAffixId } from '../../src/core/types';
 
 describe('Spire behavior affixes PR-3', () => {
-  it('loads all 12 affixes in spire-encounters.json and gates behavior affixes to Act 1 F3+ / Act 2+', () => {
+  it('loads all 14 affixes in spire-encounters.json and gates behavior affixes to Act 1 F3+ / Act 2+', () => {
     const ids = Object.keys(SPIRE_ENCOUNTERS.affixes);
-    expect(ids.length).toBe(12);
+    expect(ids.length).toBe(14);
     const behavior = new Set<SpireAffixId>([
       'shielded',
       'haste_turn',
@@ -17,6 +17,8 @@ describe('Spire behavior affixes PR-3', () => {
       'cursed_path',
       'hardened_carapace',
       'kinetic_rush',
+      'synchronized',
+      'heavy_leak',
     ]);
     for (let seed = 1; seed <= 12; seed++) {
       const g1 = generateSpireActGraph(seed, 1, 0, 7);

@@ -14,6 +14,8 @@ const AffixIdSchema = z.enum([
   'cursed_path',
   'hardened_carapace',
   'kinetic_rush',
+  'synchronized',
+  'heavy_leak',
 ]);
 
 const AffixMetaSchema = z.object({

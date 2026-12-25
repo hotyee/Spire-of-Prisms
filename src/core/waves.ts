@@ -192,12 +192,17 @@ export function startWave(state: GameState): boolean {
 
   state.spawnQueue = [];
   state.slatePulseTimers = {};
+  const isSynchronized = !waveDef.isBoss && Boolean(state.spire?.activeAffixes?.includes('synchronized'));
   for (const g of waveDef.groups) {
     const unitCount = g.archetype === 'PHASER' ? Math.max(1, Math.round(g.count * phaserCountMult)) : g.count;
     const unitHp = Math.max(1, Math.round(g.hpPerUnit * hpMult));
+    const clusterSync = isSynchronized && unitCount >= 3;
     for (let i = 0; i < unitCount; i++) {
+      const time = clusterSync
+        ? g.delay + Math.floor(i / 3) * 3 * g.interval + (i % 3) * 0.08
+        : g.delay + i * g.interval;
       state.spawnQueue.push({
-        time: g.delay + i * g.interval,
+        time,
         archetype: g.archetype,
         hp: unitHp,
       });
@@ -1562,7 +1567,8 @@ export function stepCombatTick(state: GameState, dt: number): void {
         state.hp = 0;
       } else {
         const waveDef = getWaveDefForState(state);
-        let dmg = waveDef?.isBoss ? 1 : e.leakCost;
+        const heavyLeakBonus = !waveDef?.isBoss && state.spire?.activeAffixes?.includes('heavy_leak') ? 1 : 0;
+        let dmg = waveDef?.isBoss ? 1 : e.leakCost + heavyLeakBonus;
         if (state.tempShield > 0) {
           const absorbed = Math.min(state.tempShield, dmg);
           state.tempShield -= absorbed;
