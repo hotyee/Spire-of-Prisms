@@ -171,6 +171,18 @@ export function deserializeState(rawJson: string): GameState {
       st.spire.pendingSculptorChoices = st.spire.pendingSculptorChoices.filter((c) => c && validCardKinds.has(c.kind));
       if (st.spire.pendingSculptorChoices.length === 0) st.spire.pendingSculptorChoices = undefined;
     }
+    st.spire.pendingCampfire = false;
+    delete st.spire.pendingShrineChoices;
+    delete st.spire.pendingEventId;
+    delete st.spire.pendingSpire2EventId;
+    if (Array.isArray(st.spire.graph)) {
+      for (const node of st.spire.graph) {
+        if (node && (node.kind === 'shrine' || node.kind === 'event' || node.kind === 'campfire')) {
+          node.kind = 'shop';
+          node.rewardLabel = '🛒 遺物・石板・修復黑市';
+        }
+      }
+    }
   }
   if (Array.isArray(st.towers)) {
     for (const t of st.towers) {

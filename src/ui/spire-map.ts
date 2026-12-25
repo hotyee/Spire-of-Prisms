@@ -1,14 +1,10 @@
 import {
   SPIRE_AFFIX_META,
   SPIRE_PACING_META,
-  SPIRE_EVENTS_BY_ID,
-  SPIRE2_EVENTS_BY_ID,
   SPIRE2_FLOORS_PER_ACT,
   computeSpireShapeAddition,
   getSelectableSpireNodeIds,
-  getSpire2CampfireHealAmount,
   getSpireShapeMeta,
-  isCampfireHealBlocked,
   normalizeSchoolId,
   RUNIC_SLATE_META,
   SCHOOL_DEFS,
@@ -17,7 +13,7 @@ import {
 import { ASTROLABE_ICONS, statChip } from './icons';
 import { renderSchoolAvatarHtml } from './school-portraits';
 import { renderSpireShapePreviewSvg } from './spire-shape-preview';
-import type { GameState, SpireCampfireChoice, SpireNode, SpireShapeId } from '../core/types';
+import type { GameState, SpireNode, SpireShapeId } from '../core/types';
 
 export interface SpireMapUiCallbacks {
   dispatch: (cmd: GameCommand) => void;
@@ -139,142 +135,6 @@ export function renderSpireMapOverlay(
       });
     });
     return;
-  }
-
-  if (sp.pendingCampfire) {
-    const healBlocked = isCampfireHealBlocked(state);
-    const healAmt = getSpire2CampfireHealAmount(state);
-    const firstCard = sp.terraformHand.find((c) => c.kind !== 'checkpoint');
-    const hasCard = Boolean(firstCard);
-    const firstCardName = firstCard ? firstCard.name : '';
-    container.innerHTML = `
-      <div class="spire-card spire-campfire-card">
-        <h2 class="ui-btn-inline" style="justify-content:center">${ASTROLABE_ICONS.campfire}<span>A${sp.act}</span></h2>
-        <div class="spire-campfire-grid">
-          <button class="spire-choice-btn spire-choice-compact" data-campfire="rest" ${healBlocked ? 'disabled' : ''} title="${healBlocked ? '裂光王冠禁用營地回血' : `休整回復 +${healAmt} HP（目前 ${state.hp}/${state.maxHp}）`}">
-            <span class="spire-choice-glyph" style="color:#fb7185">${ASTROLABE_ICONS.heart}</span>
-            <strong>+${healAmt}</strong>
-            <span class="ui-badge">${state.hp}/${state.maxHp}</span>
-          </button>
-          <button class="spire-choice-btn spire-choice-compact" data-campfire="upgrade" title="${escAttr(hasCard ? `強化「${firstCardName}」次數 +1` : '手牌空白，改獲隨機石板')}">
-            <span class="spire-choice-glyph" style="color:#e6c87a">${ASTROLABE_ICONS.upgrade}</span>
-            <strong>+1</strong>
-            <span class="ui-badge">${hasCard ? firstCardName.slice(0, 4) : '石板'}</span>
-          </button>
-          <button class="spire-choice-btn spire-choice-compact" data-campfire="copy" ${hasCard ? '' : 'disabled'} title="${escAttr(hasCard ? `複製「${firstCardName}」` : '尚無手牌可複製')}">
-            <span class="spire-choice-glyph" style="color:#38bdf8">${ASTROLABE_ICONS.copy}</span>
-            <strong>×2</strong>
-            <span class="ui-badge">${hasCard ? firstCardName.slice(0, 4) : '—'}</span>
-          </button>
-          <button class="spire-choice-btn spire-choice-compact" data-campfire="salvage" title="拆解舊件領取 +45G">
-            <span class="spire-choice-glyph" style="color:#facc15">${ASTROLABE_ICONS.coin}</span>
-            <strong>+45</strong>
-            <span class="ui-badge">金幣</span>
-          </button>
-        </div>
-      </div>
-    `;
-    container.querySelectorAll<HTMLButtonElement>('[data-campfire]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        callbacks.dispatch({
-          type: 'RESOLVE_SPIRE_CAMPFIRE',
-          choice: btn.dataset.campfire as SpireCampfireChoice,
-        });
-      });
-    });
-    return;
-  }
-
-  if (sp.pendingShrineChoices && sp.pendingShrineChoices.length > 0) {
-    const cardsHtml = sp.pendingShrineChoices
-      .map(
-        (card, idx) => `
-          <button class="spire-choice-btn spire-choice-compact" data-shrine-idx="${idx}" title="${escAttr(card.description)}">
-            <span class="spire-choice-glyph">${ASTROLABE_ICONS.shrine}</span>
-            <strong>${card.name}</strong>
-            ${(card.charges ?? 1) > 1 ? `<span class="ui-badge">×${card.charges}</span>` : ''}
-          </button>
-        `,
-      )
-      .join('');
-    container.innerHTML = `
-      <div class="spire-card spire-campfire-card">
-        <h2 class="ui-btn-inline" style="justify-content:center">${ASTROLABE_ICONS.shrine}<span>3 → 1</span></h2>
-        <div class="spire-campfire-grid">${cardsHtml}</div>
-      </div>
-    `;
-    container.querySelectorAll<HTMLButtonElement>('[data-shrine-idx]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        callbacks.dispatch({
-          type: 'PICK_SPIRE_SHRINE_CARD',
-          choiceIndex: Number(btn.dataset.shrineIdx),
-        });
-      });
-    });
-    return;
-  }
-
-  if (sp.pendingSpire2EventId) {
-    const ev = SPIRE2_EVENTS_BY_ID[sp.pendingSpire2EventId];
-    if (ev) {
-      const choicesHtml = ev.choices
-        .map(
-          (c, idx) => `
-            <button class="spire-choice-btn spire-choice-compact" data-event-idx="${idx}" title="${escAttr(c.detail)}">
-              <strong>${c.label}</strong>
-              <span class="draft-desc">${c.detail}</span>
-            </button>
-          `,
-        )
-        .join('');
-      container.innerHTML = `
-        <div class="spire-card spire-campfire-card" title="${escAttr(ev.description)}">
-          <h2 class="ui-btn-inline" style="justify-content:center">${ASTROLABE_ICONS.event}<span>${ev.title}</span></h2>
-          <div class="spire-campfire-grid">${choicesHtml}</div>
-        </div>
-      `;
-      container.querySelectorAll<HTMLButtonElement>('[data-event-idx]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          callbacks.dispatch({
-            type: 'RESOLVE_SPIRE_EVENT',
-            choiceIndex: Number(btn.dataset.eventIdx),
-          });
-        });
-      });
-      return;
-    }
-  }
-
-  if (sp.pendingEventId) {
-    const ev = SPIRE_EVENTS_BY_ID[sp.pendingEventId];
-    if (ev) {
-      const choicesHtml = ev.choices
-        .map((c, idx) => {
-          const allowed = !c.canSelect || c.canSelect(state);
-          return `
-            <button class="spire-choice-btn spire-choice-compact" data-event-idx="${idx}" ${allowed ? '' : 'disabled'} title="${escAttr(c.detail)}">
-              <strong>${c.label}</strong>
-              <span class="draft-desc">${allowed ? c.detail : '×'}</span>
-            </button>
-          `;
-        })
-        .join('');
-      container.innerHTML = `
-        <div class="spire-card spire-campfire-card" title="${escAttr(ev.description)}">
-          <h2 class="ui-btn-inline" style="justify-content:center">${ASTROLABE_ICONS.event}<span>${ev.title}</span></h2>
-          <div class="spire-campfire-grid">${choicesHtml}</div>
-        </div>
-      `;
-      container.querySelectorAll<HTMLButtonElement>('[data-event-idx]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          callbacks.dispatch({
-            type: 'RESOLVE_SPIRE_EVENT',
-            choiceIndex: Number(btn.dataset.eventIdx),
-          });
-        });
-      });
-      return;
-    }
   }
 
   const selectable = new Set(getSelectableSpireNodeIds(state));

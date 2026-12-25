@@ -23,7 +23,6 @@ import {
   SPIRE2_STARTING_HP,
 } from './spire2';
 import {
-  pickSpire2EventForNode,
   resolveSpire2Campfire,
   type Spire2CampfireChoice,
 } from './spire2-events';
@@ -563,20 +562,17 @@ export function generateSpireActGraph(
     if (floor === floorsPerAct - 1) return 'boss';
     if (floorsPerAct <= 7) {
       if (floor === 1) return col === 1 ? 'elite' : 'combat';
-      if (floor === 2) return col === 0 ? 'combat' : col === 1 ? (rng.next() < 0.5 ? 'shrine' : 'event') : 'elite';
+      if (floor === 2) return col === 2 ? 'elite' : 'combat';
       if (floor === 3) return col === 1 ? 'shop' : 'combat';
-      if (floor === 4) return col === 0 ? 'elite' : col === 1 ? (rng.next() < 0.5 ? 'shrine' : 'event') : 'combat';
-      if (floor === 5) return col === 0 ? 'campfire' : col === 1 ? 'combat' : 'shop';
+      if (floor === 4) return col === 0 ? 'elite' : 'combat';
+      if (floor === 5) return col === 0 ? 'elite' : col === 2 ? 'shop' : 'combat';
     }
-    if (floor === floorsPerAct - 2) return 'campfire'; // Pre-boss rest/prep floor
-    if (floor === 3) return rng.next() < 0.6 ? 'shrine' : 'elite';
+    if (floor === floorsPerAct - 2) return 'shop';
+    if (floor === 3) return rng.next() < 0.6 ? 'shop' : 'elite';
     const roll = rng.next();
-    if (roll < 0.36) return 'combat';
-    if (roll < 0.54) return 'elite';
-    if (roll < 0.68) return 'shrine';
-    if (roll < 0.8) return 'shop';
-    if (roll < 0.92) return 'event';
-    return 'campfire';
+    if (roll < 0.55) return 'combat';
+    if (roll < 0.8) return 'elite';
+    return 'shop';
   };
 
   let prevFloorLegionNames = new Set<string>();
@@ -678,7 +674,7 @@ export function generateSpireActGraph(
       } else if (kind === 'shrine') {
         node.rewardLabel = '🪨 免費空間石板雕塑';
       } else if (kind === 'shop') {
-        node.rewardLabel = '🛒 遺物・寶石・石板黑市';
+        node.rewardLabel = '🛒 遺物・石板・修復黑市';
       } else if (kind === 'event') {
         node.rewardLabel = '❓ 未知星界奇遇';
       } else if (kind === 'campfire') {
@@ -941,29 +937,15 @@ export function selectSpireNode(
 
   if (node.kind === 'shop') {
     sp.totalFloorsCleared++;
+    if (state.relics.includes('S2R-C06')) {
+      const bonus = generateTerraformChoices(state, 1)[0];
+      if (bonus) sp.terraformHand.push(bonus);
+    }
     if (onOpenReward) {
       onOpenReward(state, 'shop');
     } else {
       state.gold += 30;
     }
-    return true;
-  }
-
-  if (node.kind === 'campfire') {
-    sp.pendingCampfire = true;
-    pushSound(state, 'click');
-    return true;
-  }
-
-  if (node.kind === 'shrine') {
-    sp.pendingShrineChoices = generateTerraformChoices(state, 3);
-    pushSound(state, 'click');
-    return true;
-  }
-
-  if (node.kind === 'event') {
-    sp.pendingSpire2EventId = pickSpire2EventForNode(state).id;
-    pushSound(state, 'click');
     return true;
   }
 

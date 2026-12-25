@@ -1,9 +1,8 @@
 import { ECONOMY, MAPS_BY_ID, RELICS, RULE_CORES } from '../core/data';
 import {
   getBetweenMapRestHealAmount,
-  getMarketCopyCost,
-  getMarketUpgradeCost,
-  SPIRE2_MARKET_REMOVE_REFUND,
+  getSpire2ShopHealAmount,
+  isShopHealBlocked,
   SPIRE2_RELICS_BY_ID,
   type GameCommand,
   type RunStardustReward,
@@ -174,42 +173,26 @@ export function renderRunModal(deps: RunModalDeps): void {
                   `;
                 }
                 const fullHp = state.hp >= state.maxHp;
-                const disabled = item.purchased || fullHp || state.gold < item.price;
-                const statusTxt = item.purchased ? ASTROLABE_ICONS.check : fullHp ? 'MAX' : `${item.price}G`;
+                const healAmt = state.spire2Mode ? getSpire2ShopHealAmount(state) : ECONOMY.shopHealAmount;
+                const healBlocked = Boolean(state.spire2Mode && isShopHealBlocked(state));
+                const disabled = item.purchased || healBlocked || fullHp || state.gold < item.price;
+                const statusTxt = item.purchased
+                  ? ASTROLABE_ICONS.check
+                  : healBlocked
+                    ? '禁用'
+                    : fullHp
+                      ? 'MAX'
+                      : `${item.price}G`;
+                const healTip = healBlocked ? '裂光王冠禁用黑市修復' : `修復 +${healAmt} HP`;
                 return `
-                  <button class="draft-opt draft-opt-compact ${item.purchased ? 'sold' : ''}" data-buy-shop="${idx}" ${disabled ? 'disabled' : ''} title="修復 +${ECONOMY.shopHealAmount} HP">
-                    <strong class="ui-btn-inline" style="color:#4ade80">${ASTROLABE_ICONS.heart}<span>+${ECONOMY.shopHealAmount}</span></strong>
+                  <button class="draft-opt draft-opt-compact ${item.purchased ? 'sold' : ''}" data-buy-shop="${idx}" ${disabled ? 'disabled' : ''} title="${healTip}">
+                    <strong class="ui-btn-inline" style="color:#4ade80">${ASTROLABE_ICONS.heart}<span>+${healAmt}</span></strong>
                     <div class="shop-price-row"><span class="ui-badge">${state.hp}/${state.maxHp}</span><span>${statusTxt}</span></div>
                   </button>
                 `;
               })
               .join('')}
           </div>
-          ${
-            state.spire
-              ? (() => {
-                  const serviceable = state.spire.terraformHand.filter((c) => c.kind !== 'checkpoint');
-                  if (serviceable.length === 0) return '';
-                  const copyCost = getMarketCopyCost(state);
-                  const upgCost = getMarketUpgradeCost(state);
-                  const rows = serviceable
-                    .map(
-                      (c) => `
-                        <div class="shop-service-row">
-                          <span class="ui-btn-inline">${ASTROLABE_ICONS.slate}<strong>${c.name}</strong>${(c.charges ?? 1) > 1 ? `<span class="ui-badge">×${c.charges}</span>` : ''}</span>
-                          <span class="ui-chip-row">
-                            <button class="btn-ctrl ui-btn-inline" data-market-copy="${c.uid}" ${state.gold < copyCost ? 'disabled' : ''} title="複製">${ASTROLABE_ICONS.copy}<span>${copyCost}</span></button>
-                            <button class="btn-ctrl ui-btn-inline" data-market-upg="${c.uid}" ${state.gold < upgCost ? 'disabled' : ''} title="強化次數 +1">${ASTROLABE_ICONS.upgrade}<span>${upgCost}</span></button>
-                            <button class="btn-ctrl ui-btn-inline" data-market-rm="${c.uid}" title="移除退款">${ASTROLABE_ICONS.trash}<span>+${SPIRE2_MARKET_REMOVE_REFUND}</span></button>
-                          </span>
-                        </div>
-                      `,
-                    )
-                    .join('');
-                  return `<div style="margin-top:10px">${rows}</div>`;
-                })()
-              : ''
-          }
           ${
             state.spire && d.pickedRelic
               ? `<div class="action-row" style="margin-top:12px"><button id="btn-leave-spire-shop" class="btn-primary ui-btn-inline">${ASTROLABE_ICONS.layer}<span>星圖</span></button></div>`
@@ -275,21 +258,6 @@ export function renderRunModal(deps: RunModalDeps): void {
     modalContent.querySelectorAll<HTMLButtonElement>('[data-buy-shop]').forEach((b) => {
       b.addEventListener('click', () => {
         dispatch({ type: 'BUY_SHOP_ITEM', slotIndex: Number(b.dataset.buyShop) });
-      });
-    });
-    modalContent.querySelectorAll<HTMLButtonElement>('[data-market-copy]').forEach((b) => {
-      b.addEventListener('click', () => {
-        dispatch({ type: 'MARKET_COPY_CARD', cardUid: b.dataset.marketCopy! });
-      });
-    });
-    modalContent.querySelectorAll<HTMLButtonElement>('[data-market-upg]').forEach((b) => {
-      b.addEventListener('click', () => {
-        dispatch({ type: 'MARKET_UPGRADE_CARD', cardUid: b.dataset.marketUpg! });
-      });
-    });
-    modalContent.querySelectorAll<HTMLButtonElement>('[data-market-rm]').forEach((b) => {
-      b.addEventListener('click', () => {
-        dispatch({ type: 'MARKET_REMOVE_CARD', cardUid: b.dataset.marketRm! });
       });
     });
     modalContent.querySelectorAll<HTMLButtonElement>('[data-pick-core]').forEach((b) => {

@@ -26,6 +26,7 @@ import {
   hashState,
   isCampfireHealBlocked,
   isNearGateBonusRange,
+  isShopHealBlocked,
 } from '../../src/core/simulation';
 import { SCHOOL_IDS } from '../../src/core/schools';
 
@@ -102,11 +103,13 @@ describe('Spire 2.0 M9-A: 36 zero-dead-slot relic pool, 12 shared relics & 4 Bos
     const s = createSpireRunState(555, { spire2Mode: true, schoolId: 'sculptor' });
     expect(getCrownFloorStartGold(s)).toBe(0);
     expect(isCampfireHealBlocked(s)).toBe(false);
+    expect(isShopHealBlocked(s)).toBe(false);
     expect(hasOmniprismSigil(s)).toBe(false);
 
     s.relics.push('S2R-B01', 'S2R-B02', 'S2R-B03', 'S2R-B04');
     expect(getCrownFloorStartGold(s)).toBe(35);
     expect(isCampfireHealBlocked(s)).toBe(true);
+    expect(isShopHealBlocked(s)).toBe(true);
     expect(getSundialAltarSlateMult(s)).toBeCloseTo(1.4);
     expect(getSundialSlateCooldownMult(s)).toBeCloseTo(0.8);
     expect(getSundialEnemySpeedMult(s)).toBeCloseTo(1.18);

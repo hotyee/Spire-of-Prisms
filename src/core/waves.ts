@@ -6,6 +6,9 @@ import {
   getAvailableSpire2RelicIds,
   getBlackMarketExtraSlateCount,
   getBlackMarketPriceMult,
+  getBlackMarketSlatePriceMult,
+  getSpire2ShopHealAmount,
+  isShopHealBlocked,
   SPIRE2_RELICS_BY_ID,
 } from './spire2-relics';
 import { getSpatialSlatePulseCooldownMult, hasGravityShockRelic } from './spire2-school-relics';
@@ -331,13 +334,14 @@ function generateBetweenMapShop(
 
   // 3. Spire Black Market exclusive: Spatial Slate cards
   if (state.spire) {
+    const slatePriceMult = getBlackMarketSlatePriceMult(state);
     const slateCount = 1 + getBlackMarketExtraSlateCount(state);
     for (let si = 0; si < slateCount; si++) {
       const slateCard = createTerraformCard(state, 'slate');
       items.push({
         kind: 'terraform',
         id: slateCard.uid,
-        price: Math.round(65 * priceMult),
+        price: Math.round(65 * slatePriceMult * priceMult),
         purchased: false,
         terraformCard: slateCard,
       });
@@ -347,7 +351,7 @@ function generateBetweenMapShop(
       items.push({
         kind: 'terraform',
         id: extraSlateCard.uid,
-        price: Math.round(55 * priceMult),
+        price: Math.round(55 * slatePriceMult * priceMult),
         purchased: false,
         terraformCard: extraSlateCard,
       });
@@ -520,9 +524,11 @@ export function buyShopItem(state: GameState, slotIndex: number): boolean {
   }
 
   if (item.kind === 'heal') {
+    if (state.spire2Mode && isShopHealBlocked(state)) return false;
     if (state.hp >= state.maxHp) return false;
+    const healAmt = state.spire2Mode ? getSpire2ShopHealAmount(state) : ECONOMY.shopHealAmount;
     state.gold -= item.price;
-    state.hp = Math.min(state.maxHp, state.hp + ECONOMY.shopHealAmount);
+    state.hp = Math.min(state.maxHp, state.hp + healAmt);
     item.purchased = true;
     pushSound(state, 'click');
     return true;

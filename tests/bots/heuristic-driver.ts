@@ -21,6 +21,7 @@ import {
   getTowerEffectiveRange,
   getTowerMaxElementSockets,
   isRuleCoreEquippedElsewhere,
+  isShopHealBlocked,
   listAllMapHexes,
   previewCandidatePlacement,
   resolveRefractionForm,
@@ -331,9 +332,9 @@ function chooseTerraformCoord(state: GameState, card: TerraformCard): HexCoord |
 function scoreSpireNode(state: GameState, kind: string, hpRatio: number): number {
   if (kind === 'boss') return 100;
   if (hpRatio <= 0.45) {
-    if (kind === 'campfire') return 90;
+    if (kind === 'shop') return 90;
+    if (kind === 'campfire') return 80;
     if (kind === 'shrine') return 60;
-    if (kind === 'shop') return 55;
     if (kind === 'event') return 45;
     if (kind === 'combat') return 30;
     return 10; // elite
@@ -858,7 +859,7 @@ export function runHeuristicGame(
           if (item.purchased || state.gold < item.price) continue;
           if (item.kind === 'relic' || item.kind === 'terraform') {
             dispatchCommand(state, { type: 'BUY_SHOP_ITEM', slotIndex: si });
-          } else if (item.kind === 'heal' && state.hp <= Math.floor(state.maxHp * 0.55)) {
+          } else if (item.kind === 'heal' && !isShopHealBlocked(state) && state.hp <= Math.floor(state.maxHp * 0.65)) {
             dispatchCommand(state, { type: 'BUY_SHOP_ITEM', slotIndex: si });
           }
         }

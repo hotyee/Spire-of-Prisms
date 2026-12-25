@@ -5,11 +5,11 @@
     { "id": "S2R-C03", "name": "拓荒羅盤", "pool": "shared", "description": "Act 擴張 3 → 4 選 1；迷宮路徑每滿 15 格，全場塔傷害 +6%（上限 +24%）" },
     { "id": "S2R-C04", "name": "迴路沙漏", "pool": "shared", "description": "敵人每走滿 10 格強緩速 50% 持續 1.0s（每敵每波最多 3 次）" },
     { "id": "S2R-C05", "name": "黃金砝碼", "pool": "shared", "description": "戰鬥結束持有 ≥ 60G 獲利息 +12G；每持有 50G 全場塔傷 +4%（上限 +16%）" },
-    { "id": "S2R-C06", "name": "星火灰燼", "pool": "shared", "description": "每次營地額外贈 1 張隨機空間石板卡；場上每有 1 張石板，全場塔攻速 +4%（上限 +20%）" },
+    { "id": "S2R-C06", "name": "星火灰燼", "pool": "shared", "description": "每次進入稜鏡黑市額外贈 1 張隨機空間石板卡；場上每有 1 張石板，全場塔攻速 +4%（上限 +20%）" },
     { "id": "S2R-C07", "name": "碎鏡稅吏", "pool": "shared", "description": "每層首次拆牆／拔晶免費；原格留下 1 波緩速裂痕（-25%）" },
     { "id": "S2R-C08", "name": "逆行指針", "pool": "shared", "description": "每個中繼點首次觸發時將敵人回推 1 格（每敵每中繼點 1 次）" },
     { "id": "S2R-C09", "name": "血色星軌", "pool": "shared", "description": "本層無傷通關時，額外再獲 +15G 與 +1 免費重骰" },
-    { "id": "S2R-C10", "name": "古塔拓印", "pool": "shared", "description": "黑市多 1 張空間石板且複製半價；每次鋪設石板立即退 +12G" },
+    { "id": "S2R-C10", "name": "古塔拓印", "pool": "shared", "description": "稜鏡黑市多 1 張空間石板且石板半價；每次鋪設石板立即退 +12G" },
     { "id": "S2R-C11", "name": "蝕影標本", "pool": "shared", "description": "對菁英與 Boss 傷 +18%；擊殺永久 +1 maxHp（上限 +6）並掉 +25G" },
     { "id": "S2R-C12", "name": "無垠邊界", "pool": "shared", "description": "距星盤邊界 1 格的外環內，所有寶石塔傷害 +25%" },
 
@@ -45,7 +45,7 @@
     { "id": "S2R-P04", "name": "流動鑲嵌鉗", "pool": "school", "schoolId": "prism_weaver", "description": "折光型態（橙／綠／紫／白）狀態效果再 +25%" },
     { "id": "S2R-P05", "name": "萬華鏡碎晶", "pool": "school", "schoolId": "prism_weaver", "description": "每次跨色鑲嵌變色獲得 +10G（每層上限 3 次）" },
 
-    { "id": "S2R-B01", "name": "裂光王冠", "pool": "boss", "description": "每層開局 +35G；禁用星火營地回血" },
+    { "id": "S2R-B01", "name": "裂光王冠", "pool": "boss", "description": "每層開局 +35G；禁用稜鏡黑市修復包回血" },
     { "id": "S2R-B02", "name": "無盡日晷", "pool": "boss", "description": "所有祭壇石板效果 +40%、路徑石板脈衝冷卻 -20%；敵速 +18%" },
     { "id": "S2R-B03", "name": "碎塔者誓約", "pool": "boss", "description": "每層戰鬥結束自動修復 +2 HP；maxHp 永久 -3" },
     { "id": "S2R-B04", "name": "萬象折光體", "pool": "boss", "description": "全場塔射程 +1 且傷害 +20%；敵人護甲 +12" }

@@ -339,6 +339,7 @@ export {
   getAvailableSpire2RelicIds,
   getBlackMarketExtraSlateCount,
   getBlackMarketPriceMult,
+  getBlackMarketSlatePriceMult,
   getCopyCardPriceMult,
   getCrownFloorStartGold,
   getFlawlessRelicExtraGold,
@@ -347,12 +348,14 @@ export {
   getOuterRingEffectMult,
   getSharpTurnVulnBonus,
   getSpire2ExpansionOptionCount,
+  getSpire2ShopHealAmount,
   getSundialAltarSlateMult,
   getSundialEnemySpeedMult,
   getSundialSlateCooldownMult,
   hasOmniprismSigil,
   isCampfireHealBlocked,
   isNearGateBonusRange,
+  isShopHealBlocked,
 } from './spire2-relics';
 export {
   getPrimaryIndexBonuses,

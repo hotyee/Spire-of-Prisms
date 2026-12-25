@@ -5,32 +5,26 @@ import {
   createTerraformCard,
   dispatchCommand,
   resolveSpireCampfire,
-  SPIRE2_MARKET_REMOVE_REFUND,
 } from '../../src/core/simulation';
 import { openSpireRewardDraft } from '../../src/core/waves';
 
 describe('Spire 2.0 M12 Polish — Market Services, Checkpoint Upgrade, Pool Cap & Dual Slates', () => {
-  it('supports MARKET_COPY_CARD, MARKET_UPGRADE_CARD, and MARKET_REMOVE_CARD only in shop phase', () => {
+  it('rejects retired MARKET_COPY_CARD, MARKET_UPGRADE_CARD, and MARKET_REMOVE_CARD even in shop phase', () => {
     const state = createSpireRunState(20261201, { spire2Mode: true, schoolId: 'tinker' });
     const card = state.spire!.terraformHand.find((c) => c.kind !== 'checkpoint')!;
     state.gold = 300;
 
-    // Outside shop -> rejected safely
     expect(dispatchCommand(state, { type: 'MARKET_COPY_CARD', cardUid: card.uid })).toBe(false);
 
     openSpireRewardDraft(state, 'shop');
     const initialLen = state.spire!.terraformHand.length;
-    expect(dispatchCommand(state, { type: 'MARKET_COPY_CARD', cardUid: card.uid })).toBe(true);
-    expect(state.spire!.terraformHand.length).toBe(initialLen + 1);
-
-    expect(dispatchCommand(state, { type: 'MARKET_UPGRADE_CARD', cardUid: card.uid })).toBe(true);
-    expect(card.charges).toBe(2);
-
-    const goldBeforeRm = state.gold;
-    const copiedUid = state.spire!.terraformHand[state.spire!.terraformHand.length - 1]!.uid;
-    expect(dispatchCommand(state, { type: 'MARKET_REMOVE_CARD', cardUid: copiedUid })).toBe(true);
-    expect(state.gold).toBe(goldBeforeRm + SPIRE2_MARKET_REMOVE_REFUND);
+    const goldBefore = state.gold;
+    expect(dispatchCommand(state, { type: 'MARKET_COPY_CARD', cardUid: card.uid })).toBe(false);
+    expect(dispatchCommand(state, { type: 'MARKET_UPGRADE_CARD', cardUid: card.uid })).toBe(false);
+    expect(dispatchCommand(state, { type: 'MARKET_REMOVE_CARD', cardUid: card.uid })).toBe(false);
     expect(state.spire!.terraformHand.length).toBe(initialLen);
+    expect(state.gold).toBe(goldBefore);
+    expect(card.charges ?? 1).toBe(1);
     assertInvariants(state);
   });
 
