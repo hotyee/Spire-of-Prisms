@@ -58,7 +58,7 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     name: '熔核砲匠',
     icon: '🔥',
     accent: '#f43f5e',
-    shortRule: '紅寶石環爆波及炎心爐時引發半徑 2 格熔核共振（+30% 傷，可連鎖；紅珠權重 ×2）',
+    shortRule: '紅寶石環爆波及炎心爐時引發半徑 2 格熔核共振（+24% 傷，可連鎖；紅珠權重 ×2）',
     tradeoff: '非紅主體塔（藍／黃）傷害降為 75%（紅塔輔助插槽無懲罰）',
     description: '專精連環轟炸的鍛造師：在星盤佈置與免費搬移炎心爐，將紅寶石環爆串成橫掃迷宮的熔核爆網。',
   },
@@ -67,7 +67,7 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     name: '雷脈導師',
     icon: '⚡',
     accent: '#facc15',
-    shortRule: '黃玉電弧跳經導雷樁延距至 3 格、重置衰減並每樁 +20% 增傷（黃珠權重 ×2）',
+    shortRule: '黃玉電弧跳經導雷樁延距至 3 格、重置衰減並每樁 +15% 增傷（黃珠權重 ×2）',
     tradeoff: '非黃主體塔（紅／藍）傷害降為 75%（黃塔輔助插槽無懲罰）',
     description: '操縱高壓雷網的導師：在星盤佈置與免費搬移導雷樁，將黃玉電弧拉過整條迷宮並層層增壓。',
   },
@@ -76,7 +76,7 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     name: '折光稜鏡師',
     icon: '🔷',
     accent: '#38bdf8',
-    shortRule: '藍光束撞上稜鏡折轉 60° 軸、重置射程並逐段 +25% 增傷（可穿友塔；藍珠權重 ×2）',
+    shortRule: '藍光束撞上稜鏡折轉 60° 軸、重置射程並逐段 +30% 增傷（可穿友塔；藍珠權重 ×2）',
     tradeoff: '非藍主體塔（紅／黃）傷害降為 75%（藍塔輔助插槽無懲罰）',
     description: '專精光路折返的幾何學者：在星盤佈置與免費旋轉古代稜鏡，將單發藍光編織成貫穿迷宮的多段雷射迴路。',
   },
@@ -95,30 +95,30 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     icon: '🪨',
     accent: '#5ec98f',
     shortRule: '空間石板專家：開局送 2 石板、每 2 層再抽、備戰期免費搬移石板；觸發空間失衡 +35% 傷且祭壇強化 +30%',
-    tradeoff: '寶石塔基礎傷害 -12%',
+    tradeoff: '寶石塔基礎傷害 -6%',
     description: '精通空間法則的機關建築師：以寶石塔搭配回推、聚怪、凝時、急彎失衡等純空間石板改寫戰場幾何。',
   },
 };
 
 export const EMBER_MORTAR_NON_RED_MULT = 0.75;
 export const EMBER_MORTAR_RED_WEIGHT_MULT = 2.0;
-export const EMBER_MORTAR_CRUCIBLE_BONUS = 0.3;
+export const EMBER_MORTAR_CRUCIBLE_BONUS = 0.24;
 export const EMBER_MORTAR_MAX_CHAINS = 3;
 export const EMBER_MORTAR_MAX_HITS_PER_ENEMY = 2;
 
 export const VOLT_CONDUCTOR_NON_YELLOW_MULT = 0.75;
 export const VOLT_CONDUCTOR_YELLOW_WEIGHT_MULT = 2.0;
-export const VOLT_CONDUCTOR_PYLON_BONUS = 0.2;
+export const VOLT_CONDUCTOR_PYLON_BONUS = 0.15;
 export const VOLT_CONDUCTOR_PYLON_RANGE = 3;
 export const VOLT_CONDUCTOR_MAX_PYLON_HOPS = 3;
 
 export const PRISM_LENS_NON_BLUE_MULT = 0.75;
 export const PRISM_LENS_BLUE_WEIGHT_MULT = 2.0;
-export const PRISM_LENS_BOUNCE_BONUS = 0.25;
+export const PRISM_LENS_BOUNCE_BONUS = 0.3;
 export const PRISM_LENS_MAX_BOUNCES = 4;
 export const PRISM_LENS_MAX_HITS_PER_ENEMY = 3;
 
-export const SCULPTOR_TOWER_DAMAGE_MULT = 0.88;
+export const SCULPTOR_TOWER_DAMAGE_MULT = 0.94;
 export const SCULPTOR_ALTAR_SLATE_MULT = 1.3;
 export const SCULPTOR_SPATIAL_IMBALANCE_BONUS = 0.35;
 

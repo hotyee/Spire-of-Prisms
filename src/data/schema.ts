@@ -26,6 +26,8 @@ import mapsRaw from './maps.json';
 import metaRaw from './meta.json';
 import relicsRaw from './relics.json';
 import ruleCoresRaw from './rule-cores.json';
+import { SPIRE_ENCOUNTERS } from './spire-encounters-schema';
+import { SPIRE_DATA } from './spire-schema';
 
 const GemColorSchema = z.enum(['red', 'blue', 'yellow', 'green', 'purple']);
 const LordIdSchema = z.enum(['architect', 'alchemist', 'geometer', 'gambler']);
@@ -443,6 +445,8 @@ export function validateGameConfig(raw: {
   economy: unknown;
   meta?: unknown;
   awakenings?: unknown;
+  spire?: unknown;
+  spireEncounters?: unknown;
 }): ValidatedGameConfig {
   const gems = GemsDataSchema.parse(raw.gems);
   const ruleCoresData = RuleCoresDataSchema.parse(raw.ruleCores);
@@ -905,7 +909,18 @@ export function validateGameConfig(raw: {
   });
 
   const configHash = fnv1aHex(
-    JSON.stringify({ gems, ruleCoresData, relicsData, enemies, mapsData, economy, meta, awakeningsData }),
+    JSON.stringify({
+      gems,
+      ruleCoresData,
+      relicsData,
+      enemies,
+      mapsData,
+      economy,
+      meta,
+      awakeningsData,
+      spire: raw.spire ?? SPIRE_DATA,
+      spireEncounters: raw.spireEncounters ?? SPIRE_ENCOUNTERS,
+    }),
   );
 
   return {

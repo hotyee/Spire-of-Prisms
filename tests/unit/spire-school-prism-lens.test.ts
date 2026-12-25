@@ -176,7 +176,7 @@ describe('Spire School: prism_lens (折光稜鏡師)', () => {
     expect(s.spire!.terraformHand.filter((c) => c.kind === 'ancient_prism').length).toBeGreaterThanOrEqual(countBefore + 3); // +1 school +1 S2R-L05 (plus possible random bonus draft)
 
     // Non-blue tradeoff constant check
-    expect(PRISM_LENS_BOUNCE_BONUS).toBe(0.25);
+    expect(PRISM_LENS_BOUNCE_BONUS).toBe(0.3);
     expect(PRISM_LENS_NON_BLUE_MULT).toBe(0.75);
     const red = { ...blue, color: 'red' as const };
     expect(getSchoolTowerDamageMult(s, red)).toBe(0.75);

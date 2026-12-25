@@ -9,6 +9,7 @@ import {
   getSundialAltarSlateMult,
   getSundialSlateCooldownMult,
   handleSpireWaveClear,
+  SPIRE2_FLAWLESS_GOLD,
 } from '../../src/core/simulation';
 import type { Tower } from '../../src/core/types';
 
@@ -63,7 +64,7 @@ describe('Spire 2.0 M13 Live Relic & Checkpoint Potency Wiring', () => {
     state.spire!.activeNodeId = combatNode.id;
 
     handleSpireWaveClear(state);
-    expect(state.gold).toBe(80); // +15G flawless + 15G S2R-C09
+    expect(state.gold).toBe(50 + SPIRE2_FLAWLESS_GOLD + 15); // flawless + 15G S2R-C09
     expect(low.tier).toBe(1); // S2R-T05 only triggers on new Act expansion
     expect(expandSpireBoardToAct(state, 2)).toBe(true);
     expect(low.tier).toBe(2);

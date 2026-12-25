@@ -1,4 +1,4 @@
-import { POOL_LEVELS } from './data';
+import { POOL_LEVELS, SPIRE_DATA } from './data';
 import { pushSound } from './state';
 import type { GameState, GemColor, GemTier } from './types';
 
@@ -16,15 +16,11 @@ export const PRIMARY_GEM_COLORS: readonly GemColor[] = ['red', 'yellow', 'blue']
 
 /** Spire 2.0: Tighter starting HP chip (per Master Spec §2). */
 export const SPIRE2_STARTING_HP = 15;
-/** Spire 2.0: Flawless wave-clear bonus gold reward (per Master Spec §2). */
-export const SPIRE2_FLAWLESS_GOLD = 15;
+/** Spire 2.0: Flawless wave-clear bonus gold reward (data-driven via src/data/spire.json). */
+export const SPIRE2_FLAWLESS_GOLD = SPIRE_DATA.spire2Economy.flawlessGold;
 
-/** Spire 2.0: 3 Act-aligned auto-advancing gem pool tiers (Act 1 -> Lv.1, Act 2 -> Lv.2, Act 3 -> Lv.3). */
-export const SPIRE2_POOL_LEVELS: readonly PoolLevelDef[] = [
-  { level: 1, upgradeCost: 0, odds: [38, 48, 14, 0, 0] }, // Act 1: reliable T2/T3 & T3 socket unlock
-  { level: 2, upgradeCost: 0, odds: [10, 58, 32, 0, 0] }, // Act 2: reliable T3 & ~42% T4 merge
-  { level: 3, upgradeCost: 0, odds: [0, 32, 52, 16, 0] }, // Act 3: reliable T4 & ~20% T5+ merge
-];
+/** Spire 2.0: 3 Act-aligned auto-advancing gem pool tiers (data-driven via src/data/spire.json). */
+export const SPIRE2_POOL_LEVELS: readonly PoolLevelDef[] = SPIRE_DATA.spire2PoolLevels;
 
 export const SPIRE2_MAX_POOL_LEVEL = SPIRE2_POOL_LEVELS.length;
 

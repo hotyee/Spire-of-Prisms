@@ -370,7 +370,7 @@ describe('Zero-Damage Spatial Slates (11 Slates) & Plan B Sculptor (PR-1)', () =
     tinkerRef.towers = [tRef];
     expect(getTowerBaseDamage(t, s) / getTowerBaseDamage(tRef, tinkerRef)).toBeCloseTo(1 + 0.45 * 1.3, 2);
 
-    // Spatial imbalance +35% * 0.88 school mult = 1.188x
+    // Spatial imbalance +35% * 0.94 school mult = 1.269x
     const enemy = spawnEnemy(s, 'BOSS_STONEHIDE', 5000, {
       x: 0,
       y: 0,
@@ -386,7 +386,7 @@ describe('Zero-Damage Spatial Slates (11 Slates) & Plan B Sculptor (PR-1)', () =
     expect(enemy.stunRemaining ?? 0).toBeGreaterThan(0.5); // S2R-S02
     expect(s.slatePulseTimers?.[hexKey(toHex)]).toBeCloseTo(3.5 * 0.7, 1); // S2R-S01
     const dmg = dealDamageToEnemy(s, enemy, 100, { sourceTower: t, isTrueDamage: true });
-    expect(dmg).toBeCloseTo(100 * 0.88 * 1.35, 1);
+    expect(dmg).toBeCloseTo(100 * 0.94 * 1.35, 1);
 
     // S2R-S05 bonus slate draft has 4 choices
     s.phase = 'PREP';

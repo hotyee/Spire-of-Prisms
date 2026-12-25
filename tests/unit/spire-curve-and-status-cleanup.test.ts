@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applySpire2ColorStatus, dealDamageToEnemy, spawnEnemy } from '../../src/core/combat';
+import { SPIRE_DATA } from '../../src/core/data';
 import { createSpireRunState, generateSpireActGraph, SPIRE2_FLOORS_PER_ACT } from '../../src/core/simulation';
 import type { Tower } from '../../src/core/types';
 
@@ -25,10 +26,11 @@ function makeYellowTower(id = 1): Tower {
 
 describe('Plan A cross-act curve stride & Spire 2.0 freeze/RL-18 cleanup', () => {
   it('uses continuous waveNumbers (1..7, 8..14, 15..21) and Plan A boss HP for Spire 2.0 (7 floors/act)', () => {
+    const ws = SPIRE_DATA.waveScaling;
     const expectedBossHp = {
-      1: 359 * 12,
-      2: 2027 * 12,
-      3: 12273 * 12,
+      1: Math.round(Math.round(ws.baseHp * Math.pow(ws.hpExp, 6) * ws.actHpMult[0]) * ws.bossHpMult),
+      2: Math.round(Math.round(ws.baseHp * Math.pow(ws.hpExp, 13) * ws.actHpMult[1]) * ws.bossHpMult),
+      3: Math.round(Math.round(ws.baseHp * Math.pow(ws.hpExp, 20) * ws.actHpMult[2]) * ws.bossHpMult),
     } as const;
     const expectedRanges = {
       1: [1, 7],

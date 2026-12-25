@@ -55,6 +55,48 @@ export const SpireExpansionShapeSchema = z.object({
   rule: SpireShapeRuleSchema,
 });
 
+export const Spire2PoolLevelSchema = z.object({
+  level: z.number().int().positive(),
+  upgradeCost: z.number().int().nonnegative(),
+  odds: z
+    .tuple([
+      z.number().nonnegative(),
+      z.number().nonnegative(),
+      z.number().nonnegative(),
+      z.number().nonnegative(),
+      z.number().nonnegative(),
+    ])
+    .refine((arr) => arr[0] + arr[1] + arr[2] + arr[3] + arr[4] === 100, {
+      message: 'Spire 2.0 pool odds must sum to 100',
+    }),
+});
+
+export const SpireWaveScalingSchema = z.object({
+  baseHp: z.number().positive(),
+  hpExp: z.number().gt(1),
+  actHpMult: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]),
+  eliteHpMult: z.number().positive(),
+  bossHpMult: z.number().positive(),
+});
+
+export const Spire2EconomySchema = z.object({
+  flawlessGold: z.number().int().nonnegative(),
+  clearGoldBase: z.number().nonnegative(),
+  clearGoldPerFloor: z.number().nonnegative(),
+  clearGoldEliteBonus: z.number().int().nonnegative(),
+  clearGoldBossBonus: z.number().int().nonnegative(),
+  goldRewardBase: z.number().int().nonnegative(),
+  goldRewardPerAct: z.number().int().nonnegative(),
+});
+
+export const SpireAscensionTuningSchema = z.object({
+  a1HpMult: z.number().positive(),
+  a6SpeedMult: z.number().positive(),
+  a8BossArmorBonus: z.number().int().nonnegative(),
+  a9ClearGoldMult: z.number().gt(0).lte(1),
+  a10HpMult: z.number().positive(),
+});
+
 export const SpireDataSchema = z.object({
   expansionShapes: z.array(SpireExpansionShapeSchema).length(9),
   runicSlates: z.record(z.string(), RunicSlateMetaSchema),
@@ -64,18 +106,30 @@ export const SpireDataSchema = z.object({
     arc_pylon: TerrainCardMetaSchema,
   }),
   events: z.record(z.string(), SpireEventTextSchema),
+  spire2PoolLevels: z.array(Spire2PoolLevelSchema).length(3),
+  waveScaling: SpireWaveScalingSchema,
+  spire2Economy: Spire2EconomySchema,
+  ascensionTuning: SpireAscensionTuningSchema,
 });
 
 export type SpireExpansionShapeData = z.infer<typeof SpireExpansionShapeSchema>;
 export type RunicSlateMetaData = z.infer<typeof RunicSlateMetaSchema>;
 export type TerrainCardMetaData = z.infer<typeof TerrainCardMetaSchema>;
 export type SpireEventTextData = z.infer<typeof SpireEventTextSchema>;
+export type Spire2PoolLevelData = z.infer<typeof Spire2PoolLevelSchema>;
+export type SpireWaveScalingData = z.infer<typeof SpireWaveScalingSchema>;
+export type Spire2EconomyData = z.infer<typeof Spire2EconomySchema>;
+export type SpireAscensionTuningData = z.infer<typeof SpireAscensionTuningSchema>;
 
 export interface ValidatedSpireData {
   expansionShapes: SpireExpansionShapeData[];
   runicSlates: Record<RunicSlateId, RunicSlateMetaData>;
   terrainCards: Record<Exclude<TerraformCardKind, 'checkpoint' | 'slate'>, TerrainCardMetaData>;
   events: Record<SpireEventId, SpireEventTextData>;
+  spire2PoolLevels: Spire2PoolLevelData[];
+  waveScaling: SpireWaveScalingData;
+  spire2Economy: Spire2EconomyData;
+  ascensionTuning: SpireAscensionTuningData;
 }
 
 const parsed = SpireDataSchema.parse(rawSpireData);
@@ -88,4 +142,8 @@ export const SPIRE_DATA: ValidatedSpireData = {
     TerrainCardMetaData
   >,
   events: parsed.events as Record<SpireEventId, SpireEventTextData>,
+  spire2PoolLevels: parsed.spire2PoolLevels,
+  waveScaling: parsed.waveScaling,
+  spire2Economy: parsed.spire2Economy,
+  ascensionTuning: parsed.ascensionTuning,
 };

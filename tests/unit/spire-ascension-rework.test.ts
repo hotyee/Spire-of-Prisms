@@ -46,7 +46,7 @@ describe('Spire 2.0 Ascension 1-10 rework', () => {
     expect(ASCENSIONS[7]!.description).toContain('停頓免疫');
   });
 
-  it('A1 applies exact +12% HP with zero hidden +8%/level stacking', () => {
+  it('A1 applies exact +16% HP with zero hidden +8%/level stacking', () => {
     const s0 = createSpireRunState(42, { schoolId: 'tinker', ascension: 0 });
     const s1 = createSpireRunState(42, { schoolId: 'tinker', ascension: 1 });
     const n0 = s0.spire!.graph.find((n) => n.floor === 0 && n.kind === 'combat')!;
@@ -61,7 +61,7 @@ describe('Spire 2.0 Ascension 1-10 rework', () => {
     s1.phase = 'PREP';
     expect(startWave(s0)).toBe(true);
     expect(startWave(s1)).toBe(true);
-    expect(s1.spawnQueue[0]!.hp).toBe(Math.round(n0.waveDef!.groups[0]!.hpPerUnit * 1.12));
+    expect(s1.spawnQueue[0]!.hp).toBe(Math.round(n0.waveDef!.groups[0]!.hpPerUnit * 1.16));
   });
 
   it('A2 adds +1 HERALD to Elite battles and excludes Boss battles in Spire 2.0', () => {
@@ -140,12 +140,12 @@ describe('Spire 2.0 Ascension 1-10 rework', () => {
     expect(sawEarlyBehavior).toBe(true);
   });
 
-  it('A6 boosts enemy baseSpeed by +8% and CHARGER speed cap to 100%', () => {
+  it('A6 boosts enemy baseSpeed by +12% and CHARGER speed cap to 100%', () => {
     const s5 = createSpireRunState(103, { schoolId: 'tinker', ascension: 5 });
     const s6 = createSpireRunState(103, { schoolId: 'tinker', ascension: 6 });
     const e5 = spawnEnemy(s5, 'GRUNT', 500);
     const e6 = spawnEnemy(s6, 'GRUNT', 500);
-    expect(e6.baseSpeed).toBeCloseTo(e5.baseSpeed * 1.08, 5);
+    expect(e6.baseSpeed).toBeCloseTo(e5.baseSpeed * 1.12, 5);
   });
 
   it('A7 reduces Spire 2.0 starting maxHp/hp from 15 to 12', () => {
@@ -157,14 +157,14 @@ describe('Spire 2.0 Ascension 1-10 rework', () => {
     expect(s7.hp).toBe(12);
   });
 
-  it('A8 grants Boss +15 armor, 6.0s yellow stun immunity (7.5s P3), and caps slate displacements at 1', () => {
+  it('A8 grants Boss +20 armor, 6.0s yellow stun immunity (7.5s P3), and caps slate displacements at 1', () => {
     const s0 = createSpireRunState(105, { schoolId: 'tinker', ascension: 0 });
     const s8 = createSpireRunState(105, { schoolId: 'tinker', ascension: 8 });
     s8.phase = 'COMBAT';
 
     const b0 = spawnEnemy(s0, 'BOSS_STONEHIDE', 10000);
     const b8 = spawnEnemy(s8, 'BOSS_STONEHIDE', 10000);
-    expect(b8.baseArmor).toBe(b0.baseArmor + 15);
+    expect(b8.baseArmor).toBe(b0.baseArmor + 20);
 
     const yellow = makeYellowTower();
     applySpire2ColorStatus(s8, yellow, b8, 100);
@@ -188,7 +188,7 @@ describe('Spire 2.0 Ascension 1-10 rework', () => {
     expect(b8.pathIndex).toBeGreaterThanOrEqual(prevIdx);
   });
 
-  it('A9 raises reroll base cost to 20G and reduces wave clearGold by 10%', () => {
+  it('A9 raises reroll base cost to 20G and reduces wave clearGold by 15%', () => {
     const s8 = createSpireRunState(42, { schoolId: 'tinker', ascension: 8 });
     const s9 = createSpireRunState(42, { schoolId: 'tinker', ascension: 9 });
     s8.freeRerollsLeftThisMap = 0;
@@ -198,10 +198,10 @@ describe('Spire 2.0 Ascension 1-10 rework', () => {
 
     const n8 = s8.spire!.graph.find((n) => n.floor === 0 && n.kind === 'combat')!;
     const n9 = s9.spire!.graph.find((n) => n.floor === 0 && n.kind === 'combat')!;
-    expect(n9.waveDef!.clearGold).toBe(Math.round(n8.waveDef!.clearGold * 0.9));
+    expect(n9.waveDef!.clearGold).toBe(Math.max(1, Math.round(n8.waveDef!.clearGold * 0.85)));
   });
 
-  it('A10 stacks +15% HP (1.288x total), rolls 1 boss affix per Act, and spawns +1 HERALD on Act 3 Boss', () => {
+  it('A10 stacks +22% HP (1.4152x total), rolls 1 boss affix per Act, and spawns +1 HERALD on Act 3 Boss', () => {
     const s10 = createSpireRunState(42, { schoolId: 'tinker', ascension: 10 });
     const validBossAffixes = new Set<SpireAffixId>([
       'armored',
@@ -220,14 +220,14 @@ describe('Spire 2.0 Ascension 1-10 rework', () => {
       expect(boss.waveDef!.summaryTag).toContain('·');
     }
 
-    // Verify 1.12 * 1.15 = 1.288x HP on normal wave
+    // Verify 1.16 * 1.22 = 1.4152x HP on normal wave
     const combat = s10.spire!.graph.find((n) => n.floor === 0 && n.kind === 'combat')!;
     s10.phase = 'PREP';
     s10.spire!.activeNodeId = combat.id;
     s10.wave = combat.waveDef!.waveNumber;
     s10.map.waves = [combat.waveDef!];
     expect(startWave(s10)).toBe(true);
-    expect(s10.spawnQueue[0]!.hp).toBe(Math.round(combat.waveDef!.groups[0]!.hpPerUnit * 1.12 * 1.15));
+    expect(s10.spawnQueue[0]!.hp).toBe(Math.round(combat.waveDef!.groups[0]!.hpPerUnit * 1.16 * 1.22));
 
     // Verify Act 3 Boss spawns immediately with +1 HERALD guard
     s10.spire!.act = 3;

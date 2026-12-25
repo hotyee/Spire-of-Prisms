@@ -1,4 +1,4 @@
-import { ECONOMY, ENEMY_META, GEM_COLORS, GEM_SPECS, LORDS_BY_ID, SOCKET_VALUES } from './data';
+import { ECONOMY, ENEMY_META, GEM_COLORS, GEM_SPECS, LORDS_BY_ID, SOCKET_VALUES, SPIRE_DATA } from './data';
 import { getAltarSlatePowerMult, getPrismWeaverRefractionProcMult, getSchoolTowerDamageMult } from './schools';
 import {
   getEmberCrucibleBonus,
@@ -108,7 +108,7 @@ export function spawnEnemy(
     maxHp: hp,
     baseSpeed:
       meta.baseSpeed *
-      (asc >= 6 ? 1.08 : 1.0) *
+      (asc >= 6 ? SPIRE_DATA.ascensionTuning.a6SpeedMult : 1.0) *
       spireAffix.speedMult *
       (state.relics.includes('S2R-B02') ? 1.18 : 1),
     baseArmor: Math.max(
@@ -116,7 +116,7 @@ export function spawnEnemy(
       meta.baseArmor +
         (state.map.modifier?.armorBonus ?? 0) +
         spireAffix.armorBonus +
-        (meta.isBoss && asc >= 8 ? 15 : 0) +
+        (meta.isBoss && asc >= 8 ? SPIRE_DATA.ascensionTuning.a8BossArmorBonus : 0) +
         (state.relics.includes('S2R-B04') ? 12 : 0),
     ),
     leakCost: meta.leakCost,

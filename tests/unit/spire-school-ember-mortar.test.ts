@@ -140,7 +140,7 @@ describe('Spire School: ember_mortar (熔核砲匠)', () => {
   });
 
   it('chains ember_crucible radius-2 resonance blasts, scales with S2R-E01, and stays school-isolated', () => {
-    expect(EMBER_MORTAR_CRUCIBLE_BONUS).toBe(0.3);
+    expect(EMBER_MORTAR_CRUCIBLE_BONUS).toBe(0.24);
     expect(EMBER_MORTAR_MAX_CHAINS).toBe(3);
     expect(EMBER_MORTAR_MAX_HITS_PER_ENEMY).toBe(2);
 

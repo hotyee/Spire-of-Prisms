@@ -72,7 +72,7 @@ describe('Spire 2.0 M9-B: 20 school-specific relics (4 schools x 5)', () => {
 
   it('evaluates all 5 Prism Lens relics (S2R-L01..L05)', () => {
     const s = createSpireRunState(2, { spire2Mode: true, schoolId: 'prism_lens' });
-    expect(getPrismLensBounceBonus(s)).toBe(0.25);
+    expect(getPrismLensBounceBonus(s)).toBe(0.3);
     expect(getPrismLensMaxBounces(s)).toBe(4);
     expect(getPrismLensMaxHitsPerEnemy(s)).toBe(3);
     expect(hasPrismLensEndpointPulse(s)).toBe(false);

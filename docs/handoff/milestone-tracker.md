@@ -39,11 +39,12 @@
 | **Spire 2.0 Ascension 1–10 全面重做（#1）**（插單） | 拔除隱藏 `1+asc×0.08` 疊乘；A1–A10 全對齊營地、黑市、詞綴、黃晶停頓、空間石板位移上限、Boss 詞綴與 15 HP；營地 UI 動態顯示 `+5/+3` | PR `#153` `8664e04` | ✅ 完成 | `CONFIG_HASH 97650799`；L1–L5 CI 全綠（A0 `68%` / A5 `64%` / A10 `35%`） |
 | **極簡 4 節點星盤瘦身（第一步）**（插單） | 退役 `shrine`/`event`/`campfire`，僅留 `combat`/`elite`/`shop`/`boss`；停用黑市手牌服務；`A3`/`S2R-B01`/`S2R-C06`/`S2R-C10` 改接黑市；舊存檔自動遷移 | Spec `spire-4node-map-streamline.md`；PR `#154` `e8321b8` | ✅ 完成 | `CONFIG_HASH 5518e542`；L1–L5 CI 全綠（舊 Bot A0 `83%` / A5 `70%` / A10 `56%`） |
 | **強 Bot v2 ＋ 6 流派×Ascension 矩陣（第二步）**（插單） | 升級啟發式 Bot v2（智慧鑲嵌／折光覆寫／付費重骰／擊殺帶選點／Spire 2.0 遺物評分／流派機關放置與搬移），新增 `test:balance:matrix` 並行矩陣腳本（零 `src/` 改動） | Spec `spire-bot-v2-and-matrix.md`；PR `#155` `af02df2` | ✅ 完成 | `CONFIG_HASH 5518e542`；Bot v2 A0 `96.5%`；6 流派矩陣 A0 `97.5%`／A5 `84.2%`／A10 `72.5%` |
-| **普通與菁英關結構重構（第三步-A）**（插單） | 5 陣型拉開差異、菁英單／雙指揮官＋3 怪種聯動編制、修復 `rally` 空詞綴與 `rich`、新增 `synchronized`／`heavy_leak`、Act 1 F3 提前解鎖剋制怪與 Act 2–3 三怪種普通軍團 | Spec `spire-encounter-overhaul.md`；分支 `feat/spire-encounter-overhaul` | ⏳ 待審（完整 QA） | `CONFIG_HASH 5518e542`（註：不含 `spire-encounters.json`）；A0 `93.3%`／A5 `85.8%`／A10 `69.2%`（`A10 NBoss% 24.5%→34.9%`） |
+| **普通與菁英關結構重構（第三步-A）**（插單） | 5 陣型拉開差異、菁英單／雙指揮官＋3 怪種聯動編制、修復 `rally` 空詞綴與 `rich`、新增 `synchronized`／`heavy_leak`、Act 1 F3 提前解鎖剋制怪與 Act 2–3 三怪種普通軍團 | Spec `spire-encounter-overhaul.md`；PR `#156` `efb109d` | ✅ 完成 | L1–L4 CI 全綠；A0 `93.3%`／A5 `85.8%`／A10 `69.2%`（`A10 NBoss% 24.5%→34.9%`） |
+| **難度／抽池／經濟／Ascension 資料化校準（第三步-B）**（插單） | 抽池／波次／經濟／Ascension 移入 `spire.json`（Zod）並將 `spire`／`spireEncounters` 納入 `CONFIG_HASH`；零噁心調校抽池、坡度、擊殺與過關金幣、A1/A6/A8/A9/A10 與 4 流派微調 | Spec `spire-difficulty-and-pacing-calibration.md`；分支 `feat/spire-difficulty-calibration` | ⏳ 待審（完整 QA） | `CONFIG_HASH b8f18716`；`test:balance` A0 `69%`（色差 `11.65%`）；矩陣 A0 `71.7%`／A5 `60.8%`／A10 `29.2%` |
 | **Spire M8+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
 
 > **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。
-> **平衡鎖定**：現行 `CONFIG_HASH 5518e542`（第三步-A 矩陣 `N=20/cell`：A0 `93.3%` / A5 `85.8%` / A10 `69.2%`，`A10 NBoss% 34.9%`；`test:balance` A0 `N=200`：`97.5%` / `avgKills 501.5`；前代 PR #155：A0 `97.5%` / A5 `84.2%` / A10 `72.5%`）。
+> **平衡鎖定**：現行 `CONFIG_HASH b8f18716`（第三步-B：`test:balance` A0 `N=200` `69%` / 色差 `11.65%` / `monkey 0%`；矩陣 `N=20/cell`：A0 `71.7%` / A5 `60.8%` / A10 `29.2%`；三階段軌跡：PR #155 `97.5/84.2/72.5%` → PR #156 `93.3/85.8/69.2%` → Step 3B `71.7/60.8/29.2%`）。
 
 ---
 

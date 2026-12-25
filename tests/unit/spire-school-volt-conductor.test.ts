@@ -140,7 +140,7 @@ describe('Spire School: volt_conductor (雷脈導師)', () => {
   });
 
   it('relays yellow arcs through arc_pylon, extends range, resets decay, boosts dmg, and stays school-isolated', () => {
-    expect(VOLT_CONDUCTOR_PYLON_BONUS).toBe(0.2);
+    expect(VOLT_CONDUCTOR_PYLON_BONUS).toBe(0.15);
     expect(VOLT_CONDUCTOR_PYLON_RANGE).toBe(3);
     expect(VOLT_CONDUCTOR_MAX_PYLON_HOPS).toBe(3);
 

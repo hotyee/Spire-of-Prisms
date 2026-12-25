@@ -385,12 +385,21 @@ function buildSpireWaveDef(
   const globalFloor = (act - 1) * floorsPerAct + floor + 1; // 1..21 in Spire 2.0 (7/act), 1..27 in legacy 9/act
   const affixHpMult = affixes.reduce((acc, a) => acc * SPIRE_AFFIX_META[a].hpMult, 1);
   const affixGoldMult = affixes.reduce((acc, a) => acc * SPIRE_AFFIX_META[a].goldMult, 1);
-  const ascGoldMult = ascension >= 9 ? 0.9 : 1.0;
+  const ws = SPIRE_DATA.waveScaling;
+  const ec = SPIRE_DATA.spire2Economy;
+  const ascGoldMult = ascension >= 9 ? SPIRE_DATA.ascensionTuning.a9ClearGoldMult : 1.0;
 
-  const actHpMult = act === 3 ? 1.42 : act === 2 ? 1.15 : 1.0;
-  const baseHp = Math.round(92 * Math.pow(1.255, globalFloor - 1) * actHpMult * affixHpMult);
-  const clearGold = Math.round(
-    (18 + globalFloor * 2 + (kind === 'elite' ? 24 : kind === 'boss' ? 45 : 0)) * affixGoldMult * ascGoldMult,
+  const actHpMult = ws.actHpMult[act - 1]!;
+  const baseHp = Math.round(ws.baseHp * Math.pow(ws.hpExp, globalFloor - 1) * actHpMult * affixHpMult);
+  const clearGold = Math.max(
+    1,
+    Math.round(
+      (ec.clearGoldBase +
+        globalFloor * ec.clearGoldPerFloor +
+        (kind === 'elite' ? ec.clearGoldEliteBonus : kind === 'boss' ? ec.clearGoldBossBonus : 0)) *
+        affixGoldMult *
+        ascGoldMult,
+    ),
   );
   const affixSummary = affixes.map((a) => SPIRE_AFFIX_META[a].label).join(' · ');
   const patternLabel = SPIRE_PACING_META[pattern].label;
@@ -399,7 +408,7 @@ function buildSpireWaveDef(
     const bossPool = ACT_BOSS_POOLS[act];
     const bossMeta = bossPool.find((b) => b.archetype === archetypes[0]) ?? bossPool[0]!;
     const escortArch = archetypes[1] ?? bossMeta.escort;
-    const bossHp = Math.round(baseHp * 12);
+    const bossHp = Math.round(baseHp * ws.bossHpMult);
     return {
       waveNumber: globalFloor,
       title: `Act ${act} Boss · ${bossMeta.name}`,
@@ -426,7 +435,7 @@ function buildSpireWaveDef(
   const secondaries = archetypes.slice(1);
   const baseCount = kind === 'elite' ? 12 + act * 2 : 12 + Math.floor(floor * 0.8) + (act - 1) * 2;
   const primaryTotal = primary === 'SWARM' ? baseCount + 6 : baseCount;
-  const unitHp = Math.round(baseHp * (kind === 'elite' ? 1.58 : 1.0));
+  const unitHp = Math.round(baseHp * (kind === 'elite' ? ws.eliteHpMult : 1.0));
   const primaryHp = primary === 'SWARM' ? Math.round(unitHp * 0.55) : unitHp;
   const groups: WaveDef['groups'] = [];
 
@@ -1097,7 +1106,7 @@ export function handleSpireWaveClear(
   }
 
   if (activeNode?.rewardKind === 'gold') {
-    state.gold += 25 + sp.act * 10;
+    state.gold += SPIRE_DATA.spire2Economy.goldRewardBase + sp.act * SPIRE_DATA.spire2Economy.goldRewardPerAct;
   } else if (activeNode?.rewardKind === 'gem') {
     const color = withRng(state, (r) => PRIMARY_GEM_COLORS[Math.floor(r.next() * PRIMARY_GEM_COLORS.length)]!);
     const tier: GemTier = sp.act === 1 ? 2 : sp.act === 2 ? 3 : 4;

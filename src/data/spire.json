@@ -99,7 +99,7 @@
     "ember_crucible": {
       "name": "🔥 炎心爐",
       "badge": "🔥",
-      "description": "阻擋地面怪；紅寶石塔可主動引爆並連鎖半徑 2 格熔核共振（+30% 傷，備戰期可免費搬移）",
+      "description": "阻擋地面怪；紅寶石塔可主動引爆並連鎖半徑 2 格熔核共振（+24% 傷，備戰期可免費搬移）",
       "charges": 1
     },
     "arc_pylon": {
@@ -349,5 +349,45 @@
         "dir": "W"
       }
     }
-  ]
+  ],
+  "spire2PoolLevels": [
+    {
+      "level": 1,
+      "upgradeCost": 0,
+      "odds": [62, 34, 4, 0, 0]
+    },
+    {
+      "level": 2,
+      "upgradeCost": 0,
+      "odds": [24, 56, 20, 0, 0]
+    },
+    {
+      "level": 3,
+      "upgradeCost": 0,
+      "odds": [4, 42, 44, 10, 0]
+    }
+  ],
+  "waveScaling": {
+    "baseHp": 108,
+    "hpExp": 1.262,
+    "actHpMult": [1.0, 1.18, 1.48],
+    "eliteHpMult": 1.66,
+    "bossHpMult": 10.6
+  },
+  "spire2Economy": {
+    "flawlessGold": 10,
+    "clearGoldBase": 14,
+    "clearGoldPerFloor": 1.6,
+    "clearGoldEliteBonus": 18,
+    "clearGoldBossBonus": 35,
+    "goldRewardBase": 20,
+    "goldRewardPerAct": 8
+  },
+  "ascensionTuning": {
+    "a1HpMult": 1.16,
+    "a6SpeedMult": 1.12,
+    "a8BossArmorBonus": 20,
+    "a9ClearGoldMult": 0.85,
+    "a10HpMult": 1.22
+  }
 }
