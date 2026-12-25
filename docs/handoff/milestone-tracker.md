@@ -36,11 +36,12 @@
 | **方案 A 跨章節步長＋凍結／真傷清理**（插單） | 修正 `buildSpireWaveDef` 改用 `floorsPerAct`（消除跳 2 層斷層）；Spire 2.0 封鎖舊 `RL-18`、`BOSS_PALEASTRAL` 改 `stunRemaining`、黃晶停頓互動 `PHASER`／`BOSS_PRISMDEVOURER`；清理過時文案 | PR `#150` `8bdb68d` | ✅ 完成 | `CONFIG_HASH b335bced`；L1–L4 CI 全綠（`91%`） |
 | **怪物七色軟剋制深化 × 新怪 × 新詞綴（#3 PR-A）**（插單） | 紅 `2×` 燒盾、橙無視護盾、藍重置加速、`JUGGER` 硬化／紫清空；新增 `CHANTER`、`PRISM_SHELL`、`hardened_carapace`、`kinetic_rush`、3 軍團；校準坡度 `1.255`＋`1/1.15/1.42`；補齊 PR #149 黃金截圖與 E2E | PR `#151` `be9b94d` | ✅ 完成 | `CONFIG_HASH 558d12fb`；L1–L5 CI 全綠（`68%` / 色差 `4.32%`） |
 | **新怪立繪打包與狀態疊加視覺（#3 PR-B）**（插單） | 打包 `CHANTER`／`PRISM_SHELL` 2.5D 立繪進 `enemies-atlas.webp`；PixiJS＋Canvas2D 補齊詠唱進度環、稜鏡結晶環、硬化護甲菱點與易傷穿盾框；擴充 M3.16 E2E | PR `#152` `3f54b06` | ✅ 完成 | `CONFIG_HASH 558d12fb`；L1/L2/L5 CI 全綠 |
-| **Spire 2.0 Ascension 1–10 全面重做（#1）**（插單） | 拔除隱藏 `1+asc×0.08` 疊乘；A1–A10 全對齊營地、黑市、詞綴、黃晶停頓、空間石板位移上限、Boss 詞綴與 15 HP；營地 UI 動態顯示 `+5/+3` | Spec `spire-ascension-rework.md`；分支 `feat/spire2-ascension-rework` | ⏳ 待審（完整 QA） | `CONFIG_HASH 97650799`；L1–L4 ✅（A0 `68%` / A5 `64%` / A10 `35%`） |
+| **Spire 2.0 Ascension 1–10 全面重做（#1）**（插單） | 拔除隱藏 `1+asc×0.08` 疊乘；A1–A10 全對齊營地、黑市、詞綴、黃晶停頓、空間石板位移上限、Boss 詞綴與 15 HP；營地 UI 動態顯示 `+5/+3` | PR `#153` `8664e04` | ✅ 完成 | `CONFIG_HASH 97650799`；L1–L5 CI 全綠（A0 `68%` / A5 `64%` / A10 `35%`） |
+| **極簡 4 節點星盤瘦身（第一步）**（插單） | 退役 `shrine`/`event`/`campfire`，僅留 `combat`/`elite`/`shop`/`boss`；停用黑市手牌服務；`A3`/`S2R-B01`/`S2R-C06`/`S2R-C10` 改接黑市；舊存檔自動遷移 | Spec `spire-4node-map-streamline.md`；分支 `feat/spire-4node-map-streamline` | ⏳ 待審（完整 QA） | `CONFIG_HASH 5518e542`；L1–L4 ✅（A0 `83%` / A5 `70%` / A10 `56%`） |
 | **Spire M8+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
 
 > **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。
-> **平衡鎖定**：現行 `CONFIG_HASH 97650799`（`feat/spire2-ascension-rework` A0 `68%` / A5 `64%` / A10 `35%`；前代 `3f54b06` `68%` / `558d12fb`）。
+> **平衡鎖定**：現行 `CONFIG_HASH 5518e542`（`feat/spire-4node-map-streamline` A0 `83%` / A5 `70%` / A10 `56%`；前代 `8664e04` `68%` / `97650799`）。
 
 ---
 

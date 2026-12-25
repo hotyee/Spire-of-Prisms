@@ -12,6 +12,7 @@ import {
   createTerraformCard,
   deserializeState,
   dispatchCommand,
+  generateTerraformChoices,
   getTowerAttackSpeed,
   getTowerBaseDamage,
   getTowerEffectiveRange,
@@ -52,7 +53,7 @@ function addTestTower(
   return tower;
 }
 
-test('M3: Spire starts with starter terraformHand and Shrine 3-choice draft works', () => {
+test('M3: Spire starts with starter terraformHand and rejects retired shrine node while draft helper stays safe', () => {
   const state = createSpireRunState(20260301);
   assert.ok(state.spire);
   assert.equal(state.spire.terraformHand.length, 3);
@@ -60,13 +61,15 @@ test('M3: Spire starts with starter terraformHand and Shrine 3-choice draft work
   assert.equal(state.spire.terraformHand[1]!.kind, 'checkpoint');
   assert.equal(state.spire.terraformHand[2]!.kind, 'slate');
 
-  // Force a shrine node to be selectable and test 3-choice draft
+  // Retired shrine node is rejected by selectSpireNode
   const f0 = state.spire.graph.find((n) => n.floor === 0)!;
   f0.kind = 'shrine';
-  assert.equal(dispatchCommand(state, { type: 'SELECT_SPIRE_NODE', nodeId: f0.id }), true);
-  assert.equal(state.spire.pendingShrineChoices?.length, 3);
+  assert.equal(dispatchCommand(state, { type: 'SELECT_SPIRE_NODE', nodeId: f0.id }), false);
+  assert.equal(state.spire.pendingShrineChoices, undefined);
   assert.equal(state.spire.totalFloorsCleared, 0);
 
+  // Underlying pickSpireShrineCard helper remains safe if called directly with pending choices
+  state.spire.pendingShrineChoices = generateTerraformChoices(state, 3);
   const handBefore = state.spire.terraformHand.length;
   assert.equal(pickSpireShrineCard(state, 1), true);
   assert.equal(state.spire.pendingShrineChoices, undefined);

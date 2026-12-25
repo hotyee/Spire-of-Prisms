@@ -71,6 +71,11 @@ export function getGoldenWeightInterest(state: GameState): number {
   return state.gold >= 60 ? 12 : 0;
 }
 
+/** Black market repair pack heal amount (Spire 2.0: +5 HP, reduced to +3 HP at Ascension 3+). */
+export function getSpire2ShopHealAmount(state: GameState): number {
+  return state.runConfig.ascension >= 3 ? 3 : 5;
+}
+
 /** Black market price multiplier (Ascension 4+: +20% surcharge). */
 export function getBlackMarketPriceMult(state: GameState): number {
   return state.runConfig.ascension >= 4 ? 1.2 : 1;
@@ -81,9 +86,14 @@ export function getFlawlessRelicExtraGold(state: GameState): number {
   return hasS2Relic(state, 'S2R-C09') ? 15 : 0;
 }
 
-/** S2R-C10 古塔拓印: halves copy-card service cost in black market. */
-export function getCopyCardPriceMult(state: GameState): number {
+/** S2R-C10 古塔拓印: halves Black Market spatial slate prices. */
+export function getBlackMarketSlatePriceMult(state: GameState): number {
   return hasS2Relic(state, 'S2R-C10') ? 0.5 : 1;
+}
+
+/** Legacy alias for S2R-C10 price multiplier. */
+export function getCopyCardPriceMult(state: GameState): number {
+  return getBlackMarketSlatePriceMult(state);
 }
 
 /** S2R-C10 古塔拓印: +1 extra slate/terrain slot in black market. */
@@ -114,13 +124,17 @@ export function getOuterRingEffectMult(state: GameState, isOuterRing: boolean): 
 
 // --- 4 Chapter Boss Sigil Helpers (S2R-B01..B04) ---
 
-/** S2R-B01 裂光王冠: +35G at floor start; disables campfire healing. */
+/** S2R-B01 裂光王冠: +35G at floor start; disables Black Market repair healing. */
 export function getCrownFloorStartGold(state: GameState): number {
   return hasS2Relic(state, 'S2R-B01') ? 35 : 0;
 }
 
-export function isCampfireHealBlocked(state: GameState): boolean {
+export function isShopHealBlocked(state: GameState): boolean {
   return hasS2Relic(state, 'S2R-B01');
+}
+
+export function isCampfireHealBlocked(state: GameState): boolean {
+  return isShopHealBlocked(state);
 }
 
 /** S2R-B02 無盡日晷: +40% altar slate potency, -20% path slate pulse cooldown; +18% enemy speed. */

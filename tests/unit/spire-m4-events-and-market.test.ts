@@ -41,29 +41,22 @@ test('M4: All 10 Astral Narrative Events execute both risky and safe choices cle
   }
 });
 
-test('M4: Selecting event node opens pendingEventId, enforces resource guards, and survives Save/Load', () => {
+test('M4: Selecting retired event node is rejected, and legacy event saves migrate cleanly to shop', () => {
   const state = createSpireRunState(20260403);
   const f0 = state.spire!.graph.find((n) => n.floor === 0)!;
   f0.kind = 'event';
 
-  assert.equal(dispatchCommand(state, { type: 'SELECT_SPIRE_NODE', nodeId: f0.id }), true);
-  assert.ok(state.spire!.pendingSpire2EventId ?? state.spire!.pendingEventId, 'Event node should set pendingSpire2EventId');
+  assert.equal(dispatchCommand(state, { type: 'SELECT_SPIRE_NODE', nodeId: f0.id }), false);
+  assert.equal(state.spire!.pendingSpire2EventId, undefined);
+  assert.equal(state.spire!.pendingEventId, undefined);
   assert.equal(state.spire!.totalFloorsCleared, 0);
 
-  // Force gold-gated event with insufficient gold -> choice 0 rejected
-  state.spire!.pendingSpire2EventId = undefined;
+  // Legacy save with pendingEventId and event node is sanitized on load
   state.spire!.pendingEventId = 'shattered_obelisk';
-  state.gold = 10;
-  assert.equal(dispatchCommand(state, { type: 'RESOLVE_SPIRE_EVENT', choiceIndex: 0 }), false);
-  assert.equal(state.spire!.pendingEventId, 'shattered_obelisk');
-
-  // Save/Load round-trip preserves pendingEventId
   const saved = serializeState(state);
   const restored = deserializeState(saved);
-  assert.equal(restored.spire?.pendingEventId, 'shattered_obelisk');
-  assert.equal(dispatchCommand(restored, { type: 'RESOLVE_SPIRE_EVENT', choiceIndex: 1 }), true);
-  assert.equal(restored.gold, 40);
-  assert.equal(restored.spire?.totalFloorsCleared, 1);
+  assert.equal(restored.spire?.pendingEventId, undefined);
+  assert.equal(restored.spire?.graph.find((n) => n.id === f0.id)?.kind, 'shop');
   assertInvariants(restored);
 });
 

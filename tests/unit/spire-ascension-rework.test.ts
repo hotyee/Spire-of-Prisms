@@ -3,18 +3,18 @@ import { applySpire2ColorStatus, spawnEnemy } from '../../src/core/combat';
 import { ASCENSIONS } from '../../src/core/data';
 import { hexKey } from '../../src/core/hex';
 import {
+  buyShopItem,
   createSpireRunState,
   generateSpireActGraph,
   getBlackMarketPriceMult,
   getMarketCopyCost,
   getMarketUpgradeCost,
   getRerollBaseCost,
-  getSpire2CampfireHealAmount,
-  resolveSpire2Campfire,
+  getSpire2ShopHealAmount,
   SPIRE2_FLOORS_PER_ACT,
   startWave,
 } from '../../src/core/simulation';
-import { stepCombatTick } from '../../src/core/waves';
+import { openSpireRewardDraft, stepCombatTick } from '../../src/core/waves';
 import type { SpireAffixId, Tower } from '../../src/core/types';
 
 function makeYellowTower(id = 1): Tower {
@@ -40,7 +40,7 @@ function makeYellowTower(id = 1): Tower {
 describe('Spire 2.0 Ascension 1-10 rework', () => {
   it('defines 10 ordered Spire 2.0 ascension entries in meta.json', () => {
     expect(ASCENSIONS.map((a) => a.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    expect(ASCENSIONS[2]!.description).toContain('星火營地');
+    expect(ASCENSIONS[2]!.description).toContain('稜鏡黑市修復包');
     expect(ASCENSIONS[3]!.description).toContain('稜鏡黑市');
     expect(ASCENSIONS[6]!.description).toContain('15 → 12');
     expect(ASCENSIONS[7]!.description).toContain('停頓免疫');
@@ -89,18 +89,22 @@ describe('Spire 2.0 Ascension 1-10 rework', () => {
     expect(s2.spawnQueue.filter((q) => q.archetype === 'HERALD').length).toBe(bossBaseHeralds);
   });
 
-  it('A3 reduces Spire 2.0 campfire rest heal from +5 to +3 HP', () => {
+  it('A3 reduces Spire 2.0 Black Market repair heal from +5 to +3 HP', () => {
     const s2 = createSpireRunState(101, { schoolId: 'tinker', ascension: 2 });
     const s3 = createSpireRunState(101, { schoolId: 'tinker', ascension: 3 });
-    expect(getSpire2CampfireHealAmount(s2)).toBe(5);
-    expect(getSpire2CampfireHealAmount(s3)).toBe(3);
+    expect(getSpire2ShopHealAmount(s2)).toBe(5);
+    expect(getSpire2ShopHealAmount(s3)).toBe(3);
 
     s3.hp = 6;
-    expect(resolveSpire2Campfire(s3, 'rest')).toBe(true);
+    s3.gold = 300;
+    openSpireRewardDraft(s3, 'shop');
+    const healIdx = s3.rewardDraft!.shop!.items.findIndex((i) => i.kind === 'heal');
+    expect(healIdx).toBeGreaterThanOrEqual(0);
+    expect(buyShopItem(s3, healIdx)).toBe(true);
     expect(s3.hp).toBe(9);
   });
 
-  it('A4 applies +20% surcharge to black market prices and services', () => {
+  it('A4 applies +20% surcharge to black market prices', () => {
     const s3 = createSpireRunState(102, { schoolId: 'tinker', ascension: 3 });
     const s4 = createSpireRunState(102, { schoolId: 'tinker', ascension: 4 });
     expect(getBlackMarketPriceMult(s3)).toBe(1);

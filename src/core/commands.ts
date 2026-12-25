@@ -27,11 +27,6 @@ import {
 import { chooseSpireExpansion, leaveSpireShop, resolveSpireCampfire, selectSpireNode } from './spire';
 import { resolveSpireEvent } from './spire-events';
 import { moveSchoolFixture, pickSculptorCard, rotatePrism } from './schools';
-import {
-  copyTerraformCardInMarket,
-  removeTerraformCardInMarket,
-  upgradeTerraformCardInMarket,
-} from './spire2-events';
 import { applyTerraformCard, moveSlate, pickSpireShrineCard } from './terraform';
 import type { GameState, HexCoord, RunConfigInput, SpireCampfireChoice, SpireShapeId, TargetingMode } from './types';
 import {
@@ -133,14 +128,9 @@ export function dispatchCommand(state: GameState, cmd: GameCommand): boolean {
     case 'LEAVE_SPIRE_SHOP':
       return leaveSpireShop(state);
     case 'MARKET_COPY_CARD':
-      if (state.phase !== 'REWARD' || !state.rewardDraft?.shop) return false;
-      return copyTerraformCardInMarket(state, cmd.cardUid);
     case 'MARKET_UPGRADE_CARD':
-      if (state.phase !== 'REWARD' || !state.rewardDraft?.shop) return false;
-      return upgradeTerraformCardInMarket(state, cmd.cardUid);
     case 'MARKET_REMOVE_CARD':
-      if (state.phase !== 'REWARD' || !state.rewardDraft?.shop) return false;
-      return removeTerraformCardInMarket(state, cmd.cardUid);
+      return false;
     case 'APPLY_TERRAFORM_CARD':
       return applyTerraformCard(state, cmd.cardUid, cmd.coord, cmd.insertIndex);
     case 'PLACE_CANDIDATE':

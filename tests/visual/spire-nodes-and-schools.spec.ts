@@ -53,65 +53,76 @@ async function dispatchTouchTap(page: Page, clientX: number, clientY: number, po
 }
 
 test.describe('Spire 2.0 Non-Combat Nodes, 4 Schools, Terraform & Meta E2E', () => {
-  test('Non-combat nodes: campfire 4-pick-1, shrine 3-pick-1, and Spire 2.0 dynamic event resolve cleanly', async ({
+  test('4-node Spire map shows only combat/elite/shop/boss and Black Market removes hand-card services', async ({
     page,
   }) => {
     const errors = await openTestMode(page, '&renderer=canvas2d');
 
-    // 1. Campfire 4-pick-1 (rest / upgrade / copy / salvage)
+    // 1. Verify Spire map contains zero retired node labels
+    await page.evaluate((seed) => {
+      window.__GAME_DRIVER__!.startSpireRun(seed, { lordId: 'architect', ascension: 0 });
+    }, SEED);
+
+    const mapOverlay = page.locator('#spire-map-overlay');
+    await expect(mapOverlay).toBeVisible();
+    await expect(mapOverlay).not.toContainText('祭壇');
+    await expect(mapOverlay).not.toContainText('奇遇');
+    await expect(mapOverlay).not.toContainText('營地');
+
+    // 2. Open a Black Market shop node at A0 -> +5 repair pack, zero hand-card service buttons
     await page.evaluate((seed) => {
       const drv = window.__GAME_DRIVER__!;
       drv.startSpireRun(seed, { lordId: 'architect', ascension: 0 });
       const raw = window.localStorage.getItem('spire_of_prisms_v1_active_run')!;
-      const parsed = JSON.parse(raw) as { state: { spire: { pendingCampfire?: boolean } } };
-      parsed.state.spire.pendingCampfire = true;
+      const parsed = JSON.parse(raw) as {
+        state: { gold: number; hp: number; spire: { graph: Array<{ id: string; floor: number; kind: string }> } };
+      };
+      parsed.state.gold = 300;
+      parsed.state.hp = 8;
+      const f0 = parsed.state.spire.graph.find((n) => n.floor === 0)!;
+      f0.kind = 'shop';
       window.localStorage.setItem('spire_of_prisms_v1_active_run', JSON.stringify(parsed));
       drv.continueSavedRun();
+      drv.dispatch({ type: 'SELECT_SPIRE_NODE', nodeId: f0.id });
     }, SEED);
 
-    await expect(page.locator('#spire-map-overlay')).toBeVisible();
-    await expect(page.locator('[data-campfire="rest"]')).toBeVisible();
-    await expect(page.locator('[data-campfire="upgrade"]')).toBeVisible();
-    await expect(page.locator('[data-campfire="copy"]')).toBeVisible();
-    await expect(page.locator('[data-campfire="salvage"]')).toBeVisible();
-    await page.locator('[data-campfire="salvage"]').click();
-    await expect(page.locator('[data-campfire="salvage"]')).toHaveCount(0);
+    await expect(page.locator('#btn-leave-spire-shop')).toBeVisible();
+    await expect(page.locator('[data-market-copy]')).toHaveCount(0);
+    await expect(page.locator('[data-market-upg]')).toHaveCount(0);
+    await expect(page.locator('[data-market-rm]')).toHaveCount(0);
+    await expect(page.locator('[data-buy-shop]', { hasText: '+5' })).toBeVisible();
 
-    // 2. Shrine 3-pick-1
-    await page.evaluate(() => {
+    // Leaving shop returns cleanly to Spire map
+    await page.locator('#btn-leave-spire-shop').click();
+    await expect(mapOverlay).toBeVisible();
+
+    // 3. Verify A3 displays +3 repair pack and S2R-B01 disables healing
+    await page.evaluate((seed) => {
       const drv = window.__GAME_DRIVER__!;
+      drv.startSpireRun(seed, { lordId: 'architect', ascension: 3 });
       const raw = window.localStorage.getItem('spire_of_prisms_v1_active_run')!;
       const parsed = JSON.parse(raw) as {
-        state: { spire: { pendingShrineChoices?: Array<Record<string, unknown>> } };
+        state: {
+          gold: number;
+          hp: number;
+          relics: string[];
+          spire: { graph: Array<{ id: string; floor: number; kind: string }> };
+        };
       };
-      parsed.state.spire.pendingShrineChoices = [
-        { uid: 'sh1', kind: 'slate', slateId: 'slate_repulse', name: '震盪回推板', badge: '💨', description: '測試石板卡 1' },
-        { uid: 'sh2', kind: 'slate', slateId: 'slate_vortex', name: '引力漩渦板', badge: '🌀', description: '測試石板卡 2' },
-        { uid: 'sh3', kind: 'slate', slateId: 'slate_stasis', name: '凝時沙漏板', badge: '⏳', description: '測試石板卡 3' },
-      ];
+      parsed.state.gold = 300;
+      parsed.state.hp = 8;
+      parsed.state.relics.push('S2R-B01');
+      const f0 = parsed.state.spire.graph.find((n) => n.floor === 0)!;
+      f0.kind = 'shop';
       window.localStorage.setItem('spire_of_prisms_v1_active_run', JSON.stringify(parsed));
       drv.continueSavedRun();
-    });
-    await expect(page.locator('[data-shrine-idx]')).toHaveCount(3);
-    await page.locator('[data-shrine-idx="0"]').click();
-    await expect(page.locator('[data-shrine-idx]')).toHaveCount(0);
+      drv.dispatch({ type: 'SELECT_SPIRE_NODE', nodeId: f0.id });
+    }, SEED);
 
-    // 3. Spire 2.0 dynamic event (s2e_forgotten_anvil -> choice 1 grants +35G)
-    const goldBefore = await page.evaluate(() => {
-      const drv = window.__GAME_DRIVER__!;
-      const raw = window.localStorage.getItem('spire_of_prisms_v1_active_run')!;
-      const parsed = JSON.parse(raw) as {
-        state: { gold: number; spire: { pendingSpire2EventId?: string } };
-      };
-      parsed.state.spire.pendingSpire2EventId = 's2e_forgotten_anvil';
-      window.localStorage.setItem('spire_of_prisms_v1_active_run', JSON.stringify(parsed));
-      drv.continueSavedRun();
-      return parsed.state.gold;
-    });
-    await expect(page.locator('[data-event-idx="1"]')).toBeVisible();
-    await page.locator('[data-event-idx="1"]').click();
-    await expect(page.locator('[data-event-idx]')).toHaveCount(0);
-    await expect(page.locator('#hud-gold')).toContainText(String(goldBefore + 35));
+    const a3HealBtn = page.locator('[data-buy-shop]', { hasText: '+3' });
+    await expect(a3HealBtn).toBeVisible();
+    await expect(a3HealBtn).toBeDisabled();
+    await expect(a3HealBtn).toContainText('禁用');
 
     expect(errors).toEqual([]);
   });
