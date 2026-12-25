@@ -379,6 +379,7 @@ export {
   copyTerraformCardInMarket,
   getMarketCopyCost,
   getMarketUpgradeCost,
+  getSpire2CampfireHealAmount,
   pickSpire2EventForNode,
   removeTerraformCardInMarket,
   resolveSpire2Campfire,

@@ -71,9 +71,9 @@ export function getGoldenWeightInterest(state: GameState): number {
   return state.gold >= 60 ? 12 : 0;
 }
 
-/** S2R-C05 黃金砝碼: black market price multiplier (no surcharge after rework). */
-export function getBlackMarketPriceMult(_state: GameState): number {
-  return 1;
+/** Black market price multiplier (Ascension 4+: +20% surcharge). */
+export function getBlackMarketPriceMult(state: GameState): number {
+  return state.runConfig.ascension >= 4 ? 1.2 : 1;
 }
 
 /** S2R-C09 血色星軌: extra +15G on flawless wave clear. */

@@ -284,13 +284,17 @@ export function removeTerraformCardInMarket(state: GameState, cardUid: string): 
 
 export type Spire2CampfireChoice = 'rest' | 'upgrade' | 'copy' | 'salvage';
 
+export function getSpire2CampfireHealAmount(state: GameState): number {
+  return state.runConfig.ascension >= 3 ? 3 : 5;
+}
+
 export function resolveSpire2Campfire(state: GameState, choice: Spire2CampfireChoice): boolean {
   const sp = state.spire;
   if (!sp) return false;
 
   if (choice === 'rest') {
     if (isCampfireHealBlocked(state)) return false; // S2R-B01 裂光王冠
-    state.hp = Math.min(state.maxHp, state.hp + 5);
+    state.hp = Math.min(state.maxHp, state.hp + getSpire2CampfireHealAmount(state));
   } else if (choice === 'upgrade') {
     const target = getFirstModifiableCard(sp.terraformHand);
     if (target) {

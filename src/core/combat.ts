@@ -1196,7 +1196,14 @@ export function applySpire2ColorStatus(
     } else if ((enemy.stunRemaining ?? 0) <= 0 && (enemy.stunImmunity ?? 0) <= 0) {
       const isTough = enemy.isBoss || enemy.archetype === 'UNSTOPPABLE';
       enemy.stunRemaining = Math.min(0.5, isTough ? v.stunDurationSec * 0.5 : v.stunDurationSec);
-      const bossStunCd = enemy.archetype === 'BOSS_PRISMDEVOURER' && enemy.bossPhase >= 3 ? 6.0 : 4.0;
+      const asc = state.runConfig.ascension;
+      const baseBossStunCd = asc >= 8 ? 6.0 : 4.0;
+      const bossStunCd =
+        enemy.archetype === 'BOSS_PRISMDEVOURER' && enemy.bossPhase >= 3
+          ? asc >= 8
+            ? 7.5
+            : 6.0
+          : baseBossStunCd;
       enemy.stunImmunity = enemy.isBoss ? bossStunCd : v.stunCooldownSec;
       if (enemy.archetype === 'PHASER') {
         enemy.blinkCooldown = Math.min(3.5, (enemy.blinkCooldown ?? 0) + 1.0);

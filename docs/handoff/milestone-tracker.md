@@ -35,11 +35,12 @@
 | **中繼點改為 2 / 1 / 1**（插單） | 調整 Spire 中繼點發放節奏為 Act 1 開局 2、Act 2 擴張 +1、Act 3 擴張 +1（總計維持 4 顆，零其他來源） | PR `#149` `12a8407` | ✅ 完成 | `CONFIG_HASH 0e5770b5`；L1–L4 CI 全綠（`64.5%`） |
 | **方案 A 跨章節步長＋凍結／真傷清理**（插單） | 修正 `buildSpireWaveDef` 改用 `floorsPerAct`（消除跳 2 層斷層）；Spire 2.0 封鎖舊 `RL-18`、`BOSS_PALEASTRAL` 改 `stunRemaining`、黃晶停頓互動 `PHASER`／`BOSS_PRISMDEVOURER`；清理過時文案 | PR `#150` `8bdb68d` | ✅ 完成 | `CONFIG_HASH b335bced`；L1–L4 CI 全綠（`91%`） |
 | **怪物七色軟剋制深化 × 新怪 × 新詞綴（#3 PR-A）**（插單） | 紅 `2×` 燒盾、橙無視護盾、藍重置加速、`JUGGER` 硬化／紫清空；新增 `CHANTER`、`PRISM_SHELL`、`hardened_carapace`、`kinetic_rush`、3 軍團；校準坡度 `1.255`＋`1/1.15/1.42`；補齊 PR #149 黃金截圖與 E2E | PR `#151` `be9b94d` | ✅ 完成 | `CONFIG_HASH 558d12fb`；L1–L5 CI 全綠（`68%` / 色差 `4.32%`） |
-| **新怪立繪打包與狀態疊加視覺（#3 PR-B）**（插單） | 打包 `CHANTER`／`PRISM_SHELL` 2.5D 立繪進 `enemies-atlas.webp`；PixiJS＋Canvas2D 補齊詠唱進度環、稜鏡結晶環、硬化護甲菱點與易傷穿盾框；擴充 M3.16 E2E | Spec `spire-enemy-color-counters.md`；分支 `feat/enemy-color-counters-pr-b` | ⏳ 待審（輕量 QA） | `CONFIG_HASH 558d12fb`；L1 ✅ / L2 `355/355` ✅ |
+| **新怪立繪打包與狀態疊加視覺（#3 PR-B）**（插單） | 打包 `CHANTER`／`PRISM_SHELL` 2.5D 立繪進 `enemies-atlas.webp`；PixiJS＋Canvas2D 補齊詠唱進度環、稜鏡結晶環、硬化護甲菱點與易傷穿盾框；擴充 M3.16 E2E | PR `#152` `3f54b06` | ✅ 完成 | `CONFIG_HASH 558d12fb`；L1/L2/L5 CI 全綠 |
+| **Spire 2.0 Ascension 1–10 全面重做（#1）**（插單） | 拔除隱藏 `1+asc×0.08` 疊乘；A1–A10 全對齊營地、黑市、詞綴、黃晶停頓、空間石板位移上限、Boss 詞綴與 15 HP；營地 UI 動態顯示 `+5/+3` | Spec `spire-ascension-rework.md`；分支 `feat/spire2-ascension-rework` | ⏳ 待審（完整 QA） | `CONFIG_HASH 97650799`；L1–L4 ✅（A0 `68%` / A5 `64%` / A10 `35%`） |
 | **Spire M8+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
 
 > **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。
-> **平衡鎖定**：現行 `CONFIG_HASH 558d12fb`（`feat/enemy-color-counters-pr-a` L3 N=200 `68%` / 色差 `4.32%`；前代 `8bdb68d` `91%` / `b335bced`）。
+> **平衡鎖定**：現行 `CONFIG_HASH 97650799`（`feat/spire2-ascension-rework` A0 `68%` / A5 `64%` / A10 `35%`；前代 `3f54b06` `68%` / `558d12fb`）。
 
 ---
 
