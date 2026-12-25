@@ -34,6 +34,7 @@ import {
   RELIC_IDS,
   RULE_CORE_IDS,
   RULE_CORES,
+  SPIRE_DATA,
 } from './data';
 import {
   axialToUnitPixel,
@@ -186,7 +187,9 @@ export function startWave(state: GameState): boolean {
   if (!waveDef) return false;
 
   const asc = state.runConfig.ascension;
-  const ascHpMult = (asc >= 1 ? 1.12 : 1) * (state.spire2Mode && asc >= 10 ? 1.15 : 1);
+  const ascHpMult =
+    (asc >= 1 ? SPIRE_DATA.ascensionTuning.a1HpMult : 1) *
+    (state.spire2Mode && asc >= 10 ? SPIRE_DATA.ascensionTuning.a10HpMult : 1);
   const hpMult = (state.map.modifier?.hpMult ?? 1) * ascHpMult;
   const phaserCountMult = state.map.modifier?.phaserCountMult ?? 1;
 

@@ -158,7 +158,7 @@
     {
       "level": 1,
       "name": "A1 · 硬化殼層",
-      "description": "所有敵人基礎血量 +12%"
+      "description": "所有敵人基礎血量 +16%"
     },
     {
       "level": 2,
@@ -183,7 +183,7 @@
     {
       "level": 6,
       "name": "A6 · 疾行狂潮",
-      "description": "敵人基礎移速 +8%，衝鋒者直線加速上限 80% → 100%"
+      "description": "敵人基礎移速 +12%，衝鋒者直線加速上限 80% → 100%"
     },
     {
       "level": 7,
@@ -193,17 +193,17 @@
     {
       "level": 8,
       "name": "A8 · 霸主威壓",
-      "description": "章節 Boss 護甲 +15、黃晶停頓免疫 4s → 6s、空間石板位移上限 2 → 1 次"
+      "description": "章節 Boss 護甲 +20、黃晶停頓免疫 4s → 6s、空間石板位移上限 2 → 1 次"
     },
     {
       "level": 9,
       "name": "A9 · 貪婪牌桌",
-      "description": "重骰基礎費 15G → 20G，且每波過關金幣 -10%"
+      "description": "重骰基礎費 15G → 20G，且每波過關金幣 -15%"
     },
     {
       "level": 10,
       "name": "A10 · 稜鏡終焉",
-      "description": "所有敵人血量再 +15%，每章 Boss 必帶 1 個戰鬥詞綴，且 Act 3 Boss 額外自帶 1 名蝕光領主護衛"
+      "description": "所有敵人血量再 +22%，每章 Boss 必帶 1 個戰鬥詞綴，且 Act 3 Boss 額外自帶 1 名蝕光領主護衛"
     }
   ]
 }
