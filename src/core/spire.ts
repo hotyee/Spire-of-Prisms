@@ -378,8 +378,8 @@ function buildSpireWaveDef(
   const affixHpMult = affixes.reduce((acc, a) => acc * SPIRE_AFFIX_META[a].hpMult, 1);
   const affixGoldMult = affixes.reduce((acc, a) => acc * SPIRE_AFFIX_META[a].goldMult, 1);
 
-  const actHpMult = act === 3 ? 1.22 : act === 2 ? 1.08 : 1.0;
-  const baseHp = Math.round(92 * Math.pow(1.215, globalFloor - 1) * actHpMult * ascHpMult * affixHpMult);
+  const actHpMult = act === 3 ? 1.42 : act === 2 ? 1.15 : 1.0;
+  const baseHp = Math.round(92 * Math.pow(1.255, globalFloor - 1) * actHpMult * ascHpMult * affixHpMult);
   const clearGold = Math.round(
     (18 + globalFloor * 2 + (kind === 'elite' ? 24 : kind === 'boss' ? 45 : 0)) * affixGoldMult,
   );
@@ -542,6 +542,8 @@ export function generateSpireActGraph(
     'rally',
     'fortified_boss',
     'cursed_path',
+    'hardened_carapace',
+    'kinetic_rush',
   ];
 
   const pickNodeKind = (floor: number, col: number): SpireNodeKind => {

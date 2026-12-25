@@ -15,6 +15,7 @@ import {
   dealDamageToEnemy,
   fireTower,
   getTowerModifierBonusForEnemy,
+  interruptChanter,
   isObstacleTile,
   spawnEnemy,
   triggerConductiveArc,
@@ -857,6 +858,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
           if (hasGravityShock) {
             en.stunRemaining = Math.max(en.stunRemaining ?? 0, 0.6);
           }
+          interruptChanter(state, en);
           markSpatialImbalance(state, en);
         }
         pushVisual(state, { kind: 'ring', color: '#38bdf8', x1: sPx.x, y1: sPx.y, hexes: [sCoord], duration: 0.42 });
@@ -902,6 +904,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
           en.vortexImmunity = 5.0;
           en.displacementCount = (en.displacementCount ?? 0) + 1;
           en.stunRemaining = Math.max(en.stunRemaining ?? 0, hasGravityShock ? 1.2 : 0.6);
+          interruptChanter(state, en);
           markSpatialImbalance(state, en);
         }
         pushVisual(state, { kind: 'ring', color: '#a855f7', x1: sPx.x, y1: sPx.y, hexes: [sCoord], duration: 0.48 });
@@ -959,6 +962,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
       dealDamageToEnemy(state, e, e.burnDps * dt * (1 + pathLengthBonus) * burnRelicMult, {
         sourceTower: null,
         isFireDamage: true,
+        shieldDmgMult: state.spire2Mode ? 2.0 : 1.0,
       });
       if (e.hp <= 0) {
         state.enemies.splice(i, 1);
@@ -1017,7 +1021,14 @@ export function stepCombatTick(state: GameState, dt: number): void {
 
     // M3/Spire 2.0: Checkpoints are pure maze-routing waypoints; slates deal 0 direct damage.
 
-    e.aliveTime = (e.aliveTime ?? 0) + dt;
+    if (e.archetype === 'BERSERKER' && e.chillRemaining > 0) {
+      e.aliveTime = 0;
+    } else {
+      e.aliveTime = (e.aliveTime ?? 0) + dt;
+    }
+    if (state.spire?.activeAffixes?.includes('kinetic_rush')) {
+      e.kineticTime = e.chillRemaining > 0 ? 0 : (e.kineticTime ?? 0) + dt;
+    }
     if (e.archetype === 'BOSS_SUNDIAL' && e.hp > 0) {
       const nextStance = (Math.floor((e.aliveTime ?? 0) / 4.0) % 2 === 0 ? 1 : 2) as 1 | 2;
       if (nextStance !== e.bossPhase) {
@@ -1110,6 +1121,54 @@ export function stepCombatTick(state: GameState, dt: number): void {
     if ((e.stunRemaining ?? 0) > 0) {
       e.stunRemaining = Math.max(0, e.stunRemaining! - dt);
       continue;
+    }
+
+    // CHANTER (星詠祭司): channels 1.5s every 4.0s to shield (20% maxHp) and rally allies within 2 hexes
+    if (e.archetype === 'CHANTER' && e.hp > 0) {
+      if ((e.chantCastRemaining ?? 0) > 0) {
+        e.chantCastRemaining = Math.max(0, e.chantCastRemaining! - dt);
+        if (e.chantCastRemaining <= 0) {
+          e.chantCooldown = 4.0;
+          for (const ally of state.enemies) {
+            if (ally.hp > 0 && hexDistance(ally.currentHex, e.currentHex) <= 2) {
+              const sh = Math.max(10, Math.round(ally.maxHp * 0.2));
+              ally.shieldMax = Math.max(ally.shieldMax ?? 0, sh);
+              ally.shieldHp = Math.min(ally.shieldMax, (ally.shieldHp ?? 0) + sh);
+              ally.rallyTimer = Math.max(ally.rallyTimer ?? 0, 3.0);
+            }
+          }
+          pushVisual(state, {
+            kind: 'ring',
+            color: '#fbbf24',
+            x1: e.x,
+            y1: e.y,
+            hexes: [e.currentHex],
+            duration: 0.45,
+          });
+          pushVisual(state, {
+            kind: 'float_text',
+            color: '#fde047',
+            x1: e.x,
+            y1: e.y - 0.5,
+            text: '🔮 星詠護佑!',
+            duration: 0.85,
+          });
+          pushSound(state, 'shield_up');
+        }
+        continue;
+      }
+      e.chantCooldown = Math.max(0, (e.chantCooldown ?? 4.0) - dt);
+      if (e.chantCooldown <= 0) {
+        e.chantCastRemaining = 1.5;
+        pushVisual(state, {
+          kind: 'float_text',
+          color: '#fde047',
+          x1: e.x,
+          y1: e.y - 0.45,
+          text: '🔮 詠唱中…',
+          duration: 0.9,
+        });
+      }
     }
 
     // HEALER / BOSS_OBSERVER: periodically heal allies within 2 hexes (halved if poisoned/burning; RL-22 extra -50%)
@@ -1210,6 +1269,9 @@ export function stepCombatTick(state: GameState, dt: number): void {
     }
 
     const isChargerLike = e.archetype === 'CHARGER' || (e.archetype === 'BOSS_PRISMDEVOURER' && e.bossPhase === 2);
+    if (isChargerLike && e.chillRemaining > 0) {
+      e.straightSteps = 0;
+    }
     const chargerCap = state.runConfig.ascension >= 6 ? 1.0 : 0.8;
     const chargerMult = isChargerLike ? 1 + Math.min(chargerCap, e.straightSteps * 0.12) : 1.0;
     const berserkerMult =
@@ -1233,6 +1295,9 @@ export function stepCombatTick(state: GameState, dt: number): void {
     const activeAffixes = state.spire?.activeAffixes;
     const baseChill = e.archetype === 'UNSTOPPABLE' ? Math.min(0.25, e.chillRatio) : e.chillRatio;
     const effectiveChill = activeAffixes?.includes('cursed_path') ? baseChill * 0.75 : baseChill;
+    const kineticRushMult = activeAffixes?.includes('kinetic_rush')
+      ? 1 + Math.min(0.45, (e.kineticTime ?? 0) * 0.03)
+      : 1.0;
     const turnHasteMult =
       e.recentTurnTimer > 0.2 && activeAffixes?.includes('haste_turn') ? 1.25 : 1.0;
     const rallyHasteMult = e.rallyTimer && e.rallyTimer > 0 ? 1.25 : 1.0;
@@ -1243,6 +1308,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
       overheatSpeedMult *
       chargerMult *
       berserkerMult *
+      kineticRushMult *
       terrainSpeedMult *
       turnHasteMult *
       rallyHasteMult *

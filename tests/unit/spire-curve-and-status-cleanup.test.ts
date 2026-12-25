@@ -26,9 +26,9 @@ function makeYellowTower(id = 1): Tower {
 describe('Plan A cross-act curve stride & Spire 2.0 freeze/RL-18 cleanup', () => {
   it('uses continuous waveNumbers (1..7, 8..14, 15..21) and Plan A boss HP for Spire 2.0 (7 floors/act)', () => {
     const expectedBossHp = {
-      1: 296 * 12,
-      2: 1249 * 12,
-      3: 5517 * 12,
+      1: 359 * 12,
+      2: 2027 * 12,
+      3: 12273 * 12,
     } as const;
     const expectedRanges = {
       1: [1, 7],

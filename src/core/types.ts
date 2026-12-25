@@ -43,6 +43,8 @@ export type EnemyArchetype =
   | 'HEALER'
   | 'UNSTOPPABLE'
   | 'JAMMER'
+  | 'CHANTER'
+  | 'PRISM_SHELL'
   | 'BOSS_STONEHIDE'
   | 'BOSS_PHASEWEAVER'
   | 'BOSS_PRISMDEVOURER'
@@ -214,6 +216,12 @@ export interface Enemy {
   spatialImbalanceRemaining?: number; // Sculptor passive: 4.0s (+35% gem tower damage taken)
   antiHealRemaining?: number; // S2R-S04: blocks healing on Boss/Elite during spatial imbalance
   triggeredCheckpoints?: string[]; // hexKeys of checkpoints already triggered by this enemy
+  // #3 Color-counter enemy mechanics
+  hardenHits?: number;
+  hardenArmor?: number;
+  kineticTime?: number;
+  chantCooldown?: number;
+  chantCastRemaining?: number;
   // Visual flash
   hitFlash: number;
 }
@@ -448,7 +456,9 @@ export type SpireAffixId =
   | 'toxic_wake'
   | 'rally'
   | 'fortified_boss'
-  | 'cursed_path';
+  | 'cursed_path'
+  | 'hardened_carapace'
+  | 'kinetic_rush';
 export type SpireRewardKind = 'gold' | 'relic' | 'gem' | 'checkpoint' | 'slate';
 export type SpireShapeId =
   | 'ring'

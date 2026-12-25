@@ -225,7 +225,7 @@ export class PixiRenderer implements GameRenderer {
   private readonly app: Application;
   private readonly feel: GameFeelController;
   private textureBank: PixiTextureBank;
-  private readonly enemyTextures: Record<EnemyArchetype, Texture> | null;
+  private readonly enemyTextures: Partial<Record<EnemyArchetype, Texture>> | null;
   private biome: MapBiomeTheme;
   private baseTransform: BoardTransform;
   private camera: CameraState = { ...DEFAULT_CAMERA };
@@ -286,7 +286,7 @@ export class PixiRenderer implements GameRenderer {
     canvas: HTMLCanvasElement,
     app: Application,
     initialState: GameState,
-    enemyTextures: Record<EnemyArchetype, Texture> | null,
+    enemyTextures: Partial<Record<EnemyArchetype, Texture>> | null,
     options: { testMode: boolean; screenShakeEnabled: boolean },
   ) {
     this.canvas = canvas;
@@ -1709,9 +1709,9 @@ export class PixiRenderer implements GameRenderer {
       }
 
       const spriteTex = this.enemyTextures?.[e.archetype] ?? null;
+      const frame = ENEMY_SPRITE_FRAMES[e.archetype];
       let hpBarYOverride: number | undefined;
-      if (spriteTex) {
-        const frame = ENEMY_SPRITE_FRAMES[e.archetype];
+      if (spriteTex && frame) {
         const sp = this.acquireSprite(this.enemySpritePool, enemySpriteIdx++, this.entitySpriteLayer, spriteTex);
         const heading = this.computeEnemyHeading(e);
         const sign = Math.cos(heading) < -0.15 ? -1 : 1;

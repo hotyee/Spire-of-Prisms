@@ -170,10 +170,28 @@ export function spawnEnemy(
     ...(archetype === 'PHASER' ? { blinkCooldown: 3.5 } : {}),
     ...(archetype === 'HEALER' || archetype === 'BOSS_OBSERVER' ? { healCooldown: 2.8 } : {}),
     ...(archetype === 'BERSERKER' || archetype === 'BOSS_SUNDIAL' ? { aliveTime: 0 } : {}),
+    ...(archetype === 'CHANTER' ? { chantCooldown: 2.5, chantCastRemaining: 0 } : {}),
     hitFlash: 0,
   };
   state.enemies.push(enemy);
   return enemy;
+}
+
+export function interruptChanter(state: GameState, enemy: Enemy): boolean {
+  if (enemy.archetype !== 'CHANTER' || (enemy.chantCastRemaining ?? 0) <= 0) return false;
+  enemy.chantCastRemaining = 0;
+  enemy.chantCooldown = 4.0;
+  enemy.stunRemaining = Math.max(enemy.stunRemaining ?? 0, 1.0);
+  pushVisual(state, {
+    kind: 'float_text',
+    color: '#fde047',
+    x1: enemy.x,
+    y1: enemy.y - 0.55,
+    text: '⚡ 打斷詠唱!',
+    duration: 0.95,
+  });
+  pushSound(state, 'shock');
+  return true;
 }
 
 function countUniqueStatuses(enemy: Enemy): number {
@@ -320,7 +338,13 @@ export function dealDamageToEnemy(
     const prismPhaseArmor = enemy.archetype === 'BOSS_PRISMDEVOURER' && enemy.bossPhase === 1 ? 35 : 0;
     const sundialArmor = enemy.archetype === 'BOSS_SUNDIAL' && enemy.bossPhase === 2 ? 30 : 0;
     const voidPulseArmor = hasRelic(state, 'RL-28') ? 10 : 0;
-    const shreddedArmor = enemy.baseArmor + prismPhaseArmor + sundialArmor - enemy.shatterAmount - voidPulseArmor;
+    const shreddedArmor =
+      enemy.baseArmor +
+      prismPhaseArmor +
+      sundialArmor +
+      (enemy.hardenArmor ?? 0) -
+      enemy.shatterAmount -
+      voidPulseArmor;
     let effArmor = options.forceNegArmor ? Math.min(-15, shreddedArmor) : shreddedArmor;
     if (options.ignoreArmorRatio && effArmor > 0) {
       effArmor *= 1 - options.ignoreArmorRatio;
@@ -398,11 +422,21 @@ export function dealDamageToEnemy(
     dmg += voidTrueDmg;
   }
 
+  // PRISM_SHELL: soft single-hit cap (12% maxHp, relaxed to 25% while vulnerable); 70% excess damping. True damage bypasses.
+  if (enemy.archetype === 'PRISM_SHELL' && !options.isTrueDamage && options.sourceTower) {
+    const capRatio = (enemy.vulnRemaining ?? 0) > 0 ? 0.25 : 0.12;
+    const softCap = Math.max(1, enemy.maxHp * capRatio);
+    if (dmg > softCap) {
+      dmg = softCap + (dmg - softCap) * 0.3;
+    }
+  }
+
   const prevHp = enemy.hp;
   let remainingDmg = dmg;
   let absorbedByShield = 0;
   let brokeShield = false;
-  if ((enemy.shieldHp ?? 0) > 0 && remainingDmg > 0) {
+  const bypassShield = Boolean(state.spire2Mode && (enemy.vulnRemaining ?? 0) > 0);
+  if (!bypassShield && (enemy.shieldHp ?? 0) > 0 && remainingDmg > 0) {
     const shMult = (options.shieldDmgMult ?? 1) * (hasRelic(state, 'RL-21') ? 2.0 : 1);
     const shieldHit = remainingDmg * shMult;
     absorbedByShield = Math.min(enemy.shieldHp!, shieldHit);
@@ -428,6 +462,28 @@ export function dealDamageToEnemy(
   }
   enemy.hp -= remainingDmg;
   enemy.hitFlash = 0.14;
+
+  // JUGGER & hardened_carapace affix: accumulate bonus armor on direct non-true hits unless shattered
+  if (
+    enemy.hp > 0 &&
+    options.sourceTower &&
+    !options.fromDeathChain &&
+    !options.isTrueDamage &&
+    enemy.shatterRemaining <= 0
+  ) {
+    const isJugger = enemy.archetype === 'JUGGER';
+    const hasCarapace = Boolean(state.spire?.activeAffixes?.includes('hardened_carapace'));
+    if (isJugger || hasCarapace) {
+      const hits = (enemy.hardenHits ?? 0) + 1;
+      enemy.hardenHits = hits;
+      enemy.hardenArmor =
+        isJugger && hasCarapace
+          ? Math.min(48, Math.floor(hits / 4) * 8)
+          : isJugger
+            ? Math.min(40, Math.floor(hits / 5) * 8)
+            : Math.min(36, Math.floor(hits / 4) * 6);
+    }
+  }
 
   if (options.sourceTower) {
     options.sourceTower.totalDamage += absorbedByShield + Math.min(prevHp, remainingDmg);
@@ -1134,7 +1190,10 @@ export function applySpire2ColorStatus(
 
   // YELLOW (停頓): brief stun with anti-permalock immunity cooldown
   if (activeKey === 'yellow' || isWhite) {
-    if ((enemy.stunRemaining ?? 0) <= 0 && (enemy.stunImmunity ?? 0) <= 0) {
+    const interrupted = interruptChanter(state, enemy);
+    if (interrupted) {
+      enemy.stunImmunity = v.stunCooldownSec;
+    } else if ((enemy.stunRemaining ?? 0) <= 0 && (enemy.stunImmunity ?? 0) <= 0) {
       const isTough = enemy.isBoss || enemy.archetype === 'UNSTOPPABLE';
       enemy.stunRemaining = Math.min(0.5, isTough ? v.stunDurationSec * 0.5 : v.stunDurationSec);
       const bossStunCd = enemy.archetype === 'BOSS_PRISMDEVOURER' && enemy.bossPhase >= 3 ? 6.0 : 4.0;
@@ -1145,7 +1204,7 @@ export function applySpire2ColorStatus(
     }
   }
 
-  // BLUE (緩速): pure chill slow (no freeze/frostAccum)
+  // BLUE (緩速): pure chill slow (no freeze/frostAccum) + resets speed ramps
   if (activeKey === 'blue' || isWhite) {
     const isUnstoppable = enemy.archetype === 'UNSTOPPABLE';
     const maxSlow = isUnstoppable ? 0.25 : hasRelic(state, 'RL-09') ? 0.72 : 0.55;
@@ -1153,20 +1212,31 @@ export function applySpire2ColorStatus(
     enemy.chillRatio = Math.max(enemy.chillRatio, slowAmt);
     const cursedMult = state.spire?.activeAffixes?.includes('cursed_path') ? 0.75 : 1;
     enemy.chillRemaining = Math.max(enemy.chillRemaining, 2.5 * cursedMult);
+    if (enemy.archetype === 'CHARGER' || (enemy.archetype === 'BOSS_PRISMDEVOURER' && enemy.bossPhase === 2)) {
+      enemy.straightSteps = 0;
+    }
+    if (enemy.archetype === 'BERSERKER') {
+      enemy.aliveTime = 0;
+    }
+    if ((enemy.kineticTime ?? 0) > 0) {
+      enemy.kineticTime = 0;
+    }
   }
 
-  // ORANGE (易傷): bonus damage taken from all sources
+  // ORANGE (易傷): bonus damage taken from all sources (bypasses shields in Spire 2.0)
   if (activeKey === 'orange_flare' || isWhite) {
     enemy.vulnBonus = Math.max(enemy.vulnBonus ?? 0, v.vulnBonus);
     enemy.vulnRemaining = Math.max(enemy.vulnRemaining ?? 0, 3.5);
   }
 
-  // PURPLE (破甲): armor shred
+  // PURPLE (破甲): armor shred + clears hardening stacks
   if (activeKey === 'purple_shatter' || isWhite) {
     if (v.shatterAmount >= enemy.shatterAmount || enemy.shatterRemaining <= 0) {
       enemy.shatterAmount = v.shatterAmount;
     }
     enemy.shatterRemaining = Math.max(enemy.shatterRemaining, 4.0);
+    enemy.hardenHits = 0;
+    enemy.hardenArmor = 0;
   }
 
   // GREEN (中毒): stacking true-damage poison DoT proportional to tower hitDmg & total gem tier

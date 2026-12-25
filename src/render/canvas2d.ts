@@ -510,7 +510,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, tr: BoardTransform, 
   const frame = ENEMY_SPRITE_FRAMES[e.archetype];
   let hpBarY = pos.y - baseR - 9;
 
-  if (atlas && atlas.complete && atlas.naturalWidth > 0) {
+  if (atlas && atlas.complete && atlas.naturalWidth > 0 && frame) {
     const displayH = tr.hexSize * frame.scaleHex;
     const displayW = displayH * (frame.w / frame.h);
     const breath = Math.sin(simTime * (e.isBoss ? 3.2 : 5.4) + e.id * 1.7) * 0.045;

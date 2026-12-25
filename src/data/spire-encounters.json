@@ -9,7 +9,9 @@
     "toxic_wake": { "id": "toxic_wake", "label": "微分裂", "hpMult": 0.95, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.2 },
     "rally": { "id": "rally", "label": "振奮光環", "hpMult": 1.0, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.2 },
     "fortified_boss": { "id": "fortified_boss", "label": "鐵壁指揮", "hpMult": 1.0, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.3 },
-    "cursed_path": { "id": "cursed_path", "label": "抗控堅毅", "hpMult": 1.0, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.2 }
+    "cursed_path": { "id": "cursed_path", "label": "抗控堅毅", "hpMult": 1.0, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.2 },
+    "hardened_carapace": { "id": "hardened_carapace", "label": "受擊硬化", "hpMult": 1.0, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.25 },
+    "kinetic_rush": { "id": "kinetic_rush", "label": "動能湧流", "hpMult": 1.0, "armorBonus": 0, "speedMult": 1.0, "goldMult": 1.2 }
   },
   "bosses": {
     "1": [
@@ -100,6 +102,9 @@
     { "id": "berserk_blink", "name": "🔥 狂戰瞬移團", "minAct": 2, "minFloor": 0, "archetypes": ["BERSERKER", "PHASER"], "isElitePool": true },
     { "id": "jammer_conclave", "name": "🔮 干擾護法團", "minAct": 2, "minFloor": 0, "archetypes": ["JAMMER", "HERALD", "AEGIS"], "isElitePool": true },
     { "id": "unstoppable_vanguard", "name": "⚔️ 霸體先鋒隊", "minAct": 2, "minFloor": 0, "archetypes": ["UNSTOPPABLE", "HEALER"], "isElitePool": true },
-    { "id": "prism_cataclysm", "name": "🌌 稜鏡災厄陣", "minAct": 3, "minFloor": 0, "archetypes": ["UNSTOPPABLE", "JAMMER", "BERSERKER"], "isElitePool": true }
+    { "id": "prism_cataclysm", "name": "🌌 稜鏡災厄陣", "minAct": 3, "minFloor": 0, "archetypes": ["UNSTOPPABLE", "JAMMER", "BERSERKER"], "isElitePool": true },
+    { "id": "chanter_aegis", "name": "🔮 星詠盾陣", "minAct": 1, "minFloor": 3, "archetypes": ["CHANTER", "AEGIS"] },
+    { "id": "prism_carapace", "name": "🪞 稜鏡甲陣", "minAct": 2, "minFloor": 0, "archetypes": ["PRISM_SHELL", "JUGGER"] },
+    { "id": "astral_choir", "name": "✨ 詠殼菁英團", "minAct": 2, "minFloor": 0, "archetypes": ["CHANTER", "PRISM_SHELL", "HEALER"], "isElitePool": true }
   ]
 }

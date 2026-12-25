@@ -165,8 +165,8 @@ test.describe('Spire 2.0 Non-Combat Nodes, 4 Schools, Terraform & Meta E2E', () 
     }, SEED);
 
     expect(await page.evaluate(() => window.__GAME_DRIVER__!.getPhase())).toBe('PLACE_5');
-    // Plan B start kit: 1 checkpoint + 2 spatial slates = 3 hand cards
-    await expect(page.locator('[data-terraform-uid]')).toHaveCount(3);
+    // Plan B start kit: 2 checkpoints + 2 spatial slates = 4 hand cards (PR #149 2/1/1)
+    await expect(page.locator('[data-terraform-uid]')).toHaveCount(4);
     await expect(page.locator('#btn-place-wall')).toHaveCount(0);
     await expect(page.locator('#hud-terrain-core')).toHaveCount(0);
 
@@ -176,7 +176,11 @@ test.describe('Spire 2.0 Non-Combat Nodes, 4 Schools, Terraform & Meta E2E', () 
     await expect(moveBtn).toBeDisabled();
 
     // Place a slate card using real board dispatch/click so #btn-move-slate activates
-    const firstSlateUid = await page.locator('[data-terraform-uid]').nth(1).getAttribute('data-terraform-uid');
+    const firstSlateUid = await page
+      .locator('[data-terraform-uid]')
+      .filter({ hasNotText: '中繼點' })
+      .first()
+      .getAttribute('data-terraform-uid');
     expect(firstSlateUid).toBeTruthy();
     await page.evaluate((uid) => {
       const drv = window.__GAME_DRIVER__!;
