@@ -3,6 +3,7 @@ import { applySpire2ColorStatus, dealDamageToEnemy, spawnEnemy } from '../../src
 import { hexKey } from '../../src/core/hex';
 import { createSpireRunState, generateSpireActGraph, SPIRE2_FLOORS_PER_ACT } from '../../src/core/simulation';
 import { stepCombatTick } from '../../src/core/waves';
+import { ENEMY_SPRITE_FRAMES } from '../../src/render/enemy-sprites';
 import type { GemColor, Tower } from '../../src/core/types';
 
 function makeColorTower(id: number, color: GemColor, supportColors: GemColor[] = []): Tower {
@@ -193,5 +194,17 @@ describe('#3 Enemy color-counter mechanics, CHANTER, PRISM_SHELL & new affixes',
         }
       }
     }
+  });
+
+  it('assigns unique non-overlapping packed sprite atlas frames for CHANTER and PRISM_SHELL', () => {
+    expect(ENEMY_SPRITE_FRAMES.CHANTER).toMatchObject({ x: 256, y: 384, w: 128, h: 128 });
+    expect(ENEMY_SPRITE_FRAMES.PRISM_SHELL).toMatchObject({ x: 384, y: 384, w: 128, h: 128 });
+    const seen = new Set<string>();
+    for (const [arch, f] of Object.entries(ENEMY_SPRITE_FRAMES)) {
+      const key = `${f.x},${f.y},${f.w},${f.h}`;
+      expect(seen.has(key), `Duplicate frame ${key} for ${arch}`).toBe(false);
+      seen.add(key);
+    }
+    expect(seen.size).toBe(25);
   });
 });

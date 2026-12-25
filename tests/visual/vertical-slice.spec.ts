@@ -676,6 +676,8 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
         { time: 0.25, archetype: 'UNSTOPPABLE', hp: 1600 },
         { time: 0.3, archetype: 'JAMMER', hp: 1200 },
         { time: 0.35, archetype: 'PHASER', hp: 1200 },
+        { time: 0.4, archetype: 'CHANTER', hp: 1400 },
+        { time: 0.45, archetype: 'PRISM_SHELL', hp: 1600 },
       ];
       window.localStorage.setItem('spire_of_prisms_v1_active_run', JSON.stringify(parsed));
       drv.continueSavedRun();

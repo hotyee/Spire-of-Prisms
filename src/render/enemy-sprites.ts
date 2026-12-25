@@ -13,8 +13,7 @@ export interface EnemySpriteFrame {
   readonly anchorY: number;
 }
 
-export const ENEMY_SPRITE_FRAMES: Record<Exclude<EnemyArchetype, 'CHANTER' | 'PRISM_SHELL'>, EnemySpriteFrame> &
-  Partial<Record<'CHANTER' | 'PRISM_SHELL', EnemySpriteFrame>> = {
+export const ENEMY_SPRITE_FRAMES: Record<EnemyArchetype, EnemySpriteFrame> = {
   GRUNT: { x: 0, y: 0, w: 128, h: 128, scaleHex: 1.5, anchorY: 0.88 },
   SWARM: { x: 128, y: 0, w: 128, h: 128, scaleHex: 1.24, anchorY: 0.82 },
   CHARGER: { x: 256, y: 0, w: 128, h: 128, scaleHex: 1.56, anchorY: 0.86 },
@@ -29,6 +28,8 @@ export const ENEMY_SPRITE_FRAMES: Record<Exclude<EnemyArchetype, 'CHANTER' | 'PR
   HEALER: { x: 384, y: 256, w: 128, h: 128, scaleHex: 1.62, anchorY: 0.88 },
   UNSTOPPABLE: { x: 0, y: 384, w: 128, h: 128, scaleHex: 1.88, anchorY: 0.88 },
   JAMMER: { x: 128, y: 384, w: 128, h: 128, scaleHex: 1.54, anchorY: 0.82 },
+  CHANTER: { x: 256, y: 384, w: 128, h: 128, scaleHex: 1.62, anchorY: 0.84 },
+  PRISM_SHELL: { x: 384, y: 384, w: 128, h: 128, scaleHex: 1.68, anchorY: 0.88 },
   BOSS_STONEHIDE: { x: 0, y: 512, w: 192, h: 192, scaleHex: 2.65, anchorY: 0.88 },
   BOSS_PHASEWEAVER: { x: 192, y: 512, w: 192, h: 192, scaleHex: 2.7, anchorY: 0.82 },
   BOSS_PRISMDEVOURER: { x: 384, y: 512, w: 192, h: 192, scaleHex: 2.9, anchorY: 0.84 },
@@ -42,7 +43,7 @@ export const ENEMY_SPRITE_FRAMES: Record<Exclude<EnemyArchetype, 'CHANTER' | 'PR
 
 let cachedImage: HTMLImageElement | null = null;
 let imagePromise: Promise<HTMLImageElement | null> | null = null;
-let cachedPixiTextures: Partial<Record<EnemyArchetype, Texture>> | null = null;
+let cachedPixiTextures: Record<EnemyArchetype, Texture> | null = null;
 
 /**
  * Loads the packed RGBA WebP enemy sprite atlas once and caches the HTMLImageElement.
@@ -77,17 +78,16 @@ export function getCachedEnemyAtlasImage(): HTMLImageElement | null {
 }
 
 /**
- * Slices all available enemy archetypes from the shared WebP atlas into PixiJS v8 Textures.
+ * Slices all 25 enemy archetypes from the shared WebP atlas into PixiJS v8 Textures.
  */
-export async function loadPixiEnemyTextures(): Promise<Partial<Record<EnemyArchetype, Texture>> | null> {
+export async function loadPixiEnemyTextures(): Promise<Record<EnemyArchetype, Texture> | null> {
   if (cachedPixiTextures) return cachedPixiTextures;
   const img = await loadEnemyAtlasImage();
   if (!img) return null;
 
   const source = new ImageSource({ resource: img });
-  const out: Partial<Record<EnemyArchetype, Texture>> = {};
-  for (const [arch, frame] of Object.entries(ENEMY_SPRITE_FRAMES) as Array<[EnemyArchetype, EnemySpriteFrame | undefined]>) {
-    if (!frame) continue;
+  const out = {} as Record<EnemyArchetype, Texture>;
+  for (const [arch, frame] of Object.entries(ENEMY_SPRITE_FRAMES) as Array<[EnemyArchetype, EnemySpriteFrame]>) {
     out[arch] = new Texture({
       source,
       frame: new Rectangle(frame.x, frame.y, frame.w, frame.h),
