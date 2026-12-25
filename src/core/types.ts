@@ -458,7 +458,9 @@ export type SpireAffixId =
   | 'fortified_boss'
   | 'cursed_path'
   | 'hardened_carapace'
-  | 'kinetic_rush';
+  | 'kinetic_rush'
+  | 'synchronized'
+  | 'heavy_leak';
 export type SpireRewardKind = 'gold' | 'relic' | 'gem' | 'checkpoint' | 'slate';
 export type SpireShapeId =
   | 'ring'

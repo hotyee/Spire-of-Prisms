@@ -806,7 +806,10 @@ function onEnemyKilled(
       currentHex: enemy.currentHex,
     });
   }
-  if (state.spire?.activeAffixes?.includes('rally') && enemy.isElite) {
+  if (
+    state.spire?.activeAffixes?.includes('rally') &&
+    (enemy.isElite || (enemy.archetype !== 'SPLITTER_MINI' && enemy.id % 3 === 0))
+  ) {
     for (const ally of state.enemies) {
       if (ally.hp > 0 && ally.id !== enemy.id && hexDistance(enemy.currentHex, ally.currentHex) <= 2) {
         ally.rallyTimer = Math.max(ally.rallyTimer ?? 0, 1.2);

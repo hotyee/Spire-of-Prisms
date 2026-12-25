@@ -17,7 +17,12 @@ describe('Spire encounters PR-1 (data-driven, 3-enemy legions, floor gating)', (
     for (const node of threeEnemyNodes) {
       expect(node.waveDef!.groups.length).toBeGreaterThanOrEqual(3);
       const uniqueArchetypes = Array.from(new Set(node.waveDef!.groups.map((g) => g.archetype)));
-      expect(uniqueArchetypes).toEqual(node.enemyArchetypes);
+      for (const arch of node.enemyArchetypes!) {
+        expect(uniqueArchetypes).toContain(arch);
+      }
+      if (!node.waveDef!.isElite && !node.affixes?.includes('fortified_boss')) {
+        expect(uniqueArchetypes).toEqual(node.enemyArchetypes);
+      }
     }
     // Verify across several seeds that at least one 3-enemy legion actually spawns
     let sawThree = threeEnemyNodes.length > 0;

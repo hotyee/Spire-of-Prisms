@@ -424,50 +424,50 @@ function buildSpireWaveDef(
 
   const primary = archetypes[0] ?? 'GRUNT';
   const secondaries = archetypes.slice(1);
-  const baseCount = kind === 'elite' ? 10 + act * 2 : 12 + Math.floor(floor * 0.7);
+  const baseCount = kind === 'elite' ? 12 + act * 2 : 12 + Math.floor(floor * 0.8) + (act - 1) * 2;
   const primaryTotal = primary === 'SWARM' ? baseCount + 6 : baseCount;
   const unitHp = Math.round(baseHp * (kind === 'elite' ? 1.58 : 1.0));
   const primaryHp = primary === 'SWARM' ? Math.round(unitHp * 0.55) : unitHp;
   const groups: WaveDef['groups'] = [];
 
   if (pattern === 'surge') {
-    const burstA = Math.max(2, Math.ceil(primaryTotal / 2));
-    const burstB = Math.max(1, primaryTotal - burstA);
-    const interval = primary === 'SWARM' ? 0.38 : 0.58;
+    const burstA = Math.max(3, Math.ceil(primaryTotal / 2));
+    const burstB = Math.max(2, primaryTotal - burstA);
+    const interval = primary === 'SWARM' ? 0.26 : 0.34;
     groups.push(
       { archetype: primary, count: burstA, interval, delay: 0.3, hpPerUnit: Math.round(primaryHp * 0.95) },
       {
         archetype: primary,
         count: burstB,
         interval,
-        delay: Math.round((0.3 + burstA * interval + 3.4) * 10) / 10,
-        hpPerUnit: Math.round(primaryHp * 1.05),
+        delay: Math.round((0.3 + burstA * interval + 3.5) * 10) / 10,
+        hpPerUnit: Math.round(primaryHp * 1.08),
       },
     );
   } else if (pattern === 'champion') {
     groups.push(
-      { archetype: primary, count: 1, interval: 0.6, delay: 0.3, hpPerUnit: Math.round(primaryHp * 1.6) },
+      { archetype: primary, count: 1, interval: 0.6, delay: 0.3, hpPerUnit: Math.round(primaryHp * 2.4) },
       {
         archetype: primary,
         count: Math.max(2, primaryTotal - 1),
-        interval: primary === 'SWARM' ? 0.5 : 0.82,
-        delay: 1.5,
-        hpPerUnit: Math.round(primaryHp * 0.92),
+        interval: primary === 'SWARM' ? 0.42 : 0.65,
+        delay: 1.1,
+        hpPerUnit: Math.round(primaryHp * 0.94),
       },
     );
   } else if (pattern === 'vanguard') {
     groups.push({
       archetype: primary,
       count: primaryTotal,
-      interval: primary === 'SWARM' ? 0.55 : 0.92,
+      interval: primary === 'SWARM' ? 0.48 : 0.78,
       delay: 0.3,
-      hpPerUnit: Math.round(primaryHp * 1.06),
+      hpPerUnit: Math.round(primaryHp * 1.08),
     });
   } else if (pattern === 'flank') {
     groups.push({
       archetype: primary,
       count: primaryTotal,
-      interval: primary === 'SWARM' ? 0.6 : 0.98,
+      interval: primary === 'SWARM' ? 0.48 : 0.78,
       delay: 0.3,
       hpPerUnit: primaryHp,
     });
@@ -475,39 +475,63 @@ function buildSpireWaveDef(
     groups.push({
       archetype: primary,
       count: primaryTotal,
-      interval: primary === 'SWARM' ? 0.55 : 0.9,
+      interval: primary === 'SWARM' ? 0.48 : 0.78,
       delay: 0.3,
       hpPerUnit: primaryHp,
     });
   }
 
   if (secondaries.length > 0) {
-    const totalSecondary = kind === 'elite' ? 5 + act : 4;
+    const totalSecondary = kind === 'elite' ? 6 + act * 2 : 5 + Math.floor((act - 1) * 1.5);
     const perGroup = Math.max(2, Math.ceil(totalSecondary / secondaries.length));
     for (let si = 0; si < secondaries.length; si++) {
       const sec = secondaries[si]!;
       const secDelay =
         pattern === 'vanguard'
-          ? 2.8 + si * 1.5
+          ? 0.8 + si * 0.9
           : pattern === 'flank'
-            ? 3.8 + si * 1.3
+            ? 2.0 + si * 1.0
             : pattern === 'surge'
-              ? 2.0 + si * 1.4
-              : 2.2 + si * 1.4;
+              ? 1.6 + si * 1.2
+              : 1.6 + si * 1.1;
       const secInterval =
         pattern === 'flank'
           ? sec === 'SWARM'
-            ? 0.45
-            : 0.72
-          : sec === 'SWARM'
-            ? 0.75
-            : 1.15;
+            ? 0.32
+            : 0.48
+          : pattern === 'vanguard'
+            ? sec === 'SWARM'
+              ? 0.5
+              : 0.78
+            : sec === 'SWARM'
+              ? 0.6
+              : 0.92;
       groups.push({
         archetype: sec,
         count: sec === 'SWARM' ? perGroup + 2 : perGroup,
         interval: secInterval,
         delay: secDelay,
         hpPerUnit: Math.round(unitHp * (sec === 'SWARM' ? 0.75 : 1.15)),
+      });
+    }
+  }
+  if (kind === 'elite') {
+    groups.push({
+      archetype: 'HERALD',
+      count: 1,
+      interval: 1.0,
+      delay: 0.9,
+      hpPerUnit: Math.round(baseHp * (act === 1 ? 2.1 : 2.15)),
+    });
+    if (act >= 2) {
+      const rearArch: EnemyArchetype = act === 2 ? 'CHANTER' : 'HERALD';
+      const rearDelay = Math.round((2.4 + primaryTotal * 0.35) * 10) / 10;
+      groups.push({
+        archetype: rearArch,
+        count: 1,
+        interval: 1.0,
+        delay: rearDelay,
+        hpPerUnit: Math.round(baseHp * (act === 2 ? 2.0 : 2.3)),
       });
     }
   }
@@ -555,6 +579,8 @@ export function generateSpireActGraph(
     'cursed_path',
     'hardened_carapace',
     'kinetic_rush',
+    'synchronized',
+    'heavy_leak',
   ];
 
   const pickNodeKind = (floor: number, col: number): SpireNodeKind => {
@@ -627,18 +653,22 @@ export function generateSpireActGraph(
             act === 1 && f < 3 && ascension < 5 ? baseAffixPool : [...baseAffixPool, ...behaviorAffixPool];
           const normalAffixChance = Math.min(
             1,
-            (act >= 2 ? 0.8 : f >= 3 ? 0.65 : 0.4) + (ascension >= 5 ? 0.2 : 0),
+            (act >= 2 ? 0.9 : f >= 2 ? 0.75 : 0.45) + (ascension >= 5 ? 0.2 : 0),
           );
           const affixCount =
             kind === 'elite'
-              ? act >= 2
+              ? act >= 2 || ascension >= 5
                 ? 2
                 : 1
               : rng.next() < normalAffixChance
                 ? 1
                 : 0;
           const affixes: SpireAffixId[] = [];
-          for (let ai = 0; ai < affixCount; ai++) {
+          const behaviorUnlocked = affixPool.length > baseAffixPool.length;
+          if (kind === 'elite' && affixCount >= 2 && behaviorUnlocked) {
+            affixes.push(behaviorAffixPool[Math.floor(rng.next() * behaviorAffixPool.length)]!);
+          }
+          for (let attempts = 0; affixes.length < affixCount && attempts < 16; attempts++) {
             const candidate = affixPool[Math.floor(rng.next() * affixPool.length)]!;
             if (!affixes.includes(candidate)) affixes.push(candidate);
           }

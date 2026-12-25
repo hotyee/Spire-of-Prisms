@@ -123,6 +123,8 @@ describe('Spire 2.0 Ascension 1-10 rework', () => {
       'cursed_path',
       'hardened_carapace',
       'kinetic_rush',
+      'synchronized',
+      'heavy_leak',
     ]);
     let sawEarlyBehavior = false;
     for (let seed = 1; seed <= 30; seed++) {
