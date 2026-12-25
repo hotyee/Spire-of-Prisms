@@ -1,5 +1,10 @@
-import { dispatchCommand, getTowerMaxElementSockets } from '../../../src/core/simulation';
-import { applyTerraformCardsFromHand, type SchoolBotStrategy } from './base';
+import { getTowerMaxElementSockets } from '../../../src/core/simulation';
+import {
+  applyTerraformCardsFromHand,
+  equipGemBagSmart,
+  relocateSchoolFixtures,
+  type SchoolBotStrategy,
+} from './base';
 
 /**
  * 熔核砲匠 (Ember Mortar) bot strategy:
@@ -49,23 +54,8 @@ export const emberMortarStrategy: SchoolBotStrategy = {
 
   runPrepActions(ctx) {
     const res = applyTerraformCardsFromHand(ctx, false);
-    const { state } = ctx;
-    for (let bagIdx = state.gemBag.length - 1; bagIdx >= 0; bagIdx--) {
-      const gem = state.gemBag[bagIdx];
-      if (!gem) continue;
-      const target =
-        state.towers.find(
-          (t) => t.color === 'red' && t.elementSockets.length < getTowerMaxElementSockets(t, state),
-        ) ??
-        state.towers.find((t) => t.elementSockets.length < getTowerMaxElementSockets(t, state));
-      if (target) {
-        dispatchCommand(state, {
-          type: 'EQUIP_ELEMENT_SOCKET',
-          towerId: target.id,
-          bagIndex: bagIdx,
-        });
-      }
-    }
+    equipGemBagSmart(ctx.state, 'red');
+    relocateSchoolFixtures(ctx.state, 'ember_crucible', 2);
     return res;
   },
 };

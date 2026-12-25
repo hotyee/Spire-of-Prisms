@@ -11,6 +11,7 @@ import {
   applyTerraformCardsFromHand,
   chooseBestAltarSlateCoord,
   chooseBestPathSlateCoord,
+  equipGemBagSmart,
   type SchoolBotStrategy,
 } from './base';
 
@@ -115,6 +116,7 @@ export const sculptorStrategy: SchoolBotStrategy = {
       dispatchCommand(state, { type: 'PICK_SCULPTOR_CARD', choiceIndex: bestIdx });
     }
     const result = applyTerraformCardsFromHand(ctx, false);
+    equipGemBagSmart(state);
 
     // Deterministic free relocation pass (max 3 MOVE_SLATE per floor)
     if (state.slates) {

@@ -1,4 +1,4 @@
-import { applyTerraformCardsFromHand, type SchoolBotStrategy } from './base';
+import { applyTerraformCardsFromHand, equipGemBagSmart, type SchoolBotStrategy } from './base';
 
 /**
  * 原典修補匠 (Tinker) baseline bot strategy:
@@ -45,6 +45,8 @@ export const tinkerStrategy: SchoolBotStrategy = {
   },
 
   runPrepActions(ctx) {
-    return applyTerraformCardsFromHand(ctx, false);
+    const res = applyTerraformCardsFromHand(ctx, false);
+    equipGemBagSmart(ctx.state);
+    return res;
   },
 };

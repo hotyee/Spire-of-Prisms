@@ -1,7 +1,12 @@
 import { castHexRay, hexKey } from '../../../src/core/hex';
 import { dispatchCommand, getTowerMaxElementSockets } from '../../../src/core/simulation';
 import type { GameState, HexCoord } from '../../../src/core/types';
-import { applyTerraformCardsFromHand, type SchoolBotStrategy } from './base';
+import {
+  applyTerraformCardsFromHand,
+  equipGemBagSmart,
+  relocateSchoolFixtures,
+  type SchoolBotStrategy,
+} from './base';
 
 function parseHexKey(key: string): HexCoord {
   const [q, r] = key.split(',').map(Number);
@@ -99,22 +104,8 @@ export const prismLensStrategy: SchoolBotStrategy = {
   runPrepActions(ctx) {
     const res = applyTerraformCardsFromHand(ctx, false);
     const { state } = ctx;
-    for (let bagIdx = state.gemBag.length - 1; bagIdx >= 0; bagIdx--) {
-      const gem = state.gemBag[bagIdx];
-      if (!gem) continue;
-      const target =
-        state.towers.find(
-          (t) => t.color === 'blue' && t.elementSockets.length < getTowerMaxElementSockets(t, state),
-        ) ??
-        state.towers.find((t) => t.elementSockets.length < getTowerMaxElementSockets(t, state));
-      if (target) {
-        dispatchCommand(state, {
-          type: 'EQUIP_ELEMENT_SOCKET',
-          towerId: target.id,
-          bagIndex: bagIdx,
-        });
-      }
-    }
+    equipGemBagSmart(state, 'blue');
+    relocateSchoolFixtures(state, 'ancient_prism', 2);
     optimizePrismOrientations(state);
     return res;
   },

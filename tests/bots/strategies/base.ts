@@ -1,15 +1,19 @@
-import { hexDirectionIndex, hexDistance, hexKey, hexNeighbors } from '../../../src/core/hex';
+import { castHexRay, hexDirectionIndex, hexDistance, hexKey, hexNeighbors } from '../../../src/core/hex';
 import {
+  canMoveSchoolFixture,
   canPlaceTerraformCard,
   dispatchCommand,
   getTowerEffectiveRange,
+  getTowerMaxElementSockets,
   isAltarSlate,
   isPathSlate,
   listAllMapHexes,
+  resolveRefractionForm,
 } from '../../../src/core/simulation';
 import { getTowerDistinctColorCount, isPureMonoColorTower } from '../../../src/core/state';
 import type {
   GameState,
+  GemColor,
   HexCoord,
   RunicSlateId,
   SchoolId,
@@ -351,6 +355,200 @@ export function chooseBestAltarSlateCoord(
   return bestCoord;
 }
 
+/** Score a candidate hex for placing or relocating a school fixture (ember_crucible / arc_pylon / ancient_prism). */
+export function scoreSchoolFixtureHex(
+  state: GameState,
+  kind: 'ember_crucible' | 'arc_pylon' | 'ancient_prism',
+  coord: HexCoord,
+  pathSet: Set<string>,
+): number {
+  const ck = hexKey(coord);
+  if (kind === 'ember_crucible') {
+    let pathHits = 0;
+    for (const p of state.path) {
+      if (hexDistance(coord, p) <= 2) pathHits++;
+    }
+    const redTowers = state.towers.filter((t) => t.color === 'red');
+    let nearRed = 0;
+    let closeRed = 0;
+    for (const t of redTowers) {
+      const d = hexDistance(coord, t.coord);
+      if (d <= 3) nearRed++;
+      if (d <= 4) closeRed++;
+    }
+    let otherCrucibles = 0;
+    for (const [k, tile] of Object.entries(state.tiles)) {
+      if (tile !== 'ember_crucible' || k === ck) continue;
+      const [qStr, rStr] = k.split(',');
+      if (hexDistance(coord, { q: Number(qStr), r: Number(rStr) }) <= 2) otherCrucibles++;
+    }
+    const penalty = redTowers.length > 0 && closeRed === 0 ? -40 : 0;
+    return pathHits * 12 + nearRed * 24 + otherCrucibles * 18 + penalty;
+  }
+
+  if (kind === 'arc_pylon') {
+    let pathHits = 0;
+    for (const p of state.path) {
+      if (hexDistance(coord, p) <= 3) pathHits++;
+    }
+    const yellowTowers = state.towers.filter((t) => t.color === 'yellow');
+    let nearYellow = 0;
+    let closeYellow = 0;
+    for (const t of yellowTowers) {
+      const d = hexDistance(coord, t.coord);
+      if (d <= 3) nearYellow++;
+      if (d <= 4) closeYellow++;
+    }
+    let otherPylons = 0;
+    for (const [k, tile] of Object.entries(state.tiles)) {
+      if (tile !== 'arc_pylon' || k === ck) continue;
+      const [qStr, rStr] = k.split(',');
+      if (hexDistance(coord, { q: Number(qStr), r: Number(rStr) }) <= 3) otherPylons++;
+    }
+    const penalty = yellowTowers.length > 0 && closeYellow === 0 ? -40 : 0;
+    return pathHits * 10 + nearYellow * 24 + otherPylons * 16 + penalty;
+  }
+
+  // ancient_prism: best 60° ray path coverage + axial alignment with blue towers + adjacent path bonus
+  let bestRayHits = 0;
+  for (let dir = 0; dir < 6; dir++) {
+    const ray = castHexRay(coord, dir, 6, state.tiles, state.map.cols, state.map.rows, true);
+    let hits = 0;
+    for (const h of ray.hexes) {
+      if (pathSet.has(hexKey(h))) hits++;
+    }
+    if (hits > bestRayHits) bestRayHits = hits;
+  }
+  const alignedBlue = state.towers.some(
+    (t) =>
+      t.color === 'blue' &&
+      (coord.q === t.coord.q || coord.r === t.coord.r || coord.q + coord.r === t.coord.q + t.coord.r),
+  );
+  const adjPath = hexNeighbors(coord).some((n) => pathSet.has(hexKey(n)));
+  return bestRayHits * 10 + (alignedBlue ? 28 : 0) + (adjPath ? 8 : 0);
+}
+
+/**
+ * Pick the highest-value open tower socket for a gem of `(gemColor, gemTier)`.
+ * Prioritizes completing missing Refraction Forms (white_prism > orange_flare > purple_shatter > green_blight),
+ * building toward refraction on T3+ towers, preserving purity on `slate_purity`, and favoring preferred school chassis.
+ */
+export function chooseBestSocketTarget(
+  state: GameState,
+  gemColor: GemColor,
+  _gemTier: number,
+  preferredChassisColor?: GemColor,
+): Tower | undefined {
+  const existingForms = new Set<string>();
+  for (const t of state.towers) {
+    const f = resolveRefractionForm([t.color, ...t.elementSockets.map((s) => s.color)], t.tier);
+    if (f) existingForms.add(f.id);
+  }
+
+  let bestTower: Tower | undefined;
+  let bestScore = -1e9;
+  for (const t of state.towers) {
+    if (t.elementSockets.length >= getTowerMaxElementSockets(t, state)) continue;
+    const curColors = [t.color, ...t.elementSockets.map((s) => s.color)];
+    const curForm = resolveRefractionForm(curColors, t.tier);
+    const nextColors = [...curColors, gemColor];
+    const nextForm = resolveRefractionForm(nextColors, t.tier);
+    const alreadyHasColor = curColors.includes(gemColor);
+
+    let score = (t.tier + t.overcharge) * 14;
+    if (nextForm && nextForm.id !== curForm?.id) {
+      if (nextForm.id === 'white_prism') score += 130;
+      else if (nextForm.id === 'orange_flare') score += existingForms.has('orange_flare') ? 40 : 100;
+      else if (nextForm.id === 'purple_shatter') score += existingForms.has('purple_shatter') ? 35 : 95;
+      else if (nextForm.id === 'green_blight') score += existingForms.has('green_blight') ? 30 : 80;
+    } else if (t.tier >= 3 && !alreadyHasColor) {
+      score += 45;
+    }
+
+    if (gemColor === t.color && isPureMonoColorTower(t)) {
+      const onPurity = state.slates?.[hexKey(t.coord)] === 'slate_purity';
+      score += onPurity ? 38 : 18;
+    }
+    if (preferredChassisColor && t.color === preferredChassisColor) {
+      score += 30;
+    }
+
+    const range = getTowerEffectiveRange(t, state);
+    let pathCov = 0;
+    for (const p of state.path) {
+      if (hexDistance(t.coord, p) <= range) pathCov++;
+    }
+    score += Math.min(10, pathCov) * 2;
+
+    if (score > bestScore || (score === bestScore && (!bestTower || t.id < bestTower.id))) {
+      bestScore = score;
+      bestTower = t;
+    }
+  }
+  return bestTower;
+}
+
+/** Equips spare gems from `state.gemBag` onto the highest-value open sockets using `chooseBestSocketTarget`. */
+export function equipGemBagSmart(state: GameState, preferredChassisColor?: GemColor): void {
+  for (let bagIdx = state.gemBag.length - 1; bagIdx >= 0; bagIdx--) {
+    const gem = state.gemBag[bagIdx];
+    if (!gem) continue;
+    const target = chooseBestSocketTarget(state, gem.color, gem.tier, preferredChassisColor);
+    if (target) {
+      dispatchCommand(state, {
+        type: 'EQUIP_ELEMENT_SOCKET',
+        towerId: target.id,
+        bagIndex: bagIdx,
+      });
+    }
+  }
+}
+
+/** Relocates placed school fixtures freely during PREP when a substantially stronger hex (+14 score) exists. */
+export function relocateSchoolFixtures(
+  state: GameState,
+  kind: 'ember_crucible' | 'arc_pylon' | 'ancient_prism',
+  maxMoves = 2,
+): void {
+  if (state.phase !== 'PREP' && state.phase !== 'PLACE_5') return;
+  const fixtureKeys = Object.entries(state.tiles)
+    .filter(([, tile]) => tile === kind)
+    .map(([k]) => k)
+    .sort((a, b) => a.localeCompare(b));
+  if (fixtureKeys.length === 0) return;
+
+  const pathSet = new Set(state.path.map(hexKey));
+  let moves = 0;
+  for (const fk of fixtureKeys) {
+    if (moves >= maxMoves) break;
+    const [qStr, rStr] = fk.split(',');
+    const from: HexCoord = { q: Number(qStr), r: Number(rStr) };
+    const curScore = scoreSchoolFixtureHex(state, kind, from, pathSet);
+
+    // Pre-score cheaply before calling A* path validation (identical winner, orders of magnitude faster)
+    const candidates: Array<{ tk: string; to: HexCoord; score: number }> = [];
+    for (const [tk, tile] of Object.entries(state.tiles)) {
+      if (tile !== 'empty' || tk === fk) continue;
+      const [tqStr, trStr] = tk.split(',');
+      const to: HexCoord = { q: Number(tqStr), r: Number(trStr) };
+      const score = scoreSchoolFixtureHex(state, kind, to, pathSet);
+      if (score >= curScore + 14) {
+        candidates.push({ tk, to, score });
+      }
+    }
+    candidates.sort((a, b) => b.score - a.score || a.tk.localeCompare(b.tk));
+
+    for (const cand of candidates) {
+      const check = canMoveSchoolFixture(state, from, cand.to);
+      if (!check.valid || (check.newPathLength ?? state.path.length) < state.path.length) continue;
+      if (dispatchCommand(state, { type: 'MOVE_SCHOOL_FIXTURE', from, to: cand.to })) {
+        moves++;
+        break;
+      }
+    }
+  }
+}
+
 /** Shared helper: pick the highest-value valid hex for a terraform card. */
 export function chooseBestTerraformCoord(
   state: GameState,
@@ -378,16 +576,25 @@ export function chooseBestTerraformCoord(
     );
   }
 
-  if (card.kind === 'ancient_prism') {
+  if (card.kind === 'ember_crucible' || card.kind === 'arc_pylon' || card.kind === 'ancient_prism') {
     const pathSet = new Set(path.map(hexKey));
-    for (const [k, tile] of Object.entries(state.tiles)) {
-      if (tile !== 'empty') continue;
+    const emptyKeys = Object.entries(state.tiles)
+      .filter(([, tile]) => tile === 'empty')
+      .map(([k]) => k)
+      .sort((a, b) => a.localeCompare(b));
+    let bestHex: HexCoord | null = null;
+    let bestScore = -1e9;
+    for (const k of emptyKeys) {
       const [qStr, rStr] = k.split(',');
       const h = { q: Number(qStr), r: Number(rStr) };
       if (!canPlaceTerraformCard(state, card.uid, h).valid) continue;
-      const nearPath = hexNeighbors(h).some((n) => pathSet.has(hexKey(n)));
-      if (nearPath) return h;
+      const score = scoreSchoolFixtureHex(state, card.kind, h, pathSet);
+      if (score > bestScore) {
+        bestScore = score;
+        bestHex = h;
+      }
     }
+    return bestHex;
   }
 
   return null;

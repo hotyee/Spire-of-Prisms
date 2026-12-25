@@ -16,6 +16,7 @@
     "test:balance": "tsx tests/sim/run-balance.ts --runs=200 --seed=42 --monkey=20",
     "test:balance:strict": "tsx tests/sim/run-balance.ts --runs=200 --seed=42 --monkey=20 --strict",
     "test:balance:1000": "tsx tests/sim/run-balance.ts --runs=1000 --seed=42 --monkey=100 --strict",
+    "test:balance:matrix": "tsx tests/sim/run-matrix.ts",
     "test:synergy": "tsx tests/sim/run-synergy.ts",
     "test:bot": "tsx tests/bots/run-bots.ts --seed=42",
     "test:visual": "playwright test",

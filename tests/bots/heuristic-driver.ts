@@ -11,6 +11,7 @@ import {
   previewSpireShape,
   dispatchCommand,
   FIXED_DT,
+  getActiveSchoolId,
   getAwakeningMasteryCost,
   getEligibleAwakenings,
   getMaxRuleCoreSockets,
@@ -19,13 +20,13 @@ import {
   getSelectableSpireNodeIds,
   getTowerCoveragePreview,
   getTowerEffectiveRange,
-  getTowerMaxElementSockets,
   isRuleCoreEquippedElsewhere,
   isShopHealBlocked,
   listAllMapHexes,
   previewCandidatePlacement,
   resolveRefractionForm,
   SPIRE_EVENTS_BY_ID,
+  SPIRE2_RELICS_BY_ID,
   stepSimulation,
 } from '../../src/core/simulation';
 import type { GameState, GemColor, HexCoord, RunConfigInput, SpireCampfireChoice, TerraformCard } from '../../src/core/types';
@@ -33,6 +34,7 @@ import { getBotStrategyForSchool, type SchoolBotStrategy } from './strategies';
 import {
   chooseBestCheckpointCoord,
   chooseBestCheckpointPair,
+  chooseBestSocketTarget,
   chooseBestTerraformCoord,
 } from './strategies/base';
 
@@ -112,6 +114,14 @@ function getProtectedBlueCorridors(state: GameState, pathSet: Set<string>): Set<
   return protectedHexes;
 }
 
+function countNearbyPathHexes(path: readonly HexCoord[], coord: HexCoord, radius = 3): number {
+  let count = 0;
+  for (const p of path) {
+    if (hexDistance(coord, p) <= radius) count++;
+  }
+  return count;
+}
+
 function chooseNextCandidateHex(state: GameState, strategy?: SchoolBotStrategy): HexCoord | null {
   const candSet = new Set(state.candidates.map((c) => hexKey(c.coord)));
   const pathSet = new Set(state.path.map(hexKey));
@@ -143,11 +153,11 @@ function chooseNextCandidateHex(state: GameState, strategy?: SchoolBotStrategy):
   }
 
   // 1. Evaluate up to 10 evenly spaced empty hexes directly ON the current path (lengths maze fast),
-  // preferring hexes that do not brick up an existing Blue tower's 60° laser sightline.
+  // weighting tie-breaks toward central multi-pass kill zones and avoiding Blue sightlines.
   let bestPathHex: HexCoord | null = null;
-  let bestDelta = 0;
+  let bestDelta = -1e9;
   let fallbackPathHex: HexCoord | null = null;
-  let fallbackDelta = 0;
+  let fallbackDelta = -1e9;
   const stride = Math.max(1, Math.floor(state.path.length / 10));
   for (let i = 1; i < state.path.length - 1; i += stride) {
     const h = state.path[i]!;
@@ -155,7 +165,9 @@ function chooseNextCandidateHex(state: GameState, strategy?: SchoolBotStrategy):
     if (state.tiles[k] !== 'empty' || candSet.has(k)) continue;
     const preview = previewCandidatePlacement(state, h);
     if (preview.valid && preview.deltaSteps > 0) {
-      const score = strategy ? strategy.scoreCandidateHex(state, h, preview.deltaSteps) : preview.deltaSteps;
+      const killZone = Math.min(18, countNearbyPathHexes(state.path, h, 3)) * 0.45;
+      const baseScore = preview.deltaSteps * 3 + killZone;
+      const score = strategy ? strategy.scoreCandidateHex(state, h, baseScore) : baseScore;
       if (!blueCorridors.has(k) && score > bestDelta) {
         bestDelta = score;
         bestPathHex = h;
@@ -167,11 +179,14 @@ function chooseNextCandidateHex(state: GameState, strategy?: SchoolBotStrategy):
   }
   if (bestPathHex) return bestPathHex;
 
-  // 2. Otherwise pick an empty/plateau hex adjacent to the path (off-path hexes cannot block state.path!)
+  // 2. Otherwise pick the empty/plateau hex adjacent to the path with strongest multi-pass kill-zone coverage,
   // preferring hexes outside active Blue sightline corridors.
   const all = listAllMapHexes(state);
   const allowWallTransmute = state.runConfig.unlockedFeatures.includes('alchemy_workshop');
+  let bestAdjEmpty: HexCoord | null = null;
+  let bestAdjScore = -1;
   let fallbackAdjEmpty: HexCoord | null = null;
+  let fallbackAdjScore = -1;
   let fallbackWall: HexCoord | null = null;
   for (const h of all) {
     const k = hexKey(h);
@@ -192,12 +207,21 @@ function chooseNextCandidateHex(state: GameState, strategy?: SchoolBotStrategy):
     }
     if (!adj) continue;
     if (kind === 'empty' || kind === 'plateau') {
-      if (!blueCorridors.has(k)) return h;
-      if (!fallbackAdjEmpty) fallbackAdjEmpty = h;
+      const kz = countNearbyPathHexes(state.path, h, 3);
+      if (!blueCorridors.has(k)) {
+        if (kz > bestAdjScore) {
+          bestAdjScore = kz;
+          bestAdjEmpty = h;
+        }
+      } else if (kz > fallbackAdjScore) {
+        fallbackAdjScore = kz;
+        fallbackAdjEmpty = h;
+      }
     } else if (!fallbackWall) {
       fallbackWall = h;
     }
   }
+  if (bestAdjEmpty) return bestAdjEmpty;
   if (fallbackPathHex) return fallbackPathHex;
   if (fallbackAdjEmpty) return fallbackAdjEmpty;
   if (fallbackWall) return fallbackWall;
@@ -327,6 +351,42 @@ function chooseTerraformCoord(state: GameState, card: TerraformCard): HexCoord |
     }
   }
   return bestHex;
+}
+
+function scoreRelicOption(state: GameState, relicId: string): number {
+  const def = SPIRE2_RELICS_BY_ID[relicId];
+  const school = getActiveSchoolId(state);
+  let score = 10;
+  if (def?.pool === 'school' && def.schoolId === school) score += 40;
+  switch (relicId) {
+    case 'S2R-B04':
+      score += 45;
+      break;
+    case 'S2R-C11':
+      score += 38;
+      break;
+    case 'S2R-C03':
+      score += 32;
+      break;
+    case 'S2R-C01':
+      score += 28;
+      break;
+    case 'S2R-C06':
+      score += 25;
+      break;
+    case 'S2R-C09':
+      score += 24;
+      break;
+    case 'S2R-B01':
+      score += state.hp >= 10 ? 20 : -15;
+      break;
+    case 'S2R-B03':
+      score += state.maxHp <= 9 ? -25 : 15;
+      break;
+    default:
+      break;
+  }
+  return score;
 }
 
 function scoreSpireNode(state: GameState, kind: string, hpRatio: number): number {
@@ -612,21 +672,34 @@ export function runHeuristicGame(
         }
       }
 
-      // Pro Bot: lock best high-tier/merge candidate before using free reroll
+      // Pro Bot v2: lock best high-tier candidate on free reroll, and spend gold rerolling once when no merge/high-tier appears
       const hasAnyMerge = state.candidates.some((_, i) => getMergeOutcome(state, i).didUpgrade);
-      if (!hasAnyMerge && getRerollCost(state) === 0) {
-        let bestLockIdx = -1;
-        let bestLockTier = 2;
-        for (let i = 0; i < state.candidates.length; i++) {
-          const c = state.candidates[i]!;
-          if (c.tier > bestLockTier) {
-            bestLockTier = c.tier;
-            bestLockIdx = i;
+      const targetTier = Math.min(4, state.poolLevel + 1);
+      const hasHighTier = state.candidates.some((c) => c.tier >= targetTier);
+      const rerollCost = getRerollCost(state);
+      const shouldFreeReroll = !hasAnyMerge && !hasHighTier && rerollCost === 0;
+      const shouldPaidReroll =
+        !hasAnyMerge &&
+        !hasHighTier &&
+        state.rerollsThisWave === 0 &&
+        rerollCost > 0 &&
+        state.gold >= rerollCost + 45 &&
+        state.towers.length >= 2;
+      if (shouldFreeReroll || shouldPaidReroll) {
+        if (shouldFreeReroll) {
+          let bestLockIdx = -1;
+          let bestLockTier = Math.max(1, targetTier - 1) - 1;
+          for (let i = 0; i < state.candidates.length; i++) {
+            const c = state.candidates[i]!;
+            if (c.tier > bestLockTier) {
+              bestLockTier = c.tier;
+              bestLockIdx = i;
+            }
           }
-        }
-        if (bestLockIdx >= 0 && !state.candidates[bestLockIdx]!.locked) {
-          if (dispatchCommand(state, { type: 'TOGGLE_CANDIDATE_LOCK', candidateIndex: bestLockIdx })) {
-            locksUsed++;
+          if (bestLockIdx >= 0 && !state.candidates[bestLockIdx]!.locked) {
+            if (dispatchCommand(state, { type: 'TOGGLE_CANDIDATE_LOCK', candidateIndex: bestLockIdx })) {
+              locksUsed++;
+            }
           }
         }
         dispatchCommand(state, { type: 'REROLL_CANDIDATES' });
@@ -677,19 +750,47 @@ export function runHeuristicGame(
         }
       }
       const bestMerge = getMergeOutcome(state, bestIdx);
+      const chosenCand = state.candidates[bestIdx]!;
+      const preferredChassis: GemColor | undefined =
+        state.schoolId === 'ember_mortar'
+          ? 'red'
+          : state.schoolId === 'volt_conductor'
+            ? 'yellow'
+            : state.schoolId === 'prism_lens'
+              ? 'blue'
+              : undefined;
 
-      // Decide Build Tower vs Socket into highest-tier tower with open slot
-      const socketTarget = state.towers
-        .filter((t) => t.elementSockets.length < getTowerMaxElementSockets(t, state))
-        .sort((a, b) => b.tier + b.overcharge - (a.tier + a.overcharge))[0];
-
-      const shouldSocket = strategy.shouldSocket(
+      // Decide Build Tower vs Refraction-Aware Socket
+      const socketTarget = chooseBestSocketTarget(
         state,
-        bestIdx,
-        socketTarget,
+        chosenCand.color,
         bestMerge.mergedTier,
-        bestMerge.overcharge,
+        preferredChassis,
       );
+      let completesMissingRefraction = false;
+      if (socketTarget) {
+        const curColors = [socketTarget.color, ...socketTarget.elementSockets.map((s) => s.color)];
+        const curForm = resolveRefractionForm(curColors, socketTarget.tier);
+        const nextForm = resolveRefractionForm([...curColors, chosenCand.color], socketTarget.tier);
+        if (nextForm && nextForm.id !== curForm?.id) {
+          const alreadyHasForm = state.towers.some(
+            (t) =>
+              resolveRefractionForm([t.color, ...t.elementSockets.map((s) => s.color)], t.tier)?.id ===
+              nextForm.id,
+          );
+          if (!alreadyHasForm) completesMissingRefraction = true;
+        }
+      }
+
+      const shouldSocket =
+        (completesMissingRefraction && state.towers.length >= 3 && bestMerge.overcharge === 0) ||
+        strategy.shouldSocket(
+          state,
+          bestIdx,
+          socketTarget,
+          bestMerge.mergedTier,
+          bestMerge.overcharge,
+        );
 
       if (shouldSocket && socketTarget) {
         dispatchCommand(state, {
@@ -843,8 +944,16 @@ export function runHeuristicGame(
         dispatchCommand(state, { type: 'PICK_REWARD_RULE_CORE', coreId: draft.ruleCoreOptions[idx]! });
       }
       if (state.rewardDraft && !state.rewardDraft.pickedRelic && state.rewardDraft.relicOptions.length > 0) {
-        const idx = Math.abs(seed + state.mapIndex * 11 + state.wave) % state.rewardDraft.relicOptions.length;
-        dispatchCommand(state, { type: 'PICK_REWARD_RELIC', relicId: state.rewardDraft.relicOptions[idx]! });
+        let bestRelic = state.rewardDraft.relicOptions[0]!;
+        let bestRelicScore = -1e9;
+        for (const rId of state.rewardDraft.relicOptions) {
+          const sc = scoreRelicOption(state, rId);
+          if (sc > bestRelicScore) {
+            bestRelicScore = sc;
+            bestRelic = rId;
+          }
+        }
+        dispatchCommand(state, { type: 'PICK_REWARD_RELIC', relicId: bestRelic });
       }
       if (state.rewardDraft && state.rewardDraft.needsRestChoice && !state.rewardDraft.pickedRest) {
         dispatchCommand(state, {
