@@ -176,7 +176,11 @@ test.describe('Spire 2.0 Non-Combat Nodes, 4 Schools, Terraform & Meta E2E', () 
     await expect(moveBtn).toBeDisabled();
 
     // Place a slate card using real board dispatch/click so #btn-move-slate activates
-    const firstSlateUid = await page.locator('[data-terraform-uid]').nth(1).getAttribute('data-terraform-uid');
+    const firstSlateUid = await page
+      .locator('[data-terraform-uid]')
+      .filter({ hasNotText: '中繼點' })
+      .first()
+      .getAttribute('data-terraform-uid');
     expect(firstSlateUid).toBeTruthy();
     await page.evaluate((uid) => {
       const drv = window.__GAME_DRIVER__!;
