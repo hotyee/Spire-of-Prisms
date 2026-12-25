@@ -6,6 +6,7 @@ import {
   SPIRE2_FLOORS_PER_ACT,
   computeSpireShapeAddition,
   getSelectableSpireNodeIds,
+  getSpire2CampfireHealAmount,
   getSpireShapeMeta,
   isCampfireHealBlocked,
   normalizeSchoolId,
@@ -142,6 +143,7 @@ export function renderSpireMapOverlay(
 
   if (sp.pendingCampfire) {
     const healBlocked = isCampfireHealBlocked(state);
+    const healAmt = getSpire2CampfireHealAmount(state);
     const firstCard = sp.terraformHand.find((c) => c.kind !== 'checkpoint');
     const hasCard = Boolean(firstCard);
     const firstCardName = firstCard ? firstCard.name : '';
@@ -149,9 +151,9 @@ export function renderSpireMapOverlay(
       <div class="spire-card spire-campfire-card">
         <h2 class="ui-btn-inline" style="justify-content:center">${ASTROLABE_ICONS.campfire}<span>A${sp.act}</span></h2>
         <div class="spire-campfire-grid">
-          <button class="spire-choice-btn spire-choice-compact" data-campfire="rest" ${healBlocked ? 'disabled' : ''} title="${healBlocked ? '裂光王冠禁用營地回血' : `休整回復 +5 HP（目前 ${state.hp}/${state.maxHp}）`}">
+          <button class="spire-choice-btn spire-choice-compact" data-campfire="rest" ${healBlocked ? 'disabled' : ''} title="${healBlocked ? '裂光王冠禁用營地回血' : `休整回復 +${healAmt} HP（目前 ${state.hp}/${state.maxHp}）`}">
             <span class="spire-choice-glyph" style="color:#fb7185">${ASTROLABE_ICONS.heart}</span>
-            <strong>+5</strong>
+            <strong>+${healAmt}</strong>
             <span class="ui-badge">${state.hp}/${state.maxHp}</span>
           </button>
           <button class="spire-choice-btn spire-choice-compact" data-campfire="upgrade" title="${escAttr(hasCard ? `強化「${firstCardName}」次數 +1` : '手牌空白，改獲隨機石板')}">

@@ -363,6 +363,16 @@ export const SPIRE_PACING_META: Record<SpirePacingPattern, { id: SpirePacingPatt
   champion: { id: 'champion', label: '領隊突襲' },
 };
 
+const BOSS_AFFIX_POOL: readonly SpireAffixId[] = [
+  'armored',
+  'swift',
+  'bulky',
+  'haste_turn',
+  'cursed_path',
+  'hardened_carapace',
+  'kinetic_rush',
+];
+
 function buildSpireWaveDef(
   act: SpireAct,
   floor: number,
@@ -374,14 +384,14 @@ function buildSpireWaveDef(
   floorsPerAct = SPIRE_FLOORS_PER_ACT,
 ): WaveDef {
   const globalFloor = (act - 1) * floorsPerAct + floor + 1; // 1..21 in Spire 2.0 (7/act), 1..27 in legacy 9/act
-  const ascHpMult = 1 + ascension * 0.08;
   const affixHpMult = affixes.reduce((acc, a) => acc * SPIRE_AFFIX_META[a].hpMult, 1);
   const affixGoldMult = affixes.reduce((acc, a) => acc * SPIRE_AFFIX_META[a].goldMult, 1);
+  const ascGoldMult = ascension >= 9 ? 0.9 : 1.0;
 
   const actHpMult = act === 3 ? 1.42 : act === 2 ? 1.15 : 1.0;
-  const baseHp = Math.round(92 * Math.pow(1.255, globalFloor - 1) * actHpMult * ascHpMult * affixHpMult);
+  const baseHp = Math.round(92 * Math.pow(1.255, globalFloor - 1) * actHpMult * affixHpMult);
   const clearGold = Math.round(
-    (18 + globalFloor * 2 + (kind === 'elite' ? 24 : kind === 'boss' ? 45 : 0)) * affixGoldMult,
+    (18 + globalFloor * 2 + (kind === 'elite' ? 24 : kind === 'boss' ? 45 : 0)) * affixGoldMult * ascGoldMult,
   );
   const affixSummary = affixes.map((a) => SPIRE_AFFIX_META[a].label).join(' · ');
   const patternLabel = SPIRE_PACING_META[pattern].label;
@@ -394,7 +404,9 @@ function buildSpireWaveDef(
     return {
       waveNumber: globalFloor,
       title: `Act ${act} Boss · ${bossMeta.name}`,
-      summaryTag: `Act ${act} 首領 · ${bossMeta.phaseHint}`,
+      summaryTag: affixSummary
+        ? `Act ${act} 首領 · ${bossMeta.phaseHint} · ${affixSummary}`
+        : `Act ${act} 首領 · ${bossMeta.phaseHint}`,
       isElite: true,
       isBoss: true,
       clearGold,
@@ -591,9 +603,11 @@ export function generateSpireActGraph(
           const bossPool = ACT_BOSS_POOLS[act];
           const bMeta = bossPool[Math.floor(rng.next() * bossPool.length)] ?? bossPool[0]!;
           const chosenEscort = bMeta.escorts[Math.floor(rng.next() * bMeta.escorts.length)] ?? bMeta.escort;
+          const bossAffixes: SpireAffixId[] =
+            ascension >= 10 ? [BOSS_AFFIX_POOL[Math.floor(rng.next() * BOSS_AFFIX_POOL.length)]!] : [];
           node.legionName = bMeta.name;
           node.enemyArchetypes = [bMeta.archetype, chosenEscort];
-          node.affixes = [];
+          node.affixes = bossAffixes;
           node.rewardKind = 'relic';
           node.rewardLabel = act < 3 ? '🌌 外環擴張＋Boss遺物' : '🏆 登頂勝利';
           node.waveDef = buildSpireWaveDef(
@@ -601,7 +615,7 @@ export function generateSpireActGraph(
             f,
             'boss',
             node.enemyArchetypes,
-            [],
+            bossAffixes,
             ascension,
             'steady',
             floorsPerAct,
@@ -614,23 +628,19 @@ export function generateSpireActGraph(
           const legion = pool[Math.floor(rng.next() * pool.length)]!;
           curFloorLegionNames.add(legion.name);
           const affixPool =
-            act === 1 && f < 3 ? baseAffixPool : [...baseAffixPool, ...behaviorAffixPool];
+            act === 1 && f < 3 && ascension < 5 ? baseAffixPool : [...baseAffixPool, ...behaviorAffixPool];
+          const normalAffixChance = Math.min(
+            1,
+            (act >= 2 ? 0.8 : f >= 3 ? 0.65 : 0.4) + (ascension >= 5 ? 0.2 : 0),
+          );
           const affixCount =
             kind === 'elite'
               ? act >= 2
                 ? 2
                 : 1
-              : act >= 2
-                ? rng.next() < 0.8
-                  ? 1
-                  : 0
-                : f >= 3
-                  ? rng.next() < 0.65
-                    ? 1
-                    : 0
-                  : rng.next() < 0.4
-                    ? 1
-                    : 0;
+              : rng.next() < normalAffixChance
+                ? 1
+                : 0;
           const affixes: SpireAffixId[] = [];
           for (let ai = 0; ai < affixCount; ai++) {
             const candidate = affixPool[Math.floor(rng.next() * affixPool.length)]!;
@@ -770,8 +780,9 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
   base.phase = 'SPIRE_MAP';
   base.spire2Mode = true;
   base.poolLevel = 1;
-  base.maxHp = SPIRE2_STARTING_HP;
-  base.hp = SPIRE2_STARTING_HP;
+  const startHp = Math.max(1, SPIRE2_STARTING_HP - (base.runConfig.ascension >= 7 ? 3 : 0));
+  base.maxHp = startHp;
+  base.hp = startHp;
   base.spire.graph = generateSpireActGraph(seed, 1, base.runConfig.ascension, SPIRE2_FLOORS_PER_ACT);
   if (configInput?.schoolId) {
     base.schoolId = configInput.schoolId;

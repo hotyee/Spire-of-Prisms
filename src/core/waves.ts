@@ -183,7 +183,8 @@ export function startWave(state: GameState): boolean {
   if (!waveDef) return false;
 
   const asc = state.runConfig.ascension;
-  const hpMult = (state.map.modifier?.hpMult ?? 1) * (asc >= 1 ? 1.12 : 1);
+  const ascHpMult = (asc >= 1 ? 1.12 : 1) * (state.spire2Mode && asc >= 10 ? 1.15 : 1);
+  const hpMult = (state.map.modifier?.hpMult ?? 1) * ascHpMult;
   const phaserCountMult = state.map.modifier?.phaserCountMult ?? 1;
 
   state.spawnQueue = [];
@@ -200,10 +201,17 @@ export function startWave(state: GameState): boolean {
     }
   }
 
-  // Ascension 2+: Elite waves (W5 / W8) gain +1 additional HERALD escort
-  if (asc >= 2 && (waveDef.isElite || state.wave === 5 || state.wave === 8)) {
+  // Ascension 2+: Elite battles gain +1 additional HERALD escort (excludes Boss in Spire 2.0)
+  const triggerA2Herald = state.spire2Mode
+    ? asc >= 2 && waveDef.isElite && !waveDef.isBoss
+    : asc >= 2 && (waveDef.isElite || state.wave === 5 || state.wave === 8);
+  if (triggerA2Herald) {
     const existingHerald = waveDef.groups.find((g) => g.archetype === 'HERALD');
-    const baseHeraldHp = existingHerald ? existingHerald.hpPerUnit : waveDef.groups[0]!.hpPerUnit * 3;
+    const baseHeraldHp = existingHerald
+      ? existingHerald.hpPerUnit
+      : state.spire2Mode
+        ? Math.round(waveDef.groups[0]!.hpPerUnit * 1.6)
+        : waveDef.groups[0]!.hpPerUnit * 3;
     state.spawnQueue.push({
       time: 0.5,
       archetype: 'HERALD',
@@ -211,10 +219,18 @@ export function startWave(state: GameState): boolean {
     });
   }
 
-  // Ascension 10: Map 3 Final Boss spawns with +1 additional HERALD aura guard immediately
-  if (asc >= 10 && state.mapIndex === 2 && waveDef.isBoss) {
+  // Ascension 10: Act 3 Boss (or legacy Map 3 Final Boss) spawns with +1 additional HERALD aura guard immediately
+  const isAct3Boss = state.spire2Mode
+    ? state.spire?.act === 3 && waveDef.isBoss
+    : state.mapIndex === 2 && waveDef.isBoss;
+  if (asc >= 10 && isAct3Boss) {
     const existingHerald = waveDef.groups.find((g) => g.archetype === 'HERALD');
-    const baseHeraldHp = existingHerald ? existingHerald.hpPerUnit : 9200;
+    const bossGroup = waveDef.groups.find((g) => g.archetype.startsWith('BOSS_'));
+    const baseHeraldHp = existingHerald
+      ? existingHerald.hpPerUnit
+      : state.spire2Mode && bossGroup
+        ? Math.round(bossGroup.hpPerUnit * 0.16)
+        : 9200;
     state.spawnQueue.push({
       time: 0,
       archetype: 'HERALD',
@@ -817,7 +833,8 @@ export function stepCombatTick(state: GameState, dt: number): void {
   if (state.slates && state.enemies.length > 0) {
     const cdMult = getSpatialSlatePulseCooldownMult(state);
     const hasGravityShock = hasGravityShockRelic(state);
-    const maxSlateDisplacements = (en: Enemy): number => (en.isBoss ? 2 : 3);
+    const maxSlateDisplacements = (en: Enemy): number =>
+      en.isBoss ? (state.runConfig.ascension >= 8 ? 1 : 2) : 3;
     if (!state.slatePulseTimers) state.slatePulseTimers = {};
     const slateKeys = Object.keys(state.slates).sort();
     for (const sk of slateKeys) {
