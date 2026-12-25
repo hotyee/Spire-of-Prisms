@@ -58,7 +58,11 @@ export const SpireExpansionShapeSchema = z.object({
 export const SpireDataSchema = z.object({
   expansionShapes: z.array(SpireExpansionShapeSchema).length(9),
   runicSlates: z.record(z.string(), RunicSlateMetaSchema),
-  terrainCards: z.record(z.string(), TerrainCardMetaSchema),
+  terrainCards: z.object({
+    ancient_prism: TerrainCardMetaSchema,
+    ember_crucible: TerrainCardMetaSchema,
+    arc_pylon: TerrainCardMetaSchema,
+  }),
   events: z.record(z.string(), SpireEventTextSchema),
 });
 

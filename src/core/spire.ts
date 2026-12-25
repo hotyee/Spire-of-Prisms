@@ -20,7 +20,6 @@ import {
   PRIMARY_GEM_COLORS,
   SPIRE2_FLOORS_PER_ACT,
   SPIRE2_MAX_POOL_LEVEL,
-  SPIRE2_MAX_TERRAIN_CORE_LEVEL,
   SPIRE2_STARTING_HP,
 } from './spire2';
 import {
@@ -86,8 +85,7 @@ const REWARD_LABELS: Record<SpireRewardKind, string> = {
   relic: '🎁 遺物三選一',
   gem: '💎 高階輔助寶石',
   checkpoint: '★ 中繼點',
-  terrain: '⛰ 稀有地貌',
-  slate: '🪨 法則石板',
+  slate: '🪨 空間石板',
 };
 
 /**
@@ -339,7 +337,7 @@ export function createSpireMapForShape(cells: readonly HexCoord[], act: SpireAct
     index: act - 1,
     stageNumber: act,
     name: actNames[act],
-    subtitle: '左上入口 → 右下出口 · 自由雕塑地形、中繼點與地表法則石板',
+    subtitle: '左上入口 → 右下出口 · 自由鋪設空間石板、中繼點與流派建築',
     cols: SPIRE_COLS,
     rows: SPIRE_ROWS,
     view: computeSpireViewBounds(cells),
@@ -628,8 +626,8 @@ export function generateSpireActGraph(
           }
           const rewardPool: SpireRewardKind[] =
             kind === 'elite'
-              ? ['relic', 'slate', 'terrain']
-              : ['gold', 'gold', 'gold', 'gem', 'gem', 'gem', 'terrain', 'slate'];
+              ? ['relic', 'slate']
+              : ['gold', 'gold', 'gold', 'gem', 'gem', 'gem', 'slate', 'slate'];
           const rewardKind = rewardPool[Math.floor(rng.next() * rewardPool.length)]!;
           const patternPool: SpirePacingPattern[] =
             kind === 'elite'
@@ -647,9 +645,9 @@ export function generateSpireActGraph(
           node.waveDef = buildSpireWaveDef(act, f, kind, legion.archetypes, affixes, ascension, pacingPattern);
         }
       } else if (kind === 'shrine') {
-        node.rewardLabel = '⛰ 免費地貌／石板雕塑';
+        node.rewardLabel = '🪨 免費空間石板雕塑';
       } else if (kind === 'shop') {
-        node.rewardLabel = '🛒 遺物・寶石・地貌黑市';
+        node.rewardLabel = '🛒 遺物・寶石・石板黑市';
       } else if (kind === 'event') {
         node.rewardLabel = '❓ 未知星界奇遇';
       } else if (kind === 'campfire') {
@@ -750,7 +748,6 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
   base.phase = 'SPIRE_MAP';
   base.spire2Mode = true;
   base.poolLevel = 1;
-  base.terrainCoreLevel = 1;
   base.maxHp = SPIRE2_STARTING_HP;
   base.hp = SPIRE2_STARTING_HP;
   base.spire.graph = generateSpireActGraph(seed, 1, base.runConfig.ascension, SPIRE2_FLOORS_PER_ACT);
@@ -785,7 +782,7 @@ export function getSelectableSpireNodeIds(state: GameState): string[] {
 
 /**
  * Applies an expansion shape (default: full ring) and advances to `nextAct`: new cells turn
- * 'void' -> 'empty' while 100% of existing towers, walls, checkpoints, terrain and elevation stay
+ * 'void' -> 'empty' while 100% of existing towers, walls, checkpoints, slates and elevation stay
  * in place; gates follow the new top-left / bottom-right boundary.
  */
 export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shapeId: SpireShapeId = 'ring'): boolean {
@@ -815,7 +812,6 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shape
   state.mapIndex = nextAct - 1;
   state.spire.act = nextAct;
   state.poolLevel = Math.min(SPIRE2_MAX_POOL_LEVEL, nextAct);
-  state.terrainCoreLevel = Math.min(SPIRE2_MAX_TERRAIN_CORE_LEVEL, nextAct);
   state.spire.shapeCells = shapeCells;
   state.spire.expansionHistory.push(shapeId);
   state.spire.floor = -1;
@@ -1044,12 +1040,9 @@ export function handleSpireWaveClear(
     return;
   }
 
-  // Grant node-specific terraform / slate cards before any relic draft
+  // Grant node-specific spatial slate cards before any relic draft
   if (activeNode?.rewardKind === 'slate' || activeNode?.rewardKind === 'checkpoint') {
     sp.terraformHand.push(createTerraformCard(state, 'slate'));
-  } else if (activeNode?.rewardKind === 'terrain') {
-    const picked = generateTerraformChoices(state, 1, 'terrain')[0];
-    if (picked) sp.terraformHand.push(picked);
   }
 
   if (activeNode?.rewardKind === 'relic' || activeNode?.kind === 'elite') {

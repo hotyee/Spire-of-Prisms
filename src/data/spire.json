@@ -90,47 +90,11 @@
     }
   },
   "terrainCards": {
-    "plateau": {
-      "name": "⛰ 隆起高台",
-      "badge": "⛰",
-      "description": "將空地、石牆或既有塔隆起為 2.5D 戰術高台（+1 射程、+10% 傷，可使用 2 次）",
-      "charges": 2
-    },
-    "vein": {
-      "name": "✨ 晶脈湧泉",
-      "badge": "✨",
-      "description": "創造靈脈地基（建塔 +8% 攻速、+5% 元素效應，可使用 2 次）",
-      "charges": 2
-    },
-    "lava": {
-      "name": "🌋 熔岩裂隙",
-      "badge": "🌋",
-      "description": "鋪設熔岩帶（每秒 2.5% 最大生命火傷並施加易傷 +25%，可使用 2 次）",
-      "charges": 2
-    },
-    "mire": {
-      "name": "🟣 晶化泥沼",
-      "badge": "🟣",
-      "description": "鋪設泥沼帶（敵人緩速 -25% 並疊加劇毒，可使用 2 次）",
-      "charges": 2
-    },
-    "chasm": {
-      "name": "🕳 深淵裂隙",
-      "badge": "🕳",
-      "description": "挖出深淵（阻擋地面怪，藍光貫穿延距 +2 並 +15% 聚焦傷）",
-      "charges": 1
-    },
     "ancient_prism": {
       "name": "◇ 古代稜鏡",
       "badge": "✦",
       "description": "直接立起已覺醒古代稜鏡（2 格內塔 +15% 傷 / +1 射程 / 折射藍光）",
       "charges": 1
-    },
-    "demolish_kit": {
-      "name": "⛏️ 爆破開山",
-      "badge": "⛏",
-      "description": "免費拆除 3 顆既有石牆，自由重塑迷宮路線",
-      "charges": 3
     },
     "ember_crucible": {
       "name": "🔥 炎心爐",
@@ -209,15 +173,15 @@
     "geologist_notes": {
       "icon": "🗺️",
       "title": "地質學家遺稿",
-      "description": "你在一座棄置觀星台找到前代建築師的地貌手札，裡面夾著完整的地形與石板藍圖。",
+      "description": "你在一座棄置觀星台找到前代建築師的星盤手札，裡面夾著完整的空間石板藍圖。",
       "choices": [
         {
           "label": "📚 買斷完整藍圖（-35G）",
-          "detail": "獲得 1 張隨機法則石板 ＋ 1 張隨機地貌卡"
+          "detail": "獲得 2 張隨機空間石板卡"
         },
         {
           "label": "📄 抄錄一頁筆記",
-          "detail": "免費獲得 1 張隨機地貌卡"
+          "detail": "免費獲得 1 張隨機空間石板卡"
         }
       ]
     },
@@ -258,7 +222,7 @@
       "choices": [
         {
           "label": "💰 接受煉金祝福（-4 HP）",
-          "detail": "獲得「💰 煉金石板」＋「🌋 熔岩」地形卡"
+          "detail": "獲得「💰 煉金石板」＋「💨 震盪回推板」"
         },
         {
           "label": "🪙 刮取祭壇金箔",

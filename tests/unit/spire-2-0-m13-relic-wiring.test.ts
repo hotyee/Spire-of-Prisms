@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { spawnEnemy } from '../../src/core/combat';
-import { hexKey } from '../../src/core/hex';
 import {
-  applySculptorHexStepDamage,
   confirmBuildTower,
   createSpireRunState,
   drawSpireExpansionOptions,
   expandSpireBoardToAct,
   getSchoolTowerDamageMult,
+  getSundialAltarSlateMult,
+  getSundialSlateCooldownMult,
   handleSpireWaveClear,
 } from '../../src/core/simulation';
 import type { Tower } from '../../src/core/types';
@@ -34,21 +34,19 @@ function makeTower(id: number, color: Tower['color'], tier: Tower['tier'], q = 5
 }
 
 describe('Spire 2.0 M13 Live Relic & Checkpoint Potency Wiring', () => {
-  it('applies S2R-B02 (+18% speed) and S2R-B04 (+12 armor) in live spawnEnemy while terrain step damage stays 0', () => {
+  it('applies S2R-B02 (altar slate +40%, path slate CD -20%, +18% speed) and S2R-B04 (+12 armor)', () => {
     const base = createSpireRunState(20261301, { spire2Mode: true, schoolId: 'sculptor' });
     const eBase = spawnEnemy(base, 'SWARM', 1000);
-    const hex = base.path[2]!;
-    base.terrain[hexKey(hex)] = 'lava';
-    expect(applySculptorHexStepDamage(base, eBase, hex)).toBe(0);
+    expect(getSundialAltarSlateMult(base)).toBe(1);
+    expect(getSundialSlateCooldownMult(base)).toBe(1);
 
     const boosted = createSpireRunState(20261301, { spire2Mode: true, schoolId: 'sculptor' });
     boosted.relics.push('S2R-B02', 'S2R-B04');
     const eBoost = spawnEnemy(boosted, 'SWARM', 1000);
     expect(eBoost.baseSpeed).toBeCloseTo(eBase.baseSpeed * 1.18, 5);
     expect(eBoost.baseArmor).toBe(eBase.baseArmor + 12);
-
-    boosted.terrain[hexKey(hex)] = 'lava';
-    expect(applySculptorHexStepDamage(boosted, eBoost, hex)).toBe(0);
+    expect(getSundialAltarSlateMult(boosted)).toBeCloseTo(1.4);
+    expect(getSundialSlateCooldownMult(boosted)).toBeCloseTo(0.8);
   });
 
   it('applies S2R-C03 (4 expansion options), S2R-C09 (+15G extra flawless), and S2R-T05 (upgrade lowest tier)', () => {

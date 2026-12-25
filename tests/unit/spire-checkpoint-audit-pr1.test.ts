@@ -9,7 +9,7 @@ import {
 import { SCHOOL_IDS } from '../../src/core/schools';
 import { SPIRE2_EVENTS, resolveSpire2EventChoice } from '../../src/core/spire2-events';
 import { SPIRE_EVENTS, resolveSpireEvent } from '../../src/core/spire-events';
-import { getSundialEnemySpeedMult, getSundialTerrainMult } from '../../src/core/spire2-relics';
+import { getSundialAltarSlateMult, getSundialEnemySpeedMult, getSundialSlateCooldownMult } from '../../src/core/spire2-relics';
 import { getDistinctSlateHasteBonus } from '../../src/core/spire2-school-relics';
 import relicsData from '../../src/data/spire-v2-relics.json';
 
@@ -31,10 +31,11 @@ describe('Spire checkpoint audit cleanup (PR-1)', () => {
     }
   });
 
-  it('applies S2R-S03 distinct-slate haste (+6% per unique slate, cap +36%) and S2R-B02 Endless Sundial (+35% / +18% spd)', () => {
+  it('applies S2R-S03 distinct-slate haste (+6% per unique slate, cap +36%) and S2R-B02 Endless Sundial', () => {
     const s = createSpireRunState(99, { schoolId: 'sculptor' });
     expect(getDistinctSlateHasteBonus(s)).toBe(0);
-    expect(getSundialTerrainMult(s)).toBe(1);
+    expect(getSundialAltarSlateMult(s)).toBe(1);
+    expect(getSundialSlateCooldownMult(s)).toBe(1);
     expect(getSundialEnemySpeedMult(s)).toBe(1);
 
     s.relics.push('S2R-S03', 'S2R-B02');
@@ -44,7 +45,8 @@ describe('Spire checkpoint audit cleanup (PR-1)', () => {
       '3,3': 'slate_vortex',
     };
     expect(getDistinctSlateHasteBonus(s)).toBeCloseTo(0.12, 5);
-    expect(getSundialTerrainMult(s)).toBe(1.35);
+    expect(getSundialAltarSlateMult(s)).toBeCloseTo(1.4, 5);
+    expect(getSundialSlateCooldownMult(s)).toBeCloseTo(0.8, 5);
     expect(getSundialEnemySpeedMult(s)).toBe(1.18);
 
     // Cap at +36% with 6+ distinct slates
@@ -76,14 +78,12 @@ describe('Spire checkpoint audit cleanup (PR-1)', () => {
     }
   });
 
-  it('never produces a checkpoint card from generateTerraformChoices across all 6 schools and biases', () => {
+  it('never produces a checkpoint card from generateTerraformChoices across all 6 schools', () => {
     for (const schoolId of SCHOOL_IDS) {
-      for (const bias of [undefined, 'terrain', 'slate'] as const) {
-        for (let seed = 1; seed <= 20; seed++) {
-          const s = createSpireRunState(seed + 1000, { schoolId });
-          const choices = generateTerraformChoices(s, 4, bias);
-          expect(choices.some((c) => c.kind === 'checkpoint')).toBe(false);
-        }
+      for (let seed = 1; seed <= 30; seed++) {
+        const s = createSpireRunState(seed + 1000, { schoolId });
+        const choices = generateTerraformChoices(s, 4);
+        expect(choices.some((c) => c.kind === 'checkpoint')).toBe(false);
       }
     }
   });

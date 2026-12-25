@@ -5,7 +5,6 @@ import {
   FIXED_DT,
   applyTerraformCard,
   assertInvariants,
-  canPlaceTerraformCard,
   createSpireRunState,
   createTerraformCard,
   generateTerraformChoices,
@@ -72,7 +71,7 @@ describe('Slate & Terrain Streamline', () => {
     expect(seen.has('slate_axis')).toBe(true);
   });
 
-  it('allows plateau card to elevate an existing tower directly and preserves tower/slate while rejecting re-elevation', () => {
+  it('preserves tower plateau aura bonus when elevation is set directly', () => {
     const state = createSpireRunState(3003, { schoolId: 'tinker' });
     const coord = state.path[3]!;
     const k = hexKey(coord);
@@ -84,20 +83,10 @@ describe('Slate & Terrain Streamline', () => {
 
     const baseDmg = getTowerBaseDamage(tower, state);
     const baseRange = getTowerEffectiveRange(tower, state);
+    state.elevation[k] = 1;
 
-    const platCard = createTerraformCard(state, 'plateau');
-    state.spire!.terraformHand.push(platCard);
-    expect(canPlaceTerraformCard(state, platCard.uid, coord).valid).toBe(true);
-    expect(applyTerraformCard(state, platCard.uid, coord)).toBe(true);
-
-    expect(state.tiles[k]).toBe('tower');
-    expect(state.elevation[k]).toBe(1);
-    expect(state.slates[k]).toBe('slate_sniper');
     expect(getTowerEffectiveRange(tower, state)).toBe(baseRange + 1);
     expect(getTowerBaseDamage(tower, state)).toBeGreaterThan(baseDmg * 1.09);
-
-    // Reject elevating an already-elevated tower
-    expect(canPlaceTerraformCard(state, platCard.uid, coord).valid).toBe(false);
     assertInvariants(state);
   });
 

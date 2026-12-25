@@ -1,9 +1,5 @@
 import { SPIRE_DATA } from './data';
 import { axialToUnitPixel, findFullPath, hexDistance, hexEquals, hexKey } from './hex';
-import {
-  pruneOrphanFusions,
-  tryFuseAdjacentTerrain,
-} from './spire2-world';
 import { getActiveWarpPair, pushSound, pushVisual, recomputePath, withRng } from './state';
 import type {
   GameState,
@@ -82,13 +78,12 @@ export function createTerraformCard(
 }
 
 /**
- * Generates distinct Spatial Slate draft choices across all 6 schools (terrain cards retired).
+ * Generates distinct Spatial Slate draft choices across all 6 schools.
  * Mixes path and altar slates without duplicates in a single offer.
  */
 export function generateTerraformChoices(
   state: GameState,
   count = 3,
-  _bias?: 'terrain' | 'slate',
 ): TerraformCard[] {
   const pathIds = RUNIC_SLATE_IDS.filter((id) => isPathSlate(id));
   const altarIds = RUNIC_SLATE_IDS.filter((id) => isAltarSlate(id));
@@ -133,7 +128,7 @@ export function canMoveSlate(
     return { valid: false, reason: '路徑石板只能搬移至空地' };
   }
   if (isAltarSlate(slateId) && toTile !== 'empty' && toTile !== 'plateau' && toTile !== 'tower') {
-    return { valid: false, reason: '祭壇石板只能搬移至空地、高台或既有塔下' };
+    return { valid: false, reason: '祭壇石板只能搬移至空地或既有塔下' };
   }
   return { valid: true };
 }
@@ -189,10 +184,10 @@ export function canPlaceTerraformCard(
 ): { valid: boolean; reason?: string; resolvedInsertIndex?: number; newPathLength?: number } {
   if (!state.spire) return { valid: false, reason: '僅限尖塔模式使用' };
   if (state.phase !== 'SPIRE_MAP' && state.phase !== 'PLACE_5' && state.phase !== 'PREP') {
-    return { valid: false, reason: '僅限非戰鬥期雕塑地形' };
+    return { valid: false, reason: '僅限非戰鬥期鋪設石板或建築' };
   }
   const card = state.spire.terraformHand.find((c) => c.uid === cardUid);
-  if (!card) return { valid: false, reason: '找不到此地貌卡' };
+  if (!card) return { valid: false, reason: '找不到此卡片' };
 
   const k = hexKey(coord);
   const tile = state.tiles[k];
@@ -201,15 +196,10 @@ export function canPlaceTerraformCard(
     return { valid: false, reason: '無法覆蓋起點、終點或既有中繼點' };
   }
 
-  if (card.kind === 'demolish_kit') {
-    if (tile !== 'wall') return { valid: false, reason: '只能拆除石牆' };
-    return { valid: true };
-  }
-
   if (card.kind === 'slate' && isAltarSlate(card.slateId)) {
     // Altar slates can be placed on empty, plateau, or directly under an existing tower (never on walls)
     if (tile !== 'empty' && tile !== 'plateau' && tile !== 'tower') {
-      return { valid: false, reason: '祭壇石板只能鋪在空地、高台或既有塔下（不可蓋在石牆上）' };
+      return { valid: false, reason: '祭壇石板只能鋪在空地或既有塔下（不可蓋在石牆上）' };
     }
     return { valid: true };
   }
@@ -218,20 +208,7 @@ export function canPlaceTerraformCard(
     return { valid: false, reason: '路徑石板只能鋪在空地上（如需拆牆請先拆除）' };
   }
 
-  if ((card.kind === 'vein' || card.kind === 'lava' || card.kind === 'mire') && tile === 'wall') {
-    return { valid: false, reason: '地貌卡只能鋪設於空地上（如需拆牆請先拆除）' };
-  }
-
-  if (card.kind === 'plateau') {
-    if ((state.elevation[k] ?? 0) >= 1) {
-      return { valid: false, reason: '此格已是高台' };
-    }
-    if (tile === 'tower') {
-      return { valid: true };
-    }
-  }
-
-  // Blocking cards (checkpoint/plateau/chasm/ancient_prism) support "點石成地貌" (empty or wall)
+  // Blocking cards (checkpoint/ancient_prism/ember_crucible/arc_pylon) support empty or wall
   if (tile !== 'empty' && tile !== 'wall') {
     return { valid: false, reason: '只能鋪設於空地或石牆上' };
   }
@@ -275,10 +252,8 @@ export function canPlaceTerraformCard(
     return { valid: true, resolvedInsertIndex: best.insertIndex, newPathLength: best.pathLength };
   }
 
-  // Blocking terrains must not seal the maze path
+  // Blocking fixtures must not seal the maze path
   if (
-    card.kind === 'plateau' ||
-    card.kind === 'chasm' ||
     card.kind === 'ancient_prism' ||
     card.kind === 'ember_crucible' ||
     card.kind === 'arc_pylon'
@@ -298,7 +273,6 @@ export function canPlaceTerraformCard(
     return { valid: true, newPathLength: testPath.length };
   }
 
-  // Ground terrains (vein/lava/mire) or Path Slates clear wall -> empty so path is always valid
   return { valid: true };
 }
 
@@ -317,13 +291,9 @@ export function applyTerraformCard(
   const k = hexKey(coord);
   const prevTile = state.tiles[k];
 
-  if (card.kind === 'demolish_kit') {
-    state.tiles[k] = 'empty';
-  } else if (card.kind === 'checkpoint') {
+  if (card.kind === 'checkpoint') {
     state.tiles[k] = 'checkpoint';
     delete state.terrain[k];
-    if (state.fusedTerrain) delete state.fusedTerrain[k];
-    pruneOrphanFusions(state);
     const ins = check.resolvedInsertIndex ?? state.map.checkpoints.length;
     state.map = {
       ...state.map,
@@ -333,26 +303,9 @@ export function applyTerraformCard(
         ...state.map.checkpoints.slice(ins),
       ],
     };
-  } else if (card.kind === 'plateau') {
-    state.elevation[k] = 1;
-    if (prevTile !== 'tower') {
-      state.tiles[k] = 'plateau';
-      delete state.terrain[k];
-      if (state.fusedTerrain) delete state.fusedTerrain[k];
-      pruneOrphanFusions(state);
-    }
-  } else if (card.kind === 'chasm') {
-    state.tiles[k] = 'chasm';
-    delete state.terrain[k];
-    if (state.fusedTerrain) delete state.fusedTerrain[k];
-    pruneOrphanFusions(state);
-    delete state.elevation[k];
-    if (state.slates) delete state.slates[k];
   } else if (card.kind === 'ancient_prism') {
     state.tiles[k] = 'ancient_prism';
     delete state.terrain[k];
-    if (state.fusedTerrain) delete state.fusedTerrain[k];
-    pruneOrphanFusions(state);
     if (state.slates) delete state.slates[k];
     if (!state.restoredPrisms.includes(k)) {
       state.restoredPrisms.push(k);
@@ -364,23 +317,11 @@ export function applyTerraformCard(
   } else if (card.kind === 'ember_crucible') {
     state.tiles[k] = 'ember_crucible';
     delete state.terrain[k];
-    if (state.fusedTerrain) delete state.fusedTerrain[k];
-    pruneOrphanFusions(state);
     if (state.slates) delete state.slates[k];
   } else if (card.kind === 'arc_pylon') {
     state.tiles[k] = 'arc_pylon';
     delete state.terrain[k];
-    if (state.fusedTerrain) delete state.fusedTerrain[k];
-    pruneOrphanFusions(state);
     if (state.slates) delete state.slates[k];
-  } else if (card.kind === 'vein' || card.kind === 'lava' || card.kind === 'mire') {
-    state.terrain[k] = card.kind;
-    if (card.kind === 'lava' || card.kind === 'mire') {
-      tryFuseAdjacentTerrain(state, coord, card.kind);
-    } else if (state.fusedTerrain?.[k]) {
-      delete state.fusedTerrain[k];
-      pruneOrphanFusions(state);
-    }
   } else if (card.kind === 'slate' && card.slateId) {
     if (!state.slates) state.slates = {};
     state.slates[k] = card.slateId;

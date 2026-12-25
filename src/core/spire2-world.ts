@@ -124,15 +124,7 @@ export function getAvailableDualSlatesForSchool(_schoolId: SchoolId): DualSlateD
   return DUAL_SLATE_IDS.map((id) => DUAL_SLATE_DEFS[id]);
 }
 
-// --- 2. Merge Refraction Pulse & Legacy Fused Terrain Helpers ---
-
-export type FusedTerrainKind = 'magma_core' | 'stasis_bog' | 'steam_vent';
-
-export const FUSED_TERRAIN_META: Record<FusedTerrainKind, { name: string; summary: string }> = {
-  magma_core: { name: '🌋 星核岩漿', summary: '1.5× 地形傷＋強易傷 4s' },
-  stasis_bog: { name: '🟣 時滯沼澤', summary: '0.85× 地形傷＋緩速 40%＋多層劇毒' },
-  steam_vent: { name: '💨 蒸汽裂口', summary: '1.15× 地形傷＋鄰格 60% 濺射真傷＋熱震易傷' },
-};
+// --- 2. Merge Refraction Pulse ---
 
 /** Marks all 1-ring adjacent hexes around a merged tower as charged (+30% next wave). */
 export function applyMergeRefractionPulse(state: GameState, center: HexCoord): number {
@@ -148,60 +140,4 @@ export function applyMergeRefractionPulse(state: GameState, center: HexCoord): n
     }
   }
   return added;
-}
-
-/**
- * Checks all adjacent tiles when `lava` or `mire` is placed.
- * Every matching/complementary neighbor fuses into Tier II terrain (`magma_core`, `stasis_bog`, `steam_vent`).
- * If multiple fusion kinds occur around `coord`, `steam_vent` takes precedence on `coord`.
- */
-export function tryFuseAdjacentTerrain(
-  state: GameState,
-  coord: HexCoord,
-  placedKind: 'lava' | 'mire',
-): FusedTerrainKind | null {
-  if (!state.fusedTerrain) state.fusedTerrain = {};
-  const placedKey = hexKey(coord);
-  let placedFused: FusedTerrainKind | null = null;
-  for (const n of hexNeighbors(coord)) {
-    const nKey = hexKey(n);
-    const nKind = state.terrain?.[nKey];
-    if (nKind !== 'lava' && nKind !== 'mire') continue;
-    const fused: FusedTerrainKind =
-      placedKind !== nKind ? 'steam_vent' : placedKind === 'lava' ? 'magma_core' : 'stasis_bog';
-    if (state.fusedTerrain[nKey] !== 'steam_vent' || fused === 'steam_vent') {
-      state.fusedTerrain[nKey] = fused;
-    }
-    if (!placedFused || fused === 'steam_vent') {
-      placedFused = fused;
-    }
-  }
-  if (placedFused) {
-    state.fusedTerrain[placedKey] = placedFused;
-  }
-  return placedFused;
-}
-
-/**
- * Removes orphan `fusedTerrain` entries whose underlying tile is no longer `lava`/`mire`
- * or that no longer have any adjacent `lava`/`mire` neighbor.
- */
-export function pruneOrphanFusions(state: GameState): void {
-  if (!state.fusedTerrain) return;
-  for (const k of Object.keys(state.fusedTerrain)) {
-    const t = state.terrain?.[k];
-    if (t !== 'lava' && t !== 'mire') {
-      delete state.fusedTerrain[k];
-    }
-  }
-  for (const k of Object.keys(state.fusedTerrain)) {
-    const [q, r] = k.split(',').map(Number);
-    const hasAdj = hexNeighbors({ q: q!, r: r! }).some((n) => {
-      const nt = state.terrain?.[hexKey(n)];
-      return nt === 'lava' || nt === 'mire';
-    });
-    if (!hasAdj) {
-      delete state.fusedTerrain[k];
-    }
-  }
 }

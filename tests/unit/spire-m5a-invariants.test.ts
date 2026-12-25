@@ -21,7 +21,7 @@ describe('Spire M5-A: Spire core invariants & board expansion preservation', () 
     const slateCoord = spireHex(7, 4);
     state.tiles[hexKey(wallCoord)] = 'wall';
     state.slates = { [hexKey(slateCoord)]: 'slate_repulse' };
-    state.spire!.terraformHand.push(createTerraformCard(state, 'plateau'));
+    state.spire!.terraformHand.push(createTerraformCard(state, 'slate', { slateId: 'slate_sniper' }));
     assertInvariants(state);
 
     // Expand Act 1 -> Act 2
@@ -85,21 +85,20 @@ describe('Spire M5-A: Spire core invariants & board expansion preservation', () 
     expect(softlockErrs.some((e) => e.includes('Spire softlock'))).toBe(true);
   });
 
-  it('clears existing slate and elevation when digging a chasm terraform card', () => {
+  it('clears existing slate when placing an ancient_prism fixture card', () => {
     const state = createSpireRunState(20260505);
     const coord = spireHex(6, 4);
     const key = hexKey(coord);
     const slateCard = createTerraformCard(state, 'slate', { slateId: 'slate_sniper' });
-    const chasmCard = createTerraformCard(state, 'chasm');
-    state.spire!.terraformHand.push(slateCard, chasmCard);
+    const prismCard = createTerraformCard(state, 'ancient_prism');
+    state.spire!.terraformHand.push(slateCard, prismCard);
 
     expect(dispatchCommand(state, { type: 'APPLY_TERRAFORM_CARD', cardUid: slateCard.uid, coord })).toBe(true);
     expect(state.slates?.[key]).toBe('slate_sniper');
 
-    expect(dispatchCommand(state, { type: 'APPLY_TERRAFORM_CARD', cardUid: chasmCard.uid, coord })).toBe(true);
-    expect(state.tiles[key]).toBe('chasm');
+    expect(dispatchCommand(state, { type: 'APPLY_TERRAFORM_CARD', cardUid: prismCard.uid, coord })).toBe(true);
+    expect(state.tiles[key]).toBe('ancient_prism');
     expect(state.slates?.[key]).toBeUndefined();
-    expect(state.elevation[key]).toBeUndefined();
     expect(checkInvariants(state)).toEqual([]);
   });
 });

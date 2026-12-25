@@ -17,7 +17,6 @@ import {
   SPIRE_COLS,
   SPIRE_ROWS,
 } from './spire';
-import { SPIRE2_MAX_TERRAIN_CORE_LEVEL } from './spire2';
 import { SPIRE2_RELICS_BY_ID } from './spire2-relics';
 import {
   getActiveWarpPair,
@@ -242,26 +241,6 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
       }
       if (state.tiles[k] === 'void' || state.tiles[k] === 'chasm') {
         errors.push(`Terrain ${String(tk)} cannot overlap ${String(state.tiles[k])} at ${k}`);
-      }
-    }
-  }
-  if (state.fusedTerrain !== undefined) {
-    const validFused = new Set(['magma_core', 'stasis_bog', 'steam_vent']);
-    if (typeof state.fusedTerrain !== 'object' || state.fusedTerrain === null || Array.isArray(state.fusedTerrain)) {
-      errors.push('Invalid state.fusedTerrain');
-    } else {
-      for (const [k, fk] of Object.entries(state.fusedTerrain)) {
-        if (!validFused.has(fk)) {
-          errors.push(`Invalid fusedTerrain kind=${String(fk)} at ${k}`);
-        }
-        const tile = state.tiles[k];
-        if (!tile || tile === 'void' || tile === 'chasm') {
-          errors.push(`fusedTerrain ${String(fk)} at ${k} sits on invalid tile=${String(tile)}`);
-        }
-        const tk = state.terrain?.[k];
-        if (tk !== 'lava' && tk !== 'mire') {
-          errors.push(`Orphan fusedTerrain ${String(fk)} at ${k} with terrain=${String(tk)}`);
-        }
       }
     }
   }
@@ -520,41 +499,15 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
   // 8. M7-B Resonance Alchemist chain counter invariant
 
   // 9. Plan B Sculptor builds gem towers alongside spatial slates.
-  for (const e of state.enemies) {
-    if (e.terrainResonanceStacks !== undefined) {
-      if (
-        !Number.isInteger(e.terrainResonanceStacks) ||
-        e.terrainResonanceStacks < 0 ||
-        e.terrainResonanceStacks > 20
-      ) {
-        errors.push(`Enemy id=${e.id} invalid terrainResonanceStacks=${String(e.terrainResonanceStacks)}`);
-      }
-    }
-  }
-  if (state.terrainCoreLevel !== undefined) {
-    if (
-      !Number.isInteger(state.terrainCoreLevel) ||
-      state.terrainCoreLevel < 1 ||
-      state.terrainCoreLevel > SPIRE2_MAX_TERRAIN_CORE_LEVEL
-    ) {
-      errors.push(`Invalid terrainCoreLevel=${String(state.terrainCoreLevel)}`);
-    }
-  }
 
   return errors;
 }
 
 const VALID_TERRAFORM_KINDS = new Set([
   'checkpoint',
-  'plateau',
-  'vein',
-  'lava',
-  'mire',
-  'chasm',
   'ancient_prism',
   'ember_crucible',
   'arc_pylon',
-  'demolish_kit',
   'slate',
 ]);
 const VALID_SLATE_IDS = new Set([

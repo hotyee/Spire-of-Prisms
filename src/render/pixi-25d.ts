@@ -457,14 +457,7 @@ export function drawContactShadow25D(
   g.ellipse(x, y, rx, ry).fill({ color: 0x020617, alpha });
 }
 
-export type Terrain25DKind =
-  | 'lava'
-  | 'mire'
-  | 'vein'
-  | 'ice_slide'
-  | 'magma_core'
-  | 'stasis_bog'
-  | 'steam_vent';
+export type Terrain25DKind = 'lava' | 'mire' | 'vein' | 'ice_slide';
 
 /**
  * Draws a raised, beveled 2.5D carved runic slate plaque inlaid into a hex tile
@@ -535,8 +528,8 @@ export function drawExtrudedSlate25D(
 }
 
 /**
- * Draws 2.5D sculpted ground terrains and fused reaction terrains with recessed basin walls
- * (lava, mire, magma_core, stasis_bog, steam_vent) or extruded crystal outcrops (vein, ice_slide).
+ * Draws 2.5D sculpted classic-map ground terrains with recessed basin walls (lava, mire)
+ * or extruded crystal outcrops (vein, ice_slide).
  */
 export function drawTerrain25D(
   g: Graphics,
@@ -553,13 +546,12 @@ export function drawTerrain25D(
   const r = tr.hexSize * 0.92;
   const basinDepth = oblique ? Math.max(3.5, tr.hexSize * 0.16) : 0;
 
-  if (kind === 'lava' || kind === 'magma_core') {
-    const isCore = kind === 'magma_core';
-    const pulse = 0.55 + 0.3 * Math.sin(simTime * (isCore ? 4.8 : 3.2) + seedOffset);
+  if (kind === 'lava') {
+    const pulse = 0.55 + 0.3 * Math.sin(simTime * 3.2 + seedOffset);
     // Outer scorched obsidian rim
     g.poly(flattenPoints(getHexVertices2D(x, y, r, ys)), true)
-      .fill({ color: isCore ? 0x3b0c06 : 0x2c1108, alpha: 0.92 })
-      .stroke({ width: isCore ? 2.1 : 1.5, color: isCore ? 0xfbbf24 : 0xd97706, alpha: isCore ? 0.94 : 0.74 });
+      .fill({ color: 0x2c1108, alpha: 0.92 })
+      .stroke({ width: 1.5, color: 0xd97706, alpha: 0.74 });
 
     // Recessed inner cliff walls
     if (oblique) {
@@ -574,11 +566,11 @@ export function drawTerrain25D(
     // Molten pool floor lowered inside the basin
     const poolY = y + basinDepth * 0.55;
     g.poly(flattenPoints(getHexVertices2D(x, poolY, r * 0.78, ys)), true).fill({
-      color: isCore ? 0x991b1b : 0x7c2d12,
+      color: 0x7c2d12,
       alpha: 0.88,
     });
-    g.poly(flattenPoints(getHexVertices2D(x, poolY, r * (isCore ? 0.58 : 0.5), ys)), true)
-      .fill({ color: isCore ? 0xf97316 : 0xea580c, alpha: 0.52 + pulse * 0.28 })
+    g.poly(flattenPoints(getHexVertices2D(x, poolY, r * 0.5, ys)), true)
+      .fill({ color: 0xea580c, alpha: 0.52 + pulse * 0.28 })
       .stroke({ width: 1.1, color: 0xfef08a, alpha: 0.65 + pulse * 0.2 });
 
     // Magma fissures radiating across the basin
@@ -587,20 +579,15 @@ export function drawTerrain25D(
       .lineTo(x + r * 0.48, poolY - r * 0.16 * ys)
       .moveTo(x - r * 0.08, poolY + r * 0.08 * ys)
       .lineTo(x + r * 0.16, poolY + r * 0.36 * ys)
-      .stroke({ width: isCore ? 1.8 : 1.2, color: 0xfef3c7, alpha: 0.72 });
-
-    if (isCore) {
-      g.ellipse(x, poolY, r * 0.24, r * 0.24 * ys).fill({ color: 0xfffbeb, alpha: 0.45 + pulse * 0.28 });
-    }
+      .stroke({ width: 1.2, color: 0xfef3c7, alpha: 0.72 });
     return;
   }
 
-  if (kind === 'mire' || kind === 'stasis_bog') {
-    const isBog = kind === 'stasis_bog';
+  if (kind === 'mire') {
     const pulse = 0.5 + 0.3 * Math.sin(simTime * 2.6 + seedOffset);
     g.poly(flattenPoints(getHexVertices2D(x, y, r, ys)), true)
-      .fill({ color: isBog ? 0x24073f : 0x1e0e38, alpha: 0.9 })
-      .stroke({ width: isBog ? 2.0 : 1.4, color: isBog ? 0xe879f9 : 0x8b5cf6, alpha: isBog ? 0.9 : 0.68 });
+      .fill({ color: 0x1e0e38, alpha: 0.9 })
+      .stroke({ width: 1.4, color: 0x8b5cf6, alpha: 0.68 });
 
     if (oblique) {
       const innerFaces = getChasmInnerFaces(x, y, r * 0.88, ys, basinDepth * 0.85);
@@ -613,44 +600,17 @@ export function drawTerrain25D(
 
     const poolY = y + basinDepth * 0.42;
     g.ellipse(x, poolY, r * 0.72, r * 0.64 * ys)
-      .fill({ color: isBog ? 0x581c87 : 0x4c1d95, alpha: 0.78 })
-      .stroke({ width: 1.2, color: isBog ? 0xe879f9 : 0xa78bfa, alpha: 0.72 });
+      .fill({ color: 0x4c1d95, alpha: 0.78 })
+      .stroke({ width: 1.2, color: 0xa78bfa, alpha: 0.72 });
     g.ellipse(x, poolY, r * 0.44, r * 0.38 * ys).stroke({
       width: 1.15,
-      color: isBog ? 0x67e8f9 : 0xd8b4fe,
+      color: 0xd8b4fe,
       alpha: 0.5 + pulse * 0.25,
     });
     g.ellipse(x, poolY, r * 0.2, r * 0.16 * ys).fill({
-      color: isBog ? 0xf0abfc : 0xc4b5fd,
+      color: 0xc4b5fd,
       alpha: 0.42 + pulse * 0.22,
     });
-    return;
-  }
-
-  if (kind === 'steam_vent') {
-    g.poly(flattenPoints(getHexVertices2D(x, y, r, ys)), true)
-      .fill({ color: 0x0f3d3e, alpha: 0.92 })
-      .stroke({ width: 2.0, color: 0xdcb973, alpha: 0.88 });
-    if (oblique) {
-      const innerFaces = getChasmInnerFaces(x, y, r * 0.84, ys, basinDepth * 0.85);
-      for (const face of innerFaces) {
-        g.poly(flattenPoints(face.points), true)
-          .fill({ color: face.shade === 'light' ? 0x155e75 : 0x083344, alpha: 0.92 })
-          .stroke({ width: 0.8, color: 0x67e8f9, alpha: 0.45 });
-      }
-    }
-    const ventY = y + basinDepth * 0.35;
-    g.ellipse(x, ventY, r * 0.58, r * 0.52 * ys)
-      .fill({ color: 0x115e59, alpha: 0.82 })
-      .stroke({ width: 1.5, color: 0xfdba74, alpha: 0.82 });
-    g.ellipse(x, ventY, r * 0.28, r * 0.24 * ys).fill({ color: 0xecfeff, alpha: 0.62 });
-    for (let i = 0; i < 4; i++) {
-      const a = (i * Math.PI) / 2 + Math.PI / 4;
-      g.circle(x + Math.cos(a) * r * 0.66, ventY + Math.sin(a) * r * 0.58 * ys, 1.5).fill({
-        color: 0xfde68a,
-        alpha: 0.85,
-      });
-    }
     return;
   }
 

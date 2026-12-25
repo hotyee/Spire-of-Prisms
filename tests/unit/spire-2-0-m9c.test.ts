@@ -12,14 +12,11 @@ import {
   removeTerraformCardInMarket,
   resolveSpire2Campfire,
   resolveSpire2EventChoice,
-  spawnExpansionLandmarks,
   upgradeTerraformCardInMarket,
 } from '../../src/core/simulation';
 import { SCHOOL_IDS } from '../../src/core/schools';
-import { getSpireCenter } from '../../src/core/spire';
-import { hexKey, hexNeighbors } from '../../src/core/hex';
 
-describe('Spire 2.0 M9-C: 12 dynamic events, market services, campfire 4-pick-1 & landmarks', () => {
+describe('Spire 2.0 M9-C: 14 dynamic events, market services & campfire 4-pick-1', () => {
   it('validates 14 unique events (8 shared + 6 school-highlighted) and isolates school events', () => {
     expect(SPIRE2_EVENTS.length).toBe(14);
     expect(new Set(SPIRE2_EVENTS.map((e) => e.id)).size).toBe(14);
@@ -98,16 +95,17 @@ describe('Spire 2.0 M9-C: 12 dynamic events, market services, campfire 4-pick-1 
     assertInvariants(s);
   });
 
-  it('keeps Act 2/3 expansion rings clean with zero random landmarks', () => {
+  it('keeps Act 2/3 expansion rings clean with zero random landmarks', async () => {
+    const { expandSpireBoardToAct } = await import('../../src/core/simulation');
     const s1 = createSpireRunState(400, { spire2Mode: true, schoolId: 'sculptor' });
     const s2 = createSpireRunState(400, { spire2Mode: true, schoolId: 'sculptor' });
-    const c = getSpireCenter();
-    const candidates = hexNeighbors(c).filter((h) => s1.tiles[hexKey(h)] === 'empty');
+    const beforeKeys = new Set(Object.entries(s1.tiles).filter(([, t]) => t !== 'void').map(([k]) => k));
+    expect(expandSpireBoardToAct(s1, 2, 'ring')).toBe(true);
+    expect(expandSpireBoardToAct(s2, 2, 'ring')).toBe(true);
 
-    const l1 = spawnExpansionLandmarks(s1, candidates, 3);
-    const l2 = spawnExpansionLandmarks(s2, candidates, 3);
-    expect(l1).toEqual([]);
-    expect(l2).toEqual([]);
+    const addedEntries = Object.entries(s1.tiles).filter(([k, t]) => t !== 'void' && !beforeKeys.has(k));
+    expect(addedEntries.length).toBeGreaterThan(0);
+    expect(addedEntries.every(([, t]) => t === 'empty' || t === 'start' || t === 'goal')).toBe(true);
     expect(hashState(JSON.parse(JSON.stringify(s1)))).toBe(hashState(s1));
     assertInvariants(s1);
   });

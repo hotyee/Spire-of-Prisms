@@ -1,7 +1,6 @@
 import { getMaxPoolLevel } from './build';
 import { GEM_COLORS, MAPS_BY_ID } from './data';
 import { assertInvariants } from './invariants';
-import { SPIRE2_MAX_TERRAIN_CORE_LEVEL } from './spire2';
 import { buildElevationForMap, getTowerMaxElementSockets } from './state';
 import type { GameState } from './types';
 
@@ -148,17 +147,30 @@ export function deserializeState(rawJson: string): GameState {
     }
   }
 
-  // PR-2 migration: clamp poolLevel / terrainCoreLevel to 3-Act caps and pop excess sockets to gemBag
+  // PR-2 migration: clamp poolLevel to 3-Act cap, strip retired terrain fields, and pop excess sockets
   if (typeof st.poolLevel === 'number' && Number.isInteger(st.poolLevel)) {
     const maxPool = getMaxPoolLevel(st);
     if (st.poolLevel > maxPool) st.poolLevel = maxPool;
     if (st.poolLevel < 1) st.poolLevel = 1;
   }
-  if (typeof st.terrainCoreLevel === 'number' && Number.isInteger(st.terrainCoreLevel)) {
-    if (st.terrainCoreLevel > SPIRE2_MAX_TERRAIN_CORE_LEVEL) {
-      st.terrainCoreLevel = SPIRE2_MAX_TERRAIN_CORE_LEVEL;
+  const legacyState = st as unknown as Record<string, unknown>;
+  delete legacyState.fusedTerrain;
+  delete legacyState.terrainCoreLevel;
+  delete legacyState.tempTerrainKeys;
+  if (st.spire) {
+    delete (st.spire as unknown as Record<string, unknown>).sculptorWallsRemaining;
+    const validCardKinds = new Set(['checkpoint', 'ancient_prism', 'ember_crucible', 'arc_pylon', 'slate']);
+    if (Array.isArray(st.spire.terraformHand)) {
+      st.spire.terraformHand = st.spire.terraformHand.filter((c) => c && validCardKinds.has(c.kind));
     }
-    if (st.terrainCoreLevel < 1) st.terrainCoreLevel = 1;
+    if (Array.isArray(st.spire.pendingShrineChoices)) {
+      st.spire.pendingShrineChoices = st.spire.pendingShrineChoices.filter((c) => c && validCardKinds.has(c.kind));
+      if (st.spire.pendingShrineChoices.length === 0) st.spire.pendingShrineChoices = undefined;
+    }
+    if (Array.isArray(st.spire.pendingSculptorChoices)) {
+      st.spire.pendingSculptorChoices = st.spire.pendingSculptorChoices.filter((c) => c && validCardKinds.has(c.kind));
+      if (st.spire.pendingSculptorChoices.length === 0) st.spire.pendingSculptorChoices = undefined;
+    }
   }
   if (Array.isArray(st.towers)) {
     for (const t of st.towers) {

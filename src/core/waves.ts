@@ -9,7 +9,6 @@ import {
   SPIRE2_RELICS_BY_ID,
 } from './spire2-relics';
 import { getSpatialSlatePulseCooldownMult, hasGravityShockRelic } from './spire2-school-relics';
-import { pruneOrphanFusions } from './spire2-world';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
 import {
   applyElementalPayloads,
@@ -313,7 +312,7 @@ function generateBetweenMapShop(
     });
   }
 
-  // 3. Spire Black Market exclusive: Runic Floor Slate(s) + 1 Terrain card!
+  // 3. Spire Black Market exclusive: Spatial Slate cards
   if (state.spire) {
     const slateCount = 1 + getBlackMarketExtraSlateCount(state);
     for (let si = 0; si < slateCount; si++) {
@@ -326,14 +325,14 @@ function generateBetweenMapShop(
         terraformCard: slateCard,
       });
     }
-    const landCard = generateTerraformChoices(state, 1, 'terrain')[0];
-    if (landCard) {
+    const extraSlateCard = generateTerraformChoices(state, 1)[0];
+    if (extraSlateCard) {
       items.push({
         kind: 'terraform',
-        id: landCard.uid,
+        id: extraSlateCard.uid,
         price: Math.round(55 * priceMult),
         purchased: false,
-        terraformCard: landCard,
+        terraformCard: extraSlateCard,
       });
     }
   }
@@ -662,20 +661,9 @@ function continueNextActOnSameMap(state: GameState): void {
   state.selectedCandidateIndex = null;
   state.enemies = [];
   state.hazards = [];
-  cleanupTempTerrain(state);
   state.spawnQueue = [];
   state.phase = 'PLACE_5';
   pushSound(state, 'wave_start');
-}
-
-function cleanupTempTerrain(state: GameState): void {
-  if (state.tempTerrainKeys && state.tempTerrainKeys.length > 0) {
-    for (const tk of state.tempTerrainKeys) {
-      delete state.terrain[tk];
-    }
-    state.tempTerrainKeys = [];
-    pruneOrphanFusions(state);
-  }
 }
 
 function pruneDeadEnemies(state: GameState): void {
@@ -1111,9 +1099,6 @@ export function stepCombatTick(state: GameState, dt: number): void {
     if ((e.slateCatalyzeCd ?? 0) > 0) {
       e.slateCatalyzeCd = Math.max(0, (e.slateCatalyzeCd ?? 0) - dt);
     }
-    if ((e.terrainReactionCd ?? 0) > 0) {
-      e.terrainReactionCd = Math.max(0, (e.terrainReactionCd ?? 0) - dt);
-    }
     if ((e.antiHealRemaining ?? 0) > 0) {
       e.antiHealRemaining = Math.max(0, (e.antiHealRemaining ?? 0) - dt);
     }
@@ -1243,9 +1228,8 @@ export function stepCombatTick(state: GameState, dt: number): void {
           : e.archetype === 'BOSS_KALEIDOSCOPE' && e.bossPhase >= 2
             ? 1.25
             : 1.0;
-    const curFused = state.fusedTerrain?.[curHexKey];
     const terrainSpeedMult =
-      curFused === 'stasis_bog' ? 0.6 : curTerrain === 'mire' ? 0.75 : curTerrain === 'ice_slide' ? 1.35 : 1.0;
+      curTerrain === 'mire' ? 0.75 : curTerrain === 'ice_slide' ? 1.35 : 1.0;
     const activeAffixes = state.spire?.activeAffixes;
     const baseChill = e.archetype === 'UNSTOPPABLE' ? Math.min(0.25, e.chillRatio) : e.chillRatio;
     const effectiveChill = activeAffixes?.includes('cursed_path') ? baseChill * 0.75 : baseChill;
@@ -1530,7 +1514,6 @@ export function stepCombatTick(state: GameState, dt: number): void {
     const goldMult = state.map.modifier?.goldMult ?? 1;
     state.gold += Math.round(waveDef.clearGold * goldMult);
     state.hazards = [];
-    cleanupTempTerrain(state);
 
     if (state.spire) {
       handleSpireWaveClear(state, openSpireRewardDraft);

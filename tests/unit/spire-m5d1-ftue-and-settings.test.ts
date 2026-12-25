@@ -46,7 +46,7 @@ describe('Spire M5-D1: FTUE progressive guide & colorblind settings', () => {
 
     // Holding a terraform card early on floor >= 1 -> use_terraform takes priority
     state.spire!.totalFloorsCleared = 1;
-    state.spire!.terraformHand.push(createTerraformCard(state, 'plateau'));
+    state.spire!.terraformHand.push(createTerraformCard(state, 'slate', { slateId: 'slate_sniper' }));
     expect(resolveFtueStep(state, false)?.id).toBe('use_terraform');
 
     // Past floor 3 with empty hand -> hidden

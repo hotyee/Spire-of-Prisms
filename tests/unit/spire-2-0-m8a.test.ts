@@ -2,18 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   PRIMARY_GEM_COLORS,
   SPIRE2_MAX_POOL_LEVEL,
-  SPIRE2_MAX_TERRAIN_CORE_LEVEL,
   SPIRE2_STARTING_HP,
   assertInvariants,
   clearCandidates,
   createSpireRunState,
-  dispatchCommand,
   getAvailablePoolColors,
   getMaxPoolLevel,
   getNextPoolUpgradeCost,
   getSelectableSpireNodeIds,
-  getTerrainCoreMult,
-  getTerrainCoreUpgradeCost,
   hashState,
   isSpire2Mode,
   placeCandidate,
@@ -37,8 +33,8 @@ function pickOpenCoords(state: ReturnType<typeof createSpireRunState>, count: nu
   return out;
 }
 
-describe('Spire 2.0 M8-A: 3 primary colors, refraction recipes, 4-tier pool & Terrain Core', () => {
-  it('enables 15 HP, 3 primary colors, and 4-tier streamlined pool by default in Spire 2.0', () => {
+describe('Spire 2.0 M8-A: 3 primary colors, refraction recipes & 3-Act pool', () => {
+  it('enables 15 HP, 3 primary colors, and 3-Act streamlined pool by default in Spire 2.0', () => {
     const s2 = createSpireRunState(101, { schoolId: 'tinker' });
     expect(isSpire2Mode(s2)).toBe(true);
     expect(s2.maxHp).toBe(SPIRE2_STARTING_HP);
@@ -96,30 +92,7 @@ describe('Spire 2.0 M8-A: 3 primary colors, refraction recipes, 4-tier pool & Te
     expect(expandSpireBoardToAct(s, 3, 'ring')).toBe(true);
     expect(s.poolLevel).toBe(3);
     assertInvariants(s);
-  });
 
-  it('auto-advances Sculptor Terrain Core Lv.1->3 (1.4->1.55->1.7) with Act expansion and disables manual upgrade', async () => {
-    const { expandSpireBoardToAct } = await import('../../src/core/simulation');
-    const s = createSpireRunState(404, { spire2Mode: true, schoolId: 'sculptor' });
-    s.gold = 200;
-    expect(getNextPoolUpgradeCost(s)).toBeNull();
-    expect(upgradePool(s)).toBe(false);
-
-    expect(s.terrainCoreLevel).toBe(1);
-    expect(getTerrainCoreUpgradeCost(s)).toBeNull();
-    expect(getTerrainCoreMult(s)).toBeCloseTo(1.4);
-    expect(dispatchCommand(s, { type: 'UPGRADE_TERRAIN_CORE' })).toBe(false);
-
-    expect(expandSpireBoardToAct(s, 2, 'ring')).toBe(true);
-    expect(s.terrainCoreLevel).toBe(2);
-    expect(getTerrainCoreMult(s)).toBeCloseTo(1.55);
-
-    expect(expandSpireBoardToAct(s, 3, 'ring')).toBe(true);
-    expect(s.terrainCoreLevel).toBe(SPIRE2_MAX_TERRAIN_CORE_LEVEL);
-    expect(getTerrainCoreMult(s)).toBeCloseTo(1.7);
-    assertInvariants(s);
-
-    // Save/load JSON round-trip preserves determinism
     const roundTrip = JSON.parse(JSON.stringify(s));
     expect(hashState(roundTrip)).toBe(hashState(s));
   });

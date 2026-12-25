@@ -60,7 +60,7 @@ export const prismWeaverStrategy: SchoolBotStrategy = {
   scoreShrineCard(state, card) {
     if (card.kind === 'slate') return 85;
     if (card.kind === 'checkpoint' && state.map.checkpoints.length < 2) return 80;
-    if (card.kind === 'ancient_prism' || card.kind === 'vein') return 70;
+    if (card.kind === 'ancient_prism') return 70;
     return 45;
   },
 

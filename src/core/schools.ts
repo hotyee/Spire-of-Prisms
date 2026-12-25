@@ -1,5 +1,5 @@
 import { findFullPath, hexKey } from './hex';
-import { pruneOrphanFusions } from './spire2-world';
+import { getSundialAltarSlateMult } from './spire2-relics';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
 import { getActiveWarpPair, pushSound, recomputePath, withRng } from './state';
 import type { Enemy, GameState, HexCoord, SchoolId, Tower } from './types';
@@ -122,9 +122,10 @@ export const SCULPTOR_TOWER_DAMAGE_MULT = 0.88;
 export const SCULPTOR_ALTAR_SLATE_MULT = 1.3;
 export const SCULPTOR_SPATIAL_IMBALANCE_BONUS = 0.35;
 
-/** Altar slate bonus amplifier (`1.3` for Plan B Sculptor, `1.0` for all other schools). */
+/** Altar slate bonus amplifier (`1.3` for Plan B Sculptor, `1.4` with S2R-B02 無盡日晷). */
 export function getAltarSlatePowerMult(state?: GameState): number {
-  return state?.schoolId === 'sculptor' ? SCULPTOR_ALTAR_SLATE_MULT : 1.0;
+  const schoolMult = state?.schoolId === 'sculptor' ? SCULPTOR_ALTAR_SLATE_MULT : 1.0;
+  return state ? schoolMult * getSundialAltarSlateMult(state) : schoolMult;
 }
 
 /** Applies Sculptor's 4.0s Spatial Imbalance mark (+35% gem tower dmg, plus 3.0s anti-heal with S2R-S04). */
@@ -393,8 +394,6 @@ export function moveSchoolFixture(state: GameState, from: HexCoord, to: HexCoord
   state.tiles[fromKey] = 'empty';
   state.tiles[toKey] = fixtureKind;
   if (state.terrain?.[toKey]) delete state.terrain[toKey];
-  if (state.fusedTerrain?.[toKey]) delete state.fusedTerrain[toKey];
-  pruneOrphanFusions(state);
   if (state.slates?.[toKey]) delete state.slates[toKey];
 
   if (fixtureKind === 'ancient_prism') {
@@ -417,14 +416,8 @@ export function moveSchoolFixture(state: GameState, from: HexCoord, to: HexCoord
   return true;
 }
 
-export const SCULPTOR_RESONANCE_PER_STACK = 0.25;
-export const SCULPTOR_RESONANCE_MAX_STACKS = 20;
-export const SCULPTOR_BASE_TRAP_DAMAGE = 28;
-export const SCULPTOR_BOSS_BURN_PCT = 0.115;
-
 /**
- * M7-C: true when the active run is playing the zero-gem Sculptor ('萬象刻紋師') school.
- * Scoped to explicit `state.schoolId === 'sculptor'` until M7-D switches legacy defaults.
+ * M7-C: true when the active run is playing the Sculptor ('萬象刻紋師') school.
  */
 export function isSculptorMode(state: GameState): boolean {
   return state.schoolId === 'sculptor';
@@ -461,44 +454,13 @@ export function applySculptorRunStartKit(state: GameState): void {
   );
 }
 
-/** True if a hex carries any player-sculpted terrain, slate, elevation, or checkpoint modifier. */
-export function isModifiedTerrainHex(state: GameState, coord: HexCoord): boolean {
-  const k = hexKey(coord);
-  if (state.terrain[k]) return true;
-  if (state.slates?.[k]) return true;
-  if ((state.elevation?.[k] ?? 0) >= 1) return true;
-  return false;
-}
-
-/** Deterministic damage multiplier from an enemy's accumulated terrain resonance stacks (legacy helper). */
-export function computeSculptorResonanceMult(stacks: number): number {
-  const clamped = Math.max(0, Math.min(SCULPTOR_RESONANCE_MAX_STACKS, Math.floor(stacks)));
-  return 1 + clamped * SCULPTOR_RESONANCE_PER_STACK;
-}
-
-export const SCULPTOR_FREE_WALLS_PER_FLOOR = 0;
-
 /** Draws 3 (4 with S2R-S05) bonus spatial slate choices for Plan B Sculptor (does not interrupt PLACE_5). */
 export function drawSculptorCardChoices(state: GameState, count = 3): boolean {
   const sp = state.spire;
   if (!isSculptorMode(state) || !sp) return false;
   const effectiveCount = state.relics.includes('S2R-S05') ? Math.max(count, 4) : count;
   sp.pendingSculptorChoices = generateTerraformChoices(state, effectiveCount);
-  sp.sculptorWallsRemaining = 0;
   return true;
-}
-
-/** Legacy stub: Plan B Sculptor builds normal gem towers instead of free maze walls. */
-export function previewSculptorWall(
-  _state: GameState,
-  _coord: HexCoord,
-): { valid: boolean; reason?: string; deltaSteps: number; newPathLength?: number } {
-  return { valid: false, reason: '刻紋師已改為空間石板流派，不再提供免費石牆', deltaSteps: 0 };
-}
-
-/** Legacy stub: Plan B Sculptor builds normal gem towers instead of free maze walls. */
-export function placeSculptorWall(_state: GameState, _coord: HexCoord): boolean {
-  return false;
 }
 
 /** Picks one of Sculptor's pending bonus spatial slate cards and adds it to terraformHand. */
@@ -513,14 +475,4 @@ export function pickSculptorCard(state: GameState, choiceIndex: number): boolean
   sp.pendingSculptorChoices = undefined;
   pushSound(state, 'click');
   return true;
-}
-
-/** Zero-damage overhaul: slates and terrain no longer deal direct step damage. */
-export function applySculptorHexStepDamage(
-  _state: GameState,
-  _enemy: Enemy,
-  _coord: HexCoord,
-  _dealDmgFn?: (target: Enemy, amount: number) => void,
-): number {
-  return 0;
 }

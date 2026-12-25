@@ -1244,11 +1244,8 @@ export class PixiRenderer implements GameRenderer {
         }
       }
 
-      // Interactive Ground Terrains (2.5D sculpted basins and raised outcrops)
-      const fusedKind = state.fusedTerrain?.[k];
-      if (fusedKind === 'magma_core' || fusedKind === 'stasis_bog' || fusedKind === 'steam_vent') {
-        drawTerrain25D(bgOverlay, x, y, tr, fusedKind, state.simTime, h.q + h.r * 0.7);
-      } else if (tKind === 'vein') {
+      // Interactive Ground Terrains (classic maps: 2.5D sculpted basins and raised outcrops)
+      if (tKind === 'vein') {
         drawTerrain25D(bgOverlay, x, y, tr, 'vein', state.simTime, h.q, kind === 'empty');
       } else if (tKind === 'lava' || tKind === 'mire' || tKind === 'ice_slide') {
         drawTerrain25D(bgOverlay, x, y, tr, tKind, state.simTime, h.q + h.r * 0.5);

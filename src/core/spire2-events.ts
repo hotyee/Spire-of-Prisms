@@ -8,7 +8,7 @@ import {
 import { pushSound, withRng } from './state';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
 import { SPIRE2_EVENTS_DATA, type Spire2EventDef } from '../data/spire-v2-schema';
-import type { GameState, HexCoord, TerraformCard } from './types';
+import type { GameState, TerraformCard } from './types';
 
 export const SPIRE2_EVENTS: readonly Spire2EventDef[] = SPIRE2_EVENTS_DATA.events;
 export const SPIRE2_EVENTS_BY_ID: Record<string, Spire2EventDef> = Object.fromEntries(
@@ -77,7 +77,7 @@ export function resolveSpire2EventChoice(
     }
     case 's2e_astrolabe_rewriter': {
       if (choiceIndex === 0) {
-        sp.terraformHand.push(...generateTerraformChoices(state, 1, 'slate'));
+        sp.terraformHand.push(...generateTerraformChoices(state, 1));
       } else {
         state.gold += 25;
       }
@@ -87,7 +87,7 @@ export function resolveSpire2EventChoice(
       if (choiceIndex === 0) {
         if (state.gold < 40) return false;
         state.gold -= 40;
-        const cards = generateTerraformChoices(state, 2, 'terrain');
+        const cards = generateTerraformChoices(state, 2);
         sp.terraformHand.push(...cards);
       } else {
         state.gold += 35;
@@ -308,25 +308,12 @@ export function resolveSpire2Campfire(state: GameState, choice: Spire2CampfireCh
     return false;
   }
 
-  // S2R-C06 星火灰燼: extra random terrain card on every campfire choice
+  // S2R-C06 星火灰燼: extra random spatial slate card on every campfire choice
   if (state.relics.includes('S2R-C06')) {
-    const bonus = generateTerraformChoices(state, 1, 'terrain')[0];
+    const bonus = generateTerraformChoices(state, 1)[0];
     if (bonus) sp.terraformHand.push(bonus);
   }
 
   pushSound(state, 'merge');
   return true;
-}
-
-// --- Expansion Landmarks ("Discover a New Continent") ---
-
-export type ExpansionLandmarkKind = 'plateau' | 'vein' | 'ancient_prism';
-
-export function spawnExpansionLandmarks(
-  _state: GameState,
-  _addedCells: readonly HexCoord[],
-  _count = 3,
-): Array<{ coord: HexCoord; kind: ExpansionLandmarkKind }> {
-  // Spatial Slates overhaul: Act 2/3 expansion tiles remain 100% clean empty hexes.
-  return [];
 }

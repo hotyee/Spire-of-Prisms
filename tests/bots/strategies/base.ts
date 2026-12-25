@@ -57,13 +57,8 @@ export function countAdjacentTowers(state: GameState, coord: HexCoord): number {
   return count;
 }
 
-/** Shared helper: check if `coord` touches a complementary elemental terrain (enables terrain fusion). */
-export function hasAdjacentFusionPartner(state: GameState, coord: HexCoord, kind: TerraformCard['kind']): boolean {
-  if (kind !== 'lava' && kind !== 'mire') return false;
-  const partner = kind === 'lava' ? 'mire' : 'lava';
-  for (const n of hexNeighbors(coord)) {
-    if (state.terrain?.[hexKey(n)] === partner) return true;
-  }
+/** Shared helper: retired terrain fusion always returns false. */
+export function hasAdjacentFusionPartner(_state: GameState, _coord: HexCoord, _kind: TerraformCard['kind']): boolean {
   return false;
 }
 
@@ -360,7 +355,7 @@ export function chooseBestAltarSlateCoord(
 export function chooseBestTerraformCoord(
   state: GameState,
   card: TerraformCard,
-  preferFusion = false,
+  _preferFusion = false,
 ): HexCoord | null {
   const path = state.path;
   if (card.kind === 'checkpoint') {
@@ -383,29 +378,7 @@ export function chooseBestTerraformCoord(
     );
   }
 
-  if (card.kind === 'lava' || card.kind === 'mire') {
-    let bestFusion: HexCoord | null = null;
-    let firstValid: HexCoord | null = null;
-    for (let i = 1; i < path.length - 1; i++) {
-      const h = path[i]!;
-      if (!canPlaceTerraformCard(state, card.uid, h).valid) continue;
-      if (!firstValid) firstValid = h;
-      if (preferFusion && hasAdjacentFusionPartner(state, h, card.kind)) {
-        bestFusion = h;
-        break;
-      }
-    }
-    return bestFusion ?? firstValid;
-  }
-
-  if (card.kind === 'plateau') {
-    const byTier = [...state.towers].sort((a, b) => b.tier - a.tier || a.id - b.id);
-    for (const t of byTier) {
-      if (canPlaceTerraformCard(state, card.uid, t.coord).valid) return t.coord;
-    }
-  }
-
-  if (card.kind === 'plateau' || card.kind === 'vein' || card.kind === 'ancient_prism') {
+  if (card.kind === 'ancient_prism') {
     const pathSet = new Set(path.map(hexKey));
     for (const [k, tile] of Object.entries(state.tiles)) {
       if (tile !== 'empty') continue;

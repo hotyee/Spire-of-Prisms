@@ -150,25 +150,24 @@ const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
     id: 'geologist_notes',
     icon: '🗺️',
     title: '地質學家遺稿',
-    description: '你在一座棄置觀星台找到前代建築師的地貌手札，裡面夾著完整的地形與石板藍圖。',
+    description: '你在一座棄置觀星台找到前代建築師的星盤手札，裡面夾著完整的空間石板藍圖。',
     choices: [
       {
         label: '📚 買斷完整藍圖（-35G）',
-        detail: '獲得 1 張隨機法則石板 ＋ 1 張隨機地貌卡',
+        detail: '獲得 2 張隨機空間石板卡',
         canSelect: (s) => s.gold >= 35,
         apply: (s) => {
           s.gold -= 35;
-          s.spire?.terraformHand.push(createTerraformCard(s, 'slate'));
-          const terrain = generateTerraformChoices(s, 1, 'terrain')[0];
-          if (terrain) s.spire?.terraformHand.push(terrain);
+          const cards = generateTerraformChoices(s, 2);
+          s.spire?.terraformHand.push(...cards);
         },
       },
       {
         label: '📄 抄錄一頁筆記',
-        detail: '免費獲得 1 張隨機地貌卡',
+        detail: '免費獲得 1 張隨機空間石板卡',
         apply: (s) => {
-          const terrain = generateTerraformChoices(s, 1, 'terrain')[0];
-          if (terrain) s.spire?.terraformHand.push(terrain);
+          const card = generateTerraformChoices(s, 1)[0];
+          if (card) s.spire?.terraformHand.push(card);
         },
       },
     ],
@@ -236,12 +235,12 @@ const SPIRE_EVENT_LOGIC: readonly SpireEventDef[] = [
     choices: [
       {
         label: '💰 接受煉金祝福（-4 HP）',
-        detail: '獲得「💰 煉金石板」＋「🌋 熔岩」地形卡',
+        detail: '獲得「💰 煉金石板」＋「💨 震盪回推板」',
         canSelect: (s) => s.hp > 4,
         apply: (s) => {
           s.hp = Math.max(1, s.hp - 4);
           s.spire?.terraformHand.push(createTerraformCard(s, 'slate', { slateId: 'slate_alchemy' }));
-          s.spire?.terraformHand.push(createTerraformCard(s, 'slate', { slateId: 'slate_vortex' }));
+          s.spire?.terraformHand.push(createTerraformCard(s, 'slate', { slateId: 'slate_repulse' }));
         },
       },
       {

@@ -85,9 +85,9 @@ test.describe('Spire 2.0 Non-Combat Nodes, 4 Schools, Terraform & Meta E2E', () 
         state: { spire: { pendingShrineChoices?: Array<Record<string, unknown>> } };
       };
       parsed.state.spire.pendingShrineChoices = [
-        { uid: 'sh1', kind: 'lava', title: '熔岩裂谷', description: '測試地貌卡 1' },
-        { uid: 'sh2', kind: 'mire', title: '滯留沼澤', description: '測試地貌卡 2' },
-        { uid: 'sh3', kind: 'plateau', title: '星界高台', description: '測試地貌卡 3' },
+        { uid: 'sh1', kind: 'slate', slateId: 'slate_repulse', name: '震盪回推板', badge: '💨', description: '測試石板卡 1' },
+        { uid: 'sh2', kind: 'slate', slateId: 'slate_vortex', name: '引力漩渦板', badge: '🌀', description: '測試石板卡 2' },
+        { uid: 'sh3', kind: 'slate', slateId: 'slate_stasis', name: '凝時沙漏板', badge: '⏳', description: '測試石板卡 3' },
       ];
       window.localStorage.setItem('spire_of_prisms_v1_active_run', JSON.stringify(parsed));
       drv.continueSavedRun();
@@ -256,7 +256,7 @@ test.describe('Spire 2.0 Non-Combat Nodes, 4 Schools, Terraform & Meta E2E', () 
         state: { spire: { terraformHand: Array<Record<string, unknown>> } };
       };
       parsed.state.spire.terraformHand = [
-        { uid: 'tf_e2e_1', kind: 'lava', title: '熔岩裂谷', description: '鋪設熔岩地形' },
+        { uid: 'tf_e2e_1', kind: 'slate', slateId: 'slate_repulse', name: '震盪回推板', badge: '💨', description: '鋪設空間石板' },
       ];
       window.localStorage.setItem('spire_of_prisms_v1_active_run', JSON.stringify(parsed));
       drv.continueSavedRun();

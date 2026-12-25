@@ -40,8 +40,7 @@ export const tinkerStrategy: SchoolBotStrategy = {
   scoreShrineCard(state, card) {
     if (card.kind === 'checkpoint' && state.map.checkpoints.length < 2) return 90;
     if (card.kind === 'slate') return 75;
-    if (card.kind === 'plateau' || card.kind === 'vein' || card.kind === 'ancient_prism') return 65;
-    if (card.kind === 'lava' || card.kind === 'mire') return 50;
+    if (card.kind === 'ancient_prism') return 65;
     return 10;
   },
 
