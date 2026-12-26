@@ -9,12 +9,12 @@ import {
   getExtractTowerCost,
   getOffsetLabel,
   getTowerAttackSpeed,
-  getTowerBaseDamage,
   getTowerColorStatusValues,
   getTowerDistinctColors,
   getTowerEffectiveRange,
   getTowerMaxElementSockets,
   getTowerSameColorPurityBonus,
+  getTowerUnifiedBaseDamage,
   isSocketColorLockedByAwakening,
   isTowerNearRestoredPrism,
   isTowerOnPlateau,
@@ -58,7 +58,7 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
   const maxSlots = getTowerMaxElementSockets(tower, state);
   const range = getTowerEffectiveRange(tower, state);
   const spd = getTowerAttackSpeed(tower, state);
-  const baseDmg = getTowerBaseDamage(tower, state);
+  const baseDmg = getTowerUnifiedBaseDamage(state, tower);
   const onVein = isTowerOnVein(tower, state);
   const onPlateau = isTowerOnPlateau(tower, state);
   const nearPrism = isTowerNearRestoredPrism(tower, state);

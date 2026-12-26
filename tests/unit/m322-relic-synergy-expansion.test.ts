@@ -139,7 +139,8 @@ describe('M3.22: Relic Synergy Expansion (RL-21 .. RL-28)', () => {
     const jammedSpd = getTowerAttackSpeed(tower, s);
 
     s.relics.push('RL-23');
-    expect(getTowerBaseDamage(tower, s)).toBeCloseTo(baseDmg * 1.25, 4);
+    // M1 unified additive bucket: plateau (+0.10) + RL-23 (+0.25) = 1.35x raw (vs 1.10x without RL-23)
+    expect(getTowerBaseDamage(tower, s)).toBeCloseTo((baseDmg / 1.1) * 1.35, 4);
     expect(getTowerEffectiveRange(tower, s)).toBe(baseRange + 1);
     // Immune to 0.7x jammer penalty => speed increases by 1 / 0.7
     expect(getTowerAttackSpeed(tower, s)).toBeCloseTo(jammedSpd / 0.7, 4);

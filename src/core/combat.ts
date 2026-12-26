@@ -1,5 +1,5 @@
 import { ECONOMY, ENEMY_META, GEM_COLORS, GEM_SPECS, LORDS_BY_ID, SOCKET_VALUES, SPIRE_DATA } from './data';
-import { getAltarSlatePowerMult, getPrismWeaverRefractionProcMult, getSchoolTowerDamageMult } from './schools';
+import { getAltarSlatePowerMult, getPrismWeaverRefractionProcMult, getTowerUnifiedBaseDamage } from './schools';
 import { isEnemyFasterThanBaseline } from './spire2-relics';
 import {
   getEmberCrucibleBonus,
@@ -34,7 +34,6 @@ import {
   getAwakeningDef,
   getMaxPoisonStacks,
   getPoisonDuration,
-  getTowerBaseDamage,
   getTowerDistinctColors,
   getTowerEffectiveRange,
   getTowerEffectiveness,
@@ -329,12 +328,6 @@ export function dealDamageToEnemy(
   },
 ): number {
   if (enemy.hp <= 0) return 0;
-  if (options.sourceTower) {
-    rawDamage *= getSchoolTowerDamageMult(state, options.sourceTower);
-  }
-  if (state.relics.includes('S2R-C11') && (enemy.isElite || enemy.isBoss)) {
-    rawDamage *= 1.18;
-  }
 
   let armorMult = 1.0;
   if (!options.isTrueDamage) {
@@ -373,6 +366,9 @@ export function dealDamageToEnemy(
   let relicBonus = 0;
   if (hasRelic(state, 'RL-15') && (enemy.isElite || enemy.isBoss)) {
     relicBonus += 0.22;
+  }
+  if (state.relics.includes('S2R-C11') && (enemy.isElite || enemy.isBoss)) {
+    relicBonus += 0.18;
   }
   if (!state.spire2Mode && hasRelic(state, 'RL-18') && enemy.freezeRemaining > 0) {
     relicBonus += 0.35;
@@ -1171,18 +1167,19 @@ export function getTowerColorStatusValues(
   const totalTier = getTowerTotalGemTier(tower);
   const refractMult = form && state ? getPrismWeaverRefractionProcMult(state) : 1;
   const activeKey = form ? form.id : tower.color;
+  const whiteScale = activeKey === 'white_prism' ? 0.7 : 1;
 
   return {
     activeKey,
     totalTier,
     refractMult,
-    burnTotalRatio: Math.min(0.65, Math.min(0.55, 0.14 + 0.035 * totalTier) * refractMult),
-    stunDurationSec: Math.min(0.5, Math.min(0.42, 0.11 + 0.022 * totalTier) * refractMult),
+    burnTotalRatio: Math.min(0.65, Math.min(0.55, 0.14 + 0.035 * totalTier) * refractMult) * whiteScale,
+    stunDurationSec: Math.min(0.5, Math.min(0.42, 0.11 + 0.022 * totalTier) * refractMult) * whiteScale,
     stunCooldownSec: 2.8,
-    chillRatio: Math.min(0.55, Math.min(0.5, 0.15 + 0.022 * totalTier) * refractMult),
-    vulnBonus: Math.min(0.6, Math.min(0.5, 0.12 + 0.025 * totalTier) * refractMult),
-    shatterAmount: Math.min(90, Math.min(75, 10 + 4.5 * totalTier) * refractMult),
-    poisonDpsRatio: Math.min(0.18, Math.min(0.15, 0.025 + 0.009 * totalTier) * refractMult),
+    chillRatio: Math.min(0.55, Math.min(0.5, 0.15 + 0.022 * totalTier) * refractMult) * whiteScale,
+    vulnBonus: Math.min(0.6, Math.min(0.5, 0.12 + 0.025 * totalTier) * refractMult) * whiteScale,
+    shatterAmount: Math.min(90, Math.min(75, 10 + 4.5 * totalTier) * refractMult) * whiteScale,
+    poisonDpsRatio: Math.min(0.18, Math.min(0.15, 0.025 + 0.009 * totalTier) * refractMult) * whiteScale,
   };
 }
 
@@ -2423,7 +2420,7 @@ export function fireTower(state: GameState, tower: Tower): boolean {
   const refractionForm = resolveRefractionForm(getTowerDistinctColors(tower), tower.tier);
   const attackVfxColor = refractionForm ? refractionForm.colorHex : spec.hexGlow;
   const range = getTowerEffectiveRange(tower, state);
-  const baseDmg = getTowerBaseDamage(tower, state);
+  const baseDmg = getTowerUnifiedBaseDamage(state, tower);
   const originPx = axialToUnitPixel(tower.coord);
 
   // BLUE: 60° Axis Pierce (prism_lens bounces across restored ancient prisms & passes through friendly towers)

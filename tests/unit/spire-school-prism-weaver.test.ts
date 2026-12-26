@@ -75,13 +75,13 @@ describe('School: prism_weaver (折光調色師)', () => {
     expect(isTowerCrossColorRefracted(mono)).toBe(false);
     expect(isTowerCrossColorRefracted(refracted)).toBe(true);
     expect(getPrismWeaverNeighborRefractCount(s, mono)).toBe(1);
-    expect(getSchoolTowerDamageMult(s, mono)).toBeCloseTo(0.8 * 1.18, 4);
+    expect(getSchoolTowerDamageMult(s, mono)).toBeCloseTo(0.8 * 1.12, 4);
     expect(getSchoolTowerDamageMult(s, refracted)).toBeCloseTo(1, 4);
 
-    // S2R-P01 boosts aura to +28% dmg / +16% haste
+    // S2R-P01 boosts aura to +18% dmg / +10% haste
     const baseSpd = getTowerAttackSpeed(mono, s);
     s.relics.push('S2R-P01');
-    expect(getSchoolTowerDamageMult(s, mono)).toBeCloseTo(0.8 * 1.28, 4);
+    expect(getSchoolTowerDamageMult(s, mono)).toBeCloseTo(0.8 * 1.18, 4);
     expect(getTowerAttackSpeed(mono, s)).toBeGreaterThan(baseSpd);
   });
 
@@ -100,10 +100,11 @@ describe('School: prism_weaver (折光調色師)', () => {
     s.relics.push('S2R-P02');
     expect(getTowerEffectiveRange(t1, s)).toBe(r0 + 1);
 
-    // S2R-P03: >=2 distinct refraction forms -> +22% dmg
+    // S2R-P03: >=2 distinct refraction forms -> additive +22% dmg (1.12 + 0.22 = 1.34)
     const d0 = getSchoolTowerDamageMult(s, t1);
+    expect(d0).toBeCloseTo(1.12, 4);
     s.relics.push('S2R-P03');
-    expect(getSchoolTowerDamageMult(s, t1)).toBeCloseTo(d0 * 1.22, 4);
+    expect(getSchoolTowerDamageMult(s, t1)).toBeCloseTo(1.34, 4);
 
     // S2R-P04: refraction proc mult 1.25 -> 1.50
     expect(getPrismWeaverRefractionProcMult(s)).toBeCloseTo(1.25, 4);

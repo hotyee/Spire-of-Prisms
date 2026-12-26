@@ -73,7 +73,7 @@ export const REFRACTION_RECIPES: readonly RefractionRecipe[] = [
     requiredPrimaries: ['red', 'yellow', 'blue'],
     minTier: 4,
     colorHex: '#f8fafc',
-    summary: '全命中同時觸發燃燒＋停頓＋緩速＋易傷＋破甲＋中毒',
+    summary: '全命中同時觸發 6 色異常（70% 強度：燃燒＋停頓＋緩速＋易傷＋破甲＋中毒）',
   },
 ];
 

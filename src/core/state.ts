@@ -314,26 +314,27 @@ export function isHexOnOuterRing(state: GameState, coord: HexCoord): boolean {
   });
 }
 
-export function getTowerBaseDamage(tower: Tower, state?: GameState): number {
-  let base = GEM_SPECS[tower.color].baseDamage[tower.tier - 1]! * Math.pow(2, tower.overcharge);
-  if (tower.awakeningId === 'AW-RYGP') base *= 1.35;
-  else if (tower.awakeningId === 'AW-PRISM') base *= 1.18;
+/** Sums all tower-panel additive damage bonuses (purity, slates, prism, plateau, relics, awakening, mastery). */
+export function getTowerAdditiveDamageBonus(tower: Tower, state?: GameState): number {
+  let bonus = 0;
+  if (tower.awakeningId === 'AW-RYGP') bonus += 0.35;
+  else if (tower.awakeningId === 'AW-PRISM') bonus += 0.18;
   else if (tower.awakeningId === 'AW-RGP' && (tower.waveKillStacks ?? 0) > 0) {
-    base *= 1 + Math.min(40, tower.waveKillStacks!) * 0.02;
+    bonus += Math.min(40, tower.waveKillStacks!) * 0.02;
   }
   if ((tower.masteryLevel ?? 0) > 0) {
-    base *= 1 + tower.masteryLevel! * 0.22;
+    bonus += tower.masteryLevel! * 0.22;
   }
   const purity = getTowerSameColorPurityBonus(tower, state);
   if (purity.damageBonus > 0) {
-    base *= 1 + purity.damageBonus;
+    bonus += purity.damageBonus;
   }
   const slate = getTowerSlate(tower, state);
   const altarMult = getLocalAltarSlateMult(state);
   if (state && slate === 'slate_solo') {
     const hasNeighborTower = hexNeighbors(tower.coord).some((n) => state.tiles[hexKey(n)] === 'tower');
     if (!hasNeighborTower) {
-      base *= 1 + 0.45 * altarMult;
+      bonus += 0.45 * altarMult;
     }
   }
   if (state && slate === 'slate_axis') {
@@ -345,27 +346,27 @@ export function getTowerBaseDamage(tower: Tower, state?: GameState): number {
       }
     }
     if (adjResonance > 0) {
-      base *= 1 + Math.min(3, adjResonance) * 0.15 * altarMult;
+      bonus += Math.min(3, adjResonance) * 0.15 * altarMult;
     }
   }
   if (slate === 'slate_prism_amp') {
     const distinct = Math.min(3, getTowerDistinctColorCount(tower));
-    base *= 1 + distinct * 0.18 * altarMult;
+    bonus += distinct * 0.18 * altarMult;
   }
   const nearPrism = isTowerNearRestoredPrism(tower, state);
   const onPlateau = isTowerOnPlateau(tower, state);
-  if (nearPrism) base *= 1.15;
-  if (onPlateau) base *= ECONOMY.plateauDamageMult;
-  if (state && hasRelic(state, 'S2R-C12') && isHexOnOuterRing(state, tower.coord)) base *= 1.25;
-  if (state && hasRelic(state, 'RL-04')) base *= 0.9;
-  if (state && hasRelic(state, 'RL-16')) base *= 1.18;
-  if (state && hasRelic(state, 'RL-23') && (onPlateau || nearPrism)) base *= 1.25;
+  if (nearPrism) bonus += 0.15;
+  if (onPlateau) bonus += ECONOMY.plateauDamageMult - 1;
+  if (state && hasRelic(state, 'S2R-C12') && isHexOnOuterRing(state, tower.coord)) bonus += 0.25;
+  if (state && hasRelic(state, 'RL-04')) bonus -= 0.1;
+  if (state && hasRelic(state, 'RL-16')) bonus += 0.18;
+  if (state && hasRelic(state, 'RL-23') && (onPlateau || nearPrism)) bonus += 0.25;
   if (state && hasRelic(state, 'RL-24') && tower.awakeningId) {
     let awakenedCount = 0;
     for (const t of state.towers) {
       if (t.awakeningId) awakenedCount++;
     }
-    base *= 1 + Math.min(6, awakenedCount) * 0.1;
+    bonus += Math.min(6, awakenedCount) * 0.1;
   }
   if (state && hasRelic(state, 'RL-27')) {
     let diffColorNeighbors = 0;
@@ -375,10 +376,15 @@ export function getTowerBaseDamage(tower: Tower, state?: GameState): number {
       }
     }
     if (diffColorNeighbors > 0) {
-      base *= 1 + Math.min(4, diffColorNeighbors) * 0.06;
+      bonus += Math.min(4, diffColorNeighbors) * 0.06;
     }
   }
-  return base;
+  return bonus;
+}
+
+export function getTowerBaseDamage(tower: Tower, state?: GameState): number {
+  const raw = GEM_SPECS[tower.color].baseDamage[tower.tier - 1]! * Math.pow(2, tower.overcharge);
+  return raw * Math.max(0.1, 1 + getTowerAdditiveDamageBonus(tower, state));
 }
 
 export function getTowerSameColorCount(tower: Tower, state?: GameState): number {
@@ -500,7 +506,7 @@ export function getTowerAttackSpeed(tower: Tower, state?: GameState): number {
       }
     }
     if (adjRefracted > 0) {
-      hasteBonus += adjRefracted * (state.relics.includes('S2R-P01') ? 0.16 : 0.1);
+      hasteBonus += adjRefracted * (state.relics.includes('S2R-P01') ? 0.1 : 0.06);
     }
   }
   if (state?.relics.includes('S2R-T04')) {

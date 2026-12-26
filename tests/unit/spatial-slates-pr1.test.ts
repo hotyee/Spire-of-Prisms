@@ -385,7 +385,7 @@ describe('Zero-Damage Spatial Slates (11 Slates) & Plan B Sculptor (PR-1)', () =
     expect(enemy.antiHealRemaining ?? 0).toBeGreaterThan(2.5); // S2R-S04
     expect(enemy.stunRemaining ?? 0).toBeGreaterThan(0.5); // S2R-S02
     expect(s.slatePulseTimers?.[hexKey(toHex)]).toBeCloseTo(3.5 * 0.7, 1); // S2R-S01
-    const dmg = dealDamageToEnemy(s, enemy, 100, { sourceTower: t, isTrueDamage: true });
+    const dmg = dealDamageToEnemy(s, enemy, 100 * 0.94, { sourceTower: t, isTrueDamage: true });
     expect(dmg).toBeCloseTo(100 * 0.94 * 1.35, 1);
 
     // S2R-S05 bonus slate draft has 4 choices
