@@ -42,7 +42,7 @@ describe('Spire M7-A: School identity & legacy Lord ID mapping', () => {
 });
 
 describe('Spire M7-A: Tinker baseline bonus', () => {
-  it('grants +1 free reroll per Act (no extra checkpoint card under 1-per-Act rule)', () => {
+  it('grants +1 free reroll at run start and +2 on Act expansion (no extra checkpoint card under 1-per-Act rule)', () => {
     const s = createSpireRunState(42);
     s.schoolId = 'tinker';
     const prevRerolls = s.freeRerollsLeftThisMap;
@@ -51,7 +51,7 @@ describe('Spire M7-A: Tinker baseline bonus', () => {
     expect(s.freeRerollsLeftThisMap).toBe(prevRerolls + 1);
     expect(s.spire!.terraformHand.length).toBe(prevHand);
     applyTinkerActBonus(s, false);
-    expect(s.freeRerollsLeftThisMap).toBe(prevRerolls + 2);
+    expect(s.freeRerollsLeftThisMap).toBe(prevRerolls + 3);
     expect(s.spire!.terraformHand.length).toBe(prevHand);
   });
 

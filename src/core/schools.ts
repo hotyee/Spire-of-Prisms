@@ -50,9 +50,9 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     name: '原典修補匠',
     icon: '🏛️',
     accent: '#e6c87a',
-    shortRule: '標準規則 · 每章多 1 次免費重骰',
+    shortRule: '標準規則 · 開局 +1／跨章 +2 免費重骰',
     tradeoff: '無負面代價（基準教學）',
-    description: '依循古塔原典的修補匠，擁有完整標準規則與每章額外 +1 免費重骰（開局共 2 次），最適合初入折光塔與種子碼基準挑戰。',
+    description: '依循古塔原典的修補匠，擁有完整標準規則與更寬裕的免費重骰（開局共 2 次、跨章額外 +2），最適合初入折光塔與種子碼基準挑戰。',
   },
   ember_mortar: {
     id: 'ember_mortar',
@@ -68,7 +68,7 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     name: '雷脈導師',
     icon: '⚡',
     accent: '#facc15',
-    shortRule: '黃玉電弧跳經導雷樁延距至 3 格、重置衰減並每樁 +15% 增傷（黃珠權重 ×2）',
+    shortRule: '黃玉電弧跳經導雷樁延距至 3 格、重置衰減並每樁 +28% 增傷（黃珠權重 ×2）',
     tradeoff: '非黃主體塔（紅／藍）傷害降為 75%（黃塔輔助插槽無懲罰）',
     description: '操縱高壓雷網的導師：在星盤佈置與免費搬移導雷樁，將黃玉電弧拉過整條迷宮並層層增壓。',
   },
@@ -77,7 +77,7 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     name: '折光稜鏡師',
     icon: '🔷',
     accent: '#38bdf8',
-    shortRule: '藍光束撞上稜鏡折轉 60° 軸、重置射程並逐段 +30% 增傷（可穿友塔；藍珠權重 ×2）',
+    shortRule: '藍光束撞上稜鏡折轉 60° 軸、重置射程並逐段 +45% 增傷（可穿友塔；藍珠權重 ×2）',
     tradeoff: '非藍主體塔（紅／黃）傷害降為 75%（藍塔輔助插槽無懲罰）',
     description: '專精光路折返的幾何學者：在星盤佈置與免費旋轉古代稜鏡，將單發藍光編織成貫穿迷宮的多段雷射迴路。',
   },
@@ -109,15 +109,15 @@ export const EMBER_MORTAR_MAX_HITS_PER_ENEMY = 2;
 
 export const VOLT_CONDUCTOR_NON_YELLOW_MULT = 0.75;
 export const VOLT_CONDUCTOR_YELLOW_WEIGHT_MULT = 2.0;
-export const VOLT_CONDUCTOR_PYLON_BONUS = 0.15;
+export const VOLT_CONDUCTOR_PYLON_BONUS = 0.28;
 export const VOLT_CONDUCTOR_PYLON_RANGE = 3;
-export const VOLT_CONDUCTOR_MAX_PYLON_HOPS = 3;
+export const VOLT_CONDUCTOR_MAX_PYLON_HOPS = 4;
 
 export const PRISM_LENS_NON_BLUE_MULT = 0.75;
 export const PRISM_LENS_BLUE_WEIGHT_MULT = 2.0;
-export const PRISM_LENS_BOUNCE_BONUS = 0.3;
-export const PRISM_LENS_MAX_BOUNCES = 4;
-export const PRISM_LENS_MAX_HITS_PER_ENEMY = 3;
+export const PRISM_LENS_BOUNCE_BONUS = 0.45;
+export const PRISM_LENS_MAX_BOUNCES = 5;
+export const PRISM_LENS_MAX_HITS_PER_ENEMY = 4;
 
 export const SCULPTOR_TOWER_DAMAGE_MULT = 0.94;
 export const SCULPTOR_ALTAR_SLATE_MULT = 1.3;
@@ -167,12 +167,12 @@ export function getSchoolChassisDamageMult(state: GameState, tower: Tower): numb
 export function getSchoolRelicDamageBonus(state: GameState, tower: Tower): number {
   let bonus = 0;
   if (state.relics.includes('S2R-T01') && state.map.checkpoints.length > 0) {
-    bonus += state.map.checkpoints.length * 0.08;
+    bonus += state.map.checkpoints.length * 0.11;
   }
   if (state.relics.includes('S2R-T04')) {
     const colors = new Set(state.towers.map((t) => t.color));
     if (colors.has('red') && colors.has('yellow') && colors.has('blue')) {
-      bonus += 0.12;
+      bonus += 0.18;
     }
   }
   if (state.relics.includes('S2R-T05')) {
@@ -272,9 +272,9 @@ export function applyPrismWeaverRunStartKit(state: GameState): void {
 /**
  * M7-A Tinker ('原典修補匠') Act bonus: +1 extra free reroll per Act (stacks with baseline 1 from default architect lord -> 2 in Act 1).
  */
-export function applyTinkerActBonus(state: GameState, _isRunStart = false): void {
+export function applyTinkerActBonus(state: GameState, isRunStart = false): void {
   if (state.schoolId !== 'tinker') return;
-  state.freeRerollsLeftThisMap += 1;
+  state.freeRerollsLeftThisMap += isRunStart ? 1 : 2;
 }
 
 /** Grants 2 ancient_prism cards at run start for prism_lens (blue spawn rate is boosted in candidate draws). */

@@ -1517,7 +1517,7 @@ export function fireTower(state: GameState, tower: Tower): boolean {
         });
         for (const e of state.enemies) {
           if (e.hp > 0 && hexDistance(e.currentHex, lastEndHex) <= 1) {
-            dealDamageToEnemy(state, e, lastSegDmg * 0.45, { sourceTower: tower });
+            dealDamageToEnemy(state, e, lastSegDmg * 0.65, { sourceTower: tower });
           }
         }
       }

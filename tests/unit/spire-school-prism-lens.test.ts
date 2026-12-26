@@ -146,7 +146,7 @@ describe('Spire School: prism_lens (折光稜鏡師)', () => {
     expect(elite.freezeRemaining).toBe(0);
     expect(elite.poisonStacks.length).toBe(0);
 
-    // With S2R-L01 (+40%), S2R-L03 (endpoint pulse), S2R-L04 (2s Vuln on bounced elite/boss)
+    // With S2R-L01 (+65%), S2R-L03 (endpoint pulse), S2R-L04 (2s Vuln on bounced elite/boss)
     s.relics.push('S2R-L01', 'S2R-L03', 'S2R-L04');
     const hpBefore = elite.hp;
     const visualBefore = s.visualEvents.length;
@@ -175,7 +175,7 @@ describe('Spire School: prism_lens (折光稜鏡師)', () => {
     expect(s.spire!.terraformHand.filter((c) => c.kind === 'ancient_prism').length).toBeGreaterThanOrEqual(countBefore + 3); // +1 school +1 S2R-L05 (plus possible random bonus draft)
 
     // Non-blue tradeoff constant check
-    expect(PRISM_LENS_BOUNCE_BONUS).toBe(0.3);
+    expect(PRISM_LENS_BOUNCE_BONUS).toBe(0.45);
     expect(PRISM_LENS_NON_BLUE_MULT).toBe(0.75);
     const red = { ...blue, color: 'red' as const };
     expect(getSchoolTowerDamageMult(s, red)).toBe(0.75);

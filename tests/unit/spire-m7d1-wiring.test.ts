@@ -50,7 +50,7 @@ describe('Spire M7-D1: End-to-end 4-school wiring', () => {
 
     const beforeExp = tinker.freeRerollsLeftThisMap;
     expect(expandSpireBoardToAct(tinker, 2, 'ring')).toBe(true);
-    expect(tinker.freeRerollsLeftThisMap).toBe(beforeExp + 1);
+    expect(tinker.freeRerollsLeftThisMap).toBe(beforeExp + 2);
     assertInvariants(tinker);
   });
 

@@ -79,7 +79,7 @@ describe('Tinker school relics match descriptions', () => {
     }
   });
 
-  it('S2R-T04 grants both +12% damage and +18% attack speed when all 3 primaries exist', () => {
+  it('S2R-T04 grants both +18% damage and +18% attack speed when all 3 primaries exist', () => {
     const state = enterFirstCombat(77);
     const coords = state.path.slice(2, 5);
     const baseColors = ['red', 'yellow', 'blue'] as const;
@@ -109,7 +109,7 @@ describe('Tinker school relics match descriptions', () => {
     state.relics.push('S2R-T04');
     const spdWith = getTowerAttackSpeed(red, state);
     const dmgWith = getSchoolTowerDamageMult(state, red);
-    expect(dmgWith).toBeCloseTo(dmgWithout * 1.12, 4);
+    expect(dmgWith).toBeCloseTo(dmgWithout * 1.18, 4);
     expect(spdWith).toBeCloseTo(spdWithout * 1.18, 4);
   });
 
