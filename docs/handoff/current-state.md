@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-26（目前分支 `balance/option-b-school-power-fantasy`）
-- **main 最新合併**：`de7158e feat(ui,storage): enable Spire Endless button and Hall of Fame extreme records (PR-A2) (#174)`
-- **CONFIG_HASH**：`811e6e64`
+- **快照時間**：2026-12-26（目前分支 `fix/pr175-p2-followups`）
+- **main 最新合併**：`385b32a balance(schools): buff prism_lens, volt_conductor, and tinker power fantasies (Option B) (#175)`
+- **CONFIG_HASH**：`bf656269`
 - **L2 單元測試檔**：78 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#174 ui,storage、#173 spire、#172 prism_weaver、#171 spire、#170 spire、#169 render,data
+- **最近合併 PR**：#175 schools、#174 ui,storage、#173 spire、#172 prism_weaver、#171 spire、#170 spire
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
@@ -24,19 +24,19 @@
 - **已合併 PR #160（`4f1819b`）**：戰報與迷宮圖一鍵匯出（結算／殿堂／局內設定），並更新受 Step 3A/3B 影響的 4 張核准 L5 黃金截圖基線（CI 5/5 全綠）。
 - **已合併 PR #162（`38d777e`）**：遺物擴充 PR-B・新增 12 件 Spire 2.0 遺物（總池 `42→54`、單局非 Boss 可用池 `25` 件，L1–L4 全綠；L3 `57%` / `maxRelic 77.45%` / L4 `7/10`）。
 - **已合併 PR #163（`6ce19af`）**：乘區統一 M1＋M3（B2＋B3 單一加算桶、`S2R-C11` 移入 `relicBonus`、`white_prism` `0.70×`、`prism_weaver` 光環 `+12%/+6%`）。
-- **已合併 PR #164–#174（`a588d1a`～`de7158e`）**：§14.2 稽核修復、PR-Clean-1～3、取消 600 行軟上限、舊 `AW-*`／`RC-*`／`RL-*` 清理、P3.1＋P3.2、P0 紅／藍攻速對齊（`3c30e005`）、`C4` 非 Boss 節奏調校（`f3d21829`）、`ADR-003`＋`S2R-P05` 防刷＋選項 A Spec（`dcaeb237`）、**PR-A1** Spire 2.0 無盡模式核心（`4485b064`），以及 **PR-A2** 無盡入口＋通關殿堂極限紀錄（`de7158e`，visual 49/49）皆已合併至 `main`。
-- **本分支（選項 B `balance/option-b-school-power-fantasy`，弱勢流派破格成型強化）**：
-  - Spec：[`docs/specs/spire-school-power-fantasy-b.md`](../specs/spire-school-power-fantasy-b.md)（不削弱強勢流派 `ember_mortar`、`sculptor`、`prism_weaver`）。
-  - `prism_lens`：`PRISM_LENS_BOUNCE_BONUS 0.30→0.45`（`S2R-L01 0.40→0.65`）、`MAX_BOUNCES 4→5`（`L02 6→7`）、`MAX_HITS_PER_ENEMY 3→4`（`L02 5→6`）、`S2R-L03` 終點脈衝 `0.45→0.65`。
-  - `volt_conductor`：`VOLT_CONDUCTOR_PYLON_BONUS 0.15→0.28`（`S2R-V01 0.35→0.50`）、`MAX_PYLON_HOPS 3→4`（`V02 5→6`）。
-  - `tinker`：`S2R-T01 +8%→+11%`、`S2R-T04 +12%→+18%`（攻速維持 `+18%`）、`applyTinkerActBonus` 跨章改贈 `+2` 免費重骰（開局維持 `+1`）。
-  - 同步更新 `spire-v2-relics.json`、`spire.json`（`arc_pylon`）文案，以及 7 個單元測試檔共 8 處舊常數／倍率斷言。
+- **已合併 PR #164–#175（`a588d1a`～`385b32a`）**：§14.2 稽核修復、PR-Clean-1～3、取消 600 行軟上限、舊 `AW-*`／`RC-*`／`RL-*` 清理、P3.1＋P3.2、P0 紅／藍攻速對齊（`3c30e005`）、`C4` 非 Boss 節奏調校（`f3d21829`）、`ADR-003`＋`S2R-P05` 防刷＋選項 A Spec（`dcaeb237`）、**PR-A1** 無盡核心（`4485b064`）、**PR-A2** 無盡入口＋殿堂極限紀錄（`de7158e`），以及**選項 B** 弱勢流派破格強化（`385b32a`，`811e6e64`，獨立 QA `APPROVE`）皆已合併至 `main`。
+- **本分支（`fix/pr175-p2-followups`，PR #175 獨立 QA 全 5 項 P2 收尾）**：
+  - **P2-1**：`src/ui/screens.ts` 的 `SCHOOL_UI` 選角卡徽章改由 `src/core/schools.ts` 常數（經 `simulation.ts` 匯出 `SCULPTOR_TOWER_DAMAGE_MULT`）單一來源推導，同步修正 `tinker`（`+1/+2`）、`ember_mortar`（`+24%×3`）、`volt_conductor`（`+28%×4`）、`prism_lens`（`+45%×5`）、`sculptor`（`塔傷 -6%`）。
+  - **P2-2**：更新 `src/core/schools.ts` `applyTinkerActBonus` JSDoc（開局 `+1`／跨章 `+2`）。
+  - **P2-3**：`S2R-L03` 焦距脈衝升級為 `isTrueDamage: true` 並對齊 `spire-v2-relics.json` 與 `spire2-school-relics.ts` 描述（「真傷脈衝」），新增無視護甲回歸測試。
+  - **P2-4**：`src/core/combat.ts` `lastEndHex !== tower.coord` 改用 `!hexEquals(lastEndHex, tower.coord)`。
+  - **P2-5**：移除 `.github/workflows/ci.yml` 過時的 600 行軟上限警告。
 
 ## 下一步唯一行動（Next Single Action）
-- **審閱並合併選項 B PR（完整 QA，觸及 `src/core/`、`src/data/`、`tests/unit/`）**；後續可針對 `prism_lens` A5（`15.0%`，`topDeathFloor: A3-F7:4`）評估是否追加單體 Boss 爆發或 Bot 轉鏡策略調優。
+- **確認並合併 PR #175 P2 收尾 PR（完整 QA，觸及 `src/core/`、`src/data/`、`src/ui/screens.ts`、`ci.yml`）**；CI 將同時執行 `verify`、`sim` 與 `visual`。
 
 ## 已知風險與基線
-- **現行 `CONFIG_HASH`**：`811e6e64`（`main` `de7158e` 為 `4485b064`）。
-- **本分支驗證摘要**：L1 ✅ ／ L2 `78/78` 檔 `359/359` ✅ ／ L4 `PASS`（`6/10` 勝、`0` crash/`0` softlocks）✅ ／ L3 六流派矩陣（`N=20/cell, seed=42`）A0 `54.2%`（`+1.7%`）、A5 `35.0%`（`+2.5%`）。
-- **觀察項**：`volt_conductor` A5 `25.0%→35.0%`、`tinker` A0 `50.0%→55.0%` / A5 `20.0%→25.0%`、`prism_lens` A0 `40.0%→45.0%` / A5 `15.0%` 持平（4 場倒在 `A3-F7`）。
+- **現行 `CONFIG_HASH`**：`bf656269`（`main` `385b32a` 為 `811e6e64`，因 `spire-v2-relics.json` `S2R-L03` 描述更新）。
+- **本分支驗證摘要**：L1 ✅ ／ 目標 L2 `10/10`（含新增 `S2R-L03` 真傷測試）✅ ／ 完整 L2/L3/L4/L5 交由 GitHub Actions CI。
+- **PR #175 基線（`811e6e64`）**：`architect` A0 `N=200` `50.0%`；六流派矩陣 A0 `54.2%` / A5 `35.0%`（`prism_lens` A5 `15.0%`）。
 - **歷史債**：Spire M2–M4（PR #5–#7）未經 Gate 2 Spec 即合併。

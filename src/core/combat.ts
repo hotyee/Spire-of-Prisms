@@ -1504,7 +1504,7 @@ export function fireTower(state: GameState, tower: Tower): boolean {
         });
       }
 
-      if (endpointPulse && lastEndHex !== tower.coord) {
+      if (endpointPulse && !hexEquals(lastEndHex, tower.coord)) {
         const endPx = axialToUnitPixel(lastEndHex);
         const ring = nonVoidHexDisk(state, lastEndHex, 1);
         pushVisual(state, {
@@ -1517,7 +1517,7 @@ export function fireTower(state: GameState, tower: Tower): boolean {
         });
         for (const e of state.enemies) {
           if (e.hp > 0 && hexDistance(e.currentHex, lastEndHex) <= 1) {
-            dealDamageToEnemy(state, e, lastSegDmg * 0.65, { sourceTower: tower });
+            dealDamageToEnemy(state, e, lastSegDmg * 0.65, { sourceTower: tower, isTrueDamage: true });
           }
         }
       }
