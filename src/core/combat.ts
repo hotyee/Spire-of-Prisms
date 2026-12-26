@@ -1,5 +1,6 @@
 import { ECONOMY, ENEMY_META, GEM_COLORS, GEM_SPECS, LORDS_BY_ID, SOCKET_VALUES, SPIRE_DATA } from './data';
 import { getAltarSlatePowerMult, getPrismWeaverRefractionProcMult, getSchoolTowerDamageMult } from './schools';
+import { isEnemyFasterThanBaseline } from './spire2-relics';
 import {
   getEmberCrucibleBonus,
   getEmberMortarMaxChains,
@@ -10,6 +11,9 @@ import {
   getVoltConductorMaxPylonHops,
   getVoltConductorPylonBonus,
   getVoltConductorPylonRange,
+  hasAshShockwaveRelic,
+  hasEmberFuseRelic,
+  hasIonAftershockRelic,
   hasPrismLensBounceVuln,
   hasPrismLensEndpointPulse,
 } from './spire2-school-relics';
@@ -378,6 +382,11 @@ export function dealDamageToEnemy(
     if (!enemy.isBoss && hpRatio < 0.25) relicBonus += 0.45;
     else if (enemy.isBoss && hpRatio < 0.2) relicBonus += 0.25;
   }
+  if (state.relics.includes('S2R-C16') && enemy.maxHp > 0) {
+    const hpRatio = enemy.hp / enemy.maxHp;
+    if (!enemy.isBoss && hpRatio < 0.3) relicBonus += 0.2;
+    else if (enemy.isBoss && hpRatio < 0.2) relicBonus += 0.15;
+  }
   if ((enemy.prismMarkRemaining ?? 0) > 0 && options.sourceTower?.awakeningId) {
     const awDef = getAwakeningDef(options.sourceTower.awakeningId);
     if (awDef && awDef.colors.length <= 3) {
@@ -388,6 +397,12 @@ export function dealDamageToEnemy(
     relicBonus += enemy.vulnBonus ?? 0.25;
   }
   if (options.sourceTower) {
+    if (state.relics.includes('S2R-C14') && hexDistance(options.sourceTower.coord, enemy.currentHex) >= 4) {
+      relicBonus += 0.16;
+    }
+    if (state.relics.includes('S2R-C19') && isEnemyFasterThanBaseline(enemy)) {
+      relicBonus += 0.18;
+    }
     if (getTowerSlate(options.sourceTower, state) === 'slate_sniper') {
       const dist = hexDistance(options.sourceTower.coord, enemy.currentHex);
       if (dist > 1) {
@@ -446,6 +461,7 @@ export function dealDamageToEnemy(
       enemy.shieldHp = 0;
       brokeShield = true;
       pushSound(state, 'shield_break');
+      triggerBreakerResonatorSlow(state, enemy);
       if (enemy.archetype === 'BOSS_PALEASTRAL' && enemy.hp > 0) {
         enemy.stunRemaining = Math.max(enemy.stunRemaining ?? 0, 1.5);
         enemy.vulnRemaining = Math.max(enemy.vulnRemaining ?? 0, 3.0);
@@ -1170,6 +1186,20 @@ export function getTowerColorStatusValues(
   };
 }
 
+/** S2R-C17 破盾共鳴器: slows target and 1-ring allies by -20% for 2.0s (scaled by cursed_path) on shield break or shatter. */
+function triggerBreakerResonatorSlow(state: GameState, source: Enemy): void {
+  if (!state.relics.includes('S2R-C17')) return;
+  const cursedMult = state.spire?.activeAffixes?.includes('cursed_path') ? 0.75 : 1;
+  const dur = 2.0 * cursedMult;
+  for (const e of state.enemies) {
+    if (e.hp <= 0) continue;
+    if (hexDistance(e.currentHex, source.currentHex) > 1) continue;
+    const maxSlow = e.archetype === 'UNSTOPPABLE' ? 0.25 : hasRelic(state, 'RL-09') ? 0.72 : 0.55;
+    e.chillRatio = Math.max(e.chillRatio, Math.min(maxSlow, 0.2));
+    e.chillRemaining = Math.max(e.chillRemaining, dur);
+  }
+}
+
 export function applySpire2ColorStatus(
   state: GameState,
   tower: Tower,
@@ -1246,6 +1276,7 @@ export function applySpire2ColorStatus(
     enemy.shatterRemaining = Math.max(enemy.shatterRemaining, 4.0);
     enemy.hardenHits = 0;
     enemy.hardenArmor = 0;
+    triggerBreakerResonatorSlow(state, enemy);
   }
 
   // GREEN (中毒): stacking true-damage poison DoT proportional to tower hitDmg & total gem tier
@@ -2316,6 +2347,18 @@ function resolveEmberCrucibleChain(
       if (state.spire2Mode) {
         applySpire2ColorStatus(state, tower, e, blastBase * falloff);
       }
+      if (hasEmberFuseRelic(state)) {
+        const fuseDps = Math.max(1, baseDmg * 0.15);
+        e.burnDps = e.burnRemaining > 0 ? Math.max(e.burnDps, fuseDps) : fuseDps;
+        e.burnRemaining = Math.max(e.burnRemaining, 3.0);
+      }
+      if (hasAshShockwaveRelic(state)) {
+        const cursedMult = state.spire?.activeAffixes?.includes('cursed_path') ? 0.75 : 1;
+        const slowRatio = e.isBoss ? 0.12 : 0.2;
+        const maxSlow = e.archetype === 'UNSTOPPABLE' ? 0.25 : hasRelic(state, 'RL-09') ? 0.72 : 0.55;
+        e.chillRatio = Math.max(e.chillRatio, Math.min(maxSlow, slowRatio));
+        e.chillRemaining = Math.max(e.chillRemaining, 1.5 * cursedMult);
+      }
       dealDamageToEnemy(state, e, blastBase * falloff, {
         sourceTower: tower,
         isFireDamage: true,
@@ -2816,7 +2859,7 @@ export function fireTower(state: GameState, tower: Tower): boolean {
     const pylonBonus = usePylons ? getVoltConductorPylonBonus(state) : 0;
 
     let primary: Enemy;
-    let hits: Array<{ enemy: Enemy; mult: number }>;
+    let hits: Array<{ enemy: Enemy; mult: number; relayed: boolean }>;
     let visited: Set<number>;
     let visitedPylons: Set<string>;
     let pts: Array<{ x: number; y: number }>;
@@ -2830,7 +2873,7 @@ export function fireTower(state: GameState, tower: Tower): boolean {
 
     if (directPrimary) {
       primary = directPrimary;
-      hits = [{ enemy: primary, mult: 1.0 }];
+      hits = [{ enemy: primary, mult: 1.0, relayed: false }];
       visited = new Set<number>([primary.id]);
       visitedPylons = new Set<string>();
       pts = [
@@ -2859,7 +2902,7 @@ export function fireTower(state: GameState, tower: Tower): boolean {
         }),
         { x: primary.x, y: primary.y },
       ];
-      hits = [{ enemy: primary, mult: pylonMult * Math.max(0.35, Math.pow(bounceDecay, 1)) }];
+      hits = [{ enemy: primary, mult: pylonMult * Math.max(0.35, Math.pow(bounceDecay, 1)), relayed: true }];
       visited = new Set<number>([primary.id]);
       curHex = primary.currentHex;
       curEnemyId = primary.id;
@@ -2915,15 +2958,25 @@ export function fireTower(state: GameState, tower: Tower): boolean {
       stepsSincePylon++;
       enemyHits++;
       const mult = pylonMult * Math.max(0.35, Math.pow(bounceDecay, stepsSincePylon));
-      hits.push({ enemy: nextEnemy, mult });
+      hits.push({ enemy: nextEnemy, mult, relayed: pylonHops > 0 });
       visited.add(nextEnemy.id);
       curHex = nextEnemy.currentHex;
       curEnemyId = nextEnemy.id;
       pts.push({ x: nextEnemy.x, y: nextEnemy.y });
     }
 
+    const ionAftershock = hasIonAftershockRelic(state);
     for (const h of hits) {
       executeHit(state, tower, h.enemy, baseDmg, h.mult);
+      if (ionAftershock && h.relayed && h.enemy.hp > 0) {
+        const extraStun = (h.enemy.isBoss ? 0.05 : 0.12) * (h.enemy.archetype === 'UNSTOPPABLE' ? 0.5 : 1.0);
+        if ((h.enemy.stunRemaining ?? 0) > 0) {
+          h.enemy.stunRemaining = h.enemy.stunRemaining! + extraStun;
+        } else if ((h.enemy.stunImmunity ?? 0) <= 0) {
+          h.enemy.stunRemaining = extraStun;
+          h.enemy.stunImmunity = h.enemy.isBoss ? 2.5 : 1.0;
+        }
+      }
     }
     triggerAwakeningOnAttack(state, tower, primary, baseDmg);
 

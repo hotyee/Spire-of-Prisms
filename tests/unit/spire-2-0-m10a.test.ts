@@ -26,10 +26,8 @@ describe('Spire 2.0 M10-A: End-to-end live cutover integration across all 4 scho
       expect(s.maxHp).toBe(SPIRE2_STARTING_HP);
       expect(getAvailablePoolColors(s)).toEqual(PRIMARY_GEM_COLORS);
 
-      // Zero-dead-slot relic draft (12 shared + own school)
-      expect(getAvailableSpire2RelicIds(s, ['shared', 'school']).length).toBe(
-        s.schoolId === 'ember_mortar' || s.schoolId === 'volt_conductor' ? 15 : 17,
-      );
+      // Zero-dead-slot relic draft (20 shared + 5 own school)
+      expect(getAvailableSpire2RelicIds(s, ['shared', 'school']).length).toBe(25);
       const relicPick = drawSpire2RelicChoices(s, 1, ['shared', 'school'])[0]!;
       s.relics.push(relicPick);
 

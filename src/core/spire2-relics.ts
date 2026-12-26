@@ -1,8 +1,9 @@
+import { ECONOMY } from './data';
 import { hexDistance } from './hex';
 import { getActiveSchoolId } from './schools';
 import { withRng } from './state';
 import { SPIRE2_RELICS_DATA, type Spire2RelicDef, type Spire2RelicPool } from '../data/spire-v2-schema';
-import type { GameState, HexCoord } from './types';
+import type { Enemy, GameState, HexCoord } from './types';
 
 export const SPIRE2_RELICS: readonly Spire2RelicDef[] = SPIRE2_RELICS_DATA.relics;
 export const SPIRE2_RELIC_IDS: readonly string[] = SPIRE2_RELICS.map((r) => r.id);
@@ -168,4 +169,39 @@ export function hasOmniprismSigil(state: GameState): boolean {
 
 export function getOmniprismEnemyArmorBonus(state: GameState): number {
   return hasS2Relic(state, 'S2R-B04') ? 12 : 0;
+}
+
+// --- PR-B New Shared Relic Helpers (S2R-C13..C20) ---
+
+/** Counts distinct active Spire 2.0 statuses on an enemy (burn, chill/freeze, stun, vuln, shatter, poison). */
+export function countSpire2ActiveStatuses(enemy: Enemy): number {
+  let count = 0;
+  if (enemy.burnRemaining > 0) count++;
+  if (enemy.chillRemaining > 0 || enemy.freezeRemaining > 0) count++;
+  if ((enemy.stunRemaining ?? 0) > 0) count++;
+  if ((enemy.vulnRemaining ?? 0) > 0) count++;
+  if (enemy.shatterRemaining > 0) count++;
+  if (enemy.poisonStacks.length > 0) count++;
+  return count;
+}
+
+/** S2R-C15 灼痕催化劑: +25% burn & poison DoT when enemy has >= 2 active statuses. */
+export function getCatalystDotMult(state: GameState, enemy: Enemy): number {
+  if (!hasS2Relic(state, 'S2R-C15')) return 1.0;
+  return countSpire2ActiveStatuses(enemy) >= 2 ? 1.25 : 1.0;
+}
+
+/** S2R-C19 急行軍阻尼: true if enemy's base speed exceeds baseline or any speed ramp/aura is active. */
+export function isEnemyFasterThanBaseline(enemy: Enemy): boolean {
+  if (enemy.baseSpeed > ECONOMY.baselineGruntSpeed + 0.001) return true;
+  if (enemy.auraSpeedBonus > 0) return true;
+  if ((enemy.recentTurnTimer ?? 0) > 0) return true;
+  if ((enemy.rallyTimer ?? 0) > 0) return true;
+  if ((enemy.bossOverheatTimer ?? 0) > 0) return true;
+  if ((enemy.kineticTime ?? 0) > 0) return true;
+  if ((enemy.archetype === 'CHARGER' || (enemy.archetype === 'BOSS_PRISMDEVOURER' && enemy.bossPhase === 2)) && enemy.straightSteps > 0) {
+    return true;
+  }
+  if (enemy.archetype === 'BERSERKER' && (enemy.aliveTime ?? 0) > 0) return true;
+  return false;
 }

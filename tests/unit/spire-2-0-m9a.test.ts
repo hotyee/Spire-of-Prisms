@@ -30,15 +30,14 @@ import {
 } from '../../src/core/simulation';
 import { SCHOOL_IDS } from '../../src/core/schools';
 
-describe('Spire 2.0 M9-A: 36 zero-dead-slot relic pool, 12 shared relics & 4 Boss sigils', () => {
-  it('validates 42 unique relics (12 shared + 4x5 + 2x3 new school + 4 boss)', () => {
-    expect(SPIRE2_RELICS.length).toBe(42);
-    expect(new Set(SPIRE2_RELICS.map((r) => r.id)).size).toBe(42);
-    expect(SPIRE2_RELICS.filter((r) => r.pool === 'shared').length).toBe(12);
+describe('Spire 2.0 M9-A: zero-dead-slot relic pool, shared relics & 4 Boss sigils', () => {
+  it('validates 54 unique relics (20 shared + 6x5 school + 4 boss)', () => {
+    expect(SPIRE2_RELICS.length).toBe(54);
+    expect(new Set(SPIRE2_RELICS.map((r) => r.id)).size).toBe(54);
+    expect(SPIRE2_RELICS.filter((r) => r.pool === 'shared').length).toBe(20);
     expect(SPIRE2_RELICS.filter((r) => r.pool === 'boss').length).toBe(4);
     for (const sc of SCHOOL_IDS) {
-      const expected = sc === 'ember_mortar' || sc === 'volt_conductor' ? 3 : 5;
-      expect(SPIRE2_RELICS.filter((r) => r.pool === 'school' && r.schoolId === sc).length).toBe(expected);
+      expect(SPIRE2_RELICS.filter((r) => r.pool === 'school' && r.schoolId === sc).length).toBe(5);
     }
   });
 
@@ -46,7 +45,7 @@ describe('Spire 2.0 M9-A: 36 zero-dead-slot relic pool, 12 shared relics & 4 Bos
     for (const sc of SCHOOL_IDS) {
       const s = createSpireRunState(111, { spire2Mode: true, schoolId: sc });
       const pool = getAvailableSpire2RelicIds(s, ['shared', 'school']);
-      expect(pool.length).toBe(sc === 'ember_mortar' || sc === 'volt_conductor' ? 15 : 17); // 12 shared + own school
+      expect(pool.length).toBe(25); // 20 shared + 5 own school
       for (const id of pool) {
         const def = SPIRE2_RELICS_BY_ID[id]!;
         if (def.pool === 'school') {
