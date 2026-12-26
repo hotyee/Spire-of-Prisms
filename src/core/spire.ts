@@ -962,6 +962,7 @@ export function selectSpireNode(
     const crownGold = getCrownFloorStartGold(state);
     if (crownGold > 0) state.gold += crownGold;
     state.prismWeaverShiftsThisWave = 0;
+    state.prismWeaverShiftTowerIdsThisWave = [];
     state.demolishesThisFloor = 0;
     state.meltsThisFloor = 0;
     state.extractsThisFloor = 0;

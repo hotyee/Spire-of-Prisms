@@ -108,11 +108,36 @@ describe('School: prism_weaver (折光調色師)', () => {
     s.relics.push('S2R-P04');
     expect(getPrismWeaverRefractionProcMult(s)).toBeCloseTo(1.5, 4);
 
-    // S2R-P05: cross-color socket from bag grants +10G (max 3/wave)
+    // S2R-P05: real cross-color shift grants +10G, max once per tower per floor, no payout on redundant color, max 3/floor
     s.relics.push('S2R-P05');
     s.gemBag = [{ color: 'blue', tier: 1 }];
     const gold0 = s.gold;
     expect(equipElementSocketFromBag(s, t1.id, 0)).toBe(true);
     expect(s.gold).toBe(gold0 + 10);
+
+    // Repeating on the same tower (even shifting form/colors) must NOT pay out again this floor
+    s.gemBag = [{ color: 'yellow', tier: 1 }];
+    expect(equipElementSocketFromBag(s, t1.id, 0, 1)).toBe(true);
+    expect(s.gold).toBe(gold0 + 10);
+
+    // Redundant off-color socket into an already white_prism tower must NOT pay out
+    s.gemBag = [{ color: 'red', tier: 1 }];
+    expect(equipElementSocketFromBag(s, white.id, 0, 0)).toBe(true);
+    expect(s.gold).toBe(gold0 + 10);
+
+    // Distinct towers introducing a new color pay out up to the global 3/floor cap (+30G total)
+    const t3 = makeTower(3, c.q - 1, c.r, 'red', 3, []);
+    const t4 = makeTower(4, c.q, c.r + 1, 'yellow', 3, []);
+    const t5 = makeTower(5, c.q, c.r - 1, 'blue', 3, []);
+    s.towers.push(t3, t4, t5);
+    s.gemBag = [{ color: 'yellow', tier: 1 }];
+    expect(equipElementSocketFromBag(s, t3.id, 0)).toBe(true);
+    expect(s.gold).toBe(gold0 + 20);
+    s.gemBag = [{ color: 'blue', tier: 1 }];
+    expect(equipElementSocketFromBag(s, t4.id, 0)).toBe(true);
+    expect(s.gold).toBe(gold0 + 30);
+    s.gemBag = [{ color: 'red', tier: 1 }];
+    expect(equipElementSocketFromBag(s, t5.id, 0)).toBe(true);
+    expect(s.gold).toBe(gold0 + 30); // capped at 3 triggers/floor
   });
 });

@@ -589,6 +589,8 @@ export interface GameState {
   /** M7-B: Resonance Alchemist free bonus draws triggered by merges this wave (0..3). */
   resonanceChainsThisWave?: number;
   prismWeaverShiftsThisWave?: number;
+  /** S2R-P05 萬華鏡碎晶: tower IDs that already triggered +10G this floor (max once per tower per floor). */
+  prismWeaverShiftTowerIdsThisWave?: number[];
   demolishesThisFloor?: number;
   meltsThisFloor?: number;
   extractsThisFloor?: number;
