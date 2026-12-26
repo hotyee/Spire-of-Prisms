@@ -17,7 +17,7 @@ import {
   type GameCommand,
 } from '../core/simulation';
 import type { GameState } from '../core/types';
-import type { RenderInteraction } from '../render/canvas2d';
+import type { RenderInteraction } from '../render/board-geometry';
 import { ASTROLABE_ICONS } from './icons';
 
 function escAttr(text: string): string {

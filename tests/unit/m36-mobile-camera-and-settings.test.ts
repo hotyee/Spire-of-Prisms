@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createRunState } from '../../src/core/simulation';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '../../src/platform/storage';
 import type { PlatformAdapter } from '../../src/platform/types';
-import { computeBoardTransform } from '../../src/render/canvas2d';
+import { computeBoardTransform } from '../../src/render/board-geometry';
 import {
   applyCameraToTransform,
   CAMERA_MAX_ZOOM,

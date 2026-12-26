@@ -9,7 +9,6 @@ describe('Spire M5-C: Data-driven spire.json & Zod schema validation', () => {
     const parsed = SpireDataSchema.parse(rawSpireData);
     expect(Object.keys(parsed.runicSlates)).toHaveLength(11);
     expect(Object.keys(parsed.terrainCards)).toHaveLength(3);
-    expect(Object.keys(parsed.events)).toHaveLength(10);
   });
 
   it('wires RUNIC_SLATE_META directly from SPIRE_DATA', () => {

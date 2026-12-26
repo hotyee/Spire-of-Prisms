@@ -16,7 +16,7 @@ import {
   screenToUnit,
   type BoardTransform,
   type RenderInteraction,
-} from '../render/canvas2d';
+} from '../render/board-geometry';
 import type { TouchConfirmAction } from './touch-preview';
 
 export interface BoardActionsDeps {

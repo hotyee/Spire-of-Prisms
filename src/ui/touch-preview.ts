@@ -14,7 +14,7 @@ import {
   type GameCommand,
 } from '../core/simulation';
 import type { GameState, HexCoord } from '../core/types';
-import type { RenderInteraction } from '../render/canvas2d';
+import type { RenderInteraction } from '../render/board-geometry';
 import { getTileHoverHint } from '../render/renderer';
 import { ASTROLABE_ICONS } from './icons';
 

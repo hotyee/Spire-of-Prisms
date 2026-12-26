@@ -53,7 +53,7 @@ import {
   type BoardTransform,
   type GameRenderer,
   type RenderInteraction,
-} from './render/canvas2d';
+} from './render/board-geometry';
 import { computeBossBannerInfo } from './render/game-feel';
 import { createGameRenderer, PixiRenderer } from './render/pixi-renderer';
 import {
