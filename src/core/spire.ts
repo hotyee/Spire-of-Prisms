@@ -429,16 +429,23 @@ function buildSpireWaveDef(
 
   const primary = archetypes[0] ?? 'GRUNT';
   const secondaries = archetypes.slice(1);
-  const baseCount = kind === 'elite' ? 12 + act * 2 : 12 + Math.floor(floor * 0.8) + (act - 1) * 2;
+  const nonBossActMult = ws.nonBossActHpMult?.[act - 1] ?? 1.0;
+  const countBonus = ws.nonBossCountBonus?.[act - 1] ?? 0;
+  const intervalMult = ws.nonBossIntervalMult ?? 1.0;
+  const scaleInterval = (base: number): number => Math.max(0.22, Math.round(base * intervalMult * 100) / 100);
+  const baseCount =
+    (kind === 'elite' ? 12 + act * 2 : 12 + Math.floor(floor * 0.8) + (act - 1) * 2) + countBonus;
   const primaryTotal = primary === 'SWARM' ? baseCount + 6 : baseCount;
-  const unitHp = Math.round(baseHp * (kind === 'elite' ? ws.eliteHpMult : (ws.combatHpMult ?? 1.0)));
+  const unitHp = Math.round(
+    baseHp * nonBossActMult * (kind === 'elite' ? ws.eliteHpMult : (ws.combatHpMult ?? 1.0)),
+  );
   const primaryHp = primary === 'SWARM' ? Math.round(unitHp * 0.55) : unitHp;
   const groups: WaveDef['groups'] = [];
 
   if (pattern === 'surge') {
     const burstA = Math.max(3, Math.ceil(primaryTotal / 2));
     const burstB = Math.max(2, primaryTotal - burstA);
-    const interval = primary === 'SWARM' ? 0.26 : 0.34;
+    const interval = scaleInterval(primary === 'SWARM' ? 0.26 : 0.34);
     groups.push(
       { archetype: primary, count: burstA, interval, delay: 0.3, hpPerUnit: Math.round(primaryHp * 0.95) },
       {
@@ -451,11 +458,11 @@ function buildSpireWaveDef(
     );
   } else if (pattern === 'champion') {
     groups.push(
-      { archetype: primary, count: 1, interval: 0.6, delay: 0.3, hpPerUnit: Math.round(primaryHp * 2.4) },
+      { archetype: primary, count: 1, interval: scaleInterval(0.6), delay: 0.3, hpPerUnit: Math.round(primaryHp * 2.4) },
       {
         archetype: primary,
         count: Math.max(2, primaryTotal - 1),
-        interval: primary === 'SWARM' ? 0.42 : 0.65,
+        interval: scaleInterval(primary === 'SWARM' ? 0.42 : 0.65),
         delay: 1.1,
         hpPerUnit: Math.round(primaryHp * 0.94),
       },
@@ -464,7 +471,7 @@ function buildSpireWaveDef(
     groups.push({
       archetype: primary,
       count: primaryTotal,
-      interval: primary === 'SWARM' ? 0.48 : 0.78,
+      interval: scaleInterval(primary === 'SWARM' ? 0.48 : 0.78),
       delay: 0.3,
       hpPerUnit: Math.round(primaryHp * 1.08),
     });
@@ -472,7 +479,7 @@ function buildSpireWaveDef(
     groups.push({
       archetype: primary,
       count: primaryTotal,
-      interval: primary === 'SWARM' ? 0.48 : 0.78,
+      interval: scaleInterval(primary === 'SWARM' ? 0.48 : 0.78),
       delay: 0.3,
       hpPerUnit: primaryHp,
     });
@@ -480,7 +487,7 @@ function buildSpireWaveDef(
     groups.push({
       archetype: primary,
       count: primaryTotal,
-      interval: primary === 'SWARM' ? 0.48 : 0.78,
+      interval: scaleInterval(primary === 'SWARM' ? 0.48 : 0.78),
       delay: 0.3,
       hpPerUnit: primaryHp,
     });
@@ -499,7 +506,7 @@ function buildSpireWaveDef(
             : pattern === 'surge'
               ? 1.6 + si * 1.2
               : 1.6 + si * 1.1;
-      const secInterval =
+      const secInterval = scaleInterval(
         pattern === 'flank'
           ? sec === 'SWARM'
             ? 0.32
@@ -510,7 +517,8 @@ function buildSpireWaveDef(
               : 0.78
             : sec === 'SWARM'
               ? 0.6
-              : 0.92;
+              : 0.92,
+      );
       groups.push({
         archetype: sec,
         count: sec === 'SWARM' ? perGroup + 2 : perGroup,
@@ -524,9 +532,9 @@ function buildSpireWaveDef(
     groups.push({
       archetype: 'HERALD',
       count: 1,
-      interval: 1.0,
+      interval: scaleInterval(1.0),
       delay: 0.9,
-      hpPerUnit: Math.round(baseHp * (act === 1 ? 2.1 : 2.15)),
+      hpPerUnit: Math.round(baseHp * nonBossActMult * (act === 1 ? 2.1 : 2.15)),
     });
     if (act >= 2) {
       const rearArch: EnemyArchetype = act === 2 ? 'CHANTER' : 'HERALD';
@@ -534,9 +542,9 @@ function buildSpireWaveDef(
       groups.push({
         archetype: rearArch,
         count: 1,
-        interval: 1.0,
+        interval: scaleInterval(1.0),
         delay: rearDelay,
-        hpPerUnit: Math.round(baseHp * (act === 2 ? 2.0 : 2.3)),
+        hpPerUnit: Math.round(baseHp * nonBossActMult * (act === 2 ? 2.0 : 2.3)),
       });
     }
   }

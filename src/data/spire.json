@@ -243,7 +243,18 @@
     ],
     "combatHpMult": 1.35,
     "eliteHpMult": 1.66,
-    "bossHpMult": 10.6
+    "bossHpMult": 10.6,
+    "nonBossActHpMult": [
+      1.22,
+      1.18,
+      0.92
+    ],
+    "nonBossCountBonus": [
+      8,
+      7,
+      4
+    ],
+    "nonBossIntervalMult": 0.72
   },
   "spire2Economy": {
     "flawlessGold": 8,

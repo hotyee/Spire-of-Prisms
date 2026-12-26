@@ -60,36 +60,48 @@ describe('Plan A cross-act curve stride & Spire 2.0 freeze/RL-18 cleanup', () =>
     expect(f0.waveDef!.waveNumber).toBe(10);
   });
 
-  it('applies waveScaling.combatHpMult only to combat floors without altering elite or boss scaling', () => {
+  it('applies non-boss pacing knobs only to combat/elite floors without altering bosses or escorts', () => {
     const ws = SPIRE_DATA.waveScaling;
     expect(ws.combatHpMult).toBe(1.35);
+    expect(ws.nonBossActHpMult).toEqual([1.22, 1.18, 0.92]);
+    expect(ws.nonBossCountBonus).toEqual([8, 7, 4]);
+    expect(ws.nonBossIntervalMult).toBe(0.72);
+
     const graph = generateSpireActGraph(42, 1, 0, SPIRE2_FLOORS_PER_ACT);
     const combatNode = graph.find((n) => n.kind === 'combat' && n.floor === 0 && (n.affixes?.length ?? 0) === 0 && n.waveDef)!;
     const eliteNode = graph.find((n) => n.kind === 'elite' && n.waveDef)!;
     const bossNode = graph.find((n) => n.kind === 'boss' && n.waveDef)!;
 
-    // Boss HP must match baseHp * bossHpMult exactly (unaffected by combatHpMult)
-    const expectedBossHp = Math.round(Math.round(ws.baseHp * Math.pow(ws.hpExp, 6) * ws.actHpMult[0]) * ws.bossHpMult);
-    expect(bossNode.waveDef!.groups.find((g) => g.archetype.startsWith('BOSS_'))!.hpPerUnit).toBe(expectedBossHp);
+    // Boss HP and escort HP must ignore combatHpMult and nonBossActHpMult
+    const bossBaseHp = Math.round(ws.baseHp * Math.pow(ws.hpExp, 6) * ws.actHpMult[0]);
+    expect(bossNode.waveDef!.groups.find((g) => g.archetype.startsWith('BOSS_'))!.hpPerUnit).toBe(
+      Math.round(bossBaseHp * ws.bossHpMult),
+    );
+    const escortGroup = bossNode.waveDef!.groups[0]!;
+    expect(escortGroup.count).toBe(escortGroup.archetype === 'SWARM' ? 10 : 6);
+    expect(escortGroup.hpPerUnit).toBe(Math.round(bossBaseHp * (escortGroup.archetype === 'SWARM' ? 0.6 : 1.1)));
 
-    // Combat floor 0 (no affixes) must apply combatHpMult (1.35x) over baseHp (within pattern multiplier [0.94..2.4])
+    // Combat floor 0 (no affixes) applies nonBossActHpMult[0] * combatHpMult and count bonus
     const combatFirstGroup = combatNode.waveDef!.groups[0]!;
     const unscaledBaseHp = Math.round(ws.baseHp * Math.pow(ws.hpExp, combatNode.floor) * ws.actHpMult[0]);
-    const scaledCombatBase = Math.round(unscaledBaseHp * ws.combatHpMult!);
+    const scaledCombatBase = Math.round(unscaledBaseHp * ws.nonBossActHpMult![0] * ws.combatHpMult!);
     const expectedPrimary =
       combatFirstGroup.archetype === 'SWARM' ? Math.round(scaledCombatBase * 0.55) : scaledCombatBase;
     const ratio = combatFirstGroup.hpPerUnit / expectedPrimary;
     // Pattern multipliers: steady=1.0, flank=1.0, vanguard=1.08, surge first burst=0.95, champion leader=2.4
     expect([0.95, 1.0, 1.08, 2.4].some((m) => Math.abs(ratio - m) < 0.03)).toBe(true);
+    expect(combatFirstGroup.interval).toBeGreaterThanOrEqual(0.22);
 
-    // Elite HERALD commander HP uses baseHp * 2.1 (never multiplied by combatHpMult)
+    // Elite wave includes count bonus + nonBossActHpMult[0] and obeys the 0.22s spawn interval floor
+    expect(eliteNode.waveDef!.isElite).toBe(true);
+    for (const g of eliteNode.waveDef!.groups) {
+      expect(g.interval).toBeGreaterThanOrEqual(0.22);
+    }
     const eliteBaseHp = Math.round(ws.baseHp * Math.pow(ws.hpExp, eliteNode.floor) * ws.actHpMult[0]);
     const herald = eliteNode.waveDef!.groups.find((g) => g.archetype === 'HERALD')!;
-    // Allow affix multiplier (>= 1.0) only if the elite node has affixes; on Act 1 assert exact ratio when affix-free
     if ((eliteNode.affixes?.length ?? 0) === 0) {
-      expect(herald.hpPerUnit).toBe(Math.round(eliteBaseHp * 2.1));
+      expect(herald.hpPerUnit).toBe(Math.round(eliteBaseHp * ws.nonBossActHpMult![0] * 2.1));
     }
-    expect(eliteNode.waveDef!.isElite).toBe(true);
     expect(ws.eliteHpMult).toBeGreaterThan(ws.combatHpMult!);
   });
 
