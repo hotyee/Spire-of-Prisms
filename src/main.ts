@@ -6,6 +6,7 @@ import {
   createSpireRunState,
   dispatchCommand,
   FIXED_DT,
+  formatSpireRunReport,
   getSelectableSpireNodeIds,
   getTowerMaxElementSockets,
   getWaveDefForState,
@@ -78,6 +79,7 @@ import {
   type TouchConfirmAction,
 } from './ui/touch-preview';
 import {
+  copyTextWithFallback,
   renderAwakeningRecipesModal,
   renderHallOfFameModal,
   renderSettingsModal,
@@ -862,6 +864,8 @@ function refreshSettingsModal(): void {
       closeSettingsModal();
       showTitleScreen(false);
     },
+    onCopyRunReport:
+      screen === 'playing' ? () => copyTextWithFallback(formatSpireRunReport(state)) : undefined,
     onClose: () => {
       closeSettingsModal();
     },

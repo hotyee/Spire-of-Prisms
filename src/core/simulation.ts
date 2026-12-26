@@ -390,3 +390,4 @@ export {
   upgradeTerraformCardInMarket,
   type Spire2CampfireChoice,
 } from './spire2-events';
+export { formatSpireRunReport } from './run-report';

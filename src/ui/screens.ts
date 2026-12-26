@@ -6,6 +6,7 @@ import {
 } from '../core/meta';
 import {
   formatSeedShareCode,
+  formatSpireRunReport,
   getAwakeningUpgradeCost,
   getTowerDistinctColors,
   normalizeSchoolId,
@@ -41,7 +42,7 @@ const SCHOOL_UI: Record<
   sculptor: { icon: 'slate', perks: [['slate', '免費移'], ['shrine', '2層選']], cost: '塔傷 -12%' },
 };
 
-async function copyTextWithFallback(text: string): Promise<boolean> {
+export async function copyTextWithFallback(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       await navigator.clipboard.writeText(text);
@@ -92,6 +93,7 @@ export interface HallOfFameModalCallbacks {
 
 export interface SettingsModalCallbacks {
   onChange(next: UserSettings, rerender: boolean): void;
+  onCopyRunReport?(): Promise<boolean>;
   onClearAllData(): void;
   onClose(): void;
 }
@@ -378,6 +380,15 @@ export function renderSettingsModal(
         <button id="set-tutorial-guide" class="ui-btn-inline ${!liveSettings.tutorialDismissed ? 'btn-active' : ''}" aria-label="操作引導">${!liveSettings.tutorialDismissed ? `${ASTROLABE_ICONS.check}<span>開</span>` : `${ASTROLABE_ICONS.close}<span>關</span>`}</button>
       </div>
 
+      ${
+        callbacks.onCopyRunReport
+          ? `<div class="settings-row" title="複製目前盤面的迷宮圖、塔位、石板與遺物戰報">
+        <span class="settings-label">${ASTROLABE_ICONS.copy}<strong>戰報</strong></span>
+        <button id="set-copy-run-report" class="ui-btn-inline" aria-label="複製盤面戰報">${ASTROLABE_ICONS.copy}<span>複製</span></button>
+      </div>`
+          : ''
+      }
+
       <div class="settings-row settings-danger" title="永久移除存檔、殿堂與統計">
         <span class="settings-label">${ASTROLABE_ICONS.trash}<strong>存檔</strong></span>
         <button id="set-clear-data" class="ui-btn-inline ${confirmingClear ? 'btn-danger' : ''}" aria-label="清除存檔">${confirmingClear ? `${ASTROLABE_ICONS.warning}<span>確認</span>` : `${ASTROLABE_ICONS.trash}<span>清除</span>`}</button>
@@ -455,6 +466,15 @@ export function renderSettingsModal(
       liveSettings = { ...liveSettings, defaultSpeed: sp };
       callbacks.onChange(liveSettings, true);
     });
+  });
+
+  document.getElementById('set-copy-run-report')?.addEventListener('click', async (ev) => {
+    if (!callbacks.onCopyRunReport) return;
+    const btn = ev.currentTarget as HTMLButtonElement;
+    const ok = await callbacks.onCopyRunReport();
+    btn.innerHTML = ok
+      ? `${ASTROLABE_ICONS.check}<span>已複製</span>`
+      : `${ASTROLABE_ICONS.warning}<span>失敗</span>`;
   });
 
   document.getElementById('set-clear-data')?.addEventListener('click', () => {
@@ -542,6 +562,7 @@ export function renderSummaryModal(
       <code class="share-code-val">${shareCode}</code>
       <button id="btn-copy-share-code" class="title-btn-sm ui-icon-btn" title="複製分享碼" aria-label="複製分享碼">${ASTROLABE_ICONS.copy}</button>
       <button id="btn-copy-share-url" class="title-btn-sm ui-icon-btn" title="複製連結" aria-label="複製連結">${ASTROLABE_ICONS.link}</button>
+      <button id="btn-copy-run-report" class="title-btn-sm ui-btn-inline" title="複製完整戰報與迷宮圖" aria-label="複製戰報與迷宮">${ASTROLABE_ICONS.copy}<span>戰報</span></button>
     </div>
     <div class="summary-stat-grid">
       <div class="summary-stat-tile" title="總擊殺">${ASTROLABE_ICONS.sword}<strong>${state.totalKills}</strong></div>
@@ -574,6 +595,13 @@ export function renderSummaryModal(
     const ok = await copyTextWithFallback(buildShareUrl(shareCode));
     btn.innerHTML = ok ? ASTROLABE_ICONS.check : ASTROLABE_ICONS.warning;
   });
+  document.getElementById('btn-copy-run-report')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget as HTMLButtonElement;
+    const ok = await copyTextWithFallback(formatSpireRunReport(state));
+    btn.innerHTML = ok
+      ? `${ASTROLABE_ICONS.check}<span>已複製</span>`
+      : `${ASTROLABE_ICONS.warning}<span>失敗</span>`;
+  });
   document.getElementById('btn-enter-endless')?.addEventListener('click', () => callbacks.onEnterEndless?.());
   document.getElementById('btn-retry-seed')?.addEventListener('click', () => callbacks.onRetrySameSeed());
   document.getElementById('btn-play-again')?.addEventListener('click', () => callbacks.onPlayNewSeed());
@@ -597,7 +625,7 @@ export function renderHallOfFameModal(
       ? `<div class="empty-icon-state" title="尚無符合條件的尖塔紀錄">${ASTROLABE_ICONS.trophy}<span>—</span></div>`
       : visible
           .map((e, idx) => {
-            const schoolId = normalizeSchoolId(e.lordId);
+            const schoolId = normalizeSchoolId(e.schoolId ?? e.lordId);
             const school = SCHOOL_DEFS[schoolId];
             const gem = GEM_SPECS[e.primaryColor];
             const badge = e.victory
@@ -628,6 +656,7 @@ export function renderHallOfFameModal(
                 <div class="hof-card-actions">
                   <code class="share-code-val">${e.shareCode}</code>
                   <button class="title-btn-sm ui-icon-btn" data-hof-copy="${idx}" title="複製分享碼" aria-label="複製分享碼">${ASTROLABE_ICONS.copy}</button>
+                  ${e.reportText ? `<button class="title-btn-sm ui-btn-inline" data-hof-report="${idx}" title="複製戰報與迷宮圖" aria-label="複製戰報與迷宮">${ASTROLABE_ICONS.copy}<span>戰報</span></button>` : ''}
                   <button class="title-btn-sm btn-primary ui-btn-inline" data-hof-replay="${idx}" title="復盤此局">${ASTROLABE_ICONS.play}<span>復盤</span></button>
                 </div>
               </div>
@@ -668,6 +697,17 @@ export function renderHallOfFameModal(
       if (!item) return;
       const ok = await copyTextWithFallback(item.shareCode);
       btn.innerHTML = ok ? ASTROLABE_ICONS.check : ASTROLABE_ICONS.warning;
+    });
+  });
+  container.querySelectorAll<HTMLButtonElement>('[data-hof-report]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const idx = Number(btn.dataset.hofReport);
+      const item = visible[idx];
+      if (!item?.reportText) return;
+      const ok = await copyTextWithFallback(item.reportText);
+      btn.innerHTML = ok
+        ? `${ASTROLABE_ICONS.check}<span>已複製</span>`
+        : `${ASTROLABE_ICONS.warning}<span>失敗</span>`;
     });
   });
   container.querySelectorAll<HTMLButtonElement>('[data-hof-replay]').forEach((btn) => {
