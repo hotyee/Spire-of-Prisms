@@ -9,9 +9,11 @@ import {
   type RunStardustReward,
   type StageRecord,
 } from '../core/meta';
+import { formatSpireRunReport } from '../core/run-report';
 import { deserializeState, serializeState } from '../core/save';
+import { normalizeSchoolId } from '../core/schools';
 import { formatSeedShareCode } from '../core/seed-code';
-import type { GameState, GemColor, LordId } from '../core/types';
+import type { GameState, GemColor, LordId, SchoolId } from '../core/types';
 import { UnlockNodeIdSchema } from '../data/schema';
 import type { PlatformAdapter } from './types';
 
@@ -487,6 +489,7 @@ export interface HallOfFameEntry {
   seed: number;
   shareCode: string;
   lordId: LordId;
+  schoolId?: SchoolId;
   ascension: number;
   actReached: number;
   floorsCleared: number;
@@ -498,6 +501,7 @@ export interface HallOfFameEntry {
   relicCount: number;
   slatesPlaced: number;
   checkpointsPlaced: number;
+  reportText?: string;
 }
 
 const HallOfFameEntrySchema = z.object({
@@ -507,6 +511,9 @@ const HallOfFameEntrySchema = z.object({
   seed: z.number().int().positive(),
   shareCode: z.string().min(1),
   lordId: z.enum(LORD_IDS as [LordId, ...LordId[]]),
+  schoolId: z
+    .enum(['tinker', 'ember_mortar', 'volt_conductor', 'prism_lens', 'prism_weaver', 'sculptor'])
+    .optional(),
   ascension: z.number().int().min(0).max(10),
   actReached: z.number().int().min(1).max(3),
   floorsCleared: z.number().int().min(0).max(27),
@@ -518,6 +525,7 @@ const HallOfFameEntrySchema = z.object({
   relicCount: z.number().int().min(0),
   slatesPlaced: z.number().int().min(0),
   checkpointsPlaced: z.number().int().min(0),
+  reportText: z.string().max(16000).optional(),
 });
 
 function resolvePrimaryGemColor(state: GameState): GemColor {
@@ -542,6 +550,7 @@ function resolvePrimaryGemColor(state: GameState): GemColor {
 
 export function buildHallOfFameEntry(state: GameState, recordedAt: string): HallOfFameEntry {
   const lordId = state.runConfig.lordId;
+  const schoolId = normalizeSchoolId(state.schoolId ?? lordId);
   const ascension = Math.max(0, Math.min(10, Math.floor(state.runConfig.ascension)));
   const shareCode = formatSeedShareCode(state.seed, lordId, ascension);
   const actReached = state.spire ? state.spire.act : Math.max(1, Math.min(3, state.mapIndex + 1));
@@ -556,6 +565,7 @@ export function buildHallOfFameEntry(state: GameState, recordedAt: string): Hall
     seed: state.seed,
     shareCode,
     lordId,
+    schoolId,
     ascension,
     actReached,
     floorsCleared,
@@ -567,6 +577,7 @@ export function buildHallOfFameEntry(state: GameState, recordedAt: string): Hall
     relicCount: state.relics.length,
     slatesPlaced: Object.keys(state.slates ?? {}).length,
     checkpointsPlaced: state.map.checkpoints.length,
+    reportText: formatSpireRunReport(state).slice(0, 16000),
   };
 }
 
