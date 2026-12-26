@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-26（目前分支 `fix/pr175-p2-followups`）
-- **main 最新合併**：`385b32a balance(schools): buff prism_lens, volt_conductor, and tinker power fantasies (Option B) (#175)`
+- **快照時間**：2026-12-26（目前分支 `feat/spire-rift-contracts-ui`）
+- **main 最新合併**：`0d2b404 fix(qa): resolve all 5 P2 follow-ups from PR #175 review (#176)`
 - **CONFIG_HASH**：`bf656269`
 - **L2 單元測試檔**：78 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#175 schools、#174 ui,storage、#173 spire、#172 prism_weaver、#171 spire、#170 spire
+- **最近合併 PR**：#176 qa、#175 schools、#174 ui,storage、#173 spire、#172 prism_weaver、#171 spire
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
@@ -24,19 +24,18 @@
 - **已合併 PR #160（`4f1819b`）**：戰報與迷宮圖一鍵匯出（結算／殿堂／局內設定），並更新受 Step 3A/3B 影響的 4 張核准 L5 黃金截圖基線（CI 5/5 全綠）。
 - **已合併 PR #162（`38d777e`）**：遺物擴充 PR-B・新增 12 件 Spire 2.0 遺物（總池 `42→54`、單局非 Boss 可用池 `25` 件，L1–L4 全綠；L3 `57%` / `maxRelic 77.45%` / L4 `7/10`）。
 - **已合併 PR #163（`6ce19af`）**：乘區統一 M1＋M3（B2＋B3 單一加算桶、`S2R-C11` 移入 `relicBonus`、`white_prism` `0.70×`、`prism_weaver` 光環 `+12%/+6%`）。
-- **已合併 PR #164–#175（`a588d1a`～`385b32a`）**：§14.2 稽核修復、PR-Clean-1～3、取消 600 行軟上限、舊 `AW-*`／`RC-*`／`RL-*` 清理、P3.1＋P3.2、P0 紅／藍攻速對齊（`3c30e005`）、`C4` 非 Boss 節奏調校（`f3d21829`）、`ADR-003`＋`S2R-P05` 防刷＋選項 A Spec（`dcaeb237`）、**PR-A1** 無盡核心（`4485b064`）、**PR-A2** 無盡入口＋殿堂極限紀錄（`de7158e`），以及**選項 B** 弱勢流派破格強化（`385b32a`，`811e6e64`，獨立 QA `APPROVE`）皆已合併至 `main`。
-- **本分支（`fix/pr175-p2-followups`，PR #175 獨立 QA 全 5 項 P2 收尾）**：
-  - **P2-1**：`src/ui/screens.ts` 的 `SCHOOL_UI` 選角卡徽章改由 `src/core/schools.ts` 常數（經 `simulation.ts` 匯出 `SCULPTOR_TOWER_DAMAGE_MULT`）單一來源推導，同步修正 `tinker`（`+1/+2`）、`ember_mortar`（`+24%×3`）、`volt_conductor`（`+28%×4`）、`prism_lens`（`+45%×5`）、`sculptor`（`塔傷 -6%`）。
-  - **P2-2**：更新 `src/core/schools.ts` `applyTinkerActBonus` JSDoc（開局 `+1`／跨章 `+2`）。
-  - **P2-3**：`S2R-L03` 焦距脈衝升級為 `isTrueDamage: true` 並對齊 `spire-v2-relics.json` 與 `spire2-school-relics.ts` 描述（「真傷脈衝」），新增無視護甲回歸測試。
-  - **P2-4**：`src/core/combat.ts` `lastEndHex !== tower.coord` 改用 `!hexEquals(lastEndHex, tower.coord)`。
-  - **P2-5**：移除 `.github/workflows/ci.yml` 過時的 600 行軟上限警告。
+- **已合併 PR #164–#176（`a588d1a`～`0d2b404`）**：§14.2 稽核修復、PR-Clean-1～3、取消 600 行軟上限、舊 `AW-*`／`RC-*`／`RL-*` 清理、P3.1＋P3.2、P0 紅／藍攻速對齊（`3c30e005`）、`C4` 非 Boss 節奏調校（`f3d21829`）、`ADR-003`＋`S2R-P05` 防刷＋選項 A Spec（`dcaeb237`）、**PR-A1** 無盡核心（`4485b064`）、**PR-A2** 無盡入口＋殿堂極限紀錄（`de7158e`）、**選項 B** 弱勢流派破格強化（`385b32a`，獨立 QA `APPROVE`），以及 **PR #175 P2 全 5 項收尾**（`0d2b404`，`bf656269`，5/5 CI 全綠）皆已合併至 `main`。
+- **本分支（方案 A・PR-A `feat/spire-rift-contracts-ui`，裂隙契約卡＋橫向 7 格本章進度條）**：
+  - Spec：[`docs/specs/spire-rift-contracts.md`](../specs/spire-rift-contracts.md)（已核准；PR-B 回報池改為決定性隨機配對）。
+  - `src/ui/spire-map.ts`：移除多層 SVG 星座連線圖，改為頂部 **橫向 7 格本章進度條（預告 Boss）**＋**裂隙契約卡（2–3 張，Boss 層為 1 張）**；保留 `#btn-spire-peek-board` 與 `[data-spire-node]` 選擇器相容既有 E2E。
+  - `src/style.css`：新增半透明模糊底層（保留星盤可見）、桌機 3 欄＋手機 390px 單欄響應式樣式與 FTUE `pick_node` 脈衝提示。
+  - 零 `src/core/` / `src/data/` / 存檔變動。
 
 ## 下一步唯一行動（Next Single Action）
-- **確認並合併 PR #175 P2 收尾 PR（完整 QA，觸及 `src/core/`、`src/data/`、`src/ui/screens.ts`、`ci.yml`）**；CI 將同時執行 `verify`、`sim` 與 `visual`。
+- **審閱並合併方案 A・PR-A（輕量 QA，純 UI／CSS）**，留意 CI `visual` 結果與是否有舊 DAG 黃金截圖需核准更新；合併後隨即推進 **PR-B**（`nextIds` 全層連通＋`contractRisks`／`contractRewards` 決定性隨機配對賭注）。
 
 ## 已知風險與基線
-- **現行 `CONFIG_HASH`**：`bf656269`（`main` `385b32a` 為 `811e6e64`，因 `spire-v2-relics.json` `S2R-L03` 描述更新）。
-- **本分支驗證摘要**：L1 ✅ ／ 目標 L2 `10/10`（含新增 `S2R-L03` 真傷測試）✅ ／ 完整 L2/L3/L4/L5 交由 GitHub Actions CI。
+- **現行 `CONFIG_HASH`**：`bf656269`（PR-A 未動 `src/core/` 與 `src/data/`）。
+- **本分支驗證摘要**：L1 ✅ ／ 目標 L2 `6/6` ✅ ／ 完整 L2 與 L5（含手機 390px）交由 GitHub Actions CI。
 - **PR #175 基線（`811e6e64`）**：`architect` A0 `N=200` `50.0%`；六流派矩陣 A0 `54.2%` / A5 `35.0%`（`prism_lens` A5 `15.0%`）。
 - **歷史債**：Spire M2–M4（PR #5–#7）未經 Gate 2 Spec 即合併。
