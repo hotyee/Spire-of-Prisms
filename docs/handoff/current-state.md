@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-26（目前分支 `chore/extract-board-geometry-and-clean-events`）
-- **main 最新合併**：`f8600b4 chore(spire): remove legacy AW/RC/RL hooks, JSONs, bot legacy mode, and 600-line PR cap (#168)`
-- **CONFIG_HASH**：`1aa949c4`
+- **快照時間**：2026-12-26（目前分支 `HEAD`）
+- **main 最新合併**：`d2ac23a chore(render,data): extract board-geometry and remove dead spire.json events (P3.1+P3.2) (#169)`
+- **CONFIG_HASH**：`3c30e005`
 - **L2 單元測試檔**：76 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#168 spire、#167 spire、#166 spire、#165 spire、#164 spire、#163 spire
+- **最近合併 PR**：#169 render,data、#168 spire、#167 spire、#166 spire、#165 spire、#164 spire
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
@@ -24,16 +24,16 @@
 - **已合併 PR #160（`4f1819b`）**：戰報與迷宮圖一鍵匯出（結算／殿堂／局內設定），並更新受 Step 3A/3B 影響的 4 張核准 L5 黃金截圖基線（CI 5/5 全綠）。
 - **已合併 PR #162（`38d777e`）**：遺物擴充 PR-B・新增 12 件 Spire 2.0 遺物（總池 `42→54`、單局非 Boss 可用池 `25` 件，L1–L4 全綠；L3 `57%` / `maxRelic 77.45%` / L4 `7/10`）。
 - **已合併 PR #163（`6ce19af`）**：乘區統一 M1＋M3（B2＋B3 單一加算桶、`S2R-C11` 移入 `relicBonus`、`white_prism` `0.70×`、`prism_weaver` 光環 `+12%/+6%`）。
-- **已合併 PR #164–#168（`a588d1a`～`f8600b4`）**：§14.2 機制稽核修復、PR-Clean-1～3、取消 600 行 PR 軟上限，以及全部舊 `AW-*`／`RC-*`／`RL-*` 執行期 hooks 與舊 JSON 清理皆已全數合併至 `main`（`f8600b4`，`CONFIG_HASH 76452424`）。
-- **本分支（`chore/extract-board-geometry-and-clean-events`，P3.1 + P3.2 結構瘦身）**：
-  - **P3.1**：抽離共用座標與投影輔助函式（`computeBoardTransform`、`hexToScreen`、`unitToScreen`、`screenToUnit`、`screenToHex`）至 `src/render/board-geometry.ts`，更新 8 個直接匯入檔（`pixi-renderer`、`main`、`board-actions`、`board-input`、`touch-preview`、`action-panel`、`m36`、`m39`），`canvas2d.ts` 保留 re-export 以維持相容。
-  - **P3.2**：移除 `src/data/spire.json` 內未使用的 `events` 死資料與 `src/data/spire-schema.ts` 的 `SpireEventChoiceTextSchema`／`SpireEventTextSchema`／`SpireEventTextData`（保留仍被 `terraform.ts` 使用的 `terrainCards`）；新 **`CONFIG_HASH = 1aa949c4`**。
+- **已合併 PR #164–#169（`a588d1a`～`d2ac23a`）**：§14.2 機制稽核修復、PR-Clean-1～3、取消 600 行 PR 軟上限、全部舊 `AW-*`／`RC-*`／`RL-*` 執行期 hooks 與舊 JSON 清理，以及 P3.1（`board-geometry.ts`）＋P3.2（移除死 `spire.json` `events`）皆已合併至 `main`。
+- **本分支（`balance/p0-blue-buff-and-curve`，P0 紅／藍攻速微調）**：
+  - 僅調整 `src/data/gems.json`：`blue.attackSpeed: 0.90 → 1.00`、`red.attackSpeed: 0.65 → 0.60`（嚴守 `yellow 1.25 > blue 1.00 > red 0.60` 與 `red > blue > yellow` `baseDamage` 不變量）。
+  - 人類決策：**保留 Boss 漏怪即死規則**，下一步改以「提升一般關卡難度」增加中前段漏血與險勝感。
 
 ## 下一步唯一行動（Next Single Action）
-- **審閱並合併本 PR 後，接續 P0 藍塔與曲線平衡調校 PR**（矩陣初步診斷 `A0`: `ember_mortar 60%` / `tinker·volt·weaver·sculptor 50%` vs `prism_lens 30%`；`A5`: `prism_lens 16.7%`）。
+- **合併本 PR 後，接續調整「一般關卡難度」獨立 PR**（保留 Boss 漏怪即死，提升普通層壓力讓玩家進入 Boss 前會有真實戰損）。
 
 ## 已知風險與基線
-- **現行 `CONFIG_HASH`**：`1aa949c4`（已移除死 `spire.json` `events` 欄位）。
-- **本分支驗證摘要**：L1 ✅（`tsc` + `eslint` + `vite build` + `verify-dist`）／L2 `76/76` 檔 `351/351` ✅／L5 交由 CI（純架構抽離＋死資料移除，零畫面變更）。
-- **中長期結構債**：`src/style.css`（3,806 行）、`src/render/pixi-renderer.ts`（2,396 行）、`src/core/combat.ts`（2,059 行）、`src/render/canvas2d.ts`（1,860 行，可評估僅保底或退役）、`src/main.ts`（1,695 行）偏肥大。
+- **現行 `CONFIG_HASH`**：`3c30e005`（`main` `d2ac23a` + `gems.json` 攻速微調）。
+- **本分支驗證摘要**：L1 ✅ ／ L2 `76/76` 檔 `351/351` ✅ ／ L3 A0 `N=200` `45.5%`（`spread 13.07%`、`maxNonBossDeath 16.51%`、`maxRelic 63.46%`、`avgHpOnWin 17.93`、`monkey 0%`）✅ ／ L4 `PASS`（`5/10` 勝、`0` crash/`0` softlocks）✅ ／ L5 交由 CI。
+- **A0/A5 矩陣對比（N=30, seed=42，11/12 格）**：`A0 ember_mortar 60.0→56.7%`、`A0 prism_lens 30.0→33.3%`（差距 `30pt→23.4pt`）；`A5 prism_lens 16.7→23.3%`（`+6.6%`）；`A0 volt_conductor 50.0→53.3%`、`tinker 50.0→50.0%`。
 - **歷史債**：Spire M2–M4（PR #5–#7）未經 Gate 2 Spec 即合併。

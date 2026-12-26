@@ -26,7 +26,7 @@
       "shape": "hex_ring",
       "hexFill": "#f43f5e",
       "hexGlow": "#fb7185",
-      "attackSpeed": 0.65,
+      "attackSpeed": 0.6,
       "range": [
         3,
         3,
@@ -58,7 +58,7 @@
       "shape": "axis_pierce",
       "hexFill": "#38bdf8",
       "hexGlow": "#7dd3fc",
-      "attackSpeed": 0.9,
+      "attackSpeed": 1.0,
       "range": [
         4,
         5,
