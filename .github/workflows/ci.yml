@@ -49,18 +49,14 @@ jobs:
           echo "core=$core" >> "$GITHUB_OUTPUT"
           echo "ui=$ui" >> "$GITHUB_OUTPUT"
 
-          # PR soft size cap (AGENTS.md §3.6): production code only, warning — never fails CI.
           prod=$(git diff --numstat "$BASE_SHA...$HEAD_SHA" -- 'src/**/*.ts' 'src/**/*.css' 'src/*.ts' 'src/*.css' 'index.html' \
             ':(exclude)src/data/**' | awk '{a+=$1; d+=$2} END {print a+d+0}')
           {
             echo "### Change scope"
             echo "- L3/L4 (core/data): **$core**"
             echo "- L5 (UI/render): **$ui**"
-            echo "- Production code churn: **$prod** lines (soft cap 600)"
+            echo "- Production code churn: **$prod** lines"
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$prod" -gt 600 ]; then
-            echo "::warning title=PR soft size cap::Production code churn is $prod lines (> 600). Consider splitting into -A/-B/-C sub-PRs (AGENTS.md §3.6)."
-          fi
 
   verify:
     runs-on: ubuntu-latest

@@ -270,7 +270,7 @@ export function applyPrismWeaverRunStartKit(state: GameState): void {
 }
 
 /**
- * M7-A Tinker ('原典修補匠') Act bonus: +1 extra free reroll per Act (stacks with baseline 1 from default architect lord -> 2 in Act 1).
+ * M7-A Tinker ('原典修補匠') Act bonus: +1 extra free reroll at run start (stacks with baseline 1 -> 2 in Act 1), +2 on Act 2/3 expansion.
  */
 export function applyTinkerActBonus(state: GameState, isRunStart = false): void {
   if (state.schoolId !== 'tinker') return;

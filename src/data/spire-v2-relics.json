@@ -29,7 +29,7 @@
 
     { "id": "S2R-L01", "name": "高透光晶體", "pool": "school", "schoolId": "prism_lens", "description": "藍光束每次折射傷害疊加 +45% → +65%" },
     { "id": "S2R-L02", "name": "環形折光鏡", "pool": "school", "schoolId": "prism_lens", "description": "最大折射次數 5 → 7，單敵單發最大命中段數 4 → 6" },
-    { "id": "S2R-L03", "name": "焦距脈衝", "pool": "school", "schoolId": "prism_lens", "description": "光束終點額外引爆 1 環純傷脈衝（65% 當前段傷害）" },
+    { "id": "S2R-L03", "name": "焦距脈衝", "pool": "school", "schoolId": "prism_lens", "description": "光束終點額外引爆 1 環真傷脈衝（65% 當前段傷害）" },
     { "id": "S2R-L04", "name": "雙向光軸", "pool": "school", "schoolId": "prism_lens", "description": "折射段（第 2 段起）命中的菁英／Boss 額外施加 2s 易傷" },
     { "id": "S2R-L05", "name": "稜鏡工坊", "pool": "school", "schoolId": "prism_lens", "description": "獲得時立即贈 1 張古代稜鏡卡，且每次進入新 Act 額外 +1 張" },
 

@@ -12,6 +12,7 @@ import {
   expandSpireBoardToAct,
   getPrismDir,
   getSchoolTowerDamageMult,
+  getTowerEffectiveRange,
   hashState,
   pickRewardRelic,
   serializeState,
@@ -245,7 +246,6 @@ describe('Spire School: prism_lens (折光稜鏡師)', () => {
 
   it('moves restored Spire ancient_prism via MOVE_SCHOOL_FIXTURE and keeps metadata, aura, and save/load in sync', async () => {
     const { hexDistance, hexNeighbors } = await import('../../src/core/hex');
-    const { getTowerEffectiveRange } = await import('../../src/core/simulation');
     const s = createSpireRunState(3030, { spire2Mode: true, schoolId: 'prism_lens' });
     s.phase = 'PREP';
     const empties: HexCoord[] = Object.entries(s.tiles)
@@ -309,5 +309,51 @@ describe('Spire School: prism_lens (折光稜鏡師)', () => {
     assertInvariants(s);
     const restored = deserializeState(serializeState(s));
     expect(hashState(restored)).toBe(hashState(s));
+  });
+
+  it('deals true damage (bypasses armor) on S2R-L03 endpoint pulse', () => {
+    const runPulse = (baseArmor: number) => {
+      const s = createSpireRunState(3103, { spire2Mode: true, schoolId: 'prism_lens' });
+      s.phase = 'COMBAT';
+      s.relics = ['S2R-L03'];
+      for (let q = 2; q <= 12; q++) {
+        for (let r = 3; r <= 7; r++) {
+          s.tiles[hexKey({ q, r })] = 'empty';
+        }
+      }
+      const tower = makeBlueTower(s, { q: 4, r: 5 });
+      tower.pinnedDir = 0; // E: (5,5),(6,5),(7,5),(8,5)...
+      const range = getTowerEffectiveRange(tower, s);
+      const endCoord = { q: 4 + range, r: 5 };
+      // Target directly on the beam path so the tower fires; bystander 1 hex off-path at endpoint only takes the pulse
+      const mainTarget = {
+        ...spawnEnemy(s, 'GRUNT', 100),
+        hp: 10000,
+        maxHp: 10000,
+        baseArmor: 0,
+        currentHex: { q: 5, r: 5 },
+        x: 5,
+        y: 5,
+        progress: 100,
+      };
+      const bystander = {
+        ...spawnEnemy(s, 'GRUNT', 100),
+        hp: 10000,
+        maxHp: 10000,
+        baseArmor,
+        currentHex: { q: endCoord.q, r: endCoord.r + 1 },
+        x: endCoord.q,
+        y: endCoord.r + 1,
+        progress: 50,
+      };
+      s.enemies = [mainTarget, bystander];
+      expect(fireTower(s, tower)).toBe(true);
+      return 10000 - bystander.hp;
+    };
+
+    const dmgUnarmored = runPulse(0);
+    const dmgArmored = runPulse(100);
+    expect(dmgUnarmored).toBeGreaterThan(0);
+    expect(dmgArmored).toBeCloseTo(dmgUnarmored, 4);
   });
 });

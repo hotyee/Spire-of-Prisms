@@ -5,17 +5,28 @@ import {
   type RunStardustReward,
 } from '../core/meta';
 import {
+  EMBER_MORTAR_CRUCIBLE_BONUS,
+  EMBER_MORTAR_MAX_CHAINS,
+  EMBER_MORTAR_NON_RED_MULT,
   formatSeedShareCode,
   formatSpireRunReport,
   getTowerDistinctColors,
   normalizeSchoolId,
   parseSeedShareInput,
+  PRISM_LENS_BOUNCE_BONUS,
+  PRISM_LENS_MAX_BOUNCES,
+  PRISM_LENS_NON_BLUE_MULT,
   REFRACTION_RECIPES,
   resolveRefractionForm,
   SCHOOL_DEFS,
   SCHOOL_IDS,
+  SCULPTOR_TOWER_DAMAGE_MULT,
   SPIRE2_FLOORS_PER_ACT,
   SPIRE2_RELICS_BY_ID,
+  VOLT_CONDUCTOR_MAX_PYLON_HOPS,
+  VOLT_CONDUCTOR_NON_YELLOW_MULT,
+  VOLT_CONDUCTOR_PYLON_BONUS,
+  VOLT_CONDUCTOR_PYLON_RANGE,
   type SeedSharePayload,
 } from '../core/simulation';
 import type { GameState, LordId, SchoolId, Tower } from '../core/types';
@@ -39,12 +50,28 @@ const SCHOOL_UI: Record<
   SchoolId,
   { icon: AstrolabeIconId; perks: Array<[AstrolabeIconId, string]>; cost?: string }
 > = {
-  tinker: { icon: 'wrench', perks: [['dice', '+1'], ['check', '100%']] },
-  ember_mortar: { icon: 'campfire', perks: [['range', 'R2'], ['dmg', '+30%×3']], cost: '他色 75%' },
-  volt_conductor: { icon: 'chain', perks: [['range', '3格'], ['dmg', '+20%×3']], cost: '他色 75%' },
-  prism_lens: { icon: 'prism', perks: [['rotate', '60°'], ['dmg', '+25%×4']], cost: '他色 75%' },
+  tinker: { icon: 'wrench', perks: [['dice', '+1/+2'], ['check', '100%']] },
+  ember_mortar: {
+    icon: 'campfire',
+    perks: [['range', 'R2'], ['dmg', `+${Math.round(EMBER_MORTAR_CRUCIBLE_BONUS * 100)}%×${EMBER_MORTAR_MAX_CHAINS}`]],
+    cost: `他色 ${Math.round(EMBER_MORTAR_NON_RED_MULT * 100)}%`,
+  },
+  volt_conductor: {
+    icon: 'chain',
+    perks: [['range', `${VOLT_CONDUCTOR_PYLON_RANGE}格`], ['dmg', `+${Math.round(VOLT_CONDUCTOR_PYLON_BONUS * 100)}%×${VOLT_CONDUCTOR_MAX_PYLON_HOPS}`]],
+    cost: `他色 ${Math.round(VOLT_CONDUCTOR_NON_YELLOW_MULT * 100)}%`,
+  },
+  prism_lens: {
+    icon: 'prism',
+    perks: [['rotate', '60°'], ['dmg', `+${Math.round(PRISM_LENS_BOUNCE_BONUS * 100)}%×${PRISM_LENS_MAX_BOUNCES}`]],
+    cost: `他色 ${Math.round(PRISM_LENS_NON_BLUE_MULT * 100)}%`,
+  },
   prism_weaver: { icon: 'sparkles', perks: [['dmg', '+12%'], ['rate', '+6%']], cost: '純色 80%' },
-  sculptor: { icon: 'slate', perks: [['slate', '免費移'], ['shrine', '2層選']], cost: '塔傷 -12%' },
+  sculptor: {
+    icon: 'slate',
+    perks: [['slate', '免費移'], ['shrine', '2層選']],
+    cost: `塔傷 -${Math.round((1 - SCULPTOR_TOWER_DAMAGE_MULT) * 100)}%`,
+  },
 };
 
 export async function copyTextWithFallback(text: string): Promise<boolean> {

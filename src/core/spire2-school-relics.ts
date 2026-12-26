@@ -85,7 +85,7 @@ export function getPrismLensMaxHitsPerEnemy(state: GameState): number {
   return hasS2Relic(state, 'S2R-L02') ? 6 : PRISM_LENS_MAX_HITS_PER_ENEMY;
 }
 
-/** S2R-L03 焦距脈衝: beam endpoint triggers a 1-hex pure-damage pulse (65% segment dmg). */
+/** S2R-L03 焦距脈衝: beam endpoint triggers a 1-hex true-damage pulse (65% segment dmg). */
 export function hasPrismLensEndpointPulse(state: GameState): boolean {
   return hasS2Relic(state, 'S2R-L03');
 }

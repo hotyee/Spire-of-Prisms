@@ -275,6 +275,7 @@ export {
   applyPrismLensActBonus,
   applyPrismLensRunStartKit,
   PRISM_LENS_BLUE_WEIGHT_MULT,
+  SCULPTOR_TOWER_DAMAGE_MULT,
   applySculptorRunStartKit,
   applyTinkerActBonus,
   drawSculptorCardChoices,

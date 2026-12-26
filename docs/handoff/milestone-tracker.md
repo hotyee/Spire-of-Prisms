@@ -56,11 +56,12 @@
 | **路線一定案 ADR-003＋`S2R-P05` 防刷＋選項 A Spec**（插單） | 新增 `ADR-003` 鎖定「破格構築爽遊」；修復 `S2R-P05`（須引入新色或改折光型態＋每塔每層限 1 次，上限 3 次）；起草 Spec `spire-endless-and-hof-records.md` | PR #172 `b99d827` | ✅ 完成 | `CONFIG_HASH dcaeb237`；CI 全綠已合併 |
 | **Spire 2.0 無盡模式核心（PR-A1）**（插單） | `spire.json`／`spire-schema.ts` 新增 `endless`；`buildSpireEndlessWaveDef` 以 Act 3 Boss 基準成長、每 3 層輪替 9 位 Boss；接通 `enterEndlessMode`／`handleSpireWaveClear`／`beginNextWaveBuildPhase`／`stepCombatTick` 護甲成長 | PR #173 `c6ebe0c` | ✅ 完成 | `CONFIG_HASH 4485b064`；CI 全綠已合併 |
 | **Spire 2.0 無盡入口＋殿堂極限紀錄（PR-A2）**（插單） | 啟用結算頁 `btn-enter-endless`；`storage.ts` 擴充向後相容 `endlessFloorCleared`/`maxPathLen`/`totalDamage`/`leaks` 與 `computeHallOfFameRecords`、支援無盡取代同局勝利紀錄；殿堂新增極限紀錄徽章列與 `♾ +X` 晶片 | PR #174 `de7158e` | ✅ 完成 | `CONFIG_HASH 4485b064`；CI 全綠已合併（visual 49/49） |
-| **選項 B・弱勢流派破格成型強化（`prism_lens`/`volt_conductor`/`tinker`）**（插單） | 不削弱強勢流派（`ADR-003`）：`prism_lens` 折射 `+0.30→+0.45`（`L01` `0.40→0.65`）、跳數 `4→5`（`L02` `6→7`）、同敵命中 `3→4`（`L02` `5→6`）、`L03` 終點脈衝 `0.45→0.65`；`volt_conductor` 導雷 `+0.15→+0.28`（`V01` `0.35→0.50`）、跳數 `3→4`（`V02` `5→6`）；`tinker` `T01` `+8%→+11%`、`T04` `+12%→+18%`、跨章 `+2` 免費重骰 | 分支 `balance/option-b-school-power-fantasy`（Spec `spire-school-power-fantasy-b.md`） | ⏳ 待審（完整 QA） | `CONFIG_HASH 811e6e64`；L1/L2 `359/359`/L4 `6/10` ✅；六流派矩陣 A0 `54.2%` / A5 `35.0%` |
+| **選項 B・弱勢流派破格成型強化（`prism_lens`/`volt_conductor`/`tinker`）**（插單） | 不削弱強勢流派（`ADR-003`）：`prism_lens` 折射 `+0.30→+0.45`（`L01` `0.40→0.65`）、跳數 `4→5`（`L02` `6→7`）、同敵命中 `3→4`（`L02` `5→6`）、`L03` 終點脈衝 `0.45→0.65`；`volt_conductor` 導雷 `+0.15→+0.28`（`V01` `0.35→0.50`）、跳數 `3→4`（`V02` `5→6`）；`tinker` `T01` `+8%→+11%`、`T04` `+12%→+18%`、跨章 `+2` 免費重骰 | PR #175 `385b32a`（Spec `spire-school-power-fantasy-b.md`） | ✅ 完成 | `CONFIG_HASH 811e6e64`；獨立 QA `APPROVE`；CI 全綠已合併（A0 `50.0%` / 矩陣 `54.2%`/`35.0%`） |
+| **PR #175 獨立 QA P2 全數收尾**（插單） | P2-1 `SCHOOL_UI` 徽章改由核心常數推導；P2-2 更新 `applyTinkerActBonus` JSDoc；P2-3 `S2R-L03` 升級為 `isTrueDamage: true`＋「真傷脈衝」與測試；P2-4 改用 `!hexEquals`；P2-5 移除 CI 600 行舊警告 | 分支 `fix/pr175-p2-followups` | ⏳ 待審（完整 QA） | `CONFIG_HASH bf656269`；L1 / 目標 L2 `10/10` ✅ |
 | **Spire M8+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
 
 > **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。
-> **平衡鎖定**：`CONFIG_HASH 811e6e64`（選項 B 弱勢流派破格強化；主線 1–21 層與強勢流派數值沿用 `C4`／`PR #173`）。
+> **平衡鎖定**：`CONFIG_HASH bf656269`（PR #175 選項 B＋`S2R-L03` 真傷脈衝對齊；主線 1–21 層與強勢流派數值沿用 `C4`／`PR #173`）。
 
 ---
 
