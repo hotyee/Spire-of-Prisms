@@ -7,6 +7,7 @@ import {
   getBlackMarketExtraSlateCount,
   getBlackMarketPriceMult,
   getBlackMarketSlatePriceMult,
+  getCatalystDotMult,
   getSpire2ShopHealAmount,
   isShopHealBlocked,
   SPIRE2_RELICS_BY_ID,
@@ -990,7 +991,8 @@ export function stepCombatTick(state: GameState, dt: number): void {
     if (e.burnRemaining > 0) {
       if (!onStasis) e.burnRemaining = Math.max(0, e.burnRemaining - dt);
       const burnRelicMult = hasRelic(state, 'RL-22') ? 1.3 : 1.0;
-      dealDamageToEnemy(state, e, e.burnDps * dt * (1 + pathLengthBonus) * burnRelicMult, {
+      const catalystMult = getCatalystDotMult(state, e);
+      dealDamageToEnemy(state, e, e.burnDps * dt * (1 + pathLengthBonus) * burnRelicMult * catalystMult, {
         sourceTower: null,
         isFireDamage: true,
         shieldDmgMult: state.spire2Mode ? 2.0 : 1.0,
@@ -1017,7 +1019,8 @@ export function stepCombatTick(state: GameState, dt: number): void {
         if (hasRelic(state, 'RL-17') && e.burnRemaining > 0 && e.burnDps > 0) {
           extraToxicDetonation = e.burnDps * dt * e.poisonStacks.length * 0.18;
         }
-        dealDamageToEnemy(state, e, poisonTick * (1 + pathLengthBonus) + extraToxicDetonation, {
+        const catalystMult = getCatalystDotMult(state, e);
+        dealDamageToEnemy(state, e, (poisonTick * (1 + pathLengthBonus) + extraToxicDetonation) * catalystMult, {
           sourceTower: null,
           isTrueDamage: true,
         });

@@ -584,7 +584,9 @@ export function confirmBuildTower(
     pinnedDir: null,
     pinnedHex: null,
     cooldown: 0,
-    mergeHasteBonus: merge.didUpgrade && hasRelic(state, 'RL-08') ? 0.15 : 0,
+    mergeHasteBonus:
+      (merge.didUpgrade && hasRelic(state, 'RL-08') ? 0.15 : 0) +
+      (merge.didUpgrade && state.relics.includes('S2R-C20') ? 0.12 : 0),
     totalDamage: 0,
     kills: 0,
     lastFireAngle: 0,
@@ -592,6 +594,9 @@ export function confirmBuildTower(
   };
   state.towers.push(tower);
   state.selectedTowerId = tower.id;
+  if (merge.didUpgrade && state.relics.includes('S2R-C20')) {
+    state.hp = Math.min(state.maxHp, state.hp + 1);
+  }
   if (
     state.relics.includes('S2R-C02') &&
     (state.nearGateRefundsThisFloor ?? 0) < 1 &&
@@ -958,7 +963,7 @@ export function getRerollBaseCost(state: GameState): number {
 
 export function getRerollCost(state: GameState): number {
   const lockedCount = countLockedCandidates(state);
-  const surcharge = lockedCount * ECONOMY.lockRerollSurchargePerGem;
+  const surcharge = state.relics.includes('S2R-C18') ? 0 : lockedCount * ECONOMY.lockRerollSurchargePerGem;
   return getRerollBaseCost(state) + surcharge;
 }
 

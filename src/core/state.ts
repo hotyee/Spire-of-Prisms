@@ -463,6 +463,9 @@ export function getTowerEffectiveRange(tower: Tower, state?: GameState): number 
   if (state?.relics.includes('S2R-B04')) {
     range += 1;
   }
+  if (state?.relics.includes('S2R-C13') && tower.elementSockets.length >= 2) {
+    range += 1;
+  }
   return range;
 }
 
@@ -513,6 +516,19 @@ export function getTowerAttackSpeed(tower: Tower, state?: GameState): number {
   if (state?.relics.includes('S2R-S03') && state.slates) {
     const distinctCount = new Set(Object.values(state.slates)).size;
     if (distinctCount > 0) hasteBonus += Math.min(0.36, distinctCount * 0.06);
+  }
+  if (state?.relics.includes('S2R-C13') && tower.elementSockets.length >= 1) {
+    hasteBonus += 0.12;
+  }
+  if (tower.color === 'yellow' && state?.relics.includes('S2R-V05')) {
+    for (const [k, kind] of Object.entries(state.tiles)) {
+      if (kind !== 'arc_pylon') continue;
+      const [qStr, rStr] = k.split(',');
+      if (hexDistance(tower.coord, { q: Number(qStr), r: Number(rStr) }) <= 2) {
+        hasteBonus += 0.16;
+        break;
+      }
+    }
   }
   if ((tower.masteryLevel ?? 0) > 0) {
     hasteBonus += tower.masteryLevel! * 0.14;

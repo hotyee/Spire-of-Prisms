@@ -101,7 +101,7 @@ export function hasPrismLensWorkshopRelic(state: GameState): boolean {
 }
 
 // =========================================================================
-// 🔥 Ember Mortar (熔核砲匠) — S2R-E01 .. S2R-E03
+// 🔥 Ember Mortar (熔核砲匠) — S2R-E01 .. S2R-E05
 // =========================================================================
 
 /** S2R-E01 熔爐核心: ember crucible resonance bonus +30% -> +50%. */
@@ -124,8 +124,18 @@ export function hasEmberMortarWorkshopRelic(state: GameState): boolean {
   return hasS2Relic(state, 'S2R-E03');
 }
 
+/** S2R-E04 餘燼引信: ember crucible blasts apply/refresh 3.0s burn (15% baseDmg/s). */
+export function hasEmberFuseRelic(state: GameState): boolean {
+  return hasS2Relic(state, 'S2R-E04');
+}
+
+/** S2R-E05 灰燼震波: ember crucible blasts apply 1.5s slow (-20%, Boss -12%). */
+export function hasAshShockwaveRelic(state: GameState): boolean {
+  return hasS2Relic(state, 'S2R-E05');
+}
+
 // =========================================================================
-// ⚡ Volt Conductor (雷脈導師) — S2R-V01 .. S2R-V03
+// ⚡ Volt Conductor (雷脈導師) — S2R-V01 .. S2R-V05
 // =========================================================================
 
 /** S2R-V01 超導線圈: pylon arc relay damage bonus +20% -> +35% per pylon. */
@@ -146,6 +156,16 @@ export function getVoltConductorMaxPylonHops(state: GameState): number {
 /** S2R-V03 避雷工坊: grants +1 extra arc_pylon card on each Act expansion. */
 export function hasVoltConductorWorkshopRelic(state: GameState): boolean {
   return hasS2Relic(state, 'S2R-V03');
+}
+
+/** S2R-V04 電離餘震: pylon-relayed lightning hits add +0.12s stun (Boss +0.05s). */
+export function hasIonAftershockRelic(state: GameState): boolean {
+  return hasS2Relic(state, 'S2R-V04');
+}
+
+/** S2R-V05 雷網共振: yellow towers within 2 hexes of an arc_pylon gain +16% attack speed. */
+export function hasStormGridHasteRelic(state: GameState): boolean {
+  return hasS2Relic(state, 'S2R-V05');
 }
 
 // =========================================================================

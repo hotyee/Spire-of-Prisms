@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-26（目前分支 `feat/spire-economy-rebalance`）
-- **main 最新合併**：`4f1819b feat(ui): add one-click run report and ASCII maze export (#160)`
+- **快照時間**：2026-12-26（目前分支 `feat/spire-relic-expansion`）
+- **main 最新合併**：`b018097 feat(spire): rebalance Spire 2.0 gold economy and fix C02/C07 floor caps (PR-A) (#161)`
 - **CONFIG_HASH**：`79995b84`
-- **L2 單元測試檔**：80 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#160 ui、#157 spire、#156 spire、#155 bot、#154 spire、#153 spire
+- **L2 單元測試檔**：81 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#161 spire、#160 ui、#157 spire、#156 spire、#155 bot、#154 spire
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
@@ -22,23 +22,18 @@
 - **已合併 PR #156（`efb109d`）**：第三步-A・普通與菁英關結構重構（5 陣型差異化、單／雙指揮官＋3 怪種聯動小隊、修復 `rally`/`rich`、新增 `synchronized`/`heavy_leak`、Act 1 F3 提前解鎖剋制怪與 Act 2–3 三怪種普通軍團；L1–L4 CI 全綠；A0 `93.3%` / A5 `85.8%` / A10 `69.2%`，`A10 NBoss% 24.5%→34.9%`）。
 - **已合併 PR #157（`e76dcaf`）**：第三步-B・Spire 2.0 難度／抽池／經濟／Ascension 資料化校準與 `CONFIG_HASH` 補強（CI 全綠；`CONFIG_HASH b8f18716`；`test:balance` A0 `69%` / 色差 `11.65%`；矩陣 A0 `71.7%` / A5 `60.8%` / A10 `29.2%`）。
 - **已合併 PR #160（`4f1819b`）**：戰報與迷宮圖一鍵匯出（結算／殿堂／局內設定），並更新受 Step 3A/3B 影響的 4 張核准 L5 黃金截圖基線（CI 5/5 全綠）。
-- **本分支（`feat/spire-economy-rebalance`，經濟 PR-A，待 Gate 4 完整 QA）**：
-  - 保留黑市不限購與固定重骰、不加 S1/S2/S3、不動乘區天花板。
-  - 收斂金幣來源（[`enemies.json`](../../src/data/enemies.json)、[`spire.json`](../../src/data/spire.json)、移除跨 Act 暗給 `30G`）；`💰 煉金石板` 改為每殺 `+1G`（無上限）。
-  - 送錢遺物去重＋修 Bug：`S2R-C11` 移除 `+25G`、`S2R-C05`/`C09` 改 `+8G`、`S2R-C10` 退 `+6G`；修復 `S2R-C07`（拆牆／拔晶）與 `S2R-C02`（近門退費）每層首次上限。
-  - 黑市定價對齊：遺物 `130 → 150G`（A4+ `180G`）、空間石板 `65/55 → 75/65G`。
-  - Seed `#548438`（A10）純基礎收入：`2,598G → 1,638G`（`-37%`）。
+- **已合併 PR #161（`b018097`）**：經濟 PR-A・金幣來源瘦身、`slate_alchemy` `+1G` 無上限、送錢遺物去重＋修復 `S2R-C02`/`S2R-C07` 每層首次上限、黑市遺物 `150G`／石板 `75/65G`（`CONFIG_HASH 79995b84`；CI 全綠；Seed `#548438` 純基礎收入 `2,598G→1,638G`；矩陣 A0 `65.6%` / A5 `53.3%` / A10 `24.4%`）。
+- **本分支（`feat/spire-relic-expansion`，遺物擴充 PR-B，待 Gate 4 完整 QA）**：
+  - 新增 12 件 Spire 2.0 遺物（總池 `42 → 54`：共通 `12 → 20`、6 學派統一各 `5` 件、單局非 Boss 可用池 `15–17 → 25` 件）。
+  - 共通 8 件：`S2R-C13 稜鏡調音叉`、`S2R-C14 孤峰觀測鏡`、`S2R-C15 灼痕催化劑`、`S2R-C16 處決之楔`、`S2R-C17 破盾共鳴器`、`S2R-C18 鎖晶星盤`、`S2R-C19 急行軍阻尼`、`S2R-C20 鑄塔殘響`。
+  - 學派補齊 4 件：`ember_mortar`（`S2R-E04 餘燼引信`、`S2R-E05 灰燼震波`）與 `volt_conductor`（`S2R-V04 電離餘震`、`S2R-V05 雷網共振`）。
 
 ## 下一步唯一行動（Next Single Action）
-- **審核並合併 PR-A（`feat/spire-economy-rebalance`，完整 QA）**，接著實作 **PR-B（擴充 12 件 Spire 2.0 遺物：`S2R-C13..C20`、`S2R-E04..E05`、`S2R-V04..V05`）**；乘區天花板（`C01`/`P01`/白光/炎心爐）留待後續獨立討論。
+- **審核並合併 PR-B（`feat/spire-relic-expansion`，完整 QA）**；合併後可進入先前保留的 **乘區天花板討論（`C01`、`P01`、白光全異常、炎心爐連鎖遞減）** 與 Act 2–3／高 A 校準。
 
 ## 已知風險與基線
-- **現行 `CONFIG_HASH`**：`79995b84`（由 `b8f18716` 變更）。
-- **本分支驗證摘要**：L1 `verify:l1` ✅／L2 `80/80` 檔 `394/394` ✅／L3 A0 `N=200` `66%`（色差 `1.88%`、`monkey 0%`）✅／L4 `PASS`（Heuristic `4/10`、0 crashes／softlocks）✅。
-- **6 流派 × Ascension 矩陣（`N=30/cell`，540 場）**：
-  - **A0 平均 `65.6%`**：`ember 80.0%`、`tinker 70.0%`、`weaver 66.7%`、`volt 66.7%`、`lens 56.7%`、`sculptor 53.3%`
-  - **A5 平均 `53.3%`**：`ember 76.7%`、`volt 63.3%`、`weaver 53.3%`、`tinker 46.7%`、`lens 40.0%`、`sculptor 40.0%`
-  - **A10 平均 `24.4%`**：`ember 40.0%`、`weaver 36.7%`、`volt 33.3%`、`tinker 16.7%`、`lens 10.0%`、`sculptor 10.0%`
+- **現行 `CONFIG_HASH`**：`79995b84`（`spire-v2-relics.json` 未納入 `CONFIG_HASH` 計算，故本分支與 PR #161 相同）。
+- **本分支驗證摘要**：L1 `verify:l1` ✅／L2 `81/81` 檔 `402/402` ✅（修改 `m10a` 池數斷言後重跑通過）／L3 A0 `N=200` `57%`（色差 `14.42%`、`monkey 0%`、`maxRelicWinRate 77.45%`、`maxNonBossDeathShare 20.93%` @ `A3-F6`）✅／L4 `PASS`（Heuristic `7/10`、0 crashes／softlocks）✅。
 - **L5 黃金截圖**：PR #160 已刷新受 Step 3A/3B 影響的 4 張基線，CI 已啟用 `CHECK_VISUAL_SNAPSHOTS=1`，未經人類核准禁止 `--update-snapshots`。
 - **中長期結構債**：`src/style.css`、`src/core/combat.ts`、`src/render/pixi-renderer.ts` 偏肥大；舊版事件死碼（`spire-events.ts`／`spire2-events.ts`／`spire-v2-events.json`）待後續獨立清理。
 - **歷史債**：Spire M2–M4（PR #5–#7）未經 Gate 2 Spec 即合併。
