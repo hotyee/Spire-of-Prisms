@@ -349,7 +349,7 @@ function generateBetweenMapShop(
       items.push({
         kind: 'terraform',
         id: slateCard.uid,
-        price: Math.round(65 * slatePriceMult * priceMult),
+        price: Math.round(75 * slatePriceMult * priceMult),
         purchased: false,
         terraformCard: slateCard,
       });
@@ -359,7 +359,7 @@ function generateBetweenMapShop(
       items.push({
         kind: 'terraform',
         id: extraSlateCard.uid,
-        price: Math.round(55 * slatePriceMult * priceMult),
+        price: Math.round(65 * slatePriceMult * priceMult),
         purchased: false,
         terraformCard: extraSlateCard,
       });

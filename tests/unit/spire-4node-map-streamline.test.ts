@@ -106,16 +106,16 @@ describe('Spire 2.0 4-Node Map Streamlining', () => {
     openSpireRewardDraft(s10, 'shop');
     const s10Slates = s10.rewardDraft!.shop!.items.filter((i) => i.kind === 'terraform');
     expect(s10Slates.length).toBe(basePrices.length + 1);
-    expect(s10Slates[0]!.price).toBe(Math.round(65 * 0.5));
-    expect(s10Slates[s10Slates.length - 1]!.price).toBe(Math.round(55 * 0.5));
+    expect(s10Slates[0]!.price).toBe(Math.round(75 * 0.5));
+    expect(s10Slates[s10Slates.length - 1]!.price).toBe(Math.round(65 * 0.5));
 
     // Stacks with A4 +20% surcharge
     const s10a4 = createSpireRunState(20261229, { schoolId: 'tinker', ascension: 4 });
     s10a4.relics.push('S2R-C10');
     openSpireRewardDraft(s10a4, 'shop');
     const s10a4Slates = s10a4.rewardDraft!.shop!.items.filter((i) => i.kind === 'terraform');
-    expect(s10a4Slates[0]!.price).toBe(Math.round(65 * 0.5 * 1.2));
-    expect(s10a4Slates[s10a4Slates.length - 1]!.price).toBe(Math.round(55 * 0.5 * 1.2));
+    expect(s10a4Slates[0]!.price).toBe(Math.round(75 * 0.5 * 1.2));
+    expect(s10a4Slates[s10a4Slates.length - 1]!.price).toBe(Math.round(65 * 0.5 * 1.2));
   });
 
   it('migrates legacy saves containing retired nodes and pending modals cleanly to shop', () => {

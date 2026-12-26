@@ -97,7 +97,7 @@ describe('Spire 2.0 M11 Live Integration', () => {
     state.spire!.activeNodeId = combatNode.id;
 
     handleSpireWaveClear(state);
-    expect(state.gold).toBe(112); // +12G interest
+    expect(state.gold).toBe(108); // +8G interest
     expect(state.hp).toBe(8); // +2 HP from S2R-B03
   });
 

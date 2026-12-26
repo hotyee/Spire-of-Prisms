@@ -84,17 +84,19 @@ describe('Spire 2.0 M9-A: 36 zero-dead-slot relic pool, 12 shared relics & 4 Bos
     s.gold = 59;
     expect(getGoldenWeightInterest(s)).toBe(0);
     s.gold = 60;
-    expect(getGoldenWeightInterest(s)).toBe(12);
+    expect(getGoldenWeightInterest(s)).toBe(8);
     expect(getBlackMarketPriceMult(s)).toBe(1);
-    expect(getFlawlessRelicExtraGold(s)).toBe(15);
+    expect(getFlawlessRelicExtraGold(s)).toBe(8);
     expect(getCopyCardPriceMult(s)).toBe(0.5);
     expect(getBlackMarketExtraSlateCount(s)).toBe(1);
     expect(getOuterRingEffectMult(s, true)).toBeCloseTo(1.25);
     expect(getOuterRingEffectMult(s, false)).toBe(1);
 
     const hpBefore = s.maxHp;
+    const goldBefore = s.gold;
     expect(applyEclipseSpecimenOnKill(s, true, 0)).toBe(true);
     expect(s.maxHp).toBe(hpBefore + 1);
+    expect(s.gold).toBe(goldBefore);
     expect(applyEclipseSpecimenOnKill(s, true, 6)).toBe(false); // capped at +6
     assertInvariants(s);
   });

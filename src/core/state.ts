@@ -120,6 +120,7 @@ export function getAwakeningDef(awakeningId: string | null | undefined): Awakeni
 
 export function getExtractTowerCost(state?: GameState): number {
   if (state && hasRelic(state, 'RL-25')) return 0;
+  if (state && state.relics.includes('S2R-C07') && (state.extractsThisFloor ?? 0) < 1) return 0;
   return ECONOMY.extractTowerCost;
 }
 

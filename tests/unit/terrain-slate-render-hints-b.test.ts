@@ -47,6 +47,6 @@ describe('Classic Terrain & Spatial Slate Hover Hints (PR-B)', () => {
     expect(getTileHoverHint(state, c)?.label).toContain('+2.0s');
 
     state.slates = { [k]: 'slate_alchemy' };
-    expect(getTileHoverHint(state, c)?.label).toContain('+4G');
+    expect(getTileHoverHint(state, c)?.label).toContain('+1G');
   });
 });

@@ -55,7 +55,7 @@ describe('Spire 2.0 M10-A: End-to-end live cutover integration across all 4 scho
       const expectedAdded =
         s.schoolId === 'prism_lens' || s.schoolId === 'ember_mortar' || s.schoolId === 'volt_conductor' ? 4 : 3;
       expect(s.spire!.terraformHand.length).toBe(handBeforeExp + expectedAdded);
-      expect(s.gold).toBe(goldBeforeExp + 30);
+      expect(s.gold).toBe(goldBeforeExp);
 
       assertInvariants(s);
       const rt = JSON.parse(JSON.stringify(s));

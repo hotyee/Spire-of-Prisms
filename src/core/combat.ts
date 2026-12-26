@@ -741,7 +741,6 @@ function onEnemyKilled(
   const goldMult = state.map.modifier?.goldMult ?? 1;
   state.gold += Math.round(enemy.rewardGold * goldMult);
   if (state.relics.includes('S2R-C11') && (enemy.isElite || enemy.isBoss)) {
-    state.gold += 25;
     if (state.maxHp < 21) {
       state.maxHp += 1;
       state.hp = Math.min(state.maxHp, state.hp + 1);
@@ -754,7 +753,7 @@ function onEnemyKilled(
         ? enemy.currentHex
         : hexNeighbors(enemy.currentHex).find((n) => state.slates?.[hexKey(n)] === 'slate_alchemy');
     if (alchemyHex) {
-      const bonus = 4;
+      const bonus = 1;
       state.gold += bonus;
       const slatePx = axialToUnitPixel(alchemyHex);
       pushVisual(state, {

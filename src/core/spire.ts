@@ -29,6 +29,7 @@ import {
 import {
   applyShattererOathOnWaveClear,
   getCrownFloorStartGold,
+  getFlawlessRelicExtraGold,
   getGoldenWeightInterest,
 } from './spire2-relics';
 import { SPIRE_ENCOUNTERS } from '../data/spire-encounters-schema';
@@ -906,7 +907,6 @@ export function expandSpireBoardToAct(state: GameState, nextAct: SpireAct, shape
   }
   const bonusCards = generateTerraformChoices(state, 2);
   state.spire.terraformHand.push(...bonusCards);
-  state.gold += 30;
   recomputePath(state);
   pushSound(state, 'awakening');
   return true;
@@ -963,6 +963,8 @@ export function selectSpireNode(
     state.prismWeaverShiftsThisWave = 0;
     state.demolishesThisFloor = 0;
     state.meltsThisFloor = 0;
+    state.extractsThisFloor = 0;
+    state.nearGateRefundsThisFloor = 0;
     const baseDraws = sp.totalFloorsCleared === 0 ? 2 : 1;
     state.drawsRemainingThisWave = baseDraws + sp.bonusDraws;
     sp.bonusDraws = 0;
@@ -1062,7 +1064,7 @@ export function handleSpireWaveClear(
   sp.totalFloorsCleared++;
   const gotFlawless = grantFlawlessWaveBonus(state);
   if (gotFlawless && state.relics.includes('S2R-C09')) {
-    state.gold += 15;
+    state.gold += getFlawlessRelicExtraGold(state);
     state.freeRerollsLeftThisMap += 1;
   }
   if (gotFlawless && state.relics.includes('S2R-T03')) {
