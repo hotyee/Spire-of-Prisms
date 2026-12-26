@@ -63,8 +63,12 @@ export const SpireWaveScalingSchema = z.object({
   baseHp: z.number().positive(),
   hpExp: z.number().gt(1),
   actHpMult: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]),
+  combatHpMult: z.number().positive().optional(),
   eliteHpMult: z.number().positive(),
   bossHpMult: z.number().positive(),
+  nonBossActHpMult: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]).optional(),
+  nonBossCountBonus: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative(), z.number().int().nonnegative()]).optional(),
+  nonBossIntervalMult: z.number().gt(0.4).lte(1.5).optional(),
 });
 
 export const Spire2EconomySchema = z.object({

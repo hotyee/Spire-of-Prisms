@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-26（目前分支 `HEAD`）
-- **main 最新合併**：`d2ac23a chore(render,data): extract board-geometry and remove dead spire.json events (P3.1+P3.2) (#169)`
-- **CONFIG_HASH**：`3c30e005`
+- **快照時間**：2026-12-26（目前分支 `balance/increase-normal-floor-difficulty`）
+- **main 最新合併**：`7f8582d balance(spire): tune red/blue attackSpeed for color parity (P0) (#170)`
+- **CONFIG_HASH**：`f3d21829`
 - **L2 單元測試檔**：76 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#169 render,data、#168 spire、#167 spire、#166 spire、#165 spire、#164 spire
+- **最近合併 PR**：#170 spire、#169 render,data、#168 spire、#167 spire、#166 spire、#165 spire
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
@@ -24,16 +24,19 @@
 - **已合併 PR #160（`4f1819b`）**：戰報與迷宮圖一鍵匯出（結算／殿堂／局內設定），並更新受 Step 3A/3B 影響的 4 張核准 L5 黃金截圖基線（CI 5/5 全綠）。
 - **已合併 PR #162（`38d777e`）**：遺物擴充 PR-B・新增 12 件 Spire 2.0 遺物（總池 `42→54`、單局非 Boss 可用池 `25` 件，L1–L4 全綠；L3 `57%` / `maxRelic 77.45%` / L4 `7/10`）。
 - **已合併 PR #163（`6ce19af`）**：乘區統一 M1＋M3（B2＋B3 單一加算桶、`S2R-C11` 移入 `relicBonus`、`white_prism` `0.70×`、`prism_weaver` 光環 `+12%/+6%`）。
-- **已合併 PR #164–#169（`a588d1a`～`d2ac23a`）**：§14.2 機制稽核修復、PR-Clean-1～3、取消 600 行 PR 軟上限、全部舊 `AW-*`／`RC-*`／`RL-*` 執行期 hooks 與舊 JSON 清理，以及 P3.1（`board-geometry.ts`）＋P3.2（移除死 `spire.json` `events`）皆已合併至 `main`。
-- **本分支（`balance/p0-blue-buff-and-curve`，P0 紅／藍攻速微調）**：
-  - 僅調整 `src/data/gems.json`：`blue.attackSpeed: 0.90 → 1.00`、`red.attackSpeed: 0.65 → 0.60`（嚴守 `yellow 1.25 > blue 1.00 > red 0.60` 與 `red > blue > yellow` `baseDamage` 不變量）。
-  - 人類決策：**保留 Boss 漏怪即死規則**，下一步改以「提升一般關卡難度」增加中前段漏血與險勝感。
+- **已合併 PR #164–#170（`a588d1a`～`7f8582d`）**：§14.2 機制稽核修復、PR-Clean-1～3、取消 600 行 PR 軟上限、全部舊 `AW-*`／`RC-*`／`RL-*` 執行期 hooks 與舊 JSON 清理、P3.1（`board-geometry.ts`）＋P3.2（移除死 `spire.json` `events`），以及 P0 紅／藍攻速對齊（`blue 1.00 / red 0.60`，`CONFIG_HASH 3c30e005`）皆已合併至 `main`。
+- **本分支（PR #171 `balance/increase-normal-floor-difficulty`，非 Boss 關卡節奏與難度重校 `C4`）**：
+  - **保留** `src/core/waves.ts:1436-1437` Boss 漏怪即死規則，且 Boss 本體與護衛血量／數量／間隔 100% 不變。
+  - `src/data/spire-schema.ts`／`src/core/spire.ts` 新增 4 個可選非 Boss 旋鈕：`combatHpMult`、`nonBossActHpMult`、`nonBossCountBonus`、`nonBossIntervalMult`（最小出怪間隔保護 `0.22s`）；`src/data/spire.json` 設 **`1.35` / `[1.22, 1.18, 0.92]` / `[8, 7, 4]` / `0.72`**。
+  - 設計原則：前移壓力至 **Act 1–2**、提高出怪密度製造驚險漏怪與撃殺爽感，略微緩和 Act 3 避免撞牆；不堆無聊血海或前期髒詞綴。
+  - 單元測試 `tests/unit/spire-curve-and-status-cleanup.test.ts` 驗證 Boss／護衛完全不受影響、非 Boss 旋鈕正確套用且間隔 ≥ `0.22s`。
 
 ## 下一步唯一行動（Next Single Action）
-- **合併本 PR 後，接續調整「一般關卡難度」獨立 PR**（保留 Boss 漏怪即死，提升普通層壓力讓玩家進入 Boss 前會有真實戰損）。
+- **審閱並合併 PR #171（`C4` 非 Boss 節奏調校，建議新對話完整 QA）**；合併後可另開小 PR 評估 `ember_mortar`（A5 `65%`）與 `prism_lens`（A5 `15%`）／紅塔密集波紅利（`colorWinRateSpreadPct 15.81%`）的流派平衡。
 
 ## 已知風險與基線
-- **現行 `CONFIG_HASH`**：`3c30e005`（`main` `d2ac23a` + `gems.json` 攻速微調）。
-- **本分支驗證摘要**：L1 ✅ ／ L2 `76/76` 檔 `351/351` ✅ ／ L3 A0 `N=200` `45.5%`（`spread 13.07%`、`maxNonBossDeath 16.51%`、`maxRelic 63.46%`、`avgHpOnWin 17.93`、`monkey 0%`）✅ ／ L4 `PASS`（`5/10` 勝、`0` crash/`0` softlocks）✅ ／ L5 交由 CI。
-- **A0/A5 矩陣對比（N=30, seed=42，11/12 格）**：`A0 ember_mortar 60.0→56.7%`、`A0 prism_lens 30.0→33.3%`（差距 `30pt→23.4pt`）；`A5 prism_lens 16.7→23.3%`（`+6.6%`）；`A0 volt_conductor 50.0→53.3%`、`tinker 50.0→50.0%`。
+- **現行 `CONFIG_HASH`**：`f3d21829`（`main` `7f8582d` + PR #171 `C4` 非 Boss 節奏調校）。
+- **本分支驗證摘要**：L1 ✅ ／ L2 `76/76` 檔 `352/352` ✅ ／ L3 `architect` A0 `N=200` **`47.0%`**（`avgHpOnWin 17.76`、`act2Reach 96.5%`、`act3Reach 78.0%`、`A1/A2/A3` 非 Boss 死 `5/20/49`、`Boss` 死 `32`、`maxNonBossDeath 16.98%`、`maxRelic 72.55%`、`avgKills 551`、`spread 15.81%`、`monkey 0%`）✅ ／ L4 `PASS`（`6/10` 勝、`0` crash/`0` softlocks）✅ ／ L5 交由 CI。
+- **六流派矩陣（`N=20/cell, seed=42`）**：**A0 平均 `52.5%`**（`avgLeaksOnWin 0.3`、`NBoss 64.6%`：`tinker 50% / ember_mortar 65% / volt_conductor 55% / prism_lens 40% / prism_weaver 45% / sculptor 60%`）；**A5 平均 `32.5%`**（`avgLeaksOnWin 0.4`、`NBoss 70.1%`：`tinker 20% / ember_mortar 65% / volt_conductor 25% / prism_lens 15% / prism_weaver 30% / sculptor 40%`）。
+- **後續關注點**：密集波次略微有利紅塔 AoE 與 `ember_mortar`（A5 仍 `65%`），`colorWinRateSpreadPct` 由 `13.07%` 升至 `15.81%`（超過 `--strict` 上限 `12%`），屬未來流派平衡議題；`winRatePct 47.0%` 已回到 `[45%, 60%]` 區間內。
 - **歷史債**：Spire M2–M4（PR #5–#7）未經 Gate 2 Spec 即合併。
