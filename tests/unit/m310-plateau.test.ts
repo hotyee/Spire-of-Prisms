@@ -96,6 +96,7 @@ describe('M3.10: High-Ground Plateau (Plan B) core rules & save compatibility', 
       expect(placeCandidate(state, offsetToAxial(col, 5))).toBe(true);
     }
     expect(confirmBuildTower(state, 0)).toBe(true);
+    state.towers[0]!.tier = 3;
     const targetTowerId = state.towers[0]!.id;
 
     // Draw 2: place candidates on plateaus and socket #0 into existing tower

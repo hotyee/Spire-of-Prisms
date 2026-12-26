@@ -83,8 +83,8 @@ describe('M3.19: Transitional Tower Gem Extraction (Option 1: Unawakened T1-T3, 
     s.gold = 300;
     const t4 = buildTower(s, 'red', 4);
     const t2Awakened = buildTower(s, 'yellow', 2);
-    t2Awakened.elementSockets.push({ color: 'blue', tier: 2 });
-    expect(awakenTower(s, t2Awakened.id, 'AW-BY')).toBe(true);
+    expect(awakenTower(s, t2Awakened.id, 'AW-BY')).toBe(false);
+    t2Awakened.awakeningId = 'AW-BY';
     const t3 = buildTower(s, 'green', 3);
 
     s.phase = 'PREP';

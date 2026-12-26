@@ -151,16 +151,11 @@ describe('M3.22: Relic Synergy Expansion (RL-21 .. RL-28)', () => {
     const t1 = addTower(s, s.path[2]!, 'red', 2);
     t1.elementSockets.push({ color: 'blue', tier: 2 });
 
-    const fullCost = getAwakeningUpgradeCost(t1, 'AW-RB', s)!;
-    expect(fullCost).toBe(60);
-
+    expect(getAwakeningUpgradeCost(t1, 'AW-RB', s)).toBeNull();
     s.relics.push('RL-24');
-    const discounted = getAwakeningUpgradeCost(t1, 'AW-RB', s)!;
-    expect(discounted).toBe(48);
-
-    s.gold = 50;
-    expect(awakenTower(s, t1.id, 'AW-RB')).toBe(true);
-    expect(s.gold).toBe(2);
+    expect(getAwakeningUpgradeCost(t1, 'AW-RB', s)).toBeNull();
+    expect(awakenTower(s, t1.id, 'AW-RB')).toBe(false);
+    t1.awakeningId = 'AW-RB';
 
     // 1 awakened tower => +10% dmg, +6% haste
     const dmg1 = getTowerBaseDamage(t1, s);

@@ -10,7 +10,6 @@ import {
   getOffsetLabel,
   getTowerAttackSpeed,
   getTowerColorStatusValues,
-  getTowerDistinctColors,
   getTowerEffectiveRange,
   getTowerMaxElementSockets,
   getTowerSameColorPurityBonus,
@@ -19,7 +18,6 @@ import {
   isTowerNearRestoredPrism,
   isTowerOnPlateau,
   isTowerOnVein,
-  resolveRefractionForm,
   RUNIC_SLATE_META,
   type GameCommand,
 } from '../core/simulation';
@@ -202,7 +200,6 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
         : '';
 
   const purity = getTowerSameColorPurityBonus(tower, state);
-  const refractionForm = resolveRefractionForm(getTowerDistinctColors(tower), tower.tier);
   const masteryLvl = tower.masteryLevel ?? 0;
   const masteryCost = getAwakeningMasteryCost(tower, state);
   const masteryRow =
@@ -220,7 +217,7 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
       : '';
 
   const terrainAuraChips: string[] = [];
-  if (state.spire2Mode) {
+  {
     const sv = getTowerColorStatusValues(tower, state);
     let label = '';
     let color = spec.hexGlow;
@@ -264,10 +261,6 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
         `<span class="slot-chip" data-color-status-chip="${sv.activeKey}" style="border-color:${color};color:${color}" title="${escAttr(tip)}">${label}</span>`,
       );
     }
-  } else if (refractionForm) {
-    terrainAuraChips.push(
-      `<span class="slot-chip" style="border-color:${refractionForm.colorHex};color:${refractionForm.colorHex}" title="${refractionForm.name}">✦ ${refractionForm.name}</span>`,
-    );
   }
   if (masteryLvl > 0) {
     terrainAuraChips.push(

@@ -25,11 +25,8 @@ import {
 } from './spire2';
 import { applyMergeRefractionPulse } from './spire2-world';
 import {
-  canExpandTowerSlot,
   getActiveWarpPair,
   getAwakeningDef,
-  getAwakeningMasteryCost,
-  getAwakeningUpgradeCost,
   getExtractTowerCost,
   getMaxRuleCoreSockets,
   getTowerEffectiveRange,
@@ -1027,25 +1024,12 @@ export function getMaxPoolLevel(state: GameState): number {
   return poolTable.length;
 }
 
-export function getNextPoolUpgradeCost(state: GameState): number | null {
-  if (state.spire2Mode) return null;
-  if (state.poolLevel >= getMaxPoolLevel(state)) return null;
-  const poolTable = getPoolTableForState(state);
-  const base = poolTable[state.poolLevel]!.upgradeCost;
-  const lord = LORDS_BY_ID[state.runConfig.lordId];
-  let mult = lord ? lord.poolUpgradeCostMult : 1;
-  if (state.runConfig.ascension >= 4) mult *= 1.15;
-  return Math.round(base * mult);
+export function getNextPoolUpgradeCost(_state: GameState): number | null {
+  return null;
 }
 
-export function upgradePool(state: GameState): boolean {
-  if (state.spire2Mode || isTerminalPhase(state)) return false;
-  const cost = getNextPoolUpgradeCost(state);
-  if (cost === null || state.gold < cost) return false;
-  state.gold -= cost;
-  state.poolLevel++;
-  pushSound(state, 'merge');
-  return true;
+export function upgradePool(_state: GameState): boolean {
+  return false;
 }
 
 export function isRuleCoreEquippedElsewhere(state: GameState, coreId: string): Tower | null {
@@ -1167,105 +1151,14 @@ export function setTowerPinnedHex(state: GameState, towerId: number, coord: HexC
   return true;
 }
 
-export function expandTowerElementSlot(state: GameState, towerId: number): boolean {
-  if (state.spire2Mode) return false;
-  if (!hasFeature(state, 'prism_awakening')) return false;
-  if (isTerminalPhase(state) || state.phase === 'REWARD') return false;
-  if (!Number.isInteger(towerId)) return false;
-  const tower = state.towers.find((t) => t.id === towerId);
-  if (!tower || !canExpandTowerSlot(tower, state)) return false;
-  if (state.gold < ECONOMY.slotExpandCost) return false;
-
-  state.gold -= ECONOMY.slotExpandCost;
-  tower.slotLimitBroken = true;
-  const p = axialToUnitPixel(tower.coord);
-  pushVisual(state, {
-    kind: 'burst',
-    color: '#fde047',
-    x1: p.x,
-    y1: p.y,
-    duration: 0.7,
-  });
-  pushVisual(state, {
-    kind: 'float_text',
-    color: '#fde047',
-    x1: p.x,
-    y1: p.y - 0.5,
-    text: '🔓 破限！解鎖 4 元素槽',
-    duration: 1.35,
-  });
-  pushSound(state, 'merge');
-  return true;
+export function expandTowerElementSlot(_state: GameState, _towerId: number): boolean {
+  return false;
 }
 
-export function awakenTower(state: GameState, towerId: number, awakeningId: string): boolean {
-  if (state.spire2Mode) return false;
-  if (!hasFeature(state, 'prism_awakening')) return false;
-  if (isTerminalPhase(state) || state.phase === 'REWARD') return false;
-  if (!Number.isInteger(towerId)) return false;
-  const tower = state.towers.find((t) => t.id === towerId);
-  const def = getAwakeningDef(awakeningId);
-  if (!tower || !def) return false;
-
-  const cost = getAwakeningUpgradeCost(tower, awakeningId, state);
-  if (cost === null || state.gold < cost) return false;
-
-  state.gold -= cost;
-  tower.awakeningId = def.id;
-  tower.awakeningAttackCounter = 0;
-  pruneOutOfRangePinnedHex(tower, state);
-  const p = axialToUnitPixel(tower.coord);
-  pushVisual(state, {
-    kind: 'burst',
-    color: def.primaryColor,
-    x1: p.x,
-    y1: p.y,
-    duration: 0.9,
-  });
-  pushVisual(state, {
-    kind: 'float_text',
-    color: def.secondaryColor,
-    x1: p.x,
-    y1: p.y - 0.55,
-    text: `${def.badge} 覺醒：${def.name}！`,
-    duration: 1.65,
-  });
-  pushSound(state, 'awakening');
-  return true;
+export function awakenTower(_state: GameState, _towerId: number, _awakeningId: string): boolean {
+  return false;
 }
 
-export function masterAwakeningTower(state: GameState, towerId: number): boolean {
-  if (state.spire2Mode) return false;
-  if (!hasFeature(state, 'prism_awakening')) return false;
-  if (isTerminalPhase(state) || state.phase === 'REWARD') return false;
-  if (!Number.isInteger(towerId)) return false;
-  const tower = state.towers.find((t) => t.id === towerId);
-  if (!tower || !tower.awakeningId) return false;
-  const def = getAwakeningDef(tower.awakeningId);
-  if (!def) return false;
-
-  const cost = getAwakeningMasteryCost(tower, state);
-  if (cost === null || state.gold < cost) return false;
-
-  state.gold -= cost;
-  const nextLvl = (tower.masteryLevel ?? 0) + 1;
-  tower.masteryLevel = nextLvl;
-  const p = axialToUnitPixel(tower.coord);
-  pushVisual(state, {
-    kind: 'burst',
-    color: def.primaryColor,
-    x1: p.x,
-    y1: p.y,
-    duration: 0.85,
-  });
-  pushVisual(state, {
-    kind: 'float_text',
-    color: '#fde047',
-    x1: p.x,
-    y1: p.y - 0.55,
-    text: `🔥 專精深化 Lv.${nextLvl}！`,
-    duration: 1.5,
-  });
-  pushSound(state, 'awakening');
-  return true;
+export function masterAwakeningTower(_state: GameState, _towerId: number): boolean {
+  return false;
 }
