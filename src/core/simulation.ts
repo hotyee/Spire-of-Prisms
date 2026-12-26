@@ -231,18 +231,8 @@ export {
   SPIRE_PACING_META,
   isOffsetActiveInAct,
   leaveSpireShop,
-  resolveSpireCampfire,
   selectSpireNode,
 } from './spire';
-export {
-  SPIRE_EVENTS,
-  SPIRE_EVENTS_BY_ID,
-  SPIRE_EVENT_IDS,
-  pickSpireEventForNode,
-  resolveSpireEvent,
-  type SpireEventChoice,
-  type SpireEventDef,
-} from './spire-events';
 export {
   RUNIC_SLATE_IDS,
   RUNIC_SLATE_META,
@@ -254,7 +244,6 @@ export {
   generateTerraformChoices,
   isAltarSlate,
   isPathSlate,
-  pickSpireShrineCard,
   type RunicSlateMeta,
 } from './terraform';
 export {
@@ -384,21 +373,4 @@ export {
   shouldGrantMemoReward,
   upgradeLowestTierTower,
 } from './spire2-school-relics';
-export {
-  SPIRE2_EVENTS,
-  SPIRE2_EVENTS_BY_ID,
-  SPIRE2_MARKET_COPY_COST,
-  SPIRE2_MARKET_REMOVE_REFUND,
-  SPIRE2_MARKET_UPGRADE_COST,
-  copyTerraformCardInMarket,
-  getMarketCopyCost,
-  getMarketUpgradeCost,
-  getSpire2CampfireHealAmount,
-  pickSpire2EventForNode,
-  removeTerraformCardInMarket,
-  resolveSpire2Campfire,
-  resolveSpire2EventChoice,
-  upgradeTerraformCardInMarket,
-  type Spire2CampfireChoice,
-} from './spire2-events';
 export { formatSpireRunReport } from './run-report';

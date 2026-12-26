@@ -24,11 +24,10 @@ import {
   unequipRuleCore,
   upgradePool,
 } from './build';
-import { chooseSpireExpansion, leaveSpireShop, resolveSpireCampfire, selectSpireNode } from './spire';
-import { resolveSpireEvent } from './spire-events';
+import { chooseSpireExpansion, leaveSpireShop, selectSpireNode } from './spire';
 import { moveSchoolFixture, pickSculptorCard, rotatePrism } from './schools';
-import { applyTerraformCard, moveSlate, pickSpireShrineCard } from './terraform';
-import type { GameState, HexCoord, RunConfigInput, SpireCampfireChoice, SpireShapeId, TargetingMode } from './types';
+import { applyTerraformCard, moveSlate } from './terraform';
+import type { GameState, HexCoord, RunConfigInput, SpireShapeId, TargetingMode } from './types';
 import {
   buyShopItem,
   enterEndlessMode,
@@ -45,17 +44,11 @@ import {
 export type GameCommand =
   | { type: 'SELECT_SPIRE_NODE'; nodeId: string }
   | { type: 'CHOOSE_SPIRE_EXPANSION'; shapeId: SpireShapeId }
-  | { type: 'RESOLVE_SPIRE_CAMPFIRE'; choice: SpireCampfireChoice }
-  | { type: 'PICK_SPIRE_SHRINE_CARD'; choiceIndex: number }
   | { type: 'PICK_SCULPTOR_CARD'; choiceIndex: number }
   | { type: 'ROTATE_PRISM'; coord: HexCoord; dir?: number }
   | { type: 'MOVE_SCHOOL_FIXTURE'; from: HexCoord; to: HexCoord }
   | { type: 'MOVE_SLATE'; from: HexCoord; to: HexCoord }
-  | { type: 'RESOLVE_SPIRE_EVENT'; choiceIndex: number }
   | { type: 'LEAVE_SPIRE_SHOP' }
-  | { type: 'MARKET_COPY_CARD'; cardUid: string }
-  | { type: 'MARKET_UPGRADE_CARD'; cardUid: string }
-  | { type: 'MARKET_REMOVE_CARD'; cardUid: string }
   | { type: 'APPLY_TERRAFORM_CARD'; cardUid: string; coord: HexCoord; insertIndex?: number }
   | { type: 'PLACE_CANDIDATE'; coord: HexCoord }
   | { type: 'UNDO_LAST_CANDIDATE' }
@@ -111,10 +104,6 @@ export function dispatchCommand(state: GameState, cmd: GameCommand): boolean {
       return selectSpireNode(state, cmd.nodeId, openSpireRewardDraft);
     case 'CHOOSE_SPIRE_EXPANSION':
       return chooseSpireExpansion(state, cmd.shapeId);
-    case 'RESOLVE_SPIRE_CAMPFIRE':
-      return resolveSpireCampfire(state, cmd.choice);
-    case 'PICK_SPIRE_SHRINE_CARD':
-      return pickSpireShrineCard(state, cmd.choiceIndex);
     case 'PICK_SCULPTOR_CARD':
       return pickSculptorCard(state, cmd.choiceIndex);
     case 'ROTATE_PRISM':
@@ -123,14 +112,8 @@ export function dispatchCommand(state: GameState, cmd: GameCommand): boolean {
       return moveSchoolFixture(state, cmd.from, cmd.to);
     case 'MOVE_SLATE':
       return moveSlate(state, cmd.from, cmd.to);
-    case 'RESOLVE_SPIRE_EVENT':
-      return resolveSpireEvent(state, cmd.choiceIndex);
     case 'LEAVE_SPIRE_SHOP':
       return leaveSpireShop(state);
-    case 'MARKET_COPY_CARD':
-    case 'MARKET_UPGRADE_CARD':
-    case 'MARKET_REMOVE_CARD':
-      return false;
     case 'APPLY_TERRAFORM_CARD':
       return applyTerraformCard(state, cmd.cardUid, cmd.coord, cmd.insertIndex);
     case 'PLACE_CANDIDATE':
@@ -221,5 +204,10 @@ export function dispatchCommand(state: GameState, cmd: GameCommand): boolean {
       return rerollShop(state);
     case 'ENTER_ENDLESS_MODE':
       return enterEndlessMode(state);
+    default: {
+      const _exhaustive: never = cmd;
+      void _exhaustive;
+      return false;
+    }
   }
 }

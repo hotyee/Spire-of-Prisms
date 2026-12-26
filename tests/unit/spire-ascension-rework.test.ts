@@ -7,8 +7,6 @@ import {
   createSpireRunState,
   generateSpireActGraph,
   getBlackMarketPriceMult,
-  getMarketCopyCost,
-  getMarketUpgradeCost,
   getRerollBaseCost,
   getSpire2ShopHealAmount,
   SPIRE2_FLOORS_PER_ACT,
@@ -109,8 +107,9 @@ describe('Spire 2.0 Ascension 1-10 rework', () => {
     const s4 = createSpireRunState(102, { schoolId: 'tinker', ascension: 4 });
     expect(getBlackMarketPriceMult(s3)).toBe(1);
     expect(getBlackMarketPriceMult(s4)).toBe(1.2);
-    expect(getMarketCopyCost(s4)).toBe(Math.round(getMarketCopyCost(s3) * 1.2));
-    expect(getMarketUpgradeCost(s4)).toBe(Math.round(getMarketUpgradeCost(s3) * 1.2));
+    openSpireRewardDraft(s3, 'shop');
+    openSpireRewardDraft(s4, 'shop');
+    expect(s4.rewardDraft!.shop!.rerollCost).toBe(Math.round(s3.rewardDraft!.shop!.rerollCost * 1.2));
   });
 
   it('A5 unlocks behavior affixes on Act 1 F0 and boosts normal combat affix rate by +20%', () => {

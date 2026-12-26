@@ -1,45 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import {
-  SPIRE_EVENTS,
-  SPIRE_EVENT_IDS,
   assertInvariants,
   createSpireRunState,
   deserializeState,
   dispatchCommand,
-  resolveSpireEvent,
   serializeState,
 } from '../../src/core/simulation';
-
-test('M4: All 10 Astral Narrative Events execute both risky and safe choices cleanly', () => {
-  assert.equal(SPIRE_EVENTS.length, 10);
-  assert.equal(SPIRE_EVENT_IDS.length, 10);
-
-  for (const evId of SPIRE_EVENT_IDS) {
-    // Risky / primary choice (index 0)
-    const s0 = createSpireRunState(20260401);
-    s0.gold = 200;
-    s0.hp = 16;
-    s0.maxHp = 20;
-    s0.spire!.pendingEventId = evId;
-    assert.equal(resolveSpireEvent(s0, 0), true, `Event ${evId} choice 0 should succeed`);
-    assert.equal(s0.spire!.pendingEventId, undefined);
-    assert.equal(s0.spire!.totalFloorsCleared, 1);
-    assert.equal(s0.phase, 'SPIRE_MAP');
-    assertInvariants(s0);
-
-    // Safe / fallback choice (index 1)
-    const s1 = createSpireRunState(20260402);
-    s1.hp = 12;
-    s1.maxHp = 20;
-    s1.spire!.pendingEventId = evId;
-    assert.equal(resolveSpireEvent(s1, 1), true, `Event ${evId} choice 1 should succeed`);
-    assert.equal(s1.spire!.pendingEventId, undefined);
-    assert.equal(s1.spire!.totalFloorsCleared, 1);
-    assert.equal(s1.phase, 'SPIRE_MAP');
-    assertInvariants(s1);
-  }
-});
 
 test('M4: Selecting retired event node is rejected, and legacy event saves migrate cleanly to shop', () => {
   const state = createSpireRunState(20260403);
@@ -47,15 +14,15 @@ test('M4: Selecting retired event node is rejected, and legacy event saves migra
   f0.kind = 'event';
 
   assert.equal(dispatchCommand(state, { type: 'SELECT_SPIRE_NODE', nodeId: f0.id }), false);
-  assert.equal(state.spire!.pendingSpire2EventId, undefined);
-  assert.equal(state.spire!.pendingEventId, undefined);
   assert.equal(state.spire!.totalFloorsCleared, 0);
 
   // Legacy save with pendingEventId and event node is sanitized on load
-  state.spire!.pendingEventId = 'shattered_obelisk';
+  const rawSpire = state.spire as unknown as Record<string, unknown>;
+  rawSpire.pendingEventId = 'shattered_obelisk';
   const saved = serializeState(state);
   const restored = deserializeState(saved);
-  assert.equal(restored.spire?.pendingEventId, undefined);
+  const restoredRaw = restored.spire as unknown as Record<string, unknown>;
+  assert.equal(restoredRaw.pendingEventId, undefined);
   assert.equal(restored.spire?.graph.find((n) => n.id === f0.id)?.kind, 'shop');
   assertInvariants(restored);
 });

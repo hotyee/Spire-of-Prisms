@@ -48,9 +48,11 @@ describe('Spire 2.0 4-Node Map Streamlining', () => {
     const card = state.spire!.terraformHand.find((c) => c.kind !== 'checkpoint')!;
     openSpireRewardDraft(state, 'shop');
 
-    expect(dispatchCommand(state, { type: 'MARKET_COPY_CARD', cardUid: card.uid })).toBe(false);
-    expect(dispatchCommand(state, { type: 'MARKET_UPGRADE_CARD', cardUid: card.uid })).toBe(false);
-    expect(dispatchCommand(state, { type: 'MARKET_REMOVE_CARD', cardUid: card.uid })).toBe(false);
+    const asCmd = (payload: Record<string, unknown>) =>
+      payload as unknown as Parameters<typeof dispatchCommand>[1];
+    expect(dispatchCommand(state, asCmd({ type: 'MARKET_COPY_CARD', cardUid: card.uid }))).toBe(false);
+    expect(dispatchCommand(state, asCmd({ type: 'MARKET_UPGRADE_CARD', cardUid: card.uid }))).toBe(false);
+    expect(dispatchCommand(state, asCmd({ type: 'MARKET_REMOVE_CARD', cardUid: card.uid }))).toBe(false);
   });
 
   it('applies +5 / +3 (A3+) Black Market repair heal and blocks it under S2R-B01', () => {
@@ -123,19 +125,21 @@ describe('Spire 2.0 4-Node Map Streamlining', () => {
     state.spire!.graph[0]!.kind = 'shrine';
     state.spire!.graph[1]!.kind = 'event';
     state.spire!.graph[2]!.kind = 'campfire';
-    state.spire!.pendingCampfire = true;
-    state.spire!.pendingEventId = 'shattered_obelisk';
-    state.spire!.pendingSpire2EventId = 's2e_forgotten_anvil';
-    state.spire!.pendingShrineChoices = [state.spire!.terraformHand[2]!];
+    const rawSpire = state.spire as unknown as Record<string, unknown>;
+    rawSpire.pendingCampfire = true;
+    rawSpire.pendingEventId = 'shattered_obelisk';
+    rawSpire.pendingSpire2EventId = 's2e_forgotten_anvil';
+    rawSpire.pendingShrineChoices = [state.spire!.terraformHand[2]!];
 
     const restored = deserializeState(serializeState(state));
+    const restoredRaw = restored.spire as unknown as Record<string, unknown>;
     expect(restored.spire!.graph[0]!.kind).toBe('shop');
     expect(restored.spire!.graph[1]!.kind).toBe('shop');
     expect(restored.spire!.graph[2]!.kind).toBe('shop');
-    expect(restored.spire!.pendingCampfire).toBe(false);
-    expect(restored.spire!.pendingEventId).toBeUndefined();
-    expect(restored.spire!.pendingSpire2EventId).toBeUndefined();
-    expect(restored.spire!.pendingShrineChoices).toBeUndefined();
+    expect(restoredRaw.pendingCampfire).toBeUndefined();
+    expect(restoredRaw.pendingEventId).toBeUndefined();
+    expect(restoredRaw.pendingSpire2EventId).toBeUndefined();
+    expect(restoredRaw.pendingShrineChoices).toBeUndefined();
     assertInvariants(restored);
   });
 });

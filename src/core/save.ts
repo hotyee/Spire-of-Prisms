@@ -158,23 +158,20 @@ export function deserializeState(rawJson: string): GameState {
   delete legacyState.terrainCoreLevel;
   delete legacyState.tempTerrainKeys;
   if (st.spire) {
-    delete (st.spire as unknown as Record<string, unknown>).sculptorWallsRemaining;
+    const legacySpire = st.spire as unknown as Record<string, unknown>;
+    delete legacySpire.sculptorWallsRemaining;
     const validCardKinds = new Set(['checkpoint', 'ancient_prism', 'ember_crucible', 'arc_pylon', 'slate']);
     if (Array.isArray(st.spire.terraformHand)) {
       st.spire.terraformHand = st.spire.terraformHand.filter((c) => c && validCardKinds.has(c.kind));
-    }
-    if (Array.isArray(st.spire.pendingShrineChoices)) {
-      st.spire.pendingShrineChoices = st.spire.pendingShrineChoices.filter((c) => c && validCardKinds.has(c.kind));
-      if (st.spire.pendingShrineChoices.length === 0) st.spire.pendingShrineChoices = undefined;
     }
     if (Array.isArray(st.spire.pendingSculptorChoices)) {
       st.spire.pendingSculptorChoices = st.spire.pendingSculptorChoices.filter((c) => c && validCardKinds.has(c.kind));
       if (st.spire.pendingSculptorChoices.length === 0) st.spire.pendingSculptorChoices = undefined;
     }
-    st.spire.pendingCampfire = false;
-    delete st.spire.pendingShrineChoices;
-    delete st.spire.pendingEventId;
-    delete st.spire.pendingSpire2EventId;
+    delete legacySpire.pendingCampfire;
+    delete legacySpire.pendingShrineChoices;
+    delete legacySpire.pendingEventId;
+    delete legacySpire.pendingSpire2EventId;
     if (Array.isArray(st.spire.graph)) {
       for (const node of st.spire.graph) {
         if (node && (node.kind === 'shrine' || node.kind === 'event' || node.kind === 'campfire')) {

@@ -25,11 +25,10 @@ import {
   listAllMapHexes,
   previewCandidatePlacement,
   resolveRefractionForm,
-  SPIRE_EVENTS_BY_ID,
   SPIRE2_RELICS_BY_ID,
   stepSimulation,
 } from '../../src/core/simulation';
-import type { GameState, GemColor, HexCoord, RunConfigInput, SpireCampfireChoice, TerraformCard } from '../../src/core/types';
+import type { GameState, GemColor, HexCoord, RunConfigInput, TerraformCard } from '../../src/core/types';
 import { getBotStrategyForSchool, type SchoolBotStrategy } from './strategies';
 import {
   chooseBestCheckpointCoord,
@@ -439,70 +438,7 @@ function stepSpireMapPhase(
     return;
   }
 
-  const strategy = getBotStrategyForSchool(state.schoolId);
-
-  // 1. Resolve pending Campfire
-  if (sp.pendingCampfire) {
-    counters.campfiresVisited++;
-    const choice = strategy.chooseCampfireChoice(state);
-    if (!dispatchCommand(state, { type: 'RESOLVE_SPIRE_CAMPFIRE', choice })) {
-      throw new Error(`Failed to resolve Spire campfire (seed=${seed}, choice=${choice})`);
-    }
-    return;
-  }
-
-  // 2. Resolve pending Shrine
-  if (sp.pendingShrineChoices && sp.pendingShrineChoices.length > 0) {
-    counters.shrinesVisited++;
-    const choices = sp.pendingShrineChoices;
-    let bestIdx = 0;
-    let bestScore = -1;
-    for (let i = 0; i < choices.length; i++) {
-      const s = strategy.scoreShrineCard(state, choices[i]!);
-      if (s > bestScore) {
-        bestScore = s;
-        bestIdx = i;
-      }
-    }
-    if (!dispatchCommand(state, { type: 'PICK_SPIRE_SHRINE_CARD', choiceIndex: bestIdx })) {
-      throw new Error(`Failed to pick Spire shrine card (seed=${seed}, idx=${bestIdx})`);
-    }
-    return;
-  }
-
-  // 3. Resolve pending Event (Spire 2.0 or legacy)
-  if (sp.pendingSpire2EventId) {
-    counters.eventsResolved++;
-    if (!dispatchCommand(state, { type: 'RESOLVE_SPIRE_EVENT', choiceIndex: 0 })) {
-      if (!dispatchCommand(state, { type: 'RESOLVE_SPIRE_EVENT', choiceIndex: 1 })) {
-        throw new Error(`Failed to resolve Spire 2.0 event ${sp.pendingSpire2EventId} (seed=${seed})`);
-      }
-    }
-    return;
-  }
-  if (sp.pendingEventId) {
-    counters.eventsResolved++;
-    const ev = SPIRE_EVENTS_BY_ID[sp.pendingEventId];
-    const legalIndices: number[] = [];
-    for (let i = 0; i < ev.choices.length; i++) {
-      const ch = ev.choices[i]!;
-      if (!ch.canSelect || ch.canSelect(state)) {
-        legalIndices.push(i);
-      }
-    }
-    if (legalIndices.length === 0) {
-      throw new Error(`Spire event ${sp.pendingEventId} has 0 legal choices (seed=${seed})`);
-    }
-    // Prefer safe choice (usually last) when HP is low; otherwise try first exciting choice
-    const choiceIndex =
-      state.hp <= 8 ? legalIndices[legalIndices.length - 1]! : legalIndices[0]!;
-    if (!dispatchCommand(state, { type: 'RESOLVE_SPIRE_EVENT', choiceIndex })) {
-      throw new Error(`Failed to resolve Spire event ${sp.pendingEventId} (seed=${seed}, idx=${choiceIndex})`);
-    }
-    return;
-  }
-
-  // 4. Opportunistically apply terraform hand cards (attempt each UID at most once per visit)
+  // Opportunistically apply terraform hand cards (attempt each UID at most once per visit)
   if (sp.terraformHand.length > 0) {
     const pendingCheckpoints = sp.terraformHand.filter(
       (c) => c.kind === 'checkpoint' && !triedCardUids.has(c.uid),
@@ -1076,27 +1012,6 @@ export function runMonkeyGame(
         dispatchCommand(state, {
           type: 'CHOOSE_SPIRE_EXPANSION',
           shapeId: sp.pendingExpansion.options[rng.int(sp.pendingExpansion.options.length)]!,
-        });
-      } else if (sp.pendingCampfire) {
-        const choices: SpireCampfireChoice[] = ['heal', 'upgrade_pool', 'haste_tower'];
-        dispatchCommand(state, { type: 'RESOLVE_SPIRE_CAMPFIRE', choice: choices[rng.int(choices.length)]! });
-      } else if (sp.pendingShrineChoices && sp.pendingShrineChoices.length > 0) {
-        dispatchCommand(state, {
-          type: 'PICK_SPIRE_SHRINE_CARD',
-          choiceIndex: rng.int(sp.pendingShrineChoices.length),
-        });
-      } else if (sp.pendingSpire2EventId) {
-        if (!dispatchCommand(state, { type: 'RESOLVE_SPIRE_EVENT', choiceIndex: rng.int(2) })) {
-          dispatchCommand(state, { type: 'RESOLVE_SPIRE_EVENT', choiceIndex: 1 });
-        }
-      } else if (sp.pendingEventId) {
-        const ev = SPIRE_EVENTS_BY_ID[sp.pendingEventId];
-        const legal = ev.choices
-          .map((c, idx) => (!c.canSelect || c.canSelect(state) ? idx : -1))
-          .filter((idx) => idx >= 0);
-        dispatchCommand(state, {
-          type: 'RESOLVE_SPIRE_EVENT',
-          choiceIndex: legal[rng.int(legal.length)]!,
         });
       } else {
         const selectable = getSelectableSpireNodeIds(state);

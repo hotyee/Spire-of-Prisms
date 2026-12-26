@@ -372,18 +372,3 @@ export function applyTerraformCard(
   pushSound(state, 'awakening');
   return true;
 }
-
-export function pickSpireShrineCard(state: GameState, choiceIndex: number): boolean {
-  const sp = state.spire;
-  if (!sp || !sp.pendingShrineChoices || sp.pendingShrineChoices.length === 0) return false;
-  if (!Number.isInteger(choiceIndex) || choiceIndex < 0 || choiceIndex >= sp.pendingShrineChoices.length) {
-    return false;
-  }
-  const picked = sp.pendingShrineChoices[choiceIndex]!;
-  sp.terraformHand.push(picked);
-  sp.pendingShrineChoices = undefined;
-  sp.totalFloorsCleared++;
-  state.phase = 'SPIRE_MAP';
-  pushSound(state, 'merge');
-  return true;
-}

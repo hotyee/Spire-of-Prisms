@@ -12,14 +12,12 @@ import {
   assertInvariants,
   canPlaceTerraformCard,
   createSpireRunState,
-  createTerraformCard,
   deserializeState,
   dispatchCommand,
   getSchoolTowerDamageMult,
   getTowerEffectiveRange,
   hashState,
   rerollCandidates,
-  resolveSpire2EventChoice,
   serializeState,
 } from '../../src/core/simulation';
 import type { GameState, HexCoord, Tower } from '../../src/core/types';
@@ -198,23 +196,6 @@ describe('Spire School: ember_mortar (熔核砲匠)', () => {
     expect(emberRes.farDmg).toBeGreaterThan(0);
     expect(emberRes.primaryDmg).toBeGreaterThan(tinkerRes.primaryDmg);
     expect(e01Res.primaryDmg).toBeGreaterThan(emberRes.primaryDmg);
-  });
-
-  it('handles s2e_ember_mortar_foundry event choices cleanly', () => {
-    const s = createSpireRunState(31, { spire2Mode: true, schoolId: 'ember_mortar' });
-    const maxHpBefore = s.maxHp;
-    expect(resolveSpire2EventChoice(s, 's2e_ember_mortar_foundry', 0)).toBe(true);
-    expect(s.maxHp).toBe(maxHpBefore - 2);
-    expect(s.relics).toContain('S2R-E01');
-
-    const goldBefore = s.gold;
-    expect(resolveSpire2EventChoice(s, 's2e_ember_mortar_foundry', 0)).toBe(true);
-    expect(s.gold).toBe(goldBefore + 65);
-
-    const cardsBefore = s.spire!.terraformHand.filter((c) => c.kind === 'ember_crucible').length;
-    expect(resolveSpire2EventChoice(s, 's2e_ember_mortar_foundry', 1)).toBe(true);
-    expect(s.spire!.terraformHand.filter((c) => c.kind === 'ember_crucible')).toHaveLength(cardsBefore + 2);
-    expect(createTerraformCard(s, 'ember_crucible').kind).toBe('ember_crucible');
   });
 
   it('proactively fires into an in-range ember_crucible to detonate enemies outside direct range', () => {

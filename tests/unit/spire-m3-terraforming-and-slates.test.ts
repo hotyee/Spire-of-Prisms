@@ -12,12 +12,10 @@ import {
   createTerraformCard,
   deserializeState,
   dispatchCommand,
-  generateTerraformChoices,
   getTowerAttackSpeed,
   getTowerBaseDamage,
   getTowerEffectiveRange,
   getTowerSameColorCount,
-  pickSpireShrineCard,
   serializeState,
   stepSimulation,
   FIXED_DT,
@@ -65,16 +63,7 @@ test('M3: Spire starts with starter terraformHand and rejects retired shrine nod
   const f0 = state.spire.graph.find((n) => n.floor === 0)!;
   f0.kind = 'shrine';
   assert.equal(dispatchCommand(state, { type: 'SELECT_SPIRE_NODE', nodeId: f0.id }), false);
-  assert.equal(state.spire.pendingShrineChoices, undefined);
   assert.equal(state.spire.totalFloorsCleared, 0);
-
-  // Underlying pickSpireShrineCard helper remains safe if called directly with pending choices
-  state.spire.pendingShrineChoices = generateTerraformChoices(state, 3);
-  const handBefore = state.spire.terraformHand.length;
-  assert.equal(pickSpireShrineCard(state, 1), true);
-  assert.equal(state.spire.pendingShrineChoices, undefined);
-  assert.equal(state.spire.terraformHand.length, handBefore + 1);
-  assert.equal(state.spire.totalFloorsCleared, 1);
   assertInvariants(state);
 });
 

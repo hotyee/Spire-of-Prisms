@@ -6,9 +6,7 @@ import {
   getTowerAttackSpeed,
   getTowerEffectiveRange,
   normalizeSchoolId,
-  resolveSpire2EventChoice,
   SPIRE2_RELICS,
-  SPIRE2_EVENTS_BY_ID,
 } from '../../src/core/simulation';
 import {
   getPrismWeaverNeighborRefractCount,
@@ -51,12 +49,11 @@ function makeTower(
 }
 
 describe('School: prism_weaver (折光調色師)', () => {
-  it('registers prism_weaver in active SCHOOL_IDS with 5 relics and 1 event', () => {
+  it('registers prism_weaver in active SCHOOL_IDS with 5 relics', () => {
     expect(SCHOOL_IDS).toContain('prism_weaver');
     expect(normalizeSchoolId('gambler')).toBe('prism_weaver');
     expect(normalizeSchoolId('prism_weaver')).toBe('prism_weaver');
     expect(SPIRE2_RELICS.filter((r) => r.schoolId === 'prism_weaver')).toHaveLength(5);
-    expect(SPIRE2_EVENTS_BY_ID.s2e_prism_atelier).toBeDefined();
   });
 
   it('grants 2 distinct T1 primary support gems on run start', () => {
@@ -85,7 +82,7 @@ describe('School: prism_weaver (折光調色師)', () => {
     expect(getTowerAttackSpeed(mono, s)).toBeGreaterThan(baseSpd);
   });
 
-  it('wires S2R-P02, S2R-P03, S2R-P04, S2R-P05, and s2e_prism_atelier event cleanly', () => {
+  it('wires S2R-P02, S2R-P03, S2R-P04, and S2R-P05 cleanly', () => {
     const s = createSpireRunState(20262003, { schoolId: 'prism_weaver' });
     const c = s.map.start;
     const t1 = makeTower(1, c.q, c.r, 'red', 3, [{ color: 'yellow', tier: 2 }]);
@@ -117,16 +114,5 @@ describe('School: prism_weaver (折光調色師)', () => {
     const gold0 = s.gold;
     expect(equipElementSocketFromBag(s, t1.id, 0)).toBe(true);
     expect(s.gold).toBe(gold0 + 10);
-
-    // s2e_prism_atelier option 0: +2 T2 primaries
-    const bag0 = s.gemBag.length;
-    s.spire!.pendingSpire2EventId = 's2e_prism_atelier';
-    expect(resolveSpire2EventChoice(s, 's2e_prism_atelier', 0)).toBe(true);
-    expect(s.gemBag.length).toBe(bag0 + 2);
-
-    // s2e_prism_atelier option 1: upgrade lowest-tier tower
-    s.spire!.pendingSpire2EventId = 's2e_prism_atelier';
-    expect(resolveSpire2EventChoice(s, 's2e_prism_atelier', 1)).toBe(true);
-    expect(t1.tier).toBe(4);
   });
 });

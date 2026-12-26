@@ -1,7 +1,7 @@
 import { ECONOMY, SPIRE_DATA, UNLOCK_NODE_IDS } from './data';
 import { axialToOffset, hexDistance, hexKey, hexNeighbors, offsetToAxial } from './hex';
 import { SeededRNG } from './rng';
-import { createRunState, pushSound, pushVisual, recomputePath, withRng } from './state';
+import { createRunState, pushSound, recomputePath, withRng } from './state';
 import {
   applyEmberMortarActBonus,
   applyEmberMortarRunStartKit,
@@ -23,10 +23,6 @@ import {
   SPIRE2_STARTING_HP,
 } from './spire2';
 import {
-  resolveSpire2Campfire,
-  type Spire2CampfireChoice,
-} from './spire2-events';
-import {
   applyShattererOathOnWaveClear,
   getCrownFloorStartGold,
   getFlawlessRelicExtraGold,
@@ -43,7 +39,6 @@ import type {
   RunConfigInput,
   SpireAct,
   SpireAffixId,
-  SpireCampfireChoice,
   SpireNode,
   SpireNodeKind,
   SpirePacingPattern,
@@ -807,7 +802,6 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
     visitedNodeIds: [],
     activeNodeId: null,
     activeAffixes: [],
-    pendingCampfire: false,
     terraformHand: starterHand,
     shapeCells: getSpireActiveCells(1),
     expansionHistory: [],
@@ -999,52 +993,6 @@ export function leaveSpireShop(state: GameState): boolean {
   state.rewardDraft = null;
   state.phase = 'SPIRE_MAP';
   pushSound(state, 'click');
-  return true;
-}
-
-export function resolveSpireCampfire(state: GameState, choice: SpireCampfireChoice): boolean {
-  const sp = state.spire;
-  if (!sp || !sp.pendingCampfire) return false;
-
-  if (choice === 'rest' || choice === 'upgrade' || choice === 'copy' || choice === 'salvage') {
-    if (!resolveSpire2Campfire(state, choice as Spire2CampfireChoice)) return false;
-    sp.pendingCampfire = false;
-    sp.totalFloorsCleared++;
-    state.phase = 'SPIRE_MAP';
-    return true;
-  }
-
-  if (choice === 'heal') {
-    state.hp = Math.min(state.maxHp, state.hp + 6);
-  } else if (choice === 'upgrade_pool') {
-    if (state.poolLevel > SPIRE2_MAX_POOL_LEVEL) {
-      state.poolLevel = SPIRE2_MAX_POOL_LEVEL;
-    }
-    state.gold += 50;
-  } else if (choice === 'haste_tower') {
-    // Permanently buff the strongest tower on board (+10% haste), or grant +40G if no towers yet
-    if (state.towers.length > 0) {
-      const best = [...state.towers].sort((a, b) => b.tier - a.tier || b.totalDamage - a.totalDamage)[0]!;
-      best.mergeHasteBonus = (best.mergeHasteBonus ?? 0) + 0.1;
-      pushVisual(state, {
-        kind: 'float_text',
-        color: '#fde047',
-        x1: 0,
-        y1: 0,
-        text: '🔥 營火鍛造 +10% 攻速!',
-        duration: 1.2,
-      });
-    } else {
-      state.gold += 40;
-    }
-  } else {
-    return false;
-  }
-
-  sp.pendingCampfire = false;
-  sp.totalFloorsCleared++;
-  state.phase = 'SPIRE_MAP';
-  pushSound(state, 'merge');
   return true;
 }
 

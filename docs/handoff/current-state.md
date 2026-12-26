@@ -1,7 +1,7 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-26（目前分支 `fix/spire-audit-14-alignment`）
+- **快照時間**：2026-12-26（目前分支 `chore/clean-1-retired-events`）
 - **main 最新合併**：`6ce19af feat(spire): unify B2+B3 additive damage bucket and converge white_prism/aura (M1+M3) (#163)`
 - **CONFIG_HASH**：`1746f624`
 - **L2 單元測試檔**：83 個（`tests/unit/*.test.ts`）
@@ -24,18 +24,20 @@
 - **已合併 PR #160（`4f1819b`）**：戰報與迷宮圖一鍵匯出（結算／殿堂／局內設定），並更新受 Step 3A/3B 影響的 4 張核准 L5 黃金截圖基線（CI 5/5 全綠）。
 - **已合併 PR #162（`38d777e`）**：遺物擴充 PR-B・新增 12 件 Spire 2.0 遺物（總池 `42→54`、單局非 Boss 可用池 `25` 件，L1–L4 全綠；L3 `57%` / `maxRelic 77.45%` / L4 `7/10`）。
 - **已合併 PR #163（`6ce19af`）**：乘區統一 M1＋M3（B2＋B3 單一加算桶、`S2R-C11` 移入 `relicBonus`、`white_prism` `0.70×`、`prism_weaver` 光環 `+12%/+6%`）。
-- **本分支（`fix/spire-audit-14-alignment`，§14.2 稽核修復與文案對齊，待 Gate 4 完整 QA）**：
-  - 修復 `S2R-B02`（[`getLocalAltarSlateMult`](../../src/core/state.ts) 補乘 `1.4×`，涵蓋全部 6 種祭壇石板）。
-  - 修復 `S2R-C11`（新增可選 `eclipseSpecimenGained` 計數欄位並改呼叫 `applyEclipseSpecimenOnKill`，確保 A0／A7+ 皆嚴格上限 `+6 maxHp`）。
-  - 將 `spire-v2-relics.json`（`SPIRE2_RELICS_DATA`）納入 [`schema.ts`](../../src/data/schema.ts) 的 `CONFIG_HASH` 計算（新 hash **`1746f624`**）。
-  - 對齊文案／註解（零數值膨脹）：`S2R-C01`/`C02`/`C07`/`L01`/`E01`/`V01`、`arc_pylon`、`slate_alchemy`、`S2R-T03`、`pulsedHexes`、`grantFlawlessWaveBonus`、`tinker` 免費重骰說明；並於 [`spire-audit-14-alignment.md`](../specs/spire-audit-14-alignment.md) 附上 §14.1 舊系統清理拆 PR 草案。
+- **已堆疊基底 PR #164（`fix/spire-audit-14-alignment`，§14.2 稽核修復與文案對齊，CI 全綠待 Gate 4 完整 QA）**：
+  - 修復 `S2R-B02`（[`getLocalAltarSlateMult`](../../src/core/state.ts) 補乘 `1.4×`）、`S2R-C11`（可選 `eclipseSpecimenGained` 上限 `+6 maxHp`），將 `spire-v2-relics.json` 納入 `CONFIG_HASH`（**`1746f624`**），並對齊文案／註解。
+- **本分支（`chore/clean-1-retired-events`，§14.1 PR-Clean-1 退役事件／營地／祭壇／黑市手牌死碼移除，待 Gate 4 完整 QA）**：
+  - 刪除 `src/core/spire-events.ts`、`src/core/spire2-events.ts`、`src/data/spire-v2-events.json`。
+  - 移除 `commands.ts` 6 個退役指令分支並補上編譯期 exhaustive check＋執行期 `default: return false` 防護。
+  - 移除 `SpireRunState` 4 個退役 modal 欄位（`save.ts` 保留 untyped `delete` 以維持舊 v3 存檔相容遷移），並精簡 `invariants.ts`、`spire.ts`、`terraform.ts`、`simulation.ts`、`spire-v2-schema.ts`、`ftue-guide.ts`、Bot 與對應舊測試。
+  - 刻意保留 `spire.json` 內的 `events` 定義，使 `CONFIG_HASH` 維持 **`1746f624`** 不變。
 
 ## 下一步唯一行動（Next Single Action）
-- **開新對話執行 `independent-qa` 審查並合併 `fix/spire-audit-14-alignment`（完整 QA）**；同時請人類確認 §14.1 清理計畫（PR-Clean-1 事件死碼／PR-Clean-2 舊分支／PR-Clean-3 `maps.json`）要執行哪幾批。
+- **依序執行 PR-Clean-2（`spire2Mode`／`!state.spire` 舊分支清理）與 PR-Clean-3（`maps.json`／`unlockNodes`／legacy mode）**；待 CI 全綠後開新對話執行 `independent-qa` 逐 PR 審查（完整 QA）。
 
 ## 已知風險與基線
-- **現行 `CONFIG_HASH`**：`1746f624`（已納入 `spire-v2-relics.json`）。
-- **本分支驗證摘要**：L1 ✅／L2 `83/83` 檔 `409/409` ✅／L3 A0 `N=200` strict **`47.5%`** ✅／L4 `PASS` ✅／L5 交由 CI。
-- **L5 黃金截圖**：本分支未改動任何 UI 排版或渲染器程式碼；`tinker` 學派長敘述僅顯示於標題頁學派彈層，若影響截圖由 CI 判定，未經人類核准禁止 `--update-snapshots`。
-- **中長期結構債**：`src/style.css`、`src/core/combat.ts`、`src/render/pixi-renderer.ts` 偏肥大；§14.1 舊版事件／資料死碼待人類核准後依 PR-Clean-1~3 清理。
+- **現行 `CONFIG_HASH`**：`1746f624`（與 PR #164 一致）。
+- **本分支驗證摘要**：L1 ✅／L2 `83/83` 檔 `394/394` ✅／L3 A0 `N=200` strict **`47.5%`** ✅／L4 `PASS` ✅／L5 本機缺 Playwright Chromium（交由 CI）。
+- **L5 黃金截圖**：本分支僅精簡 `src/ui/ftue-guide.ts` 的 `hasModal` 判斷（移除已不可能為真的退役欄位），無視覺排版變更。
+- **中長期結構債**：`src/style.css`、`src/core/combat.ts`、`src/render/pixi-renderer.ts` 偏肥大；§14.1 PR-Clean-2 與 PR-Clean-3 待接續執行。
 - **歷史債**：Spire M2–M4（PR #5–#7）未經 Gate 2 Spec 即合併。
