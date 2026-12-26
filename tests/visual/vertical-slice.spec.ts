@@ -568,7 +568,8 @@ test.describe('L5 Visual Regression & Vertical Slice E2E (Spire 2.0)', () => {
     }, SEED);
 
     await expect(page.locator('#modal-overlay')).toContainText('登頂');
-    await expect(page.locator('#btn-enter-endless')).toHaveCount(0);
+    await expect(page.locator('#btn-enter-endless')).toBeVisible();
+    await expect(page.locator('#btn-enter-endless')).toContainText('無盡挑戰');
     await page.locator('#btn-back-title').click();
     await expect(page.locator('#title-screen')).toBeVisible();
     await expect(page.locator('#btn-title-continue')).toHaveCount(0);

@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-26（目前分支 `feat/spire-endless-mode-core`）
-- **main 最新合併**：`b99d827 fix(prism_weaver): block S2R-P05 resocket farming; add ADR-003 and Endless/HoF spec (#172)`
+- **快照時間**：2026-12-26（目前分支 `feat/spire-endless-ui-and-hof-records`）
+- **main 最新合併**：`c6ebe0c feat(spire): implement Spire 2.0 Endless Mode core (PR-A1) (#173)`
 - **CONFIG_HASH**：`4485b064`
-- **L2 單元測試檔**：77 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#172 prism_weaver、#171 spire、#170 spire、#169 render,data、#168 spire、#167 spire
+- **L2 單元測試檔**：78 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#173 spire、#172 prism_weaver、#171 spire、#170 spire、#169 render,data、#168 spire
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
@@ -24,18 +24,18 @@
 - **已合併 PR #160（`4f1819b`）**：戰報與迷宮圖一鍵匯出（結算／殿堂／局內設定），並更新受 Step 3A/3B 影響的 4 張核准 L5 黃金截圖基線（CI 5/5 全綠）。
 - **已合併 PR #162（`38d777e`）**：遺物擴充 PR-B・新增 12 件 Spire 2.0 遺物（總池 `42→54`、單局非 Boss 可用池 `25` 件，L1–L4 全綠；L3 `57%` / `maxRelic 77.45%` / L4 `7/10`）。
 - **已合併 PR #163（`6ce19af`）**：乘區統一 M1＋M3（B2＋B3 單一加算桶、`S2R-C11` 移入 `relicBonus`、`white_prism` `0.70×`、`prism_weaver` 光環 `+12%/+6%`）。
-- **已合併 PR #164–#172（`a588d1a`～`b99d827`）**：§14.2 機制稽核修復、PR-Clean-1～3、取消 600 行 PR 軟上限、全部舊 `AW-*`／`RC-*`／`RL-*` 執行期 hooks 與舊 JSON 清理、P3.1＋P3.2、P0 紅／藍攻速對齊（`3c30e005`）、`C4` 非 Boss 節奏調校（`f3d21829`），以及 `ADR-003`（路線一：破格構築爽遊）＋`S2R-P05` 防刷修復＋選項 A Spec（`dcaeb237`）皆已合併至 `main`。
-- **本分支（PR-A1 `feat/spire-endless-mode-core`，Spire 2.0 無盡模式核心）**：
-  - 依 Spec [`docs/specs/spire-endless-and-hof-records.md`](../specs/spire-endless-and-hof-records.md) 實作純無頭核心，不動主線 1–21 層平衡。
-  - `src/data/spire-schema.ts`／`src/data/spire.json` 新增 `endless` 設定（`baseFloor: 21`, `hpGrowthPerFloor: 1.28`, `armorPerFloor: 4`, `bossInterval: 3`, `entryGoldBonus: 80`, `entryHealAmount: 5`）。
-  - `src/core/spire.ts` 新增 `buildSpireEndlessWaveDef`（錨定 Act 3 Boss 基準指數成長，每 3 層輪替全部 9 位章節 Boss）與 `prepareSpireEndlessFloor`；接通 `enterEndlessMode`／`getWaveDefForState`／`beginNextWaveBuildPhase`／`handleSpireWaveClear`／`stepCombatTick` 護甲成長。
-  - 新增 `tests/unit/spire-endless-core.test.ts`（5 項全過：進場保留盤面、W22 > Act 3 尾波、每 3 層 Boss、遺物抽空防軟鎖、JSON 往返確定性）。
+- **已合併 PR #164–#173（`a588d1a`～`c6ebe0c`）**：§14.2 稽核修復、PR-Clean-1～3、取消 600 行軟上限、舊 `AW-*`／`RC-*`／`RL-*` 清理、P3.1＋P3.2、P0 紅／藍攻速對齊（`3c30e005`）、`C4` 非 Boss 節奏調校（`f3d21829`）、`ADR-003`＋`S2R-P05` 防刷＋選項 A Spec（`dcaeb237`），以及 **PR-A1** Spire 2.0 無盡模式核心（`4485b064`）皆已合併至 `main`。
+- **本分支（PR-A2 `feat/spire-endless-ui-and-hof-records`，無盡按鈕＋通關殿堂極限紀錄）**：
+  - `src/platform/storage.ts`：擴充向後相容可選欄位（`endlessFloorCleared`、`maxPathLen`、`totalDamage`、`leaks`），移除 `floorsCleared` 的 `.max(27)` 硬上限（僅在 `endlessMode` 內將主線層數收斂至 `21`）；新增 `computeHallOfFameRecords`、支援 Spire 2.0 的 `recordEndlessResultToMeta`，以及無盡戰敗時自動取代同局主線勝利紀錄避免重複。
+  - `src/main.ts`：Spire 無盡戰敗時同步寫入殿堂。
+  - `src/ui/screens.ts`：啟用結算頁 `btn-enter-endless`（無盡挑戰）按鈕、修正 `/21` 層數顯示，並在殿堂頂部加入極限紀錄徽章列（最高無盡層數／最長迷宮格數／最高總傷害／最少遺物登頂）與單卡 `♾ +X`／路徑／總傷晶片。
+  - 新增 `tests/unit/spire-hof-records.test.ts`（2 項全過，舊存檔與 `spire-m4-seed-and-hof.test.ts` 全數保留並通過）。
 
 ## 下一步唯一行動（Next Single Action）
-- **審閱並合併 PR-A1（完整 QA），接續實作 PR-A2（結算頁「繼續無盡」按鈕＋通關殿堂極限紀錄）→ 選項 B（補強弱勢流派爽度）**。
+- **審閱並合併 PR-A2（完整 QA，觸及 `src/platform/storage.ts` 序列化），完成選項 A 後即進入選項 B（補強 `prism_lens`／`volt_conductor` 等弱勢流派的破格成型爽度）**。
 
 ## 已知風險與基線
-- **現行 `CONFIG_HASH`**：`4485b064`（`main` `b99d827` + `spire.json` `endless` 參數；主線 1–21 層數值未變動）。
-- **本分支驗證摘要**：L1 ✅ ／ L2 `77/77` 檔 `357/357` ✅ ／ L4 `PASS`（`6/10` 勝、`0` crash/`0` softlocks）✅ ／ L3（主線數值未變）交由 CI 複驗 ／ L5 交由 CI。
+- **現行 `CONFIG_HASH`**：`4485b064`（`main` `c6ebe0c`；PR-A2 未動 `src/core/` 與 `src/data/`）。
+- **本分支驗證摘要**：L1 ✅ ／ L2 `78/78` 檔 `359/359` ✅ ／ L4 `PASS`（`6/10` 勝、`0` crash/`0` softlocks）✅ ／ L5 交由 GitHub Actions CI（觸及 `src/ui/screens.ts`）。
 - **PR #171 基線（`f3d21829`）**：`architect` A0 `N=200` `47.0%`；六流派矩陣 A0 `52.5%` / A5 `32.5%`。
 - **歷史債**：Spire M2–M4（PR #5–#7）未經 Gate 2 Spec 即合併。
