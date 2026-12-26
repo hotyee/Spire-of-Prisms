@@ -227,6 +227,8 @@ export {
   isOffsetActiveInAct,
   leaveSpireShop,
   selectSpireNode,
+  buildSpireEndlessWaveDef,
+  prepareSpireEndlessFloor,
 } from './spire';
 export {
   RUNIC_SLATE_IDS,
