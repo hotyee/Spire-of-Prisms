@@ -346,6 +346,9 @@ function handlePhaseTransitionPersistence(prevPhase: GameState['phase']): void {
     if (state.endlessMode && state.phase === 'DEFEAT') {
       if (!endlessRecorded) {
         const res = recordEndlessResultToMeta(platform, state);
+        if (state.spire) {
+          recordHallOfFameRun(platform, state);
+        }
         metaProgression = res.meta;
         lastEndlessSummary = {
           endlessWaveCleared: res.endlessWaveCleared,

@@ -1,4 +1,4 @@
-import { GEM_SPECS, LORDS, LORDS_BY_ID } from '../core/data';
+import { GEM_SPECS, LORDS, LORDS_BY_ID, SPIRE_DATA } from '../core/data';
 import {
   computeStageStars,
   type MetaProgression,
@@ -19,7 +19,13 @@ import {
   type SeedSharePayload,
 } from '../core/simulation';
 import type { GameState, LordId, SchoolId, Tower } from '../core/types';
-import type { BattleSpeed, HallOfFameEntry, RunStats, UserSettings } from '../platform/storage';
+import {
+  computeHallOfFameRecords,
+  type BattleSpeed,
+  type HallOfFameEntry,
+  type RunStats,
+  type UserSettings,
+} from '../platform/storage';
 import { ASTROLABE_ICONS, formatGemSymbol, statChip, type AstrolabeIconId } from './icons';
 import { getSchoolPortraitUrl, renderSchoolAvatarHtml } from './school-portraits';
 
@@ -505,11 +511,14 @@ export function renderSummaryModal(
     `
     : '';
 
+  const endlessClearedCount = state.spire
+    ? (state.spire.endlessFloorsCleared ?? Math.max(0, state.wave - 1 - SPIRE_DATA.endless.baseFloor))
+    : Math.max(0, state.wave - 1 - state.map.waves.length);
   const endlessHtml = isEndlessDefeat
     ? `
       <div id="endless-summary-box" class="summary-stars-box" style="border-color:rgba(192,132,252,0.55);color:#e9d5ff">
         ${statChip('infinity', `W${state.wave}`, '止步波次')}
-        ${statChip('plus', Math.max(0, state.wave - 1 - state.map.waves.length), '完成無盡波數')}
+        ${statChip('plus', endlessClearedCount, '完成無盡波數')}
         ${endlessSummary?.isNewRecord ? `<span class="ui-badge" style="color:#fde047">${ASTROLABE_ICONS.trophy} NEW</span>` : ''}
       </div>
     `
@@ -517,7 +526,7 @@ export function renderSummaryModal(
 
   const shareCode = formatSeedShareCode(state.seed, state.runConfig.lordId, state.runConfig.ascension);
   const progressChips = state.spire
-    ? `${statChip('layer', `${state.spire.totalFloorsCleared}/${SPIRE2_FLOORS_PER_ACT * 3}`, '層數')}${statChip('heart', `${state.hp}/${state.maxHp}`, '生命')}`
+    ? `${statChip('layer', `${Math.min(SPIRE2_FLOORS_PER_ACT * 3, state.spire.totalFloorsCleared)}/${SPIRE2_FLOORS_PER_ACT * 3}`, '層數')}${statChip('heart', `${state.hp}/${state.maxHp}`, '生命')}`
     : `${statChip('layer', `${state.wave}/${state.map.waves.length}`, '波次')}${statChip('heart', `${state.hp}/${state.maxHp}`, '生命')}`;
   const heading = won
     ? state.spire
@@ -529,7 +538,10 @@ export function renderSummaryModal(
   const headingTitle = won ? (state.spire ? '稜鏡尖塔登頂勝利' : `Stage ${state.map.stageNumber} 通關`) : isEndlessDefeat ? `無盡止步 W${state.wave}` : '防線失守';
   const headingColor = won ? '#4ade80' : isEndlessDefeat ? '#c084fc' : '#fb7185';
 
-  const enterEndlessBtn = '';
+  const enterEndlessBtn =
+    won && state.spire && !state.endlessMode && callbacks.onEnterEndless
+      ? `<button id="btn-enter-endless" class="btn-primary ui-btn-inline" title="保留目前星盤、塔、石板與遺物，繼續挑戰無盡層（22+）">${ASTROLABE_ICONS.infinity}<span>無盡挑戰</span></button>`
+      : '';
 
   const summarySchoolId = normalizeSchoolId(state.schoolId ?? state.runConfig.lordId);
   const relicChips = state.relics
@@ -597,6 +609,12 @@ export function renderSummaryModal(
   document.getElementById('btn-back-title')?.addEventListener('click', () => callbacks.onReturnTitle());
 }
 
+function formatCompactNumber(value: number): string {
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+  if (value >= 1_000) return `${Math.round(value / 1_000)}k`;
+  return String(Math.round(value));
+}
+
 export function renderHallOfFameModal(
   container: HTMLElement,
   entries: readonly HallOfFameEntry[],
@@ -606,7 +624,8 @@ export function renderHallOfFameModal(
 ): void {
   const totalWins = entries.filter((e) => e.victory).length;
   const bestAsc = entries.reduce((acc, e) => (e.victory && e.ascension > acc ? e.ascension : acc), -1);
-  const bestFloors = entries.reduce((acc, e) => Math.max(acc, e.floorsCleared), 0);
+  const records = computeHallOfFameRecords(entries);
+  const spireMaxFloors = SPIRE2_FLOORS_PER_ACT * 3;
   const visible = victoriesOnly ? entries.filter((e) => e.victory) : entries;
 
   const cardsHtml =
@@ -621,6 +640,10 @@ export function renderHallOfFameModal(
               ? `<span class="hof-badge hof-win" title="登頂">${ASTROLABE_ICONS.trophy}</span>`
               : `<span class="hof-badge hof-loss" title="止步">${ASTROLABE_ICONS.skull}</span>`;
             const dateStr = e.recordedAt.slice(0, 10);
+            const endlessBadge =
+              (e.endlessFloorCleared ?? 0) > 0
+                ? `<span class="ui-badge" style="color:#d8b4fe" title="通關無盡層數">♾ +${e.endlessFloorCleared}</span>`
+                : '';
             return `
               <div class="hof-card ${e.victory ? 'is-win' : ''}">
                 <div class="hof-card-top">
@@ -629,7 +652,8 @@ export function renderHallOfFameModal(
                     ${badge}
                     <strong>${school.name}</strong>
                     <span class="hof-asc">A${e.ascension}</span>
-                    <span class="ui-badge">A${e.actReached} · ${e.floorsCleared}/27</span>
+                    <span class="ui-badge">A${e.actReached} · ${Math.min(spireMaxFloors, e.floorsCleared)}/${spireMaxFloors}</span>
+                    ${endlessBadge}
                   </div>
                   <span class="muted hof-date">${dateStr}</span>
                 </div>
@@ -640,6 +664,8 @@ export function renderHallOfFameModal(
                   ${statChip('relic', e.relicCount, '遺物')}
                   ${statChip('slate', e.slatesPlaced, '石板')}
                   ${statChip('checkpoint', e.checkpointsPlaced, '中繼點')}
+                  ${e.maxPathLen ? statChip('path', e.maxPathLen, '迷宮格數') : ''}
+                  ${e.totalDamage ? statChip('dmg', formatCompactNumber(e.totalDamage), '總傷害') : ''}
                   ${statChip('sword', e.totalKills, '擊殺')}
                 </div>
                 <div class="hof-card-actions">
@@ -662,10 +688,12 @@ export function renderHallOfFameModal(
       </div>
     </div>
     <div class="hof-stats-bar ui-chip-row">
-      ${statChip('layer', `${entries.length}/30`, '總收錄')}
       ${statChip('trophy', totalWins, '登頂次數')}
       ${statChip('crown', bestAsc >= 0 ? `A${bestAsc}` : '—', '最高通關進階')}
-      ${statChip('path', `${bestFloors}/27`, '最高層數')}
+      ${statChip('infinity', records.bestEndlessFloors > 0 ? `+${records.bestEndlessFloors}` : '—', '最高無盡層數')}
+      ${statChip('path', records.longestPath > 0 ? records.longestPath : '—', '最長迷宮格數')}
+      ${statChip('dmg', records.highestDamage > 0 ? formatCompactNumber(records.highestDamage) : '—', '最高總傷害')}
+      ${statChip('relic', records.fewestRelicsWin !== null ? records.fewestRelicsWin : '—', '最少遺物登頂')}
     </div>
     <div class="hof-list">${cardsHtml}</div>
     <div class="action-row" style="margin-top:12px">

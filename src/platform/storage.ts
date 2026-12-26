@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { GEM_COLORS, LORD_IDS } from '../core/data';
+import { GEM_COLORS, LORD_IDS, SPIRE_DATA } from '../core/data';
 import {
   computeRunStardustReward,
   computeStageStars,
@@ -432,12 +432,17 @@ export function recordEndlessResultToMeta(
   state: GameState,
 ): { meta: MetaProgression; endlessWaveCleared: number; isNewRecord: boolean } {
   const { meta } = loadMetaProgression(platform);
-  const endlessWaveCleared = state.endlessMode && state.wave > state.map.waves.length ? state.wave - 1 : 0;
+  const baseWaves = state.spire ? SPIRE_DATA.endless.baseFloor : state.map.waves.length;
+  const endlessWaveCleared = state.spire
+    ? baseWaves + (state.spire.endlessFloorsCleared ?? Math.max(0, state.wave - 1 - baseWaves))
+    : state.endlessMode && state.wave > state.map.waves.length
+      ? state.wave - 1
+      : 0;
   const records = meta.stageRecords ?? {};
   const prevStageRec = records[state.mapId] ?? { stars: 0, highestEndlessWave: 0 };
-  const isNewStageRecord = endlessWaveCleared > prevStageRec.highestEndlessWave && endlessWaveCleared > state.map.waves.length;
+  const isNewStageRecord = endlessWaveCleared > prevStageRec.highestEndlessWave && endlessWaveCleared > baseWaves;
   const prevGlobalBest = meta.highestEndlessWave ?? 0;
-  const isNewGlobalRecord = endlessWaveCleared > prevGlobalBest && endlessWaveCleared > state.map.waves.length;
+  const isNewGlobalRecord = endlessWaveCleared > prevGlobalBest && endlessWaveCleared > baseWaves;
   if (isNewStageRecord || isNewGlobalRecord) {
     if (isNewStageRecord) {
       records[state.mapId] = {
@@ -495,7 +500,18 @@ export interface HallOfFameEntry {
   relicCount: number;
   slatesPlaced: number;
   checkpointsPlaced: number;
+  endlessFloorCleared?: number;
+  maxPathLen?: number;
+  totalDamage?: number;
+  leaks?: number;
   reportText?: string;
+}
+
+export interface HallOfFameRecords {
+  bestEndlessFloors: number;
+  longestPath: number;
+  highestDamage: number;
+  fewestRelicsWin: number | null;
 }
 
 const HallOfFameEntrySchema = z.object({
@@ -510,7 +526,7 @@ const HallOfFameEntrySchema = z.object({
     .optional(),
   ascension: z.number().int().min(0).max(10),
   actReached: z.number().int().min(1).max(3),
-  floorsCleared: z.number().int().min(0).max(27),
+  floorsCleared: z.number().int().min(0),
   hpRemaining: z.number().int().min(0),
   maxHp: z.number().int().positive(),
   totalKills: z.number().int().min(0),
@@ -519,8 +535,34 @@ const HallOfFameEntrySchema = z.object({
   relicCount: z.number().int().min(0),
   slatesPlaced: z.number().int().min(0),
   checkpointsPlaced: z.number().int().min(0),
+  endlessFloorCleared: z.number().int().min(0).optional(),
+  maxPathLen: z.number().int().min(0).optional(),
+  totalDamage: z.number().nonnegative().optional(),
+  leaks: z.number().int().min(0).optional(),
   reportText: z.string().max(16000).optional(),
 });
+
+export function computeHallOfFameRecords(entries: readonly HallOfFameEntry[]): HallOfFameRecords {
+  let bestEndlessFloors = 0;
+  let longestPath = 0;
+  let highestDamage = 0;
+  let fewestRelicsWin: number | null = null;
+  for (const e of entries) {
+    if ((e.endlessFloorCleared ?? 0) > bestEndlessFloors) {
+      bestEndlessFloors = e.endlessFloorCleared ?? 0;
+    }
+    if ((e.maxPathLen ?? 0) > longestPath) {
+      longestPath = e.maxPathLen ?? 0;
+    }
+    if ((e.totalDamage ?? 0) > highestDamage) {
+      highestDamage = e.totalDamage ?? 0;
+    }
+    if (e.victory && (fewestRelicsWin === null || e.relicCount < fewestRelicsWin)) {
+      fewestRelicsWin = e.relicCount;
+    }
+  }
+  return { bestEndlessFloors, longestPath, highestDamage, fewestRelicsWin };
+}
 
 function resolvePrimaryGemColor(state: GameState): GemColor {
   const dmg: Record<GemColor, number> = { red: 0, blue: 0, yellow: 0, green: 0, purple: 0 };
@@ -548,14 +590,18 @@ export function buildHallOfFameEntry(state: GameState, recordedAt: string): Hall
   const ascension = Math.max(0, Math.min(10, Math.floor(state.runConfig.ascension)));
   const shareCode = formatSeedShareCode(state.seed, lordId, ascension);
   const actReached = state.spire ? state.spire.act : Math.max(1, Math.min(3, state.mapIndex + 1));
+  const endlessFloorCleared = state.spire && state.endlessMode ? Math.max(0, Math.floor(state.spire.endlessFloorsCleared ?? 0)) : 0;
   const floorsCleared = state.spire
-    ? Math.max(0, Math.min(27, state.spire.totalFloorsCleared))
-    : Math.max(0, Math.min(27, state.wave));
+    ? state.endlessMode
+      ? Math.max(0, Math.min(SPIRE_DATA.endless.baseFloor, Math.floor(state.spire.totalFloorsCleared)))
+      : Math.max(0, Math.floor(state.spire.totalFloorsCleared))
+    : Math.max(0, Math.floor(state.wave));
+  const totalDamage = Math.max(0, Math.round(state.towers.reduce((sum, t) => sum + t.totalDamage, 0)));
 
   return {
     id: `${recordedAt}_${state.seed}_${state.tick}`,
     recordedAt,
-    victory: state.phase === 'VICTORY',
+    victory: state.phase === 'VICTORY' || Boolean(state.endlessMode && state.spire),
     seed: state.seed,
     shareCode,
     lordId,
@@ -571,6 +617,10 @@ export function buildHallOfFameEntry(state: GameState, recordedAt: string): Hall
     relicCount: state.relics.length,
     slatesPlaced: Object.keys(state.slates ?? {}).length,
     checkpointsPlaced: state.map.checkpoints.length,
+    endlessFloorCleared,
+    maxPathLen: Math.max(0, state.path.length),
+    totalDamage,
+    leaks: Math.max(0, Math.floor(state.totalLeaks)),
     reportText: formatSpireRunReport(state).slice(0, 16000),
   };
 }
@@ -625,7 +675,20 @@ export function recordHallOfFameRun(
 ): HallOfFameEntry[] {
   const existing = loadHallOfFame(platform);
   const entry = buildHallOfFameEntry(state, recordedAt);
-  const next = pruneHallOfFame([entry, ...existing]);
+  let filtered = existing;
+  if ((entry.endlessFloorCleared ?? 0) > 0) {
+    const matchIdx = existing.findIndex(
+      (e) =>
+        e.victory &&
+        e.seed === entry.seed &&
+        e.shareCode === entry.shareCode &&
+        (e.endlessFloorCleared ?? 0) === 0,
+    );
+    if (matchIdx >= 0) {
+      filtered = [...existing.slice(0, matchIdx), ...existing.slice(matchIdx + 1)];
+    }
+  }
+  const next = pruneHallOfFame([entry, ...filtered]);
   platform.writeSave(SAVE_SLOT_HALL_OF_FAME, JSON.stringify(next));
   return next;
 }
