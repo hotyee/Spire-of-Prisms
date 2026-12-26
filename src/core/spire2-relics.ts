@@ -46,7 +46,7 @@ function hasS2Relic(state: GameState, id: string): boolean {
 
 // --- 12 Shared Relic Helpers (S2R-C01..C12) ---
 
-/** S2R-C01 折角日晷: +18% vulnerability per 120° sharp turn (up to 5 stacks). */
+/** Legacy helper kept for test compatibility; runtime S2R-C01 applies 2.0s vulnerable (+25%) on turn in waves.ts. */
 export function getSharpTurnVulnBonus(state: GameState, sharpTurns: number): number {
   if (!hasS2Relic(state, 'S2R-C01') || sharpTurns <= 0) return 0;
   return Math.min(5, sharpTurns) * 0.18;

@@ -65,6 +65,19 @@ describe('Spire 2.0 difficulty calibration & data-driven config (Step 3B)', () =
       spireEncounters: { testDelta: true },
     });
     expect(changedEncounters.configHash).not.toBe(base.configHash);
+
+    const changedSpire2Relics = validateGameConfig({
+      gems: gemsRaw,
+      ruleCores: ruleCoresRaw,
+      relics: relicsRaw,
+      enemies: enemiesRaw,
+      maps: mapsRaw,
+      economy: economyRaw,
+      meta: metaRaw,
+      awakenings: awakeningsRaw,
+      spire2Relics: { testDelta: true },
+    });
+    expect(changedSpire2Relics.configHash).not.toBe(base.configHash);
   });
 
   it('keeps A9 clearGold positive and aligned with a9ClearGoldMult', () => {

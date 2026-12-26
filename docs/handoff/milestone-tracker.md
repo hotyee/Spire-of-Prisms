@@ -44,11 +44,12 @@
 | **戰報與迷宮圖一鍵匯出**（插單） | 新增純核心 `formatSpireRunReport`（總覽、遺物、輸出排行、機關／石板、ASCII 六角迷宮圖、`[BOARD_JSON]`）、殿堂自動附存（相容舊存檔）與 3 處複製按鈕（結算／殿堂／局內設定），並刷新受 Step 3A/3B 影響的 4 張核准黃金截圖 | Spec `spire-run-maze-report-export.md`；PR `#160` `4f1819b` | ✅ 完成 | `CONFIG_HASH b8f18716`；CI 5/5 全綠 |
 | **金幣收支平衡與遺物 Bug 修復（經濟 PR-A）**（插單） | 保留黑市不限購與固定重骰；瘦身殺怪／清波／無傷金幣與移除跨 Act `30G`；`slate_alchemy` `+1G` 無上限；`S2R-C11` 移除 `+25G`、`C05/C09` 改 `+8G`、`C10` 退 `+6G`；修復 `S2R-C02`/`S2R-C07` 每層首次上限；黑市遺物 `150G`、石板 `75/65G` | Spec `spire-economy-and-relic-expansion.md`；PR `#161` `b018097` | ✅ 完成 | `CONFIG_HASH 79995b84`；CI 全綠（`66%` / 色差 `1.88%`）；矩陣 A0 `65.6%` / A5 `53.3%` / A10 `24.4%` |
 | **Spire 2.0 遺物池擴充 +12 件（PR-B）**（插單） | 新增 8 件共通遺物（`S2R-C13..C20`）＋補齊 `ember_mortar`（`S2R-E04..E05`）與 `volt_conductor`（`S2R-V04..V05`），6 學派統一 5 件、單局遺物池擴至 25 件（總池 `42→54`） | Spec `spire-economy-and-relic-expansion.md`；PR `#162` `38d777e` | ✅ 完成 | `CONFIG_HASH 79995b84`；CI 全綠（L3 `57%` / `maxRelic 77.45%` / L4 `7/10`） |
-| **乘區統一與白光／光環收斂（M1＋M3）**（插單） | B2（塔面板）＋ B3（遺物／光環）合併單一加算桶、`S2R-C11` 移入 `relicBonus`；`white_prism` 6 異常 `0.70×`；`prism_weaver` 光環 `+12%/+6%`（`S2R-P01` `+18%/+10%`）；保留共享計時器 | Spec `spire-multiplier-unification-m1-m3.md`；分支 `feat/spire-multiplier-m1-m3` | ⏳ 待審（完整 QA） | `CONFIG_HASH 79995b84`；L1–L4 ✅（L3 `47.5%` / `maxRelic 65.38%` / `NBossShare 19.05%` / L4 `5/10`） |
+| **乘區統一與白光／光環收斂（M1＋M3）**（插單） | B2（塔面板）＋ B3（遺物／光環）合併單一加算桶、`S2R-C11` 移入 `relicBonus`；`white_prism` 6 異常 `0.70×`；`prism_weaver` 光環 `+12%/+6%`（`S2R-P01` `+18%/+10%`）；保留共享計時器 | Spec `spire-multiplier-unification-m1-m3.md`；PR `#163` `6ce19af` | ✅ 完成 | `CONFIG_HASH 79995b84`；CI 全綠（L3 `47.5%` / `maxRelic 65.38%` / `NBossShare 19.05%` / L4 `5/10`） |
+| **機制稽核修復與文案對齊（§14.2）**（插單） | 修復 `S2R-B02` 全祭壇石板漏乘 `1.4×`、`S2R-C11` A7+ 嚴格上限 `+6 maxHp`；納入 `spire-v2-relics.json` 進 `CONFIG_HASH`；對齊 `C01`/`C02`/`C07`/`L01`/`E01`/`V01`/`arc_pylon`/`slate_alchemy`/`T03`/`pulsedHexes`/`tinker` 文案與註解；附 §14.1 清理拆 PR 草案 | Spec `spire-audit-14-alignment.md`；分支 `fix/spire-audit-14-alignment` | ⏳ 待審（完整 QA） | `CONFIG_HASH 1746f624`；L1–L4 ✅（L2 `409/409` / L3 `47.5%` strict / L4 `PASS`） |
 | **Spire M8+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
 
 > **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。
-> **平衡鎖定**：PR-A `CONFIG_HASH 79995b84`（`test:balance` A0 `N=200` `66%` / 色差 `1.88%` / `monkey 0%`；矩陣 `N=30/cell`：A0 `65.6%` / A5 `53.3%` / A10 `24.4%`；四階段軌跡：PR #155 `97.5/84.2/72.5%` → PR #156 `93.3/85.8/69.2%` → PR #157 `71.7/60.8/29.2%` → 經濟 PR-A `65.6/53.3/24.4%`）。
+> **平衡鎖定**：`CONFIG_HASH 1746f624`（納入 `spire-v2-relics.json`；`test:balance` A0 `N=200` strict `47.5%`；前版 PR-A `79995b84` 矩陣 `N=30/cell`：A0 `65.6%` / A5 `53.3%` / A10 `24.4%`；四階段軌跡：PR #155 `97.5/84.2/72.5%` → PR #156 `93.3/85.8/69.2%` → PR #157 `71.7/60.8/29.2%` → 經濟 PR-A `65.6/53.3/24.4%`）。
 
 ---
 

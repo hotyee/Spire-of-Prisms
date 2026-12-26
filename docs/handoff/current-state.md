@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-26（目前分支 `feat/spire-multiplier-m1-m3`）
-- **main 最新合併**：`38d777e feat(spire): expand Spire 2.0 relic pool with 12 new relics (PR-B) (#162)`
-- **CONFIG_HASH**：`79995b84`
-- **L2 單元測試檔**：82 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#162 spire、#161 spire、#160 ui、#157 spire、#156 spire、#155 bot
+- **快照時間**：2026-12-26（目前分支 `fix/spire-audit-14-alignment`）
+- **main 最新合併**：`6ce19af feat(spire): unify B2+B3 additive damage bucket and converge white_prism/aura (M1+M3) (#163)`
+- **CONFIG_HASH**：`1746f624`
+- **L2 單元測試檔**：83 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#163 spire、#162 spire、#161 spire、#160 ui、#157 spire、#156 spire
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
@@ -23,18 +23,19 @@
 - **已合併 PR #157（`e76dcaf`）**：第三步-B・Spire 2.0 難度／抽池／經濟／Ascension 資料化校準與 `CONFIG_HASH` 補強（CI 全綠；`CONFIG_HASH b8f18716`；`test:balance` A0 `69%` / 色差 `11.65%`；矩陣 A0 `71.7%` / A5 `60.8%` / A10 `29.2%`）。
 - **已合併 PR #160（`4f1819b`）**：戰報與迷宮圖一鍵匯出（結算／殿堂／局內設定），並更新受 Step 3A/3B 影響的 4 張核准 L5 黃金截圖基線（CI 5/5 全綠）。
 - **已合併 PR #162（`38d777e`）**：遺物擴充 PR-B・新增 12 件 Spire 2.0 遺物（總池 `42→54`、單局非 Boss 可用池 `25` 件，L1–L4 全綠；L3 `57%` / `maxRelic 77.45%` / L4 `7/10`）。
-- **本分支（`feat/spire-multiplier-m1-m3`，乘區統一 M1＋M3，待 Gate 4 完整 QA）**：
-  - **M1 統一加算桶**：抽出 [`getTowerAdditiveDamageBonus`](../../src/core/state.ts)、[`getSchoolChassisDamageMult`](../../src/core/schools.ts)、[`getSchoolRelicDamageBonus`](../../src/core/schools.ts)、[`getTowerUnifiedBaseDamage`](../../src/core/schools.ts)，合併 B2（塔面板）＋ B3（遺物／光環）為單一加算桶 `raw × chassisMult × (1 + panel + relic)`；`S2R-C11` 移入 `dealDamageToEnemy` 加算 `relicBonus`。
-  - **M3 白光與光環收斂**：`white_prism` 全 6 異常強度改為 **`0.70×`**；`prism_weaver` 鄰塔光環改為 `+12% 傷 / +6% 速`（`S2R-P01`：`+18% / +10%`，上限 3 鄰）。
-  - **明確保留**：異常**共享計時器**不變動；M2（炎心爐／導雷樁）與 M4（`S2R-C01`）未動。
-  - [`inspector-panel.ts`](../../src/ui/inspector-panel.ts) 改顯示 `getTowerUnifiedBaseDamage`；[`screens.ts`](../../src/ui/screens.ts)、[`spire2.ts`](../../src/core/spire2.ts)、[`spire-v2-relics.json`](../../src/data/spire-v2-relics.json) 同步文案。
+- **已合併 PR #163（`6ce19af`）**：乘區統一 M1＋M3（B2＋B3 單一加算桶、`S2R-C11` 移入 `relicBonus`、`white_prism` `0.70×`、`prism_weaver` 光環 `+12%/+6%`）。
+- **本分支（`fix/spire-audit-14-alignment`，§14.2 稽核修復與文案對齊，待 Gate 4 完整 QA）**：
+  - 修復 `S2R-B02`（[`getLocalAltarSlateMult`](../../src/core/state.ts) 補乘 `1.4×`，涵蓋全部 6 種祭壇石板）。
+  - 修復 `S2R-C11`（新增可選 `eclipseSpecimenGained` 計數欄位並改呼叫 `applyEclipseSpecimenOnKill`，確保 A0／A7+ 皆嚴格上限 `+6 maxHp`）。
+  - 將 `spire-v2-relics.json`（`SPIRE2_RELICS_DATA`）納入 [`schema.ts`](../../src/data/schema.ts) 的 `CONFIG_HASH` 計算（新 hash **`1746f624`**）。
+  - 對齊文案／註解（零數值膨脹）：`S2R-C01`/`C02`/`C07`/`L01`/`E01`/`V01`、`arc_pylon`、`slate_alchemy`、`S2R-T03`、`pulsedHexes`、`grantFlawlessWaveBonus`、`tinker` 免費重骰說明；並於 [`spire-audit-14-alignment.md`](../specs/spire-audit-14-alignment.md) 附上 §14.1 舊系統清理拆 PR 草案。
 
 ## 下一步唯一行動（Next Single Action）
-- **審核並合併 `feat/spire-multiplier-m1-m3`（完整 QA）**；合併後可由玩家實測最新經濟＋25 遺物池＋M1/M3 乘區手感，再評估是否需要微調 Act 2–3／高 A 難度或補做 M2／M4。
+- **開新對話執行 `independent-qa` 審查並合併 `fix/spire-audit-14-alignment`（完整 QA）**；同時請人類確認 §14.1 清理計畫（PR-Clean-1 事件死碼／PR-Clean-2 舊分支／PR-Clean-3 `maps.json`）要執行哪幾批。
 
 ## 已知風險與基線
-- **現行 `CONFIG_HASH`**：`79995b84`（`spire-v2-relics.json` 未納入 `CONFIG_HASH` 計算，故本分支與 PR #161/#162 相同）。
-- **本分支驗證摘要**：L1 `verify:l1` ✅／L2 `82/82` 檔 `406/406` ✅／L3 A0 `N=200` **`47.5%`**（色差 `14.34%`、`monkey 0%`、**`maxRelicWinRate 65.38%`** @ `S2R-C13`、**`maxNonBossDeathShare 19.05%`** @ `A3-F6`）✅／L4 `PASS`（Heuristic `5/10`、0 crashes／softlocks）✅。
-- **L5 黃金截圖**：本分支有修改 `src/ui/screens.ts` 折光師學派彈窗字樣與 `inspector-panel.ts` 呼叫（無遺物／無石板之 T1/T2 數值不變），CI 會自動執行 `visual`；未經人類核准禁止 `--update-snapshots`。
-- **中長期結構債**：`src/style.css`、`src/core/combat.ts`、`src/render/pixi-renderer.ts` 偏肥大；舊版事件死碼（`spire-events.ts`／`spire2-events.ts`／`spire-v2-events.json`）待後續獨立清理。
+- **現行 `CONFIG_HASH`**：`1746f624`（已納入 `spire-v2-relics.json`）。
+- **本分支驗證摘要**：L1 ✅／L2 `83/83` 檔 `409/409` ✅／L3 A0 `N=200` strict **`47.5%`** ✅／L4 `PASS` ✅／L5 交由 CI。
+- **L5 黃金截圖**：本分支未改動任何 UI 排版或渲染器程式碼；`tinker` 學派長敘述僅顯示於標題頁學派彈層，若影響截圖由 CI 判定，未經人類核准禁止 `--update-snapshots`。
+- **中長期結構債**：`src/style.css`、`src/core/combat.ts`、`src/render/pixi-renderer.ts` 偏肥大；§14.1 舊版事件／資料死碼待人類核准後依 PR-Clean-1~3 清理。
 - **歷史債**：Spire M2–M4（PR #5–#7）未經 Gate 2 Spec 即合併。

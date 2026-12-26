@@ -64,7 +64,7 @@ export const DUAL_SLATE_DEFS: Record<DualSlateId, DualSlateDef> = {
     category: 'path',
     name: '💰 煉金石板',
     towerEffect: null,
-    terrainEffect: '此格或鄰格擊殺 +4G',
+    terrainEffect: '此格或鄰格擊殺 +1G（無每波上限）',
     sculptorAllowed: true,
   },
   slate2_haste: {
@@ -126,7 +126,7 @@ export function getAvailableDualSlatesForSchool(_schoolId: SchoolId): DualSlateD
 
 // --- 2. Merge Refraction Pulse ---
 
-/** Marks all 1-ring adjacent hexes around a merged tower as charged (+30% next wave). */
+/** Records 1-ring adjacent hexes around a merged tower (combat damage bonus not active in current Spire 2.0 balance). */
 export function applyMergeRefractionPulse(state: GameState, center: HexCoord): number {
   if (!state.pulsedHexes) state.pulsedHexes = [];
   const seen = new Set(state.pulsedHexes);

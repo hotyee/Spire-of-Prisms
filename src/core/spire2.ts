@@ -117,7 +117,7 @@ export function resolveRefractionForm(
 export const SPIRE2_FLOORS_PER_ACT = 7;
 export const SPIRE2_MELT_GOLD_PER_GEM = 4;
 
-/** Grants +15G flawless bonus when a Spire 2.0 combat wave ends without losing HP. */
+/** Grants SPIRE2_FLAWLESS_GOLD bonus when a Spire 2.0 combat wave ends without losing HP. */
 export function grantFlawlessWaveBonus(state: GameState): boolean {
   if (state.waveStartHp === undefined || state.hp < state.waveStartHp) return false;
   state.gold += SPIRE2_FLAWLESS_GOLD;

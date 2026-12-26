@@ -52,7 +52,7 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     accent: '#e6c87a',
     shortRule: '標準規則 · 每章多 1 次免費重骰',
     tradeoff: '無負面代價（基準教學）',
-    description: '依循古塔原典的修補匠，擁有完整標準規則與親切輔助，最適合初入折光塔與種子碼基準挑戰。',
+    description: '依循古塔原典的修補匠，擁有完整標準規則與每章額外 +1 免費重骰（開局共 2 次），最適合初入折光塔與種子碼基準挑戰。',
   },
   ember_mortar: {
     id: 'ember_mortar',
@@ -270,7 +270,7 @@ export function applyPrismWeaverRunStartKit(state: GameState): void {
 }
 
 /**
- * M7-A Tinker ('原典修補匠') Act bonus: +1 free reroll per Act.
+ * M7-A Tinker ('原典修補匠') Act bonus: +1 extra free reroll per Act (stacks with baseline 1 from default architect lord -> 2 in Act 1).
  */
 export function applyTinkerActBonus(state: GameState, _isRunStart = false): void {
   if (state.schoolId !== 'tinker') return;
