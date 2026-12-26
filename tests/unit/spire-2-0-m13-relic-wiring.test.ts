@@ -80,7 +80,7 @@ describe('Spire 2.0 M13 Live Relic & Checkpoint Potency Wiring', () => {
     state.towers.push(tR, tY, tB);
     state.map.checkpoints.push(state.path[2]!, state.path[3]!);
 
-    expect(getSchoolTowerDamageMult(state, tR)).toBeCloseTo(1.16 * 1.12, 4);
+    expect(getSchoolTowerDamageMult(state, tR)).toBeCloseTo(1 + 0.16 + 0.12, 4);
   });
 
   it('applies S2R-T02 (+6G melt bonus) in confirmBuildTower', () => {

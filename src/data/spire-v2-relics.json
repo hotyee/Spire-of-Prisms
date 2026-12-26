@@ -51,7 +51,7 @@
     { "id": "S2R-S04", "name": "禁療失衡", "pool": "school", "schoolId": "sculptor", "description": "「空間失衡」對 Boss 與菁英額外附帶 3s 禁療" },
     { "id": "S2R-S05", "name": "匠心重鑄", "pool": "school", "schoolId": "sculptor", "description": "刻紋師額外石板選牌由 3 選 1 升級為 4 選 1" },
 
-    { "id": "S2R-P01", "name": "調色盤稜鏡", "pool": "school", "schoolId": "prism_weaver", "description": "混色塔周圍 1 環折射光環提升至 +28% 傷害與 +16% 攻速" },
+    { "id": "S2R-P01", "name": "調色盤稜鏡", "pool": "school", "schoolId": "prism_weaver", "description": "混色塔周圍 1 環折射光環提升至 +18% 傷害與 +10% 攻速" },
     { "id": "S2R-P02", "name": "白光聚焦鏡", "pool": "school", "schoolId": "prism_weaver", "description": "白光稜鏡塔（三色齊聚）使周圍 1 環所有塔額外 +1 射程" },
     { "id": "S2R-P03", "name": "三色共鳴陣", "pool": "school", "schoolId": "prism_weaver", "description": "場上同時存在 ≥ 2 種不同折光次色／白光時，全場塔傷害 +22%" },
     { "id": "S2R-P04", "name": "流動鑲嵌鉗", "pool": "school", "schoolId": "prism_weaver", "description": "折光型態（橙／綠／紫／白）狀態效果再 +25%" },

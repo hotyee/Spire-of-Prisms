@@ -6,8 +6,10 @@ import {
   expandSpireBoardToAct,
   getSchoolTowerDamageMult,
   getSelectableSpireNodeIds,
+  getTowerUnifiedBaseDamage,
   selectSpireNode,
 } from '../../src/core/simulation';
+import { GEM_SPECS } from '../../src/core/data';
 import { dealDamageToEnemy, spawnEnemy } from '../../src/core/combat';
 import { stepCombatTick } from '../../src/core/waves';
 import { hexKey } from '../../src/core/hex';
@@ -65,8 +67,11 @@ describe('Spire M7-D1: End-to-end 4-school wiring', () => {
 
     const e1 = spawnEnemy(s, 'GRUNT', 1000);
     const e2 = spawnEnemy(s, 'GRUNT', 1000);
-    expect(dealDamageToEnemy(s, e1, 100, { sourceTower: blue, isTrueDamage: true, critChance: 0 })).toBe(100);
-    expect(dealDamageToEnemy(s, e2, 100, { sourceTower: red, isTrueDamage: true, critChance: 0 })).toBe(75);
+    const blueBase = getTowerUnifiedBaseDamage(s, blue);
+    const redBase = getTowerUnifiedBaseDamage(s, red);
+    expect(dealDamageToEnemy(s, e1, blueBase, { sourceTower: blue, isTrueDamage: true, critChance: 0 })).toBeCloseTo(blueBase, 4);
+    expect(dealDamageToEnemy(s, e2, redBase, { sourceTower: red, isTrueDamage: true, critChance: 0 })).toBeCloseTo(redBase, 4);
+    expect(redBase / blueBase).toBeCloseTo((GEM_SPECS.red.baseDamage[1]! * 0.75) / GEM_SPECS.blue.baseDamage[1]!, 4);
 
     const prismsBefore = s.spire!.terraformHand.filter((card) => card.kind === 'ancient_prism').length;
     expect(expandSpireBoardToAct(s, 2, 'ring')).toBe(true);

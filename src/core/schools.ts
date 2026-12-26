@@ -1,7 +1,8 @@
+import { GEM_SPECS } from './data';
 import { findFullPath, hexKey } from './hex';
 import { getSundialAltarSlateMult } from './spire2-relics';
 import { createTerraformCard, generateTerraformChoices } from './terraform';
-import { getActiveWarpPair, pushSound, recomputePath, withRng } from './state';
+import { getActiveWarpPair, getTowerAdditiveDamageBonus, pushSound, recomputePath, withRng } from './state';
 import type { Enemy, GameState, HexCoord, SchoolId, Tower } from './types';
 
 export interface SchoolDef {
@@ -85,7 +86,7 @@ export const SCHOOL_DEFS: Record<SchoolId, SchoolDef> = {
     name: '折光調色師',
     icon: '🎨',
     accent: '#f472b6',
-    shortRule: '跨色混色塔向周圍 1 環釋放折射光環（+18% 傷／+10% 速）＋折光狀態 +25%',
+    shortRule: '跨色混色塔向周圍 1 環釋放折射光環（+12% 傷／+6% 速）＋折光狀態 +25%',
     tradeoff: '純單色塔（無跨色鑲嵌）傷害降為 80%',
     description: '精研三原色折射的調色師：開局自帶 2 顆異色原晶，透過自由調色與混色變身，讓相鄰塔彼此增幅成萬華光陣。',
   },
@@ -142,25 +143,36 @@ export function getActiveSchoolId(state: GameState): SchoolId {
   return state.schoolId ? normalizeSchoolId(state.schoolId) : normalizeSchoolId(state.runConfig.lordId);
 }
 
-/** Damage multiplier for a tower based on active SchoolId and Spire 2.0 relics. */
-export function getSchoolTowerDamageMult(state: GameState, tower: Tower): number {
-  let mult = 1;
+/** Structural chassis multiplier from the active School (off-color tradeoff or Sculptor penalty). */
+export function getSchoolChassisDamageMult(state: GameState, tower: Tower): number {
   if (state.schoolId === 'ember_mortar' && tower.color !== 'red') {
-    mult = EMBER_MORTAR_NON_RED_MULT;
-  } else if (state.schoolId === 'volt_conductor' && tower.color !== 'yellow') {
-    mult = VOLT_CONDUCTOR_NON_YELLOW_MULT;
-  } else if (state.schoolId === 'prism_lens' && tower.color !== 'blue') {
-    mult = PRISM_LENS_NON_BLUE_MULT;
-  } else if (state.schoolId === 'sculptor') {
-    mult = SCULPTOR_TOWER_DAMAGE_MULT;
+    return EMBER_MORTAR_NON_RED_MULT;
   }
+  if (state.schoolId === 'volt_conductor' && tower.color !== 'yellow') {
+    return VOLT_CONDUCTOR_NON_YELLOW_MULT;
+  }
+  if (state.schoolId === 'prism_lens' && tower.color !== 'blue') {
+    return PRISM_LENS_NON_BLUE_MULT;
+  }
+  if (state.schoolId === 'sculptor') {
+    return SCULPTOR_TOWER_DAMAGE_MULT;
+  }
+  if (state.schoolId === 'prism_weaver' && !isTowerCrossColorRefracted(tower)) {
+    return 0.8;
+  }
+  return 1;
+}
+
+/** Sums school/global additive relic & aura damage bonuses (unified with B2 tower panel bonuses). */
+export function getSchoolRelicDamageBonus(state: GameState, tower: Tower): number {
+  let bonus = 0;
   if (state.relics.includes('S2R-T01') && state.map.checkpoints.length > 0) {
-    mult *= 1 + state.map.checkpoints.length * 0.08;
+    bonus += state.map.checkpoints.length * 0.08;
   }
   if (state.relics.includes('S2R-T04')) {
     const colors = new Set(state.towers.map((t) => t.color));
     if (colors.has('red') && colors.has('yellow') && colors.has('blue')) {
-      mult *= 1.12;
+      bonus += 0.12;
     }
   }
   if (state.relics.includes('S2R-T05')) {
@@ -172,27 +184,24 @@ export function getSchoolTowerDamageMult(state: GameState, tower: Tower): number
       const dist = (Math.abs(dq) + Math.abs(dq + dr) + Math.abs(dr)) / 2;
       if (dist === 1) adjHigh++;
     }
-    if (adjHigh > 0) mult *= 1 + adjHigh * 0.1;
+    if (adjHigh > 0) bonus += adjHigh * 0.1;
   }
   if (state.relics.includes('S2R-C03')) {
     const pathTiers = Math.min(4, Math.floor(state.path.length / 15));
-    if (pathTiers > 0) mult *= 1 + pathTiers * 0.06;
+    if (pathTiers > 0) bonus += pathTiers * 0.06;
   }
   if (state.relics.includes('S2R-C05')) {
     const goldTiers = Math.min(4, Math.floor(state.gold / 50));
-    if (goldTiers > 0) mult *= 1 + goldTiers * 0.04;
+    if (goldTiers > 0) bonus += goldTiers * 0.04;
   }
   if (state.relics.includes('S2R-B04')) {
-    mult *= 1.2;
+    bonus += 0.2;
   }
   if (state.schoolId === 'prism_weaver') {
-    if (!isTowerCrossColorRefracted(tower)) {
-      mult *= 0.8;
-    }
     const adjRefracted = getPrismWeaverNeighborRefractCount(state, tower);
     if (adjRefracted > 0) {
-      const perStack = state.relics.includes('S2R-P01') ? 0.28 : 0.18;
-      mult *= 1 + adjRefracted * perStack;
+      const perStack = state.relics.includes('S2R-P01') ? 0.18 : 0.12;
+      bonus += adjRefracted * perStack;
     }
     if (state.relics.includes('S2R-P03')) {
       const distinctForms = new Set<string>();
@@ -203,11 +212,27 @@ export function getSchoolTowerDamageMult(state: GameState, tower: Tower): number
         }
       }
       if (distinctForms.size >= 2) {
-        mult *= 1.22;
+        bonus += 0.22;
       }
     }
   }
-  return mult;
+  return bonus;
+}
+
+/** Damage multiplier for a tower based on active SchoolId and Spire 2.0 relics (additive relic bucket). */
+export function getSchoolTowerDamageMult(state: GameState, tower: Tower): number {
+  return getSchoolChassisDamageMult(state, tower) * Math.max(0.1, 1 + getSchoolRelicDamageBonus(state, tower));
+}
+
+/**
+ * M1 Unified base damage: chassis * overcharge * schoolChassisMult * (1 + towerPanelBonus + schoolRelicBonus).
+ * Eliminates B2 * B3 compounding across relics, slates, purity, and auras.
+ */
+export function getTowerUnifiedBaseDamage(state: GameState, tower: Tower): number {
+  const raw = GEM_SPECS[tower.color].baseDamage[tower.tier - 1]! * Math.pow(2, tower.overcharge);
+  const chassisMult = getSchoolChassisDamageMult(state, tower);
+  const totalAdditive = getTowerAdditiveDamageBonus(tower, state) + getSchoolRelicDamageBonus(state, tower);
+  return raw * chassisMult * Math.max(0.1, 1 + totalAdditive);
 }
 
 /** True when a tower has at least one socketed primary gem of a color different from its own. */
