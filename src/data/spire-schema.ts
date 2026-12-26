@@ -63,6 +63,7 @@ export const SpireWaveScalingSchema = z.object({
   baseHp: z.number().positive(),
   hpExp: z.number().gt(1),
   actHpMult: z.tuple([z.number().positive(), z.number().positive(), z.number().positive()]),
+  combatHpMult: z.number().positive().optional(),
   eliteHpMult: z.number().positive(),
   bossHpMult: z.number().positive(),
 });

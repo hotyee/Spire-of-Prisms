@@ -431,7 +431,7 @@ function buildSpireWaveDef(
   const secondaries = archetypes.slice(1);
   const baseCount = kind === 'elite' ? 12 + act * 2 : 12 + Math.floor(floor * 0.8) + (act - 1) * 2;
   const primaryTotal = primary === 'SWARM' ? baseCount + 6 : baseCount;
-  const unitHp = Math.round(baseHp * (kind === 'elite' ? ws.eliteHpMult : 1.0));
+  const unitHp = Math.round(baseHp * (kind === 'elite' ? ws.eliteHpMult : (ws.combatHpMult ?? 1.0)));
   const primaryHp = primary === 'SWARM' ? Math.round(unitHp * 0.55) : unitHp;
   const groups: WaveDef['groups'] = [];
 

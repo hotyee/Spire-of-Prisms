@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-26（目前分支 `HEAD`）
-- **main 最新合併**：`d2ac23a chore(render,data): extract board-geometry and remove dead spire.json events (P3.1+P3.2) (#169)`
-- **CONFIG_HASH**：`3c30e005`
+- **快照時間**：2026-12-26（目前分支 `balance/increase-normal-floor-difficulty`）
+- **main 最新合併**：`7f8582d balance(spire): tune red/blue attackSpeed for color parity (P0) (#170)`
+- **CONFIG_HASH**：`548e3946`
 - **L2 單元測試檔**：76 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#169 render,data、#168 spire、#167 spire、#166 spire、#165 spire、#164 spire
+- **最近合併 PR**：#170 spire、#169 render,data、#168 spire、#167 spire、#166 spire、#165 spire
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
@@ -24,16 +24,18 @@
 - **已合併 PR #160（`4f1819b`）**：戰報與迷宮圖一鍵匯出（結算／殿堂／局內設定），並更新受 Step 3A/3B 影響的 4 張核准 L5 黃金截圖基線（CI 5/5 全綠）。
 - **已合併 PR #162（`38d777e`）**：遺物擴充 PR-B・新增 12 件 Spire 2.0 遺物（總池 `42→54`、單局非 Boss 可用池 `25` 件，L1–L4 全綠；L3 `57%` / `maxRelic 77.45%` / L4 `7/10`）。
 - **已合併 PR #163（`6ce19af`）**：乘區統一 M1＋M3（B2＋B3 單一加算桶、`S2R-C11` 移入 `relicBonus`、`white_prism` `0.70×`、`prism_weaver` 光環 `+12%/+6%`）。
-- **已合併 PR #164–#169（`a588d1a`～`d2ac23a`）**：§14.2 機制稽核修復、PR-Clean-1～3、取消 600 行 PR 軟上限、全部舊 `AW-*`／`RC-*`／`RL-*` 執行期 hooks 與舊 JSON 清理，以及 P3.1（`board-geometry.ts`）＋P3.2（移除死 `spire.json` `events`）皆已合併至 `main`。
-- **本分支（`balance/p0-blue-buff-and-curve`，P0 紅／藍攻速微調）**：
-  - 僅調整 `src/data/gems.json`：`blue.attackSpeed: 0.90 → 1.00`、`red.attackSpeed: 0.65 → 0.60`（嚴守 `yellow 1.25 > blue 1.00 > red 0.60` 與 `red > blue > yellow` `baseDamage` 不變量）。
-  - 人類決策：**保留 Boss 漏怪即死規則**，下一步改以「提升一般關卡難度」增加中前段漏血與險勝感。
+- **已合併 PR #164–#170（`a588d1a`～`7f8582d`）**：§14.2 機制稽核修復、PR-Clean-1～3、取消 600 行 PR 軟上限、全部舊 `AW-*`／`RC-*`／`RL-*` 執行期 hooks 與舊 JSON 清理、P3.1（`board-geometry.ts`）＋P3.2（移除死 `spire.json` `events`），以及 P0 紅／藍攻速對齊（`blue 1.00 / red 0.60`，`CONFIG_HASH 3c30e005`）皆已合併至 `main`。
+- **本分支（`balance/increase-normal-floor-difficulty`，一般關卡難度提升）**：
+  - **保留** `src/core/waves.ts:1436-1437` Boss 漏怪即死規則（依人類明確決策不修改）。
+  - `src/data/spire-schema.ts`／`src/core/spire.ts` 新增可選 `waveScaling.combatHpMult`（僅套用 `kind === 'combat'`，菁英／Boss／Boss 護衛皆不變）；`src/data/spire.json` 設 `1.35`（`seed=42` 普通／菁英總血量比 `0.32–0.57 → 0.43–0.77`）。
+  - 新增單元測試 `tests/unit/spire-curve-and-status-cleanup.test.ts` 驗證 `combatHpMult` 僅套用普通戰而不影響菁英／Boss。
 
 ## 下一步唯一行動（Next Single Action）
-- **合併本 PR 後，接續調整「一般關卡難度」獨立 PR**（保留 Boss 漏怪即死，提升普通層壓力讓玩家進入 Boss 前會有真實戰損）。
+- **審閱並確認本 PR（`combatHpMult: 1.35`）**：若希望進一步讓「獲勝局也真實漏血」（而非僅拉近普通／菁英差距），需另開設計 PR 討論調整 `eliteHpMult`／`bossHpMult` 比例、`SPIRE2_STARTING_HP`、`S2R-C11` maxHp 上限或普通戰移速／怪量。
 
 ## 已知風險與基線
-- **現行 `CONFIG_HASH`**：`3c30e005`（`main` `d2ac23a` + `gems.json` 攻速微調）。
-- **本分支驗證摘要**：L1 ✅ ／ L2 `76/76` 檔 `351/351` ✅ ／ L3 A0 `N=200` `45.5%`（`spread 13.07%`、`maxNonBossDeath 16.51%`、`maxRelic 63.46%`、`avgHpOnWin 17.93`、`monkey 0%`）✅ ／ L4 `PASS`（`5/10` 勝、`0` crash/`0` softlocks）✅ ／ L5 交由 CI。
-- **A0/A5 矩陣對比（N=30, seed=42，11/12 格）**：`A0 ember_mortar 60.0→56.7%`、`A0 prism_lens 30.0→33.3%`（差距 `30pt→23.4pt`）；`A5 prism_lens 16.7→23.3%`（`+6.6%`）；`A0 volt_conductor 50.0→53.3%`、`tinker 50.0→50.0%`。
+- **現行 `CONFIG_HASH`**：`548e3946`（`main` `7f8582d` + `spire.json` `combatHpMult: 1.35`）。
+- **本分支驗證摘要**：L1 ✅ ／ L2 `76/76` 檔 `352/352` ✅ ／ L3 A0 `N=200` `44.5%`（`spread 13.45%`、`maxNonBossDeath 16.22%`、`maxRelic 62.5%`、`avgHpOnWin 17.96`、`monkey 0%`；`A3-F1: 0→1`、`A3-F4: 0→2`、`A3-F7: 22→18`）✅ ／ L4 `PASS`（`5/10` 勝、`0` crash/`0` softlocks）✅ ／ L5 交由 CI。
+- **結構性發現（為何 `avgHpOnWin` 仍達 `17.96`）**：① `SPIRE2_STARTING_HP = 15`，`S2R-C11` 可將 `maxHp` 疊至 `21`，且獲勝局幾乎 0 漏怪（`N=40` 掃描 `1.00/1.25/1.45` 皆 `avgLeaksWin = 0.00`、`1.65` 才 `0.16`）；② Heuristic Bot 只要 ≥3 塔且血量 >45% 必選菁英（`72 > 50`），因此能通關菁英與 Boss 的流派對純普通層具壓倒優勢。
+- **`--strict` 備註**：PR #170 基線已為 `winRatePct 45.5%` / `spread 13.07%`（strict 上限 `12%`）；本分支為 `44.5%` / `13.45%`（略低於 `minWin 45%` 門檻 0.5pt，CI 跑非 strict `test:balance` 會過）。
 - **歷史債**：Spire M2–M4（PR #5–#7）未經 Gate 2 Spec 即合併。

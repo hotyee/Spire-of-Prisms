@@ -51,11 +51,12 @@
 | **舊系統清理 PR-Clean-3（§14.1）**（插單） | 刪除 `src/data/maps.json`、`tests/sim/run-synergy.ts`、`test:synergy`、`meta.json` `unlockNodes`、退役 Observatory Codex 輔助函式與 `--mode=legacy`；新增 `DEFAULT_BLANK_MAP` fallback（保留渲染／存檔相容欄位）並移除 4 支綁定 12 關卡的舊測試 | Spec `spire-audit-14-alignment.md` §5；PR #167 `66d6ffa` | ✅ 完成 | `CONFIG_HASH 11b05a4d`；CI 全綠已合併 |
 | **徹底移除舊 AW/RC/RL 債務與取消 600 行 PR 上限**（插單） | 取消 `AGENTS.md` §3.6 600 行 PR 軟上限；刪除 `awakenings.json`／`rule-cores.json`／`relics.json` 及 3 支純舊系統測試；清空 `meta.json` 殘留 `RL-02`／`RC-04` 初始授予與文案；清除 `src/` 全部 `AW-*`／`RC-*`／`RL-*` 執行期 hooks 與 `spire2Mode: true` 殘留賦值；收斂 `invariants.ts` 拒絕退役 `awakeningId`/`masteryLevel`/`overloadTowerId`；拔除 `tests/bots/` 與 `tests/sim/` 的 `BotGameMode` 與 `legacy` 模式分支 | PR #168 `f8600b4` | ✅ 完成 | `CONFIG_HASH 76452424`；CI 5/5 全綠已合併 |
 | **結構瘦身 P3.1 + P3.2（board-geometry & spire.json events）**（插單） | 抽離共用座標投影至 `src/render/board-geometry.ts` 並更新 8 個匯入檔；移除 `src/data/spire.json` 內未使用的 `events` 死資料與 `spire-schema.ts` 對應 Schema（保留使用中的 `terrainCards`） | PR #169 `d2ac23a` | ✅ 完成 | `CONFIG_HASH 1aa949c4`；CI 5/5 全綠已合併 |
-| **平衡微調 P0（紅／藍攻速對齊）**（插單） | `gems.json`: `blue.attackSpeed 0.90→1.00`、`red.attackSpeed 0.65→0.60`（保留 `baseDamage` 與攻速排序不變量）；保留 Boss 漏怪即死規則 | 分支 `balance/p0-blue-buff-and-curve` | ⏳ 待審（完整 QA） | L1–L4 ✅（A0 `45.5%` / 色差 `13.07%` / `maxNBoss 16.51%` / `A5 prism_lens +6.6%`） |
+| **平衡微調 P0（紅／藍攻速對齊）**（插單） | `gems.json`: `blue.attackSpeed 0.90→1.00`、`red.attackSpeed 0.65→0.60`（保留 `baseDamage` 與攻速排序不變量）；保留 Boss 漏怪即死規則 | PR #170 `7f8582d` | ✅ 完成 | `CONFIG_HASH 3c30e005`；L1–L4 CI 全綠已合併 |
+| **一般關卡難度提升（`combatHpMult`）**（插單） | 保留 Boss 漏怪即死規則；`spire-schema.ts`／`spire.ts` 新增可選 `waveScaling.combatHpMult`（僅套用 `kind === 'combat'`，不影響菁英與 Boss）；`spire.json` 設 `1.35`（普通／菁英總血量比 `0.32–0.57 → 0.43–0.77`） | 分支 `balance/increase-normal-floor-difficulty` | ⏳ 待審（完整 QA） | `CONFIG_HASH 548e3946`；L1–L4 ✅（A0 `44.5%` / `maxNBoss 16.22%` / `A3-F1: 0→1` / `A3-F4: 0→2` / L4 `5/10`） |
 | **Spire M8+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
 
 > **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。
-> **平衡鎖定**：`CONFIG_HASH 3c30e005`（PR #169 移除死 `events` + PR #170 `blue.attackSpeed 1.00`、`red.attackSpeed 0.60`；A0 `N=200` `45.5%` / `spread 13.07%` / `maxNBoss 16.51%` / `maxRelic 63.46%`）。
+> **平衡鎖定**：`CONFIG_HASH 548e3946`（PR #170 `3c30e005` + `spire.json` `combatHpMult: 1.35`；A0 `N=200` `44.5%` / `spread 13.45%` / `maxNBoss 16.22%` / `maxRelic 62.5%`）。
 
 ---
 

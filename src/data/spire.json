@@ -241,6 +241,7 @@
       1.18,
       1.48
     ],
+    "combatHpMult": 1.35,
     "eliteHpMult": 1.66,
     "bossHpMult": 10.6
   },
