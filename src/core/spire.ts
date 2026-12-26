@@ -1005,7 +1005,150 @@ export function leaveSpireShop(state: GameState): boolean {
 }
 
 /**
+ * Deterministic Spire 2.0 Endless Mode wave generator (waveNumber > SPIRE_DATA.endless.baseFloor).
+ * Anchors HP directly to Act 3 Boss baseline (`waveScaling`) so Endless F1 (W22) is strictly tougher
+ * than Act 3 tail floors, rotating across all 9 Spire Bosses every `bossInterval` (3) floors.
+ */
+export function buildSpireEndlessWaveDef(waveNumber: number, _seed: number, ascension: number): WaveDef {
+  const ws = SPIRE_DATA.waveScaling;
+  const ec = SPIRE_DATA.endless;
+  const ascGoldMult = ascension >= 9 ? SPIRE_DATA.ascensionTuning.a9ClearGoldMult : 1.0;
+  const endlessFloor = Math.max(1, waveNumber - ec.baseFloor);
+  const act3BaseHp = Math.round(ws.baseHp * Math.pow(ws.hpExp, ec.baseFloor - 1) * ws.actHpMult[2]);
+  const scale = Math.pow(ec.hpGrowthPerFloor, endlessFloor);
+  const scaledBaseHp = Math.round(act3BaseHp * scale);
+  const isBoss = endlessFloor % ec.bossInterval === 0;
+  const isElite = !isBoss && endlessFloor % 2 === 0;
+  const clearGold = Math.max(
+    1,
+    Math.round(
+      (ec.clearGoldBase + endlessFloor * ec.clearGoldPerFloor + (isBoss ? ec.clearGoldBossBonus : 0)) *
+        ascGoldMult,
+    ),
+  );
+
+  if (isBoss) {
+    const allBosses = [...ACT_BOSS_POOLS[3], ...ACT_BOSS_POOLS[2], ...ACT_BOSS_POOLS[1]];
+    const bossCycle = Math.floor(endlessFloor / ec.bossInterval - 1) % allBosses.length;
+    const bossMeta = allBosses[bossCycle]!;
+    const bossHp = Math.round(scaledBaseHp * ws.bossHpMult);
+    const escortCount = bossMeta.escort === 'SWARM' ? 14 : 8;
+    const escortHp = Math.round(scaledBaseHp * (bossMeta.escort === 'SWARM' ? 0.65 : 1.15));
+    return {
+      waveNumber,
+      title: `無盡 #${endlessFloor} · ${bossMeta.name}`,
+      summaryTag: `♾ 無盡首領 · ${bossMeta.phaseHint}`,
+      isElite: true,
+      isBoss: true,
+      clearGold,
+      groups: [
+        { archetype: 'HERALD', count: 2, interval: 0.9, delay: 0.3, hpPerUnit: Math.round(scaledBaseHp * 1.9) },
+        {
+          archetype: bossMeta.escort,
+          count: escortCount,
+          interval: bossMeta.escort === 'SWARM' ? 0.38 : 0.72,
+          delay: 0.8,
+          hpPerUnit: escortHp,
+        },
+        { archetype: bossMeta.archetype, count: 1, interval: 1.0, delay: 2.2, hpPerUnit: bossHp },
+      ],
+    };
+  }
+
+  const unitHp = Math.round(scaledBaseHp * ws.eliteHpMult * 0.9);
+  const pattern = (endlessFloor - 1) % 4;
+  if (pattern === 0) {
+    const count = 18 + Math.min(14, Math.floor(endlessFloor * 1.2));
+    return {
+      waveNumber,
+      title: `無盡 #${endlessFloor} · 無相詠殼陣`,
+      summaryTag: `♾ 無盡第 ${endlessFloor} 層 · 霸體＋詠唱＋突擊`,
+      isElite,
+      isBoss: false,
+      clearGold,
+      groups: [
+        { archetype: 'UNSTOPPABLE', count: Math.ceil(count * 0.5), interval: 0.58, delay: 0.3, hpPerUnit: unitHp },
+        { archetype: 'CHARGER', count: Math.ceil(count * 0.5), interval: 0.42, delay: 1.2, hpPerUnit: Math.round(unitHp * 0.85) },
+        { archetype: 'CHANTER', count: 2, interval: 1.2, delay: 1.0, hpPerUnit: Math.round(unitHp * 1.1) },
+      ],
+    };
+  }
+  if (pattern === 1) {
+    const count = 18 + Math.min(14, Math.floor(endlessFloor * 1.2));
+    return {
+      waveNumber,
+      title: `無盡 #${endlessFloor} · 稜殼干擾潮`,
+      summaryTag: `♾ 無盡第 ${endlessFloor} 層 · 稜殼＋干擾＋分裂`,
+      isElite,
+      isBoss: false,
+      clearGold,
+      groups: [
+        { archetype: 'PRISM_SHELL', count: Math.ceil(count * 0.45), interval: 0.58, delay: 0.3, hpPerUnit: Math.round(unitHp * 1.05) },
+        { archetype: 'SPLITTER', count: Math.ceil(count * 0.55), interval: 0.48, delay: 1.0, hpPerUnit: Math.round(unitHp * 0.9) },
+        { archetype: 'JAMMER', count: 2, interval: 1.1, delay: 1.4, hpPerUnit: Math.round(unitHp * 1.05) },
+      ],
+    };
+  }
+  if (pattern === 2) {
+    const count = 20 + Math.min(16, Math.floor(endlessFloor * 1.4));
+    return {
+      waveNumber,
+      title: `無盡 #${endlessFloor} · 狂戰相位團`,
+      summaryTag: `♾ 無盡第 ${endlessFloor} 層 · 狂戰＋相位＋護盾`,
+      isElite,
+      isBoss: false,
+      clearGold,
+      groups: [
+        { archetype: 'BERSERKER', count: Math.ceil(count * 0.4), interval: 0.5, delay: 0.3, hpPerUnit: unitHp },
+        { archetype: 'PHASER', count: Math.ceil(count * 0.35), interval: 0.45, delay: 1.1, hpPerUnit: Math.round(unitHp * 0.85) },
+        { archetype: 'AEGIS', count: Math.ceil(count * 0.25), interval: 0.62, delay: 1.6, hpPerUnit: Math.round(unitHp * 1.1) },
+      ],
+    };
+  }
+  const swarmCount = 26 + Math.min(20, endlessFloor * 2);
+  return {
+    waveNumber,
+    title: `無盡 #${endlessFloor} · 萬象洪流`,
+    summaryTag: `♾ 無盡第 ${endlessFloor} 層 · 蟲海＋重裝＋織補＋領主`,
+    isElite,
+    isBoss: false,
+    clearGold,
+    groups: [
+      { archetype: 'SWARM', count: swarmCount, interval: 0.24, delay: 0.3, hpPerUnit: Math.round(unitHp * 0.55) },
+      { archetype: 'JUGGER', count: 8, interval: 0.72, delay: 1.2, hpPerUnit: Math.round(unitHp * 1.25) },
+      { archetype: 'HEALER', count: 3, interval: 1.1, delay: 1.6, hpPerUnit: Math.round(unitHp * 0.95) },
+      { archetype: 'HERALD', count: 2, interval: 1.0, delay: 2.0, hpPerUnit: Math.round(scaledBaseHp * 1.95) },
+    ],
+  };
+}
+
+/** Resets per-floor counters and enters PLACE_5 for the current Spire 2.0 Endless floor (`state.wave`). */
+export function prepareSpireEndlessFloor(state: GameState): void {
+  const sp = state.spire;
+  if (!sp) return;
+  sp.activeAffixes = [];
+  state.rerollsThisWave = 0;
+  state.candidates = [];
+  state.selectedCandidateIndex = null;
+  const crownGold = getCrownFloorStartGold(state);
+  if (crownGold > 0) state.gold += crownGold;
+  state.prismWeaverShiftsThisWave = 0;
+  state.prismWeaverShiftTowerIdsThisWave = [];
+  state.demolishesThisFloor = 0;
+  state.meltsThisFloor = 0;
+  state.extractsThisFloor = 0;
+  state.nearGateRefundsThisFloor = 0;
+  state.drawsRemainingThisWave = 1 + sp.bonusDraws;
+  sp.bonusDraws = 0;
+  if (isSculptorMode(state) && (sp.endlessFloorsCleared ?? 0) > 0 && (sp.endlessFloorsCleared ?? 0) % 2 === 0) {
+    drawSculptorCardChoices(state, 3);
+  }
+  state.phase = 'PLACE_5';
+}
+
+/**
  * Called by waves.ts when a combat wave finishes in Spire mode:
+ * - Endless Mode -> advances to next endless floor (or opens Boss relic+shop reward every bossInterval floors)
  * - Boss of Act 1/2 -> draws 3 expansion options (player chooses after the Boss relic draft)
  * - Boss of Act 3 -> VICTORY
  * - Normal / Elite -> grants node bonus reward or opens Elite relic draft, then returns to SPIRE_MAP
@@ -1030,6 +1173,19 @@ export function handleSpireWaveClear(
   const interest = getGoldenWeightInterest(state);
   if (interest > 0) state.gold += interest;
   applyShattererOathOnWaveClear(state);
+
+  if (state.endlessMode) {
+    sp.endlessFloorsCleared = (sp.endlessFloorsCleared ?? 0) + 1;
+    const clearedDef = buildSpireEndlessWaveDef(state.wave, state.seed, state.runConfig.ascension);
+    if (clearedDef.isBoss && onOpenReward) {
+      onOpenReward(state, 'elite');
+      return;
+    }
+    state.wave++;
+    prepareSpireEndlessFloor(state);
+    pushSound(state, clearedDef.isBoss ? 'victory' : 'wave_clear');
+    return;
+  }
 
   if (activeNode?.kind === 'boss') {
     if (sp.act < 3) {

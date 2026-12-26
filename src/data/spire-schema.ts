@@ -89,6 +89,18 @@ export const SpireAscensionTuningSchema = z.object({
   a10HpMult: z.number().positive(),
 });
 
+export const SpireEndlessConfigSchema = z.object({
+  baseFloor: z.number().int().positive(),
+  hpGrowthPerFloor: z.number().gt(1),
+  armorPerFloor: z.number().int().nonnegative(),
+  bossInterval: z.number().int().positive(),
+  entryGoldBonus: z.number().int().nonnegative(),
+  entryHealAmount: z.number().int().nonnegative(),
+  clearGoldBase: z.number().int().nonnegative(),
+  clearGoldPerFloor: z.number().int().nonnegative(),
+  clearGoldBossBonus: z.number().int().nonnegative(),
+});
+
 export const SpireDataSchema = z.object({
   expansionShapes: z.array(SpireExpansionShapeSchema).length(9),
   runicSlates: z.record(z.string(), RunicSlateMetaSchema),
@@ -101,6 +113,7 @@ export const SpireDataSchema = z.object({
   waveScaling: SpireWaveScalingSchema,
   spire2Economy: Spire2EconomySchema,
   ascensionTuning: SpireAscensionTuningSchema,
+  endless: SpireEndlessConfigSchema,
 });
 
 export type SpireExpansionShapeData = z.infer<typeof SpireExpansionShapeSchema>;
@@ -110,6 +123,7 @@ export type Spire2PoolLevelData = z.infer<typeof Spire2PoolLevelSchema>;
 export type SpireWaveScalingData = z.infer<typeof SpireWaveScalingSchema>;
 export type Spire2EconomyData = z.infer<typeof Spire2EconomySchema>;
 export type SpireAscensionTuningData = z.infer<typeof SpireAscensionTuningSchema>;
+export type SpireEndlessConfigData = z.infer<typeof SpireEndlessConfigSchema>;
 
 export interface ValidatedSpireData {
   expansionShapes: SpireExpansionShapeData[];
@@ -119,6 +133,7 @@ export interface ValidatedSpireData {
   waveScaling: SpireWaveScalingData;
   spire2Economy: Spire2EconomyData;
   ascensionTuning: SpireAscensionTuningData;
+  endless: SpireEndlessConfigData;
 }
 
 const parsed = SpireDataSchema.parse(rawSpireData);
@@ -134,4 +149,5 @@ export const SPIRE_DATA: ValidatedSpireData = {
   waveScaling: parsed.waveScaling,
   spire2Economy: parsed.spire2Economy,
   ascensionTuning: parsed.ascensionTuning,
+  endless: parsed.endless,
 };

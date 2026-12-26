@@ -271,5 +271,16 @@
     "a8BossArmorBonus": 20,
     "a9ClearGoldMult": 0.85,
     "a10HpMult": 1.22
+  },
+  "endless": {
+    "baseFloor": 21,
+    "hpGrowthPerFloor": 1.28,
+    "armorPerFloor": 4,
+    "bossInterval": 3,
+    "entryGoldBonus": 80,
+    "entryHealAmount": 5,
+    "clearGoldBase": 45,
+    "clearGoldPerFloor": 10,
+    "clearGoldBossBonus": 40
   }
 }

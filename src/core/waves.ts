@@ -1,5 +1,5 @@
 import { markSpatialImbalance } from './schools';
-import { handleSpireWaveClear } from './spire';
+import { buildSpireEndlessWaveDef, handleSpireWaveClear, prepareSpireEndlessFloor } from './spire';
 import {
   applyShattererOathImmediate,
   drawSpire2RelicChoices,
@@ -148,6 +148,9 @@ export function getEndlessWaveDef(waveNumber: number, map: { waves: readonly Wav
 }
 
 export function getWaveDefForState(state: GameState, waveNumber = state.wave): WaveDef | undefined {
+  if (state.endlessMode && state.spire && waveNumber > SPIRE_DATA.endless.baseFloor) {
+    return buildSpireEndlessWaveDef(waveNumber, state.seed, state.runConfig.ascension);
+  }
   if (waveNumber >= 1 && waveNumber <= state.map.waves.length) {
     return state.map.waves[waveNumber - 1];
   }
@@ -159,6 +162,21 @@ export function getWaveDefForState(state: GameState, waveNumber = state.wave): W
 
 export function enterEndlessMode(state: GameState): boolean {
   if (state.phase !== 'VICTORY' || state.endlessMode) return false;
+  if (state.spire) {
+    const ec = SPIRE_DATA.endless;
+    state.endlessMode = true;
+    state.wave = Math.max(ec.baseFloor, state.map.waves.length) + 1;
+    state.spire.endlessFloorsCleared = 0;
+    state.gold += ec.entryGoldBonus;
+    state.hp = Math.min(state.maxHp, state.hp + ec.entryHealAmount);
+    state.enemies = [];
+    state.hazards = [];
+    state.spawnQueue = [];
+    state.rewardDraft = null;
+    prepareSpireEndlessFloor(state);
+    pushSound(state, 'boss_horn');
+    return true;
+  }
   state.endlessMode = true;
   state.wave = state.map.waves.length + 1;
   state.gold += ECONOMY.endless.entryGoldBonus;
@@ -585,6 +603,11 @@ function checkRewardDraftCompletion(state: GameState): void {
 
 function beginNextWaveBuildPhase(state: GameState): void {
   if (state.spire) {
+    if (state.endlessMode) {
+      state.wave++;
+      prepareSpireEndlessFloor(state);
+      return;
+    }
     state.candidates = [];
     state.selectedCandidateIndex = null;
     state.phase = 'SPIRE_MAP';
@@ -672,9 +695,12 @@ export function stepCombatTick(state: GameState, dt: number): void {
   while (state.spawnQueue.length > 0 && state.spawnQueue[0]!.time <= state.waveElapsed) {
     const entry = state.spawnQueue.shift()!;
     const spawned = spawnEnemy(state, entry.archetype, entry.hp);
-    if (state.endlessMode && state.wave > state.map.waves.length) {
-      const endlessIdx = state.wave - state.map.waves.length;
-      spawned.baseArmor += endlessIdx * ECONOMY.endless.armorPerWave;
+    if (state.endlessMode) {
+      const baseFloor = state.spire ? SPIRE_DATA.endless.baseFloor : state.map.waves.length;
+      const armorPerFloor = state.spire ? SPIRE_DATA.endless.armorPerFloor : ECONOMY.endless.armorPerWave;
+      if (state.wave > baseFloor) {
+        spawned.baseArmor += (state.wave - baseFloor) * armorPerFloor;
+      }
     }
   }
 

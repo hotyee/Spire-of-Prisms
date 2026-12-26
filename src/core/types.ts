@@ -562,6 +562,8 @@ export interface SpireRunState {
   expansionHistory: SpireShapeId[];
   /** M5-E2: extra PLACE_5 draws granted to the next combat (expansion compensation). */
   bonusDraws: number;
+  /** Spire 2.0 Endless Mode: number of endless floors (22+) cleared after Act 3 Boss. */
+  endlessFloorsCleared?: number;
 }
 
 export interface SpawnQueueEntry {
