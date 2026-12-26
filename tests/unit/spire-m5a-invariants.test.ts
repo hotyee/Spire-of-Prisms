@@ -65,17 +65,8 @@ describe('Spire M5-A: Spire core invariants & board expansion preservation', () 
     expect(errs.some((e) => e.includes('sits on invalid tile'))).toBe(true);
   });
 
-  it('detects multiple simultaneous non-combat modals and DAG softlock', () => {
+  it('detects DAG softlock in SPIRE_MAP', () => {
     const state = createSpireRunState(20260504);
-    state.spire!.pendingCampfire = true;
-    state.spire!.pendingEventId = 'meteor_forge';
-
-    const modalErrs = checkInvariants(state, { verifyPath: false });
-    expect(modalErrs.some((e) => e.includes('Multiple Spire non-combat modals'))).toBe(true);
-
-    // Clear modals and force a dead-end currentNodeId with empty nextIds
-    state.spire!.pendingCampfire = false;
-    state.spire!.pendingEventId = undefined;
     const node = state.spire!.graph[0]!;
     node.nextIds = [];
     state.spire!.currentNodeId = node.id;

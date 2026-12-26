@@ -1,16 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  assertInvariants,
   buyShopItem,
   createSpireRunState,
   createTerraformCard,
-  dispatchCommand,
   expandSpireBoardToAct,
   handleSpireWaveClear,
   pickRewardRelic,
-  resolveSpireCampfire,
-  resolveSpireEvent,
-  SPIRE2_EVENTS_BY_ID,
   SPIRE2_FLOORS_PER_ACT,
   SPIRE2_RELICS_BY_ID,
 } from '../../src/core/simulation';
@@ -54,36 +49,6 @@ describe('Spire 2.0 M11 Live Integration', () => {
     expect(SPIRE2_RELICS_BY_ID[shopRelicId]).toBeDefined();
     expect(buyShopItem(state, shopRelicIdx)).toBe(true);
     expect(state.relics).toContain(shopRelicId);
-  });
-
-  it('resolves Spire 2.0 dynamic events cleanly and satisfies invariants', () => {
-    const state = createSpireRunState(20261103, { spire2Mode: true, schoolId: 'prism_weaver' });
-    state.spire!.pendingSpire2EventId = 's2e_forgotten_anvil';
-    expect(SPIRE2_EVENTS_BY_ID['s2e_forgotten_anvil']).toBeDefined();
-    assertInvariants(state);
-
-    const prevGold = state.gold;
-    const prevFloors = state.spire!.totalFloorsCleared;
-    expect(resolveSpireEvent(state, 1)).toBe(true);
-    expect(state.spire!.pendingSpire2EventId).toBeUndefined();
-    expect(state.spire!.totalFloorsCleared).toBe(prevFloors + 1);
-    expect(state.gold).toBe(prevGold + 35);
-    expect(state.phase).toBe('SPIRE_MAP');
-    assertInvariants(state);
-  });
-
-  it('supports Spire 2.0 4-pick-1 campfire including S2R-B01 heal block', () => {
-    const state = createSpireRunState(20261104, { spire2Mode: true, schoolId: 'tinker' });
-    state.spire!.pendingCampfire = true;
-    state.relics.push('S2R-B01');
-    expect(resolveSpireCampfire(state, 'rest')).toBe(false);
-    expect(state.spire!.pendingCampfire).toBe(true);
-
-    const prevGold = state.gold;
-    expect(dispatchCommand(state, { type: 'RESOLVE_SPIRE_CAMPFIRE', choice: 'salvage' })).toBe(true);
-    expect(state.gold).toBe(prevGold + 45);
-    expect(state.spire!.pendingCampfire).toBe(false);
-    expect(state.phase).toBe('SPIRE_MAP');
   });
 
   it('applies S2R-C05 interest and S2R-B03 wave-clear heal in handleSpireWaveClear', () => {

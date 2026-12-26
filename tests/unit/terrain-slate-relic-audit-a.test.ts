@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { spawnEnemy } from '../../src/core/combat';
 import { axialToUnitPixel, hexKey, hexNeighbors } from '../../src/core/hex';
 import { createSpireRunState, getTowerBaseDamage } from '../../src/core/simulation';
-import { resolveSpire2EventChoice } from '../../src/core/spire2-events';
 import {
   createTerraformCard,
   RUNIC_SLATE_IDS,
@@ -49,17 +48,6 @@ describe('Spatial Slate, Checkpoint & Relic Audit (PR-A)', () => {
     const axis = createTerraformCard(state, 'slate', { slateId: 'slate_axis' });
     expect(prism.slateId).toBe('slate_prism_amp');
     expect(axis.slateId).toBe('slate_axis');
-  });
-
-  it('spawns spatial slates in s2e_blood_moon_tide', () => {
-    const state = createSpireRunState(105, { schoolId: 'sculptor' });
-    state.hp = 20;
-    const empties = state.path.filter((h) => state.tiles[hexKey(h)] === 'empty');
-    expect(empties.length).toBeGreaterThanOrEqual(2);
-    const handBefore = state.spire!.terraformHand.length;
-    expect(resolveSpire2EventChoice(state, 's2e_blood_moon_tide', 0)).toBe(true);
-    const added = state.spire!.terraformHand.slice(handBefore);
-    expect(added.map((c) => c.slateId)).toEqual(['slate_repulse', 'slate_vortex']);
   });
 
   it('no longer triggers hidden venom_flare or astral_chain cross-terrain damage', () => {

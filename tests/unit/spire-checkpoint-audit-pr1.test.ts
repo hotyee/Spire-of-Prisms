@@ -7,8 +7,6 @@ import {
   generateTerraformChoices,
 } from '../../src/core/simulation';
 import { SCHOOL_IDS } from '../../src/core/schools';
-import { SPIRE2_EVENTS, resolveSpire2EventChoice } from '../../src/core/spire2-events';
-import { SPIRE_EVENTS, resolveSpireEvent } from '../../src/core/spire-events';
 import { getSundialAltarSlateMult, getSundialEnemySpeedMult, getSundialSlateCooldownMult } from '../../src/core/spire2-relics';
 import { getDistinctSlateHasteBonus } from '../../src/core/spire2-school-relics';
 import relicsData from '../../src/data/spire-v2-relics.json';
@@ -111,73 +109,5 @@ describe('Spire checkpoint audit cleanup (PR-1)', () => {
       }
     }
     expect(shopsChecked).toBeGreaterThan(0);
-  });
-
-  it('never grants or clones checkpoint cards/charges from any Spire 2.0 or legacy event choice', () => {
-    const countCharges = (hand: ReadonlyArray<{ kind: string; charges?: number }>) =>
-      hand.filter((c) => c.kind === 'checkpoint').reduce((sum, c) => sum + (c.charges ?? 1), 0);
-
-    for (const schoolId of ['tinker', 'sculptor'] as const) {
-      for (const ev of SPIRE2_EVENTS) {
-        for (const choiceIdx of [0, 1]) {
-          for (let seed = 3001; seed <= 3006; seed++) {
-            const s = createSpireRunState(seed, { schoolId });
-            s.gold = 500;
-            s.hp = s.maxHp;
-            const before = countCharges(s.spire!.terraformHand);
-            s.spire!.pendingSpire2EventId = ev.id;
-            resolveSpire2EventChoice(s, ev.id, choiceIdx);
-            const after = countCharges(s.spire!.terraformHand);
-            expect(after, `SPIRE2 event ${ev.id}[${choiceIdx}] (${schoolId}, seed ${seed})`).toBe(before);
-          }
-        }
-      }
-
-      for (const ev of SPIRE_EVENTS) {
-        for (let ci = 0; ci < ev.choices.length; ci++) {
-          const s = createSpireRunState(3002, { schoolId });
-          s.gold = 500;
-          s.hp = s.maxHp;
-          const before = countCharges(s.spire!.terraformHand);
-          s.spire!.pendingEventId = ev.id;
-          resolveSpireEvent(s, ci);
-          const after = countCharges(s.spire!.terraformHand);
-          expect(after, `legacy event ${ev.id}[${ci}] (${schoolId})`).toBe(before);
-        }
-      }
-    }
-  });
-
-  it('blocks market copy/upgrade and campfire copy/upgrade on checkpoint cards', async () => {
-    const {
-      copyTerraformCardInMarket,
-      upgradeTerraformCardInMarket,
-      resolveSpire2Campfire,
-    } = await import('../../src/core/spire2-events');
-    const countCharges = (hand: ReadonlyArray<{ kind: string; charges?: number }>) =>
-      hand.filter((c) => c.kind === 'checkpoint').reduce((sum, c) => sum + (c.charges ?? 1), 0);
-
-    // Market copy & upgrade reject checkpoint UID
-    const s = createSpireRunState(4001, { schoolId: 'tinker' });
-    s.gold = 500;
-    const cp = s.spire!.terraformHand.find((c) => c.kind === 'checkpoint')!;
-    expect(copyTerraformCardInMarket(s, cp.uid)).toBe(false);
-    expect(upgradeTerraformCardInMarket(s, cp.uid)).toBe(false);
-    expect(countCharges(s.spire!.terraformHand)).toBe(2);
-
-    // Campfire with [checkpoint, checkpoint, slate] upgrades/copies the slate, never the checkpoint
-    const slate = s.spire!.terraformHand.find((c) => c.kind === 'slate')!;
-    expect(resolveSpire2Campfire(s, 'upgrade')).toBe(true);
-    expect(slate.charges).toBe(2);
-    expect(countCharges(s.spire!.terraformHand)).toBe(2);
-    expect(resolveSpire2Campfire(s, 'copy')).toBe(true);
-    expect(countCharges(s.spire!.terraformHand)).toBe(2);
-
-    // Campfire with ONLY [checkpoint] falls back to slate on upgrade and rejects copy
-    s.spire!.terraformHand = [cp];
-    expect(resolveSpire2Campfire(s, 'copy')).toBe(false);
-    expect(resolveSpire2Campfire(s, 'upgrade')).toBe(true);
-    expect(countCharges(s.spire!.terraformHand)).toBe(1);
-    expect(s.spire!.terraformHand.some((c) => c.kind === 'slate')).toBe(true);
   });
 });

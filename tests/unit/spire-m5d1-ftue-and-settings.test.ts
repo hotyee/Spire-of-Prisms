@@ -54,9 +54,9 @@ describe('Spire M5-D1: FTUE progressive guide & colorblind settings', () => {
     state.spire!.totalFloorsCleared = 3;
     expect(resolveFtueStep(state, false)).toBeNull();
 
-    // Pending event modal hides guide
+    // Pending expansion modal hides guide
     state.spire!.totalFloorsCleared = 0;
-    state.spire!.pendingEventId = 'meteor_forge';
+    state.spire!.pendingExpansion = { options: ['ring', 'waist', 'long_axis'] };
     expect(resolveFtueStep(state, false)).toBeNull();
   });
 

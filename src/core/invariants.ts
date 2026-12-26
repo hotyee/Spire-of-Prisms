@@ -723,24 +723,10 @@ function checkSpireInvariants(state: GameState, errors: string[]): void {
     errors.push(`Spire currentNodeId=${sp.currentNodeId} not found in current Act graph`);
   }
 
-  const pendingModals =
-    (sp.pendingCampfire ? 1 : 0) +
-    (sp.pendingShrineChoices && sp.pendingShrineChoices.length > 0 ? 1 : 0) +
-    (sp.pendingEventId ? 1 : 0) +
-    (sp.pendingSpire2EventId ? 1 : 0);
-
-  if (sp.pendingExpansion && pendingModals > 0) {
-    errors.push('Spire pendingExpansion coexists with another pending modal');
-  }
-  if (pendingModals > 1) {
-    errors.push(`Multiple Spire non-combat modals pending simultaneously (count=${pendingModals})`);
-  }
   if (state.phase === 'SPIRE_MAP') {
-    if (pendingModals === 0 && !sp.pendingExpansion && getSelectableSpireNodeIds(state).length === 0) {
+    if (!sp.pendingExpansion && getSelectableSpireNodeIds(state).length === 0) {
       errors.push(`Spire softlock: phase=SPIRE_MAP with no pending modal and 0 selectable nodes (act=${sp.act}, floor=${sp.floor})`);
     }
-  } else if (pendingModals > 0) {
-    errors.push(`Spire non-combat modal pending outside SPIRE_MAP (phase=${state.phase})`);
   }
 }
 

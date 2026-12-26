@@ -14,7 +14,6 @@ import {
   getSchoolTowerDamageMult,
   hashState,
   pickRewardRelic,
-  resolveSpire2EventChoice,
   serializeState,
 } from '../../src/core/simulation';
 import type { HexCoord, Tower } from '../../src/core/types';
@@ -180,15 +179,6 @@ describe('Spire School: prism_lens (折光稜鏡師)', () => {
     expect(PRISM_LENS_NON_BLUE_MULT).toBe(0.75);
     const red = { ...blue, color: 'red' as const };
     expect(getSchoolTowerDamageMult(s, red)).toBe(0.75);
-
-    // Event s2e_prism_lens_observatory both choices
-    s.maxHp = 15;
-    s.hp = 15;
-    expect(resolveSpire2EventChoice(s, 's2e_prism_lens_observatory', 0)).toBe(true);
-    expect(s.relics).toContain('S2R-L01');
-    const c2 = s.spire!.terraformHand.filter((c) => c.kind === 'ancient_prism').length;
-    expect(resolveSpire2EventChoice(s, 's2e_prism_lens_observatory', 1)).toBe(true);
-    expect(s.spire!.terraformHand.filter((c) => c.kind === 'ancient_prism').length).toBe(c2 + 2);
   });
 
   it('previews bounced segments in accentHexes for prism_lens blue towers and shows rotate hover hint', async () => {

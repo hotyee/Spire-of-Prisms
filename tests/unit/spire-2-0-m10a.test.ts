@@ -3,7 +3,6 @@ import {
   PRIMARY_GEM_COLORS,
   SPIRE2_STARTING_HP,
   assertInvariants,
-  copyTerraformCardInMarket,
   createSpireRunState,
   drawSpire2RelicChoices,
   expandSpireBoardToAct,
@@ -11,15 +10,11 @@ import {
   getAvailableSpire2RelicIds,
   hashState,
   isSpire2Mode,
-  pickSpire2EventForNode,
-  resolveSpire2Campfire,
-  resolveSpire2EventChoice,
-  upgradeTerraformCardInMarket,
 } from '../../src/core/simulation';
 import { SCHOOL_IDS } from '../../src/core/schools';
 
-describe('Spire 2.0 M10-A: End-to-end live cutover integration across all 4 schools', () => {
-  it('runs a full Spire 2.0 loop (start -> relics -> event -> market -> campfire -> expansion landmarks -> save round-trip) for every school', () => {
+describe('Spire 2.0 M10-A: End-to-end live cutover integration across all 6 schools', () => {
+  it('runs a full Spire 2.0 loop (start -> relics -> expansion -> save round-trip) for every school', () => {
     for (const schoolId of SCHOOL_IDS) {
       const s = createSpireRunState(20261220, { spire2Mode: true, schoolId });
       expect(isSpire2Mode(s)).toBe(true);
@@ -31,21 +26,7 @@ describe('Spire 2.0 M10-A: End-to-end live cutover integration across all 4 scho
       const relicPick = drawSpire2RelicChoices(s, 1, ['shared', 'school'])[0]!;
       s.relics.push(relicPick);
 
-      // School-aware dynamic event
-      const ev = pickSpire2EventForNode(s);
-      if (ev.pool === 'school') expect(ev.schoolId).toBe(schoolId);
-      expect(resolveSpire2EventChoice(s, ev.id, 1)).toBe(true);
-
-      // Black Market copy + upgrade
-      s.gold += 200;
-      const firstCard = s.spire!.terraformHand.find((c) => c.kind !== 'checkpoint')!;
-      expect(copyTerraformCardInMarket(s, firstCard.uid)).toBe(true);
-      expect(upgradeTerraformCardInMarket(s, firstCard.uid)).toBe(true);
-
-      // Campfire 4-pick-1
-      expect(resolveSpire2Campfire(s, 'salvage')).toBe(true);
-
-      // Act 1 -> Act 2 expansion keeps board clean (no blocking landmarks), grants 2 terraform cards + 30G
+      // Act 1 -> Act 2 expansion keeps board clean (no blocking landmarks), grants terraform cards
       const handBeforeExp = s.spire!.terraformHand.length;
       const goldBeforeExp = s.gold;
       expect(expandSpireBoardToAct(s, 2, 'ring')).toBe(true);

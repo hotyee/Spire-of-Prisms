@@ -11,7 +11,7 @@ import {
   stepSimulation,
   type GameCommand,
 } from '../../src/core/simulation';
-import type { RunConfigInput, SpireCampfireChoice, SpireShapeId, TargetingMode } from '../../src/core/types';
+import type { RunConfigInput, SpireShapeId, TargetingMode } from '../../src/core/types';
 import { runHeuristicGame, type BotGameMode } from './heuristic-driver';
 
 function parseArgInt(flag: string, fallback: number): number {
@@ -28,7 +28,6 @@ function parseArgMode(fallback: BotGameMode = 'spire'): BotGameMode {
 }
 
 const TARGETING_MODES: readonly TargetingMode[] = ['first', 'strongest', 'elite', 'smart_spread'];
-const CAMPFIRE_CHOICES: readonly SpireCampfireChoice[] = ['heal', 'upgrade_pool', 'haste_tower'];
 
 function runFuzzMonkeyGame(
   seed: number,
@@ -228,24 +227,9 @@ function runFuzzMonkeyGame(
         cmd = { type: 'SELECT_SPIRE_NODE', nodeId };
         break;
       }
-      case 33: {
-        const choice =
-          rng.int(4) === 0
-            ? ('invalid_choice' as SpireCampfireChoice)
-            : CAMPFIRE_CHOICES[rng.int(CAMPFIRE_CHOICES.length)]!;
-        cmd = { type: 'RESOLVE_SPIRE_CAMPFIRE', choice };
-        break;
-      }
-      case 34: {
-        const idx = rng.int(4) === 0 ? Number.NaN : rng.int(6) - 2;
-        cmd = { type: 'PICK_SPIRE_SHRINE_CARD', choiceIndex: idx };
-        break;
-      }
-      case 35: {
-        const idx = rng.int(4) === 0 ? Number.NaN : rng.int(5) - 1;
-        cmd = { type: 'RESOLVE_SPIRE_EVENT', choiceIndex: idx };
-        break;
-      }
+      case 33:
+      case 34:
+      case 35:
       case 36: {
         if (rng.int(2) === 0) {
           const opts = state.spire?.pendingExpansion?.options ?? [];

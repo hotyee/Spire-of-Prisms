@@ -12,7 +12,6 @@ import {
   assertInvariants,
   canPlaceTerraformCard,
   createSpireRunState,
-  createTerraformCard,
   deserializeState,
   dispatchCommand,
   getSchoolTowerDamageMult,
@@ -20,7 +19,6 @@ import {
   getTowerEffectiveRange,
   hashState,
   rerollCandidates,
-  resolveSpire2EventChoice,
   serializeState,
 } from '../../src/core/simulation';
 import type { GameState, HexCoord, Tower } from '../../src/core/types';
@@ -197,23 +195,6 @@ describe('Spire School: volt_conductor (雷脈導師)', () => {
     expect(voltRes.farDmg).toBeGreaterThan(0);
     // S2R-V01 boosts bonus +20% -> +35%
     expect(v01Res.farDmg).toBeGreaterThan(voltRes.farDmg);
-  });
-
-  it('handles s2e_volt_conductor_spire event choices cleanly', () => {
-    const s = createSpireRunState(37, { spire2Mode: true, schoolId: 'volt_conductor' });
-    const maxHpBefore = s.maxHp;
-    expect(resolveSpire2EventChoice(s, 's2e_volt_conductor_spire', 0)).toBe(true);
-    expect(s.maxHp).toBe(maxHpBefore - 2);
-    expect(s.relics).toContain('S2R-V01');
-
-    const goldBefore = s.gold;
-    expect(resolveSpire2EventChoice(s, 's2e_volt_conductor_spire', 0)).toBe(true);
-    expect(s.gold).toBe(goldBefore + 65);
-
-    const cardsBefore = s.spire!.terraformHand.filter((c) => c.kind === 'arc_pylon').length;
-    expect(resolveSpire2EventChoice(s, 's2e_volt_conductor_spire', 1)).toBe(true);
-    expect(s.spire!.terraformHand.filter((c) => c.kind === 'arc_pylon')).toHaveLength(cardsBefore + 2);
-    expect(createTerraformCard(s, 'arc_pylon').kind).toBe('arc_pylon');
   });
 
   it('proactively fires into an in-range arc_pylon to strike an enemy outside direct range', () => {

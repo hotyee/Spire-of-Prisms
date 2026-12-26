@@ -551,13 +551,8 @@ export interface SpireRunState {
   visitedNodeIds: string[];
   activeNodeId: string | null;
   activeAffixes: SpireAffixId[];
-  pendingCampfire: boolean;
-  pendingShrineChoices?: TerraformCard[];
   /** M7-C: Sculptor free 3-pick-1 spatial slate card choices offered at floor start. */
   pendingSculptorChoices?: TerraformCard[];
-  pendingEventId?: SpireEventId;
-  /** Spire 2.0 M11-A: active dynamic event id from spire-v2-events.json. */
-  pendingSpire2EventId?: string;
   terraformHand: TerraformCard[];
   /** M5-E2: current playable hexagon-based shape (axial cells, row-major offset order). */
   shapeCells: HexCoord[];
