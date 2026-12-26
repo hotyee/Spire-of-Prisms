@@ -173,8 +173,8 @@ export function renderRunModal(deps: RunModalDeps): void {
                   `;
                 }
                 const fullHp = state.hp >= state.maxHp;
-                const healAmt = state.spire2Mode ? getSpire2ShopHealAmount(state) : ECONOMY.shopHealAmount;
-                const healBlocked = Boolean(state.spire2Mode && isShopHealBlocked(state));
+                const healAmt = getSpire2ShopHealAmount(state);
+                const healBlocked = isShopHealBlocked(state);
                 const disabled = item.purchased || healBlocked || fullHp || state.gold < item.price;
                 const statusTxt = item.purchased
                   ? ASTROLABE_ICONS.check

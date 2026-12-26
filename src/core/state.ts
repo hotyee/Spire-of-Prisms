@@ -1,4 +1,4 @@
-import { AWAKENINGS, AWAKENINGS_BY_ID, ECONOMY, GEM_SPECS, getMapsForStage, LORDS_BY_ID, MAPS, MAPS_BY_ID } from './data';
+import { AWAKENINGS_BY_ID, ECONOMY, GEM_SPECS, getMapsForStage, LORDS_BY_ID, MAPS, MAPS_BY_ID } from './data';
 import {
   axialToOffset,
   findFullPath,
@@ -79,19 +79,14 @@ export function getMaxElementSockets(tier: GemTier): number {
   return 1;
 }
 
-export function getTowerMaxElementSockets(tower: Tower, state?: GameState): number {
-  if (state?.spire2Mode) {
-    if (tower.tier >= 4) return 2;
-    if (tower.tier >= 3) return 1;
-    return 0;
-  }
-  return tower.slotLimitBroken ? 3 : Math.min(2, getMaxElementSockets(tower.tier));
+export function getTowerMaxElementSockets(tower: Tower, _state?: GameState): number {
+  if (tower.tier >= 4) return 2;
+  if (tower.tier >= 3) return 1;
+  return 0;
 }
 
-export function canExpandTowerSlot(tower: Tower, state?: GameState): boolean {
-  if (state?.spire2Mode) return false;
-  if (state && !hasFeature(state, 'prism_awakening')) return false;
-  return tower.tier >= 4 && !tower.slotLimitBroken;
+export function canExpandTowerSlot(_tower: Tower, _state?: GameState): boolean {
+  return false;
 }
 
 export function getTowerDistinctColors(tower: Tower): GemColor[] {
@@ -136,20 +131,8 @@ export function hasFlagshipAwakeningOnBoard(
   return state.towers.some((t) => t.id !== excludeTowerId && t.awakeningId === awakeningId);
 }
 
-export function getAwakeningMasteryCost(tower: Tower, state?: GameState): number | null {
-  if (state?.spire2Mode) return null;
-  if (!tower.awakeningId) return null;
-  const def = getAwakeningDef(tower.awakeningId);
-  if (!def || def.colors.length > 3) return null;
-  const lvl = tower.masteryLevel ?? 0;
-  if (lvl >= MAX_MASTERY_LEVEL) return null;
-  const requiredTier = lvl === 0 ? 3 : 4;
-  if (tower.tier < requiredTier) return null;
-  const rawCost = lvl === 0 ? 90 : 150;
-  if (state && hasRelic(state, 'RL-24')) {
-    return Math.round(rawCost * 0.8);
-  }
-  return rawCost;
+export function getAwakeningMasteryCost(_tower: Tower, _state?: GameState): number | null {
+  return null;
 }
 
 export function getTowerMasteryProcMult(tower: Tower): number {
@@ -205,61 +188,18 @@ export function getTowerSameColorPurityBonus(
 }
 
 export function getAwakeningUpgradeCost(
-  tower: Tower,
-  awakeningId: string,
-  state?: GameState,
+  _tower: Tower,
+  _awakeningId: string,
+  _state?: GameState,
 ): number | null {
-  if (state?.spire2Mode) return null;
-  const def = getAwakeningDef(awakeningId);
-  if (!def) return null;
-  if (tower.tier < def.minCarrierTier) return null;
-  if (tower.awakeningId === def.id) return null;
-  // Once a 2/3-color tower invests in Mastery, it commits to that specialized branch
-  if ((tower.masteryLevel ?? 0) > 0) return null;
-  // Flagship 4-color / 5-color awakenings are unique (max 1 of each on board)
-  if (state && hasFlagshipAwakeningOnBoard(state, awakeningId, tower.id)) return null;
-
-  // M3.18 Plan A: Carrier satisfies its own color (at >= minCarrierTier);
-  // every other color in the recipe requires a socketed support gem with tier >= def.minSocketTier
-  // (T7+2 overcharge >= 2 natively infuses all 5 colors).
-  if (tower.overcharge < 2) {
-    for (const c of def.colors) {
-      if (c === tower.color) continue;
-      const matchingSocket = tower.elementSockets.find((s) => s.color === c);
-      if (!matchingSocket || matchingSocket.tier < def.minSocketTier) {
-        return null;
-      }
-    }
-  }
-
-  let rawCost = def.cost;
-  if (tower.awakeningId) {
-    const cur = getAwakeningDef(tower.awakeningId);
-    if (!cur || def.colors.length <= cur.colors.length) return null;
-    rawCost = Math.max(0, def.cost - cur.cost);
-  }
-  if (state && hasRelic(state, 'RL-24')) {
-    return Math.round(rawCost * 0.8);
-  }
-  return rawCost;
+  return null;
 }
 
 export function getEligibleAwakenings(
-  tower: Tower,
-  state?: GameState,
+  _tower: Tower,
+  _state?: GameState,
 ): Array<{ def: AwakeningDef; cost: number }> {
-  if (state?.spire2Mode) return [];
-  if (state && !hasFeature(state, 'prism_awakening')) return [];
-  const out: Array<{ def: AwakeningDef; cost: number }> = [];
-  for (const def of AWAKENINGS) {
-    const cost = getAwakeningUpgradeCost(tower, def.id, state);
-    if (cost !== null) {
-      out.push({ def, cost });
-    }
-  }
-  // Highest-tier multi-color awakening first
-  out.sort((a, b) => b.def.colors.length - a.def.colors.length || a.cost - b.cost);
-  return out;
+  return [];
 }
 
 export function getMaxRuleCoreSockets(tower: Tower, state?: GameState): number {

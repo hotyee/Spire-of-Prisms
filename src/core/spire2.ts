@@ -1,4 +1,4 @@
-import { POOL_LEVELS, SPIRE_DATA } from './data';
+import { SPIRE_DATA } from './data';
 import { pushSound } from './state';
 import type { GameState, GemColor, GemTier } from './types';
 
@@ -86,9 +86,9 @@ export function getAvailablePoolColors(_state: GameState): readonly GemColor[] {
   return PRIMARY_GEM_COLORS;
 }
 
-/** Returns the active pool-level table: 3 Act tiers in Spire 2.0, 8 tiers in legacy mode. */
-export function getPoolTableForState(state: GameState): readonly PoolLevelDef[] {
-  return state.spire2Mode ? SPIRE2_POOL_LEVELS : POOL_LEVELS;
+/** Returns the active pool-level table (3 Act tiers in Spire 2.0). */
+export function getPoolTableForState(_state: GameState): readonly PoolLevelDef[] {
+  return SPIRE2_POOL_LEVELS;
 }
 
 /** Resolves the optical Refraction Form from a tower's primary color + socketed colors + tier. */

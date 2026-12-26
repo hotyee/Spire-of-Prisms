@@ -370,9 +370,6 @@ export function dealDamageToEnemy(
   if (state.relics.includes('S2R-C11') && (enemy.isElite || enemy.isBoss)) {
     relicBonus += 0.18;
   }
-  if (!state.spire2Mode && hasRelic(state, 'RL-18') && enemy.freezeRemaining > 0) {
-    relicBonus += 0.35;
-  }
   if (hasRelic(state, 'RL-20') && enemy.maxHp > 0) {
     const hpRatio = enemy.hp / enemy.maxHp;
     if (!enemy.isBoss && hpRatio < 0.25) relicBonus += 0.45;
@@ -446,7 +443,7 @@ export function dealDamageToEnemy(
   let remainingDmg = dmg;
   let absorbedByShield = 0;
   let brokeShield = false;
-  const bypassShield = Boolean(state.spire2Mode && (enemy.vulnRemaining ?? 0) > 0);
+  const bypassShield = (enemy.vulnRemaining ?? 0) > 0;
   if (!bypassShield && (enemy.shieldHp ?? 0) > 0 && remainingDmg > 0) {
     const shMult = (options.shieldDmgMult ?? 1) * (hasRelic(state, 'RL-21') ? 2.0 : 1);
     const shieldHit = remainingDmg * shMult;
@@ -950,12 +947,10 @@ function onEnemyKilled(
   const overkillRadius = isEmberReaper ? 2 : 1;
   const canOverkillSplash = Boolean(((isPurpleKiller || isEmberReaper) && overkill > 5) || (hasRC05 && overkill > 8));
   const canShockChain = hasRelic(state, 'RL-10') && enemy.shockRemaining > 0;
-  const canCryoShatter = !state.spire2Mode && hasRelic(state, 'RL-18') && enemy.freezeRemaining > 0;
-  if (!fromDeathChain && (canOverkillSplash || canShockChain || canCryoShatter)) {
+  if (!fromDeathChain && (canOverkillSplash || canShockChain)) {
     const queue: Array<{ enemy: Enemy; overkill: number }> = [{ enemy, overkill }];
     const processed = new Set<number>([enemy.id]);
     const hasRL10 = hasRelic(state, 'RL-10');
-    const hasRL18 = !state.spire2Mode && hasRelic(state, 'RL-18');
 
     while (queue.length > 0 && processed.size <= 64) {
       const { enemy: src, overkill: srcOverkill } = queue.shift()!;
@@ -997,31 +992,6 @@ function onEnemyKilled(
               other.burnDps = Math.max(other.burnDps, emberBurnDps);
               other.burnRemaining = Math.max(other.burnRemaining, 3.5);
             }
-            if (other.hp <= 0 && !processed.has(other.id) && processed.size < 64) {
-              processed.add(other.id);
-              queue.push({ enemy: other, overkill: Math.abs(other.hp) });
-            }
-          }
-        }
-      }
-
-      if (hasRL18 && src.freezeRemaining > 0) {
-        const iceBlast = src.maxHp * 0.12;
-        const targets = state.enemies.filter(
-          (other) => other.id !== src.id && other.hp > 0 && hexDistance(other.currentHex, src.currentHex) <= 1,
-        );
-        if (targets.length > 0) {
-          pushVisual(state, {
-            kind: 'ring',
-            color: '#7dd3fc',
-            x1: src.x,
-            y1: src.y,
-            hexes: nonVoidHexDisk(state, src.currentHex, 1),
-            duration: 0.32,
-          });
-          for (const other of targets) {
-            if (other.hp <= 0) continue;
-            dealDamageToEnemy(state, other, iceBlast, { sourceTower: killer, fromDeathChain: true });
             if (other.hp <= 0 && !processed.has(other.id) && processed.size < 64) {
               processed.add(other.id);
               queue.push({ enemy: other, overkill: Math.abs(other.hp) });
@@ -1992,9 +1962,7 @@ function executeHit(
   const wasShocked = enemy.shockRemaining > 0;
   let railCritDmg = 0;
 
-  if (state.spire2Mode) {
-    applySpire2ColorStatus(state, tower, enemy, rawDmg * shapeFalloff);
-  }
+  applySpire2ColorStatus(state, tower, enemy, rawDmg * shapeFalloff);
 
   dealDamageToEnemy(state, enemy, rawDmg, {
     sourceTower: tower,
@@ -2013,11 +1981,6 @@ function executeHit(
           }
         : undefined,
   });
-
-  // M3.15 PoE-style visual support gem procs (legacy non-Spire2 mode only)
-  if (!state.spire2Mode) {
-    triggerSupportGemProcs(state, tower, enemy, rawDmg * shapeFalloff);
-  }
 
   // AW-YP 超導雷軌砲: on Crit, discharge 50% armor-piercing rail arc to up to 2 targets within 3 hexes
   if (tower.awakeningId === 'AW-YP' && railCritDmg > 0) {
@@ -2344,9 +2307,7 @@ function resolveEmberCrucibleChain(
       if (prevHits >= maxHitsPerEnemy) continue;
       enemyHits.set(e.id, prevHits + 1);
       const falloff = dist === 0 ? 1.0 : dist === 1 ? 0.75 : 0.45;
-      if (state.spire2Mode) {
-        applySpire2ColorStatus(state, tower, e, blastBase * falloff);
-      }
+      applySpire2ColorStatus(state, tower, e, blastBase * falloff);
       if (hasEmberFuseRelic(state)) {
         const fuseDps = Math.max(1, baseDmg * 0.15);
         e.burnDps = e.burnRemaining > 0 ? Math.max(e.burnDps, fuseDps) : fuseDps;
@@ -2797,9 +2758,9 @@ export function fireTower(state: GameState, tower: Tower): boolean {
       duration: 0.3,
     });
 
-    // M3.15 Same-color Red+Red: Double Aftershock ring (Spire 2.0 tuned vs legacy Classic)
+    // M3.15 Same-color Red+Red: Double Aftershock ring
     if (sameRedTier > 0) {
-      const aftershockDmg = baseDmg * (state.spire2Mode ? 0.32 + sameRedTier * 0.04 : 0.45 + sameRedTier * 0.05);
+      const aftershockDmg = baseDmg * (0.32 + sameRedTier * 0.04);
       for (const e of affected) {
         if (e.hp > 0) {
           dealDamageToEnemy(state, e, aftershockDmg, {

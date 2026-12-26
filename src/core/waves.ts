@@ -190,7 +190,7 @@ export function startWave(state: GameState): boolean {
   const asc = state.runConfig.ascension;
   const ascHpMult =
     (asc >= 1 ? SPIRE_DATA.ascensionTuning.a1HpMult : 1) *
-    (state.spire2Mode && asc >= 10 ? SPIRE_DATA.ascensionTuning.a10HpMult : 1);
+    (asc >= 10 ? SPIRE_DATA.ascensionTuning.a10HpMult : 1);
   const hpMult = (state.map.modifier?.hpMult ?? 1) * ascHpMult;
   const phaserCountMult = state.map.modifier?.phaserCountMult ?? 1;
 
@@ -213,17 +213,13 @@ export function startWave(state: GameState): boolean {
     }
   }
 
-  // Ascension 2+: Elite battles gain +1 additional HERALD escort (excludes Boss in Spire 2.0)
-  const triggerA2Herald = state.spire2Mode
-    ? asc >= 2 && waveDef.isElite && !waveDef.isBoss
-    : asc >= 2 && (waveDef.isElite || state.wave === 5 || state.wave === 8);
+  // Ascension 2+: Elite battles gain +1 additional HERALD escort (excludes Boss)
+  const triggerA2Herald = asc >= 2 && waveDef.isElite && !waveDef.isBoss;
   if (triggerA2Herald) {
     const existingHerald = waveDef.groups.find((g) => g.archetype === 'HERALD');
     const baseHeraldHp = existingHerald
       ? existingHerald.hpPerUnit
-      : state.spire2Mode
-        ? Math.round(waveDef.groups[0]!.hpPerUnit * 1.6)
-        : waveDef.groups[0]!.hpPerUnit * 3;
+      : Math.round(waveDef.groups[0]!.hpPerUnit * 1.6);
     state.spawnQueue.push({
       time: 0.5,
       archetype: 'HERALD',
@@ -231,16 +227,14 @@ export function startWave(state: GameState): boolean {
     });
   }
 
-  // Ascension 10: Act 3 Boss (or legacy Map 3 Final Boss) spawns with +1 additional HERALD aura guard immediately
-  const isAct3Boss = state.spire2Mode
-    ? state.spire?.act === 3 && waveDef.isBoss
-    : state.mapIndex === 2 && waveDef.isBoss;
+  // Ascension 10: Act 3 Boss spawns with +1 additional HERALD aura guard immediately
+  const isAct3Boss = state.spire?.act === 3 && waveDef.isBoss;
   if (asc >= 10 && isAct3Boss) {
     const existingHerald = waveDef.groups.find((g) => g.archetype === 'HERALD');
     const bossGroup = waveDef.groups.find((g) => g.archetype.startsWith('BOSS_'));
     const baseHeraldHp = existingHerald
       ? existingHerald.hpPerUnit
-      : state.spire2Mode && bossGroup
+      : bossGroup
         ? Math.round(bossGroup.hpPerUnit * 0.16)
         : 9200;
     state.spawnQueue.push({
@@ -533,9 +527,9 @@ export function buyShopItem(state: GameState, slotIndex: number): boolean {
   }
 
   if (item.kind === 'heal') {
-    if (state.spire2Mode && isShopHealBlocked(state)) return false;
+    if (isShopHealBlocked(state)) return false;
     if (state.hp >= state.maxHp) return false;
-    const healAmt = state.spire2Mode ? getSpire2ShopHealAmount(state) : ECONOMY.shopHealAmount;
+    const healAmt = getSpire2ShopHealAmount(state);
     state.gold -= item.price;
     state.hp = Math.min(state.maxHp, state.hp + healAmt);
     item.purchased = true;
@@ -995,7 +989,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
       dealDamageToEnemy(state, e, e.burnDps * dt * (1 + pathLengthBonus) * burnRelicMult * catalystMult, {
         sourceTower: null,
         isFireDamage: true,
-        shieldDmgMult: state.spire2Mode ? 2.0 : 1.0,
+        shieldDmgMult: 2.0,
       });
       if (e.hp <= 0) {
         state.enemies.splice(i, 1);
@@ -1028,19 +1022,6 @@ export function stepCombatTick(state: GameState, dt: number): void {
           state.enemies.splice(i, 1);
           continue;
         }
-      }
-    }
-
-    if (!state.spire && curTerrain === 'lava') {
-      const lavaRate = e.isBoss ? 0.01 : 0.025;
-      dealDamageToEnemy(state, e, e.maxHp * lavaRate * dt, {
-        sourceTower: null,
-        isFireDamage: true,
-        allowFractional: true,
-      });
-      if (e.hp <= 0) {
-        state.enemies.splice(i, 1);
-        continue;
       }
     }
 

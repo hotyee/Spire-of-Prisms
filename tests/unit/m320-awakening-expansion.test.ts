@@ -88,7 +88,8 @@ describe('M3.20: Awakening Expansion (10/10 Complete 2-Color + 4 3-Color = 16 Aw
 
     // 1. AW-RB thermal shock breaks AEGIS shield with 2.2x shield damage
     const tRB = makeTower(s, 'red', 3, [{ color: 'blue', tier: 2 }]);
-    expect(awakenTower(s, tRB.id, 'AW-RB')).toBe(true);
+    expect(awakenTower(s, tRB.id, 'AW-RB')).toBe(false);
+    tRB.awakeningId = 'AW-RB';
     s.phase = 'COMBAT';
     const aegis = spawnAt(s, 'AEGIS', 2000, 1);
     aegis.shieldMax = 600;
@@ -104,7 +105,8 @@ describe('M3.20: Awakening Expansion (10/10 Complete 2-Color + 4 3-Color = 16 Aw
     s.phase = 'PREP';
     const tRY = makeTower(s, 'yellow', 3, [{ color: 'red', tier: 2 }]);
     const spdBefore = getTowerAttackSpeed(tRY, s);
-    expect(awakenTower(s, tRY.id, 'AW-RY')).toBe(true);
+    expect(awakenTower(s, tRY.id, 'AW-RY')).toBe(false);
+    tRY.awakeningId = 'AW-RY';
     expect(getTowerAttackSpeed(tRY, s)).toBeCloseTo(spdBefore * 1.2, 4);
     s.phase = 'COMBAT';
     const e1 = spawnAt(s, 'JUGGER', 5000, 1);
@@ -117,7 +119,8 @@ describe('M3.20: Awakening Expansion (10/10 Complete 2-Color + 4 3-Color = 16 Aw
     // 3. AW-BG pauses poison stack decay while enemy is frozen, yet still deals poison damage
     s.phase = 'PREP';
     const tBG = makeTower(s, 'blue', 3, [{ color: 'green', tier: 2 }]);
-    expect(awakenTower(s, tBG.id, 'AW-BG')).toBe(true);
+    expect(awakenTower(s, tBG.id, 'AW-BG')).toBe(false);
+    tBG.awakeningId = 'AW-BG';
     s.phase = 'COMBAT';
     const frozenTarget = spawnAt(s, 'JUGGER', 5000, 2);
     frozenTarget.freezeRemaining = 2.0;
@@ -136,7 +139,8 @@ describe('M3.20: Awakening Expansion (10/10 Complete 2-Color + 4 3-Color = 16 Aw
 
     // 1. AW-YG copies poison stacks from primary (higher progress -> targeted first) to bounced target
     const tYG = makeTower(s, 'yellow', 3, [{ color: 'green', tier: 2 }]);
-    expect(awakenTower(s, tYG.id, 'AW-YG')).toBe(true);
+    expect(awakenTower(s, tYG.id, 'AW-YG')).toBe(false);
+    tYG.awakeningId = 'AW-YG';
     s.phase = 'COMBAT';
     const p1 = spawnAt(s, 'JUGGER', 5000, 2);
     const p2 = spawnAt(s, 'JUGGER', 5000, 1);
@@ -148,7 +152,8 @@ describe('M3.20: Awakening Expansion (10/10 Complete 2-Color + 4 3-Color = 16 Aw
     // 2. AW-GP scales damage with poison stacks and detonates poison on kill
     s.phase = 'PREP';
     const tGP = makeTower(s, 'purple', 3, [{ color: 'green', tier: 2 }]);
-    expect(awakenTower(s, tGP.id, 'AW-GP')).toBe(true);
+    expect(awakenTower(s, tGP.id, 'AW-GP')).toBe(false);
+    tGP.awakeningId = 'AW-GP';
     s.phase = 'COMBAT';
     const victim = spawnAt(s, 'GRUNT', 10, 2);
     const neighbor = spawnAt(s, 'JUGGER', 5000, 1);
@@ -162,7 +167,8 @@ describe('M3.20: Awakening Expansion (10/10 Complete 2-Color + 4 3-Color = 16 Aw
     s.phase = 'PREP';
     const tRP = makeTower(s, 'purple', 3, [{ color: 'red', tier: 2 }]);
     const rangeBefore = getTowerEffectiveRange(tRP, s);
-    expect(awakenTower(s, tRP.id, 'AW-RP')).toBe(true);
+    expect(awakenTower(s, tRP.id, 'AW-RP')).toBe(false);
+    tRP.awakeningId = 'AW-RP';
     expect(getTowerEffectiveRange(tRP, s)).toBe(rangeBefore + 1);
     s.phase = 'COMBAT';
     const lowVictim = spawnAt(s, 'GRUNT', 5, 3);
@@ -180,11 +186,12 @@ describe('M3.20: Awakening Expansion (10/10 Complete 2-Color + 4 3-Color = 16 Aw
     s.gold = 3000;
 
     // 1. AW-RBY triggers Elemental Collapse on 3rd attack against a 3-status target
-    const tRBY = makeTower(s, 'red', 3, [
+    const tRBY = makeTower(s, 'red', 4, [
       { color: 'blue', tier: 3 },
       { color: 'yellow', tier: 3 },
     ]);
-    expect(awakenTower(s, tRBY.id, 'AW-RBY')).toBe(true);
+    expect(awakenTower(s, tRBY.id, 'AW-RBY')).toBe(false);
+    tRBY.awakeningId = 'AW-RBY';
     s.phase = 'COMBAT';
     const tank = spawnAt(s, 'JUGGER', 10000, 1);
     tank.burnRemaining = 3;
@@ -199,20 +206,22 @@ describe('M3.20: Awakening Expansion (10/10 Complete 2-Color + 4 3-Color = 16 Aw
 
     // 2. AW-RYP grants +3 range
     s.phase = 'PREP';
-    const tRYP = makeTower(s, 'purple', 3, [
+    const tRYP = makeTower(s, 'purple', 4, [
       { color: 'red', tier: 3 },
       { color: 'yellow', tier: 3 },
     ]);
     const rypBaseRange = getTowerEffectiveRange(tRYP, s);
-    expect(awakenTower(s, tRYP.id, 'AW-RYP')).toBe(true);
+    expect(awakenTower(s, tRYP.id, 'AW-RYP')).toBe(false);
+    tRYP.awakeningId = 'AW-RYP';
     expect(getTowerEffectiveRange(tRYP, s)).toBe(rypBaseRange + 3);
 
     // 3. AW-RGP spreads poison+burn within 2 hexes on kill and ramps waveKillStacks
-    const tRGP = makeTower(s, 'purple', 3, [
+    const tRGP = makeTower(s, 'purple', 4, [
       { color: 'red', tier: 3 },
       { color: 'green', tier: 3 },
     ]);
-    expect(awakenTower(s, tRGP.id, 'AW-RGP')).toBe(true);
+    expect(awakenTower(s, tRGP.id, 'AW-RGP')).toBe(false);
+    tRGP.awakeningId = 'AW-RGP';
     const dmgBefore = getTowerBaseDamage(tRGP, s);
     s.phase = 'COMBAT';
     const dying = spawnAt(s, 'GRUNT', 5, 3);

@@ -1,4 +1,4 @@
-import { AWAKENINGS, GEM_SPECS, LORDS, LORDS_BY_ID, MAPS, RELICS } from '../core/data';
+import { GEM_SPECS, LORDS, LORDS_BY_ID, MAPS, RELICS } from '../core/data';
 import {
   computeStageStars,
   type MetaProgression,
@@ -7,7 +7,6 @@ import {
 import {
   formatSeedShareCode,
   formatSpireRunReport,
-  getAwakeningUpgradeCost,
   getTowerDistinctColors,
   normalizeSchoolId,
   parseSeedShareInput,
@@ -536,11 +535,7 @@ export function renderSummaryModal(
   const headingTitle = won ? (state.spire ? '稜鏡尖塔登頂勝利' : `Stage ${state.map.stageNumber} 通關`) : isEndlessDefeat ? `無盡止步 W${state.wave}` : '防線失守';
   const headingColor = won ? '#4ade80' : isEndlessDefeat ? '#c084fc' : '#fb7185';
 
-  const nextEndlessWave = state.map.waves.length + 1;
-  const enterEndlessBtn =
-    won && !state.spire && callbacks.onEnterEndless
-      ? `<button id="btn-enter-endless" class="btn-gold ui-btn-inline" title="挑戰無盡模式 W${nextEndlessWave}+">${ASTROLABE_ICONS.infinity}<span>W${nextEndlessWave}+</span></button>`
-      : '';
+  const enterEndlessBtn = '';
 
   const summarySchoolId = normalizeSchoolId(state.schoolId ?? state.runConfig.lordId);
   const relicChips = state.relics
@@ -731,9 +726,6 @@ export function renderAwakeningRecipesModal(
   selectedTower: Tower | null,
   callbacks: AwakeningRecipesCallbacks,
 ): void {
-  const isActionablePhase =
-    state.phase !== 'VICTORY' && state.phase !== 'DEFEAT' && state.phase !== 'REWARD';
-
   const towerContextHtml = selectedTower
     ? (() => {
         const spec = GEM_SPECS[selectedTower.color];
@@ -750,148 +742,52 @@ export function renderAwakeningRecipesModal(
       })()
     : '';
 
-  if (state.spire2Mode) {
-    const activeForm = selectedTower
-      ? resolveRefractionForm(getTowerDistinctColors(selectedTower), selectedTower.tier)
-      : null;
-    const towerColors = selectedTower ? new Set(getTowerDistinctColors(selectedTower)) : null;
-    const spire2Groups: Array<{ count: number; label: string }> = [
-      { count: 2, label: '2色 · ≥T3' },
-      { count: 3, label: '3色 · ≥T4' },
-    ];
-    const spire2Sections = spire2Groups
-      .map(({ count, label }) => {
-        const defs = REFRACTION_RECIPES.filter((r) => r.requiredPrimaries.length === count);
-        if (defs.length === 0) return '';
-        const cards = defs
-          .map((rec) => {
-            const isActive = activeForm?.id === rec.id;
-            const tierOk = selectedTower ? selectedTower.tier >= rec.minTier : false;
-            const colorChips = rec.requiredPrimaries
-              .map((c) => {
-                const g = GEM_SPECS[c];
-                const hasColor = towerColors ? towerColors.has(c) : false;
-                const statusCls = !selectedTower
-                  ? 'recipe-chip-neutral'
-                  : hasColor && tierOk
-                    ? 'recipe-chip-ok'
-                    : hasColor
-                      ? 'recipe-chip-low'
-                      : 'recipe-chip-miss';
-                const statusTxt = !selectedTower ? '' : hasColor ? '✓' : `≥T${rec.minTier}`;
-                return `<span class="recipe-color-chip ${statusCls}" title="${g.name}"><i style="background:${g.hexFill}"></i>${statusTxt}</span>`;
-              })
-              .join('');
-            const statusHtml = isActive
-              ? `<span class="recipe-status-done ui-btn-inline" title="已啟動">${ASTROLABE_ICONS.check}</span>`
-              : `<span class="ui-badge">免費</span>`;
-            return `
-              <div class="recipe-card ${isActive ? 'recipe-card-done' : ''}" style="border-color:${isActive ? rec.colorHex : 'rgba(148,163,184,0.22)'}" title="${escAttr(`${rec.name}｜主色或鑲嵌湊齊並達 T${rec.minTier} 自動生效｜${rec.summary}`)}">
-                <div class="recipe-card-head">
-                  <strong style="color:${rec.colorHex}">✦ ${rec.name}</strong>
-                  ${statusHtml}
-                </div>
-                <div class="recipe-chip-row">${colorChips}</div>
-                <div class="recipe-short-tag">${rec.summary}</div>
-              </div>
-            `;
-          })
-          .join('');
-        return `
-          <div class="recipe-group">
-            <div class="recipe-group-title">${label}</div>
-            <div class="recipe-grid">${cards}</div>
-          </div>
-        `;
-      })
-      .join('');
-
-    container.innerHTML = `
-      <div class="hof-header">
-        <h2 class="ui-btn-inline">${ASTROLABE_ICONS.recipe}<span>配方</span></h2>
-        <span class="ui-badge">${REFRACTION_RECIPES.length}</span>
-      </div>
-      ${towerContextHtml}
-      <div class="recipe-scroll">${spire2Sections}</div>
-      <div class="action-row" style="margin-top:12px">
-        <button id="recipes-close" class="btn-primary ui-btn-inline">${ASTROLABE_ICONS.close}<span>關閉</span></button>
-      </div>
-    `;
-    document.getElementById('recipes-close')?.addEventListener('click', () => {
-      callbacks.onClose();
-    });
-    return;
-  }
-
-  const groups: Array<{ count: number; label: string }> = [
-    { count: 2, label: '2色 · ≥T2' },
-    { count: 3, label: '3色 · ≥T3' },
-    { count: 4, label: '4色 · ≥T4/T3' },
-    { count: 5, label: '5色 · ≥T4/T3' },
+  const activeForm = selectedTower
+    ? resolveRefractionForm(getTowerDistinctColors(selectedTower), selectedTower.tier)
+    : null;
+  const towerColors = selectedTower ? new Set(getTowerDistinctColors(selectedTower)) : null;
+  const spire2Groups: Array<{ count: number; label: string }> = [
+    { count: 2, label: '2色 · ≥T3' },
+    { count: 3, label: '3色 · ≥T4' },
   ];
-
-  const sectionsHtml = groups
+  const spire2Sections = spire2Groups
     .map(({ count, label }) => {
-      const defs = AWAKENINGS.filter((a) => a.colors.length === count);
+      const defs = REFRACTION_RECIPES.filter((r) => r.requiredPrimaries.length === count);
       if (defs.length === 0) return '';
       const cards = defs
-        .map((def) => {
-          const isCurrent = selectedTower?.awakeningId === def.id;
-          const upgradeCost = selectedTower ? getAwakeningUpgradeCost(selectedTower, def.id, state) : null;
-          const isEligible = upgradeCost !== null;
-          const carrierOk = selectedTower ? selectedTower.tier >= def.minCarrierTier : false;
-
-          const colorChips = def.colors
+        .map((rec) => {
+          const isActive = activeForm?.id === rec.id;
+          const tierOk = selectedTower ? selectedTower.tier >= rec.minTier : false;
+          const colorChips = rec.requiredPrimaries
             .map((c) => {
               const g = GEM_SPECS[c];
-              let statusCls = 'recipe-chip-neutral';
-              let statusTxt = '';
-              if (selectedTower) {
-                if (selectedTower.overcharge >= 2) {
-                  statusCls = 'recipe-chip-ok';
-                  statusTxt = '✓';
-                } else if (c === selectedTower.color) {
-                  statusCls = carrierOk ? 'recipe-chip-ok' : 'recipe-chip-low';
-                  statusTxt = `T${selectedTower.tier}`;
-                } else {
-                  const sock = selectedTower.elementSockets.find((s) => s.color === c);
-                  if (sock && sock.tier >= def.minSocketTier) {
-                    statusCls = 'recipe-chip-ok';
-                    statusTxt = `T${sock.tier}`;
-                  } else if (sock) {
-                    statusCls = 'recipe-chip-low';
-                    statusTxt = `T${sock.tier}`;
-                  } else {
-                    statusCls = 'recipe-chip-miss';
-                    statusTxt = `≥T${def.minSocketTier}`;
-                  }
-                }
-              }
+              const hasColor = towerColors ? towerColors.has(c) : false;
+              const statusCls = !selectedTower
+                ? 'recipe-chip-neutral'
+                : hasColor && tierOk
+                  ? 'recipe-chip-ok'
+                  : hasColor
+                    ? 'recipe-chip-low'
+                    : 'recipe-chip-miss';
+              const statusTxt = !selectedTower ? '' : hasColor ? '✓' : `≥T${rec.minTier}`;
               return `<span class="recipe-color-chip ${statusCls}" title="${g.name}"><i style="background:${g.hexFill}"></i>${statusTxt}</span>`;
             })
             .join('');
-
-          let badgeActionHtml = `<span class="recipe-cost ui-btn-inline">${ASTROLABE_ICONS.coin}${def.cost}</span>`;
-          if (isCurrent) {
-            badgeActionHtml = `<span class="recipe-status-done ui-btn-inline" title="已覺醒">${ASTROLABE_ICONS.check}</span>`;
-          } else if (isEligible && selectedTower && callbacks.onAwakenTower) {
-            const canAfford = isActionablePhase && state.gold >= upgradeCost;
-            badgeActionHtml = `<button class="btn-mini btn-gold ui-btn-inline" data-codex-awaken="${def.id}" ${canAfford ? '' : 'disabled'} title="覺醒">${ASTROLABE_ICONS.sparkles}${upgradeCost}</button>`;
-          }
-
+          const statusHtml = isActive
+            ? `<span class="recipe-status-done ui-btn-inline" title="已啟動">${ASTROLABE_ICONS.check}</span>`
+            : `<span class="ui-badge">免費</span>`;
           return `
-            <div class="recipe-card ${isCurrent ? 'recipe-card-done' : isEligible ? 'recipe-card-ready' : ''}" style="border-color:${isEligible || isCurrent ? def.primaryColor : 'rgba(148,163,184,0.22)'}" title="${escAttr(`${def.name}｜基底≥T${def.minCarrierTier} 輔助≥T${def.minSocketTier}｜${def.description}`)}">
+            <div class="recipe-card ${isActive ? 'recipe-card-done' : ''}" style="border-color:${isActive ? rec.colorHex : 'rgba(148,163,184,0.22)'}" title="${escAttr(`${rec.name}｜主色或鑲嵌湊齊並達 T${rec.minTier} 自動生效｜${rec.summary}`)}">
               <div class="recipe-card-head">
-                <strong style="color:${def.secondaryColor}">${def.badge} ${def.name}</strong>
-                ${badgeActionHtml}
+                <strong style="color:${rec.colorHex}">✦ ${rec.name}</strong>
+                ${statusHtml}
               </div>
               <div class="recipe-chip-row">${colorChips}</div>
-              <div class="recipe-short-tag">${def.shortTag}</div>
+              <div class="recipe-short-tag">${rec.summary}</div>
             </div>
           `;
         })
         .join('');
-
       return `
         <div class="recipe-group">
           <div class="recipe-group-title">${label}</div>
@@ -904,23 +800,14 @@ export function renderAwakeningRecipesModal(
   container.innerHTML = `
     <div class="hof-header">
       <h2 class="ui-btn-inline">${ASTROLABE_ICONS.recipe}<span>配方</span></h2>
-      <span class="ui-badge">${AWAKENINGS.length}</span>
+      <span class="ui-badge">${REFRACTION_RECIPES.length}</span>
     </div>
     ${towerContextHtml}
-    <div class="recipe-scroll">${sectionsHtml}</div>
+    <div class="recipe-scroll">${spire2Sections}</div>
     <div class="action-row" style="margin-top:12px">
       <button id="recipes-close" class="btn-primary ui-btn-inline">${ASTROLABE_ICONS.close}<span>關閉</span></button>
     </div>
   `;
-
-  container.querySelectorAll<HTMLButtonElement>('[data-codex-awaken]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (selectedTower && callbacks.onAwakenTower) {
-        callbacks.onAwakenTower(selectedTower.id, btn.dataset.codexAwaken!);
-      }
-    });
-  });
-
   document.getElementById('recipes-close')?.addEventListener('click', () => {
     callbacks.onClose();
   });

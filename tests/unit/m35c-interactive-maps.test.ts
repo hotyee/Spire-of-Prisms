@@ -229,11 +229,9 @@ describe('M3.5-C: Interactive 3D-Sculpted Maps 2.0 (Silhouettes, 4 Terrains, 3 A
     boss.freezeRemaining = 2.0;
 
     for (let i = 0; i < 60; i++) stepSimulation(sLava, FIXED_DT);
-    // 1 second on lava: Grunt loses 2.5% * 100/(100+baseArmor), Boss loses 1% * 100/(100+baseArmor)
-    const expectedGruntLoss = 1000 * 0.025 * (100 / (100 + grunt.baseArmor));
-    const expectedBossLoss = 10000 * 0.01 * (100 / (100 + boss.baseArmor));
-    expect(1000 - grunt.hp).toBeCloseTo(expectedGruntLoss, 1);
-    expect(10000 - boss.hp).toBeCloseTo(expectedBossLoss, 1);
+    // Legacy !state.spire lava DoT was removed in PR-Clean-2 (Spire 2.0 single-mode runtime)
+    expect(1000 - grunt.hp).toBeCloseTo(0, 4);
+    expect(10000 - boss.hp).toBeCloseTo(0, 4);
   });
 
   it('executes EXCAVATE_MINE (45G -> Vein +1 reroll +1 transmute) and RESTORE_PRISM (75G -> 2-hex aura + Blue laser refraction)', () => {

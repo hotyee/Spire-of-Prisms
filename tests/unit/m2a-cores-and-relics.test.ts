@@ -185,7 +185,7 @@ describe('Track B M2-A: Retained Relics (RL-08, RL-10..12, RL-15..16) & New Comm
     expect(getMaxPoisonStacks(s)).toBe(20);
     expect(getPoisonDuration(s)).toBe(4.0);
 
-    const tower = buildTowerOnMap(s, 'purple', 2, { nearPath: true });
+    const tower = buildTowerOnMap(s, 'purple', 3, { nearPath: true });
     tower.elementSockets.push({ color: 'green', tier: 1 });
     const targetHex = s.path.find((h) => hexDistance(tower.coord, h) <= 3)!;
     const e = spawnEnemy(s, 'JUGGER', 500000);
