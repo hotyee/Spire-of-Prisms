@@ -33,7 +33,7 @@
 3. **Greybox First**：在 M3 進入資產替換與 PixiJS 升級前，所有新實體一律維持清晰幾何佔位，嚴禁提早磨美術。
 4. **Git 分支紀律**：所有變更走 feature branch + Pull Request，CI 全綠且經人類確認後才合併 `main`。
 5. **插單路徑（Mid-Milestone Insert）**：里程碑進行中臨時想到的新功能，不可直接叫 Agent 實作；必須先以 `docs/specs/_template-insert.md` 寫成一頁輕量 Spec（目標、範圍內/外、驗收、風險等級），經人類核准後，**同一個 PR** 同步在 `docs/handoff/milestone-tracker.md` 登記為 `Mx.y` 插單列。
-6. **PR 軟上限**：每個 PR 的「正式程式碼」（`src/**/*.ts`、`src/**/*.css`、`index.html`；不含測試、截圖、`src/data/*.json` 與文件）建議 **≤ 600 行增刪**。預估超過時，必須先在 Spec 內切成 `-A / -B / -C` 子任務，各自獨立 PR。
+6. **PR 範圍紀律**：已依人類指示取消 600 行 PR 軟上限（2026-12-26）；每個 PR 仍應保持主題聚焦、可審閱且可單獨回滾。
 7. **QA 風險分級（Gate 4）**：
    - **完整 QA**：diff 觸及 `src/core/**`、`src/data/**`、存檔格式（`src/platform/**` 序列化）或 `tests/**` 既有斷言 → 執行 `prompts/04-independent-qa.md` 全部 5 大紅線（含紅隊攻擊測試）。
    - **輕量 QA**：僅觸及 UI / 渲染 / 音效 / 樣式 / 文件 → 只審 diff、Spec 符合度、防作弊稽核與 CI 結果，不強制撰寫攻擊測試。

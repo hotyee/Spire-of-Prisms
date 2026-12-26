@@ -1,4 +1,4 @@
-import { GEM_SPECS, LORDS, LORDS_BY_ID, RELICS } from '../core/data';
+import { GEM_SPECS, LORDS, LORDS_BY_ID } from '../core/data';
 import {
   computeStageStars,
   type MetaProgression,
@@ -534,7 +534,7 @@ export function renderSummaryModal(
   const summarySchoolId = normalizeSchoolId(state.schoolId ?? state.runConfig.lordId);
   const relicChips = state.relics
     .map((id) => {
-      const def = RELICS[id] ?? SPIRE2_RELICS_BY_ID[id];
+      const def = SPIRE2_RELICS_BY_ID[id];
       return `<span class="ui-badge" title="${escAttr(def?.name ?? id)}">${ASTROLABE_ICONS.relic}${(def?.name ?? id).slice(0, 4)}</span>`;
     })
     .join('');

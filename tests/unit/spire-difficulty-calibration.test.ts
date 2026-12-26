@@ -2,13 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { ASCENSIONS, CONFIG_HASH, SPIRE_DATA } from '../../src/core/data';
 import { createSpireRunState, SPIRE2_FLAWLESS_GOLD, SPIRE2_POOL_LEVELS } from '../../src/core/simulation';
 import { validateGameConfig } from '../../src/data/schema';
-import awakeningsRaw from '../../src/data/awakenings.json';
 import economyRaw from '../../src/data/economy.json';
 import enemiesRaw from '../../src/data/enemies.json';
 import gemsRaw from '../../src/data/gems.json';
 import metaRaw from '../../src/data/meta.json';
-import relicsRaw from '../../src/data/relics.json';
-import ruleCoresRaw from '../../src/data/rule-cores.json';
 import { Spire2PoolLevelSchema } from '../../src/data/spire-schema';
 
 describe('Spire 2.0 difficulty calibration & data-driven config (Step 3B)', () => {
@@ -29,47 +26,35 @@ describe('Spire 2.0 difficulty calibration & data-driven config (Step 3B)', () =
   it('folds spire and spireEncounters data into CONFIG_HASH', () => {
     const base = validateGameConfig({
       gems: gemsRaw,
-      ruleCores: ruleCoresRaw,
-      relics: relicsRaw,
       enemies: enemiesRaw,
       economy: economyRaw,
       meta: metaRaw,
-      awakenings: awakeningsRaw,
     });
     expect(base.configHash).toBe(CONFIG_HASH);
 
     const changedSpire = validateGameConfig({
       gems: gemsRaw,
-      ruleCores: ruleCoresRaw,
-      relics: relicsRaw,
       enemies: enemiesRaw,
       economy: economyRaw,
       meta: metaRaw,
-      awakenings: awakeningsRaw,
       spire: { ...SPIRE_DATA, spire2Economy: { ...SPIRE_DATA.spire2Economy, flawlessGold: 999 } },
     });
     expect(changedSpire.configHash).not.toBe(base.configHash);
 
     const changedEncounters = validateGameConfig({
       gems: gemsRaw,
-      ruleCores: ruleCoresRaw,
-      relics: relicsRaw,
       enemies: enemiesRaw,
       economy: economyRaw,
       meta: metaRaw,
-      awakenings: awakeningsRaw,
       spireEncounters: { testDelta: true },
     });
     expect(changedEncounters.configHash).not.toBe(base.configHash);
 
     const changedSpire2Relics = validateGameConfig({
       gems: gemsRaw,
-      ruleCores: ruleCoresRaw,
-      relics: relicsRaw,
       enemies: enemiesRaw,
       economy: economyRaw,
       meta: metaRaw,
-      awakenings: awakeningsRaw,
       spire2Relics: { testDelta: true },
     });
     expect(changedSpire2Relics.configHash).not.toBe(base.configHash);

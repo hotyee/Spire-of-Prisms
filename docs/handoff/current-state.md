@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-26（目前分支 `chore/clean-3-legacy-maps-meta`）
-- **main 最新合併**：`6ce19af feat(spire): unify B2+B3 additive damage bucket and converge white_prism/aura (M1+M3) (#163)`
-- **CONFIG_HASH**：`11b05a4d`
-- **L2 單元測試檔**：79 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#163 spire、#162 spire、#161 spire、#160 ui、#157 spire、#156 spire
+- **快照時間**：2026-12-26（目前分支 `chore/remove-legacy-hooks-and-pr-cap`）
+- **main 最新合併**：`66d6ffa chore(spire): remove maps.json, unlockNodes, and legacy sim/bot mode (PR-Clean-3) (#167)`
+- **CONFIG_HASH**：`76452424`
+- **L2 單元測試檔**：76 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#167 spire、#166 spire、#165 spire、#164 spire、#163 spire、#162 spire
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
@@ -24,21 +24,19 @@
 - **已合併 PR #160（`4f1819b`）**：戰報與迷宮圖一鍵匯出（結算／殿堂／局內設定），並更新受 Step 3A/3B 影響的 4 張核准 L5 黃金截圖基線（CI 5/5 全綠）。
 - **已合併 PR #162（`38d777e`）**：遺物擴充 PR-B・新增 12 件 Spire 2.0 遺物（總池 `42→54`、單局非 Boss 可用池 `25` 件，L1–L4 全綠；L3 `57%` / `maxRelic 77.45%` / L4 `7/10`）。
 - **已合併 PR #163（`6ce19af`）**：乘區統一 M1＋M3（B2＋B3 單一加算桶、`S2R-C11` 移入 `relicBonus`、`white_prism` `0.70×`、`prism_weaver` 光環 `+12%/+6%`）。
-- **已堆疊基底 PR #164（`fix/spire-audit-14-alignment`，CI 全綠待 Gate 4 完整 QA）**：§14.2 `S2R-B02`/`C11` 修復、`spire-v2-relics.json` 納入 `CONFIG_HASH`（`1746f624`）與文案對齊。
-- **已堆疊基底 PR #165（`chore/clean-1-retired-events`，待 Gate 4 完整 QA）**：移除退役事件／營地／祭壇／黑市手牌死碼。
-- **已堆疊基底 PR #166（`chore/clean-2-legacy-branches`，待 Gate 4 完整 QA）**：扁平化全部行為性 `spire2Mode` 分支，移除 `RL-18` 碎冰／舊覺醒圖鑑／`lava`／無盡按鈕。
-- **本分支（`chore/clean-3-legacy-maps-meta`，§14.1 PR-Clean-3 移除 `maps.json`／`unlockNodes`／legacy mode，待 Gate 4 完整 QA）**：
-  - 刪除 `src/data/maps.json`（53 KB）、`tests/sim/run-synergy.ts`、`package.json` `test:synergy`、`meta.json` `unlockNodes`（8 節點，保留 `lords` 與 `ascensions`）。
-  - 移除 `schema.ts` 對 `maps.json`／`meta.unlockNodes` 的強制驗證與 `CONFIG_HASH` 雜湊項（保留 `DEFAULT_UNLOCK_NODE_IDS` 相容常數）；新 **`CONFIG_HASH = 11b05a4d`**。
-  - 移除 `meta.ts`／`simulation.ts` 6 個退役 Observatory Codex 函式；`state.ts` 以 `DEFAULT_BLANK_MAP` 取代 `maps.json` lookup；`save.ts`／`invariants.ts`／`storage.ts`／`main.ts`／`run-modals.ts`／`screens.ts` 清除 `MAPS`／`MAPS_BY_ID` 依賴。
-  - 退役 `run-balance.ts`／`run-bots.ts` `--mode=legacy` 與 4 支純 12 關卡測試（`m2b`、`m310`、`m321`、`m35c`），同步 5 支測試檔。
+- **已合併 PR #164–#167（`a588d1a`～`66d6ffa`）**：§14.2 機制稽核修復（`S2R-B02`/`C11`、`spire-v2-relics.json` 入 `CONFIG_HASH`）與 §14.1 PR-Clean-1～3 全數通過 CI 並合併至 `main`（`66d6ffa`，`CONFIG_HASH 11b05a4d`）。
+- **本分支（`chore/remove-legacy-hooks-and-pr-cap`，徹底清除延後舊債＋取消 600 行 PR 軟上限，待 Gate 4 完整 QA）**：
+  - `AGENTS.md` §3.6 取消 600 行 PR 軟上限。
+  - 刪除 `src/data/awakenings.json`、`src/data/rule-cores.json`、`src/data/relics.json` 及對應 3 支純舊系統單元測試（`m2a-cores-and-relics`、`m320-awakening-expansion`、`m322-relic-synergy-expansion`）。
+  - 修復並清空 `src/data/meta.json` `alchemist.startingRuleCoreId` 與 `geometer.startingRelicId`（原會意外授予舊 `RL-02`）及對應過時文案；更新 `src/data/schema.ts` 使 3 個舊欄位改為可選空預設並移出 `CONFIG_HASH`（新 **`CONFIG_HASH = 76452424`**）。
+  - 清除 `src/core/`（`combat.ts`、`state.ts`、`waves.ts`、`build.ts`、`invariants.ts`、`run-report.ts`、`hex.ts`、`spire.ts`）、`src/ui/`、`src/render/`、`src/main.ts` 全部 `AW-*`／`RC-*`／`RL-*` 執行期 hooks 與 `spire2Mode: true` 殘留賦值（保留 `hasRelic` 供 `S2R-C12` 使用，並保留存檔可選欄位以維持舊存檔結構相容；`invariants.ts` 嚴格拒絕退役 `awakeningId`／非零 `masteryLevel`／非空 `overloadTowerId`）。
+  - 移除 `tests/bots/`（`heuristic-driver.ts`、`run-bots.ts`）與 `tests/sim/`（`run-balance.ts`、`run-matrix.ts`）的 `BotGameMode` 與 `legacy` 模式分支，並同步受影響單元測試。
 
 ## 下一步唯一行動（Next Single Action）
-- **由人類確認合併順序（PR #164 → #165 → #166 → PR-Clean-3）並於新對話逐 PR 執行 `independent-qa` 審查（完整 QA）**；堆疊 PR 需 retarget 或依序合併至 `main` 以觸發 GitHub Actions 完整 CI。
+- **待本分支 PR 的 GitHub Actions CI（含 L5 `visual`）全綠後，由人類開啟新上下文執行 `independent-qa` 審查（完整 QA），確認無誤後合併 `main`**。
 
 ## 已知風險與基線
-- **現行 `CONFIG_HASH`**：`11b05a4d`（已排除 `maps.json` 與 `meta.json` `unlockNodes`）。
-- **本分支驗證摘要**：L1 ✅／L2 `79/79` 檔 `375/375` ✅／L3 A0 `N=200` strict **`47.5%`** ✅／L4 `PASS`（`5/10` 勝, `0` crashes/`0` softlocks）✅／L5 本機缺 Playwright Chromium（交由 CI）。
-- **L5 黃金截圖**：僅移除不可能觸發的 `mapChoiceSection` 與 `newlyUnlockedMap` 舊徽章，Spire 2.0 畫面不變。
-- **中長期結構債**：`awakenings.json`／`rule-cores.json`／`relics.json` 之 `combat.ts` 舊 hook 與 `tests/bots/heuristic-driver.ts` legacy 參數可於後續獨立 PR 進一步收斂；`src/style.css`、`src/core/combat.ts`、`src/render/pixi-renderer.ts` 偏肥大。
+- **現行 `CONFIG_HASH`**：`76452424`（已完全排除 `awakenings.json`／`rule-cores.json`／`relics.json` 及 `meta.json` 舊開局欄位）。
+- **本分支驗證摘要**：L1 ✅（`tsc` + `eslint` + `vite build` + `verify-dist`）／L2 `76/76` 檔 `351/351` ✅／L3 A0 `N=200` **`47.5%`**（`avgHpOnWin 17.86`、`monkey 0%`、`maxRelic 65.38%`、`colorSpread 14.34%`）✅／L4 `PASS`（Fuzz 20 場 `7,000` 指令 `0` crash/`0` invariant violation；Heuristic `5/10` 勝、`0` softlocks）✅／L5 本機缺 Playwright Chromium（交由 CI）。
+- **中長期結構債**：`src/core/types.ts`／`src/core/data.ts` 仍保留空的相容型別／匯出以維持舊存檔結構反序列化；`src/style.css`、`src/core/combat.ts`、`src/render/pixi-renderer.ts` 偏肥大。
 - **歷史債**：Spire M2–M4（PR #5–#7）未經 Gate 2 Spec 即合併。

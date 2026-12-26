@@ -1,4 +1,4 @@
-import { AWAKENINGS_BY_ID, ENEMY_META, GEM_SPECS } from '../core/data';
+import { ENEMY_META, GEM_SPECS } from '../core/data';
 import {
   axialToUnitPixel,
   HEX_DIRS,
@@ -400,26 +400,6 @@ function drawTowerExtras(
     }
   }
 
-  // Awakening prismatic outer halo & badge (zero diff for non-awakened towers)
-  const awDef = tower.awakeningId ? AWAKENINGS_BY_ID[tower.awakeningId] : undefined;
-  if (awDef) {
-    ctx.save();
-    const hue = (simTime * 160) % 360;
-    ctx.strokeStyle = awDef.id === 'AW-PRISM' ? `hsl(${hue}, 95%, 68%)` : awDef.primaryColor;
-    ctx.lineWidth = 2.8;
-    drawHexPolygon(ctx, cx, cy, r * 1.08, yScale);
-    ctx.stroke();
-    ctx.strokeStyle = awDef.secondaryColor;
-    ctx.lineWidth = 1.5;
-    drawHexPolygon(ctx, cx, cy, r * 0.94, yScale);
-    ctx.stroke();
-    ctx.font = `700 ${Math.max(10, Math.round(r * 0.44))}px system-ui, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = awDef.secondaryColor;
-    ctx.fillText(awDef.badge, cx + r * 0.56, cy - r * 0.56 * yScale);
-    ctx.restore();
-  }
 
   // Overcharge outer halo (golden for +1, prismatic cycling hue for +2!)
   if (tower.overcharge > 0) {

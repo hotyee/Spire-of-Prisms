@@ -1,11 +1,10 @@
-import { GEM_COLORS, RULE_CORES } from '../../src/core/data';
+import { GEM_COLORS } from '../../src/core/data';
 import { castHexRay, hexDistance, hexKey } from '../../src/core/hex';
 import { SeededRNG } from '../../src/core/rng';
 import {
   assertInvariants,
   canExpandTowerSlot,
   canPlaceTerraformCard,
-  createRunState,
   computeSpireGates,
   createSpireRunState,
   previewSpireShape,
@@ -14,13 +13,11 @@ import {
   getActiveSchoolId,
   getAwakeningMasteryCost,
   getEligibleAwakenings,
-  getMaxRuleCoreSockets,
   getMergeOutcome,
   getRerollCost,
   getSelectableSpireNodeIds,
   getTowerCoveragePreview,
   getTowerEffectiveRange,
-  isRuleCoreEquippedElsewhere,
   isShopHealBlocked,
   listAllMapHexes,
   previewCandidatePlacement,
@@ -37,10 +34,7 @@ import {
   chooseBestTerraformCoord,
 } from './strategies/base';
 
-export type BotGameMode = 'spire' | 'legacy';
-
 export interface RunSummary {
-  mode: BotGameMode;
   seed: number;
   victory: boolean;
   finalPhase: GameState['phase'];
@@ -62,7 +56,7 @@ export interface RunSummary {
   masteriesDone?: number;
   slotsExpanded?: number;
   locksUsed?: number;
-  // Spire-specific telemetry (populated when mode === 'spire')
+  // Spire telemetry
   spireActReached?: number;
   spireFloorReached?: number; // 0..8 within spireActReached
   spireFloorsCleared?: number; // 0..27
@@ -535,17 +529,13 @@ function stepSpireMapPhase(
  */
 export function runHeuristicGame(
   seed: number,
-  options: { checkInvariantsEveryNTicks?: number; runConfig?: RunConfigInput; mode?: BotGameMode } = {},
+  options: { checkInvariantsEveryNTicks?: number; runConfig?: RunConfigInput } = {},
 ): RunSummary {
-  const mode: BotGameMode = options.mode ?? 'spire';
-  const state =
-    mode === 'spire'
-      ? createSpireRunState(seed, options.runConfig)
-      : createRunState(seed, options.runConfig);
+  const state = createSpireRunState(seed, options.runConfig);
   const invStride = options.checkInvariantsEveryNTicks ?? 30;
   let totalTicks = 0;
   let nonCombatActions = 0;
-  const maxNonCombatActions = mode === 'spire' ? 4000 : 2400;
+  const maxNonCombatActions = 4000;
   const maxTicksPerWave = 60 * 180; // 180 sim seconds hard softlock ceiling per wave
 
   const dmgByColor: Record<GemColor, number> = { red: 0, blue: 0, yellow: 0, green: 0, purple: 0 };
@@ -567,12 +557,12 @@ export function runHeuristicGame(
   let locksUsed = 0;
   const triedCardUids = new Set<string>();
   const strategy = getBotStrategyForSchool(state.schoolId);
-  let lastSpireSnapshot = mode === 'spire' ? takeSpireBoardSnapshot(state) : null;
+  let lastSpireSnapshot = takeSpireBoardSnapshot(state);
 
   assertInvariants(state);
 
   while (state.phase !== 'VICTORY' && state.phase !== 'DEFEAT') {
-    if (mode === 'spire' && state.spire && lastSpireSnapshot) {
+    if (state.spire && lastSpireSnapshot) {
       if (state.spire.act > lastSpireSnapshot.act) {
         assertSpireExpansionPreserved(lastSpireSnapshot, state, seed);
       }
@@ -757,33 +747,6 @@ export function runHeuristicGame(
       spireCounters.slatesPlaced += prepStats.slatesPlaced;
       spireCounters.checkpointsPlaced += prepStats.checkpointsPlaced;
 
-      // If holding RL-16 and no overload tower is designated yet, designate strongest T3+ tower
-      if (state.relics.includes('RL-16') && state.overloadTowerId === null) {
-        const bestT3 = state.towers
-          .filter((t) => t.tier >= 3 && t.overcharge < 1)
-          .sort((a, b) => b.tier - a.tier)[0];
-        if (bestT3) {
-          dispatchCommand(state, { type: 'DESIGNATE_OVERLOAD_TOWER', towerId: bestT3.id });
-        }
-      }
-
-      // Equip any unequipped compatible Rule Cores on strongest open tower
-      for (const coreId of state.ruleCoreBag) {
-        if (isRuleCoreEquippedElsewhere(state, coreId)) continue;
-        const def = RULE_CORES[coreId];
-        if (!def) continue;
-        const target = state.towers
-          .filter(
-            (t) =>
-              t.ruleCoreIds.length < getMaxRuleCoreSockets(t, state) &&
-              (def.compatibleColors === 'any' || def.compatibleColors.includes(t.color)),
-          )
-          .sort((a, b) => b.tier + b.overcharge - (a.tier + a.overcharge))[0];
-        if (target) {
-          dispatchCommand(state, { type: 'EQUIP_RULE_CORE', towerId: target.id, coreId });
-        }
-      }
-
       // Pro Bot: expand 4th socket slot on strongest T4+ tower when gold is healthy
       const towersByPower = [...state.towers].sort(
         (a, b) => b.tier + b.overcharge - (a.tier + a.overcharge) || b.totalDamage - a.totalDamage,
@@ -942,7 +905,6 @@ export function runHeuristicGame(
   const fusedTerrainCount = 0;
   assertInvariants(state);
   return {
-    mode,
     seed,
     victory: state.phase === 'VICTORY',
     finalPhase: state.phase,
@@ -968,7 +930,7 @@ export function runHeuristicGame(
     refractionTowers,
     fusedTerrainCount,
     finalPathLength: state.path.length,
-    ...(mode === 'spire' && state.spire
+    ...(state.spire
       ? {
           spireActReached: state.spire.act,
           spireFloorReached: Math.max(0, state.spire.floor),
@@ -985,13 +947,9 @@ export function runHeuristicGame(
  */
 export function runMonkeyGame(
   seed: number,
-  options: { runConfig?: RunConfigInput; mode?: BotGameMode } = {},
+  options: { runConfig?: RunConfigInput } = {},
 ): RunSummary {
-  const mode: BotGameMode = options.mode ?? 'spire';
-  const state =
-    mode === 'spire'
-      ? createSpireRunState(seed, options.runConfig)
-      : createRunState(seed, options.runConfig);
+  const state = createSpireRunState(seed, options.runConfig);
   const rng = new SeededRNG((seed ^ 0x5bd1e995) >>> 0 || 1);
   let totalTicks = 0;
   let nonCombatActions = 0;
@@ -1111,7 +1069,6 @@ export function runMonkeyGame(
   accumulateMapTowerStats(state, dmgByColor, countByColor);
   assertInvariants(state);
   return {
-    mode,
     seed,
     victory: state.phase === 'VICTORY',
     finalPhase: state.phase,
@@ -1128,7 +1085,7 @@ export function runMonkeyGame(
     map3Id,
     ownedRuleCores: [...state.ruleCoreBag],
     ownedRelics: [...state.relics],
-    ...(mode === 'spire' && state.spire
+    ...(state.spire
       ? {
           spireActReached: state.spire.act,
           spireFloorReached: Math.max(0, state.spire.floor),

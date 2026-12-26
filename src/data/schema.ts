@@ -18,13 +18,10 @@ import type {
   UnlockNodeId,
   WarpPair,
 } from '../core/types';
-import awakeningsRaw from './awakenings.json';
 import economyRaw from './economy.json';
 import enemiesRaw from './enemies.json';
 import gemsRaw from './gems.json';
 import metaRaw from './meta.json';
-import relicsRaw from './relics.json';
-import ruleCoresRaw from './rule-cores.json';
 import { SPIRE_ENCOUNTERS } from './spire-encounters-schema';
 import { SPIRE_DATA } from './spire-schema';
 import { SPIRE2_RELICS_DATA } from './spire-v2-schema';
@@ -448,8 +445,8 @@ function assertOffsetInBounds(pair: readonly [number, number], cols: number, row
 
 export function validateGameConfig(raw: {
   gems: unknown;
-  ruleCores: unknown;
-  relics: unknown;
+  ruleCores?: unknown;
+  relics?: unknown;
   enemies: unknown;
   maps?: unknown;
   economy: unknown;
@@ -460,13 +457,16 @@ export function validateGameConfig(raw: {
   spire2Relics?: unknown;
 }): ValidatedGameConfig {
   const gems = GemsDataSchema.parse(raw.gems);
-  const ruleCoresData = RuleCoresDataSchema.parse(raw.ruleCores);
-  const relicsData = RelicsDataSchema.parse(raw.relics);
+  const ruleCoresData =
+    raw.ruleCores !== undefined ? RuleCoresDataSchema.parse(raw.ruleCores) : { ruleCores: {} };
+  const relicsData =
+    raw.relics !== undefined ? RelicsDataSchema.parse(raw.relics) : { relics: {} };
   const enemies = EnemiesDataSchema.parse(raw.enemies);
   const mapsData = raw.maps !== undefined ? MapsDataSchema.parse(raw.maps) : { maps: [] };
   const economy = EconomyDataSchema.parse(raw.economy);
   const meta = MetaDataSchema.parse(raw.meta ?? metaRaw);
-  const awakeningsData = AwakeningDataSchema.parse(raw.awakenings ?? awakeningsRaw);
+  const awakeningsData =
+    raw.awakenings !== undefined ? AwakeningDataSchema.parse(raw.awakenings) : { awakenings: [] };
 
   const mapsById: Record<string, MapDef> = {};
 
@@ -915,12 +915,9 @@ export function validateGameConfig(raw: {
   const configHash = fnv1aHex(
     JSON.stringify({
       gems,
-      ruleCoresData,
-      relicsData,
       enemies,
       economy,
       meta,
-      awakeningsData,
       spire: raw.spire ?? SPIRE_DATA,
       spireEncounters: raw.spireEncounters ?? SPIRE_ENCOUNTERS,
       spire2Relics: raw.spire2Relics ?? SPIRE2_RELICS_DATA,
@@ -958,10 +955,7 @@ export function validateGameConfig(raw: {
 
 export const GAME_CONFIG: ValidatedGameConfig = validateGameConfig({
   gems: gemsRaw,
-  ruleCores: ruleCoresRaw,
-  relics: relicsRaw,
   enemies: enemiesRaw,
   economy: economyRaw,
   meta: metaRaw,
-  awakenings: awakeningsRaw,
 });

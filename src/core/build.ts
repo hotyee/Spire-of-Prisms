@@ -3,7 +3,6 @@ import {
   GEM_SPECS,
   LORDS_BY_ID,
   MAX_GEM_TIER,
-  RULE_CORES,
 } from './data';
 import {
   axialToUnitPixel,
@@ -26,13 +25,10 @@ import {
 import { applyMergeRefractionPulse } from './spire2-world';
 import {
   getActiveWarpPair,
-  getAwakeningDef,
   getExtractTowerCost,
-  getMaxRuleCoreSockets,
   getTowerEffectiveRange,
   getTowerMaxElementSockets,
   hasFeature,
-  hasRelic,
   isSocketColorLockedByAwakening,
   pushSound,
   pushVisual,
@@ -582,8 +578,7 @@ export function confirmBuildTower(
     pinnedHex: null,
     cooldown: 0,
     mergeHasteBonus:
-      (merge.didUpgrade && hasRelic(state, 'RL-08') ? 0.15 : 0) +
-      (merge.didUpgrade && state.relics.includes('S2R-C20') ? 0.12 : 0),
+      merge.didUpgrade && state.relics.includes('S2R-C20') ? 0.12 : 0,
     totalDamage: 0,
     kills: 0,
     lastFireAngle: 0,
@@ -690,12 +685,6 @@ function tryInsertSupportGem(
 
   const existingSameColorIdx = target.elementSockets.findIndex((s) => s.color === gemToSocket.color);
   if (existingSameColorIdx >= 0) {
-    if (isSocketColorLockedByAwakening(target, gemToSocket.color, state)) {
-      const awDef = getAwakeningDef(target.awakeningId);
-      if (awDef && gemToSocket.tier < awDef.minSocketTier) {
-        return { ok: false };
-      }
-    }
     const displaced = target.elementSockets[existingSameColorIdx]!;
     target.elementSockets[existingSameColorIdx] = gemToSocket;
     return { ok: true, displaced };
@@ -752,14 +741,6 @@ export function confirmSocketIntoTower(
 
   state.totalSockets++;
   if (merge.didUpgrade) state.totalMerges++;
-
-  if (hasRelic(state, 'RL-06')) {
-    state.gold += 12;
-  }
-  if (hasRelic(state, 'RL-25')) {
-    state.gold += 8;
-    state.hp = Math.min(state.maxHp, state.hp + 1);
-  }
 
   const tp = axialToUnitPixel(target.coord);
   const isSameColor = chosen.color === target.color;
@@ -828,10 +809,6 @@ export function extractTowerToGemBag(state: GameState, towerId: number): boolean
 
   state.gold -= cost;
   state.extractsThisFloor = (state.extractsThisFloor ?? 0) + 1;
-  if (hasRelic(state, 'RL-25')) {
-    state.gold += 8;
-    state.hp = Math.min(state.maxHp, state.hp + 1);
-  }
 
   // Return base gem + all socketed support gems into gemBag
   state.gemBag.push({
@@ -946,7 +923,6 @@ export function toggleCandidateLock(state: GameState, candidateIndex: number): b
 }
 
 export function getRerollBaseCost(state: GameState): number {
-  if (state.rerollsThisWave === 0 && hasRelic(state, 'RL-05')) return 0;
   if (state.freeRerollsLeftThisMap > 0) return 0;
   const lord = LORDS_BY_ID[state.runConfig.lordId];
   const asc = state.runConfig.ascension;
@@ -968,8 +944,7 @@ export function rerollCandidates(state: GameState): boolean {
   if (state.phase !== 'PLACE_5' || state.candidates.length !== 5) return false;
   if (countLockedCandidates(state) >= state.candidates.length) return false;
 
-  const usesRelicFree = state.rerollsThisWave === 0 && hasRelic(state, 'RL-05');
-  const usesMapFree = !usesRelicFree && state.freeRerollsLeftThisMap > 0;
+  const usesMapFree = state.freeRerollsLeftThisMap > 0;
   const cost = getRerollCost(state);
   if (state.gold < cost) return false;
   state.gold -= cost;
@@ -1040,58 +1015,12 @@ export function getRuleCoreSwapCost(state: GameState): number {
   return state.freeRuleCoreSwapsLeft > 0 ? 0 : ECONOMY.ruleCoreSwapCost;
 }
 
-export function designateOverloadTower(state: GameState, towerId: number): boolean {
-  if (isTerminalPhase(state)) return false;
-  if (!hasRelic(state, 'RL-16')) return false;
-  if (!Number.isInteger(towerId)) return false;
-  const tower = state.towers.find((t) => t.id === towerId);
-  if (!tower || tower.tier < 3) return false;
-  if (state.overloadTowerId === tower.id) return true;
-
-  if (state.overloadTowerId !== null) {
-    const prev = state.towers.find((t) => t.id === state.overloadTowerId);
-    if (prev && prev.overcharge < 1 && prev.ruleCoreIds.length > 1) {
-      return false;
-    }
-  }
-  state.overloadTowerId = tower.id;
-  pushSound(state, 'socket');
-  return true;
+export function designateOverloadTower(_state: GameState, _towerId: number): boolean {
+  return false;
 }
 
-export function equipRuleCore(state: GameState, towerId: number, coreId: string): boolean {
-  if (isTerminalPhase(state)) return false;
-  const tower = state.towers.find((t) => t.id === towerId);
-  const def = RULE_CORES[coreId];
-  if (!tower || !def || !state.ruleCoreBag.includes(coreId)) return false;
-  if (def.compatibleColors !== 'any' && !def.compatibleColors.includes(tower.color)) {
-    return false;
-  }
-  if (tower.ruleCoreIds.includes(coreId)) return true;
-
-  const maxCores = getMaxRuleCoreSockets(tower, state);
-  const prevHolder = isRuleCoreEquippedElsewhere(state, coreId);
-  const willReplaceExisting = tower.ruleCoreIds.length >= maxCores;
-  const needsSwapCharge = prevHolder !== null || willReplaceExisting;
-  const cost = needsSwapCharge ? getRuleCoreSwapCost(state) : 0;
-  if (state.gold < cost) return false;
-
-  if (needsSwapCharge) {
-    if (state.freeRuleCoreSwapsLeft > 0) state.freeRuleCoreSwapsLeft--;
-    else state.gold -= cost;
-  }
-  if (prevHolder) {
-    prevHolder.ruleCoreIds = prevHolder.ruleCoreIds.filter((id) => id !== coreId);
-    pruneOutOfRangePinnedHex(prevHolder, state);
-  }
-  if (willReplaceExisting) {
-    tower.ruleCoreIds[0] = coreId;
-  } else {
-    tower.ruleCoreIds.push(coreId);
-  }
-  pruneOutOfRangePinnedHex(tower, state);
-  pushSound(state, 'socket');
-  return true;
+export function equipRuleCore(_state: GameState, _towerId: number, _coreId: string): boolean {
+  return false;
 }
 
 function pruneOutOfRangePinnedHex(tower: Tower, state: GameState): void {

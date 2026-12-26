@@ -132,7 +132,6 @@ describe('Bot v2: refraction-aware socketing, school fixture optimization & 6-sc
       for (const asc of [0, 10]) {
         for (const schoolId of SCHOOL_IDS) {
           const res = runHeuristicGame(42, {
-            mode: 'spire',
             checkInvariantsEveryNTicks: 0,
             runConfig: { lordId: 'architect', ascension: asc, schoolId },
           });

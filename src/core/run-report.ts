@@ -1,4 +1,4 @@
-import { CONFIG_HASH, RELICS, SPIRE_DATA } from './data';
+import { CONFIG_HASH, SPIRE_DATA } from './data';
 import { axialToOffset, hexKey } from './hex';
 import { normalizeSchoolId, SCHOOL_DEFS } from './schools';
 import { formatSeedShareCode } from './seed-code';
@@ -73,7 +73,7 @@ export function formatSpireRunReport(state: GameState): string {
 
   // Relics
   const relicNames = state.relics.map((id) => {
-    const def = SPIRE2_RELICS_BY_ID[id] ?? RELICS[id];
+    const def = SPIRE2_RELICS_BY_ID[id];
     return `${id} ${def?.name ?? id}`;
   });
   lines.push(`遺物 (${state.relics.length}): ${relicNames.length > 0 ? relicNames.join('、') : '無'}`);

@@ -3,7 +3,7 @@ import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { CONFIG_HASH, GEM_COLORS } from '../../src/core/data';
 import type { GemColor, LordId, SchoolId } from '../../src/core/types';
-import { runHeuristicGame, runMonkeyGame, type BotGameMode, type RunSummary } from '../bots/heuristic-driver';
+import { runHeuristicGame, runMonkeyGame, type RunSummary } from '../bots/heuristic-driver';
 
 function parseArgInt(flag: string, fallback: number): number {
   const arg = process.argv.find((a) => a.startsWith(`${flag}=`));
@@ -16,10 +16,6 @@ function parseArgStr(flag: string, fallback: string): string {
   const arg = process.argv.find((a) => a.startsWith(`${flag}=`));
   if (!arg) return fallback;
   return arg.split('=')[1] ?? fallback;
-}
-
-function parseArgMode(fallback: BotGameMode = 'spire'): BotGameMode {
-  return fallback;
 }
 
 function hasFlag(flag: string): boolean {
@@ -40,14 +36,11 @@ function runShard(
   lordId: LordId,
   ascension: number,
   invStride: number,
-  mode: BotGameMode,
-  spire2Mode: boolean,
   schoolId?: SchoolId,
 ): WorkerPayload {
   const runConfig = {
     lordId,
     ascension,
-    ...(spire2Mode ? { spire2Mode: true } : {}),
     ...(schoolId ? { schoolId } : {}),
   };
   const summaries: RunSummary[] = [];
@@ -55,7 +48,6 @@ function runShard(
     const seed = baseSeed + i * 7919;
     summaries.push(
       runHeuristicGame(seed, {
-        mode,
         checkInvariantsEveryNTicks: invStride,
         runConfig,
       }),
@@ -66,7 +58,6 @@ function runShard(
     const seed = baseSeed + 500000 + i * 7919;
     monkeySummaries.push(
       runMonkeyGame(seed, {
-        mode,
         runConfig,
       }),
     );
@@ -112,8 +103,6 @@ function spawnWorkerShard(
 }
 
 async function main(): Promise<void> {
-  const mode = parseArgMode('spire');
-  const spire2Mode = hasFlag('--spire2');
   const schoolArg = parseArgStr('--school', '');
   const schoolId: SchoolId | undefined =
     schoolArg === 'tinker' ||
@@ -147,8 +136,6 @@ async function main(): Promise<void> {
       lordId,
       ascension,
       invStride,
-      mode,
-      spire2Mode,
       schoolId,
     );
     process.stdout.write(`__WORKER_JSON__${JSON.stringify(payload)}`);
@@ -172,8 +159,6 @@ async function main(): Promise<void> {
       lordId,
       ascension,
       invStride,
-      mode,
-      spire2Mode,
       schoolId,
     );
     summaries = res.summaries;
@@ -188,8 +173,6 @@ async function main(): Promise<void> {
       const mEnd = Math.floor(((w + 1) * monkeyRuns) / workerCount);
       promises.push(
         spawnWorkerShard(scriptPath, [
-          `--mode=${mode}`,
-          ...(spire2Mode ? ['--spire2'] : []),
           ...(schoolId ? [`--school=${schoolId}`] : []),
           `--runs=${runs}`,
           `--seed=${baseSeed}`,
@@ -218,7 +201,7 @@ async function main(): Promise<void> {
   const avgWaveReached = Number(
     (
       summaries.reduce(
-        (acc, s) => acc + (mode === 'spire' ? (s.spireFloorsCleared ?? 0) : (s.mapReached - 1) * 10 + s.waveReached),
+        (acc, s) => acc + (s.spireFloorsCleared ?? 0),
         0,
       ) / summaries.length
     ).toFixed(2),
@@ -291,17 +274,12 @@ async function main(): Promise<void> {
   const deathDistribution: Record<string, number> = {};
   for (const s of summaries) {
     if (!s.victory) {
-      const key =
-        mode === 'spire'
-          ? `A${s.spireActReached ?? s.mapReached}-F${(s.spireFloorReached ?? 0) + 1}`
-          : `M${s.mapReached}-W${s.waveReached}`;
+      const key = `A${s.spireActReached ?? s.mapReached}-F${(s.spireFloorReached ?? 0) + 1}`;
       deathDistribution[key] = (deathDistribution[key] ?? 0) + 1;
     }
   }
 
-  const spireTelemetry =
-    mode === 'spire'
-      ? {
+  const spireTelemetry = {
           act1ReachRatePct: 100,
           act2ReachRatePct: Number(
             ((summaries.filter((s) => (s.spireActReached ?? 1) >= 2).length / summaries.length) * 100).toFixed(2),
@@ -344,8 +322,7 @@ async function main(): Promise<void> {
           avgLocksUsed: Number(
             (summaries.reduce((acc, s) => acc + (s.locksUsed ?? 0), 0) / summaries.length).toFixed(2),
           ),
-        }
-      : undefined;
+        };
 
   const buildVariantStats = (pickId: (s: RunSummary) => string | null) => {
     const map = new Map<string, { runs: number; wins: number; hpSum: number }>();
@@ -398,8 +375,6 @@ async function main(): Promise<void> {
   const elapsedSec = Number(((Date.now() - t0) / 1000).toFixed(2));
 
   const report = {
-    mode,
-    spire2Mode,
     ...(schoolId ? { schoolId } : {}),
     configHash: CONFIG_HASH,
     lordId,
@@ -443,14 +418,14 @@ async function main(): Promise<void> {
 
   if (strict && ascension === 0) {
     const failures: string[] = [];
-    const minWin = mode === 'spire' ? 45 : runs >= 1000 ? 42 : 38;
-    const maxWin = mode === 'spire' ? 60 : runs >= 1000 ? 58 : 62;
-    const maxSpread = mode === 'spire' ? 12 : runs >= 1000 ? 12 : 16;
+    const minWin = 45;
+    const maxWin = 60;
+    const maxSpread = 12;
     const maxItemCap = runs >= 1000 ? 78 : 82;
     const maxMap3Spread = runs >= 1000 ? 20 : 25;
     // Spire players heal +6 HP at ~4 campfires across 27 floors; Act 3 Boss either dies or deals lethal leak damage.
     const minHp = 4.0;
-    const maxHp = mode === 'spire' ? 18.0 : 8.5;
+    const maxHp = 18.0;
 
     if (winRatePct < minWin || winRatePct > maxWin) {
       failures.push(`winRatePct=${winRatePct}% outside [${minWin}%, ${maxWin}%]`);

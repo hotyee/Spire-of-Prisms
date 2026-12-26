@@ -22,19 +22,13 @@ import {
   interruptChanter,
   isObstacleTile,
   spawnEnemy,
-  triggerConductiveArc,
-  triggerRailCritArc,
   triggerSupportGemProcs,
-  tryCryoArbiterExecute,
   type ElementalPayloadEntry,
 } from './combat';
 import {
   ECONOMY,
   GEM_COLORS,
   LORDS_BY_ID,
-  RELIC_IDS,
-  RULE_CORE_IDS,
-  RULE_CORES,
   SPIRE_DATA,
 } from './data';
 import {
@@ -49,8 +43,6 @@ import { SeededRNG } from './rng';
 import {
   getTowerAttackSpeed,
   getTowerEffectiveness,
-  hasFeature,
-  hasRelic,
   pushSound,
   pushVisual,
   withRng,
@@ -248,9 +240,6 @@ export function startWave(state: GameState): boolean {
   for (const t of state.towers) {
     if (t.waveKillStacks) t.waveKillStacks = 0;
   }
-  if (hasRelic(state, 'RL-28') && state.hp > 1) {
-    state.hp = Math.max(1, state.hp - 1);
-  }
   state.waveElapsed = 0;
   state.waveStartHp = state.hp;
   state.phase = 'COMBAT';
@@ -258,43 +247,7 @@ export function startWave(state: GameState): boolean {
   return true;
 }
 
-function getUnlockedRuleCoreIds(state: GameState): readonly string[] {
-  if (hasFeature(state, 'advanced_cores')) return RULE_CORE_IDS;
-  return RULE_CORE_IDS.filter((id) => RULE_CORES[id]?.unlockTier === 'starter');
-}
-
-function resolveRuleCorePool(
-  state: GameState,
-  highRarityOnly: boolean,
-  prevExcludeIds: readonly string[] = [],
-  shopExcludeIds: readonly string[] = [],
-): readonly string[] {
-  const unlockedIds = getUnlockedRuleCoreIds(state);
-  const allUnowned = unlockedIds.filter((id) => !state.ruleCoreBag.includes(id));
-  if (allUnowned.length === 0) return [];
-
-  const highRarityUnowned = highRarityOnly
-    ? allUnowned.filter((id) => RULE_CORES[id]?.rarity !== 'common')
-    : allUnowned;
-  const unowned = highRarityUnowned.length > 0 ? highRarityUnowned : allUnowned;
-
-  const freshExcludingShop =
-    prevExcludeIds.length > 0 || shopExcludeIds.length > 0
-      ? unowned.filter((id) => !prevExcludeIds.includes(id) && !shopExcludeIds.includes(id))
-      : unowned;
-  if (freshExcludingShop.length >= Math.min(3, unowned.length)) return freshExcludingShop;
-  if (shopExcludeIds.length > 0) {
-    const unownedExcludingShop = unowned.filter((id) => !shopExcludeIds.includes(id));
-    if (unownedExcludingShop.length >= Math.min(3, unowned.length)) return unownedExcludingShop;
-  }
-  return unowned;
-}
-
 function applyRelicImmediateEffects(state: GameState, relicId: string): void {
-  if (relicId === 'RL-16') {
-    state.maxHp = Math.max(4, state.maxHp - 4);
-    state.hp = Math.min(state.hp, state.maxHp);
-  }
   if (relicId === 'S2R-B03') {
     applyShattererOathImmediate(state);
   }
@@ -399,7 +352,7 @@ function openRewardDraft(state: GameState, source: 'elite' | 'map_clear'): void 
       ? generateBetweenMapShop(state, [], relicOptions, 0)
       : null;
 
-  const relicRerolls = source === 'elite' && hasRelic(state, 'RL-15') ? 1 : 0;
+  const relicRerolls = 0;
 
   state.rewardDraft = {
     source,
@@ -446,23 +399,12 @@ export function rerollRewardDraft(state: GameState): boolean {
   if (state.phase !== 'REWARD' || !draft || draft.rerollsLeft <= 0) return false;
   if (draft.pickedRuleCore && draft.pickedRelic) return false;
 
-  const highRarityOnly = draft.source === 'map_clear' && Boolean(state.map.modifier?.guaranteedHighRarityCore);
-  const shopCoreIds = (draft.shop?.items ?? [])
-    .filter((it) => !it.purchased && it.kind === 'rule_core')
-    .map((it) => it.id);
   const shopRelicIds = (draft.shop?.items ?? [])
     .filter((it) => !it.purchased && it.kind === 'relic')
     .map((it) => it.id);
 
   draft.rerollsLeft--;
   withRng(state, (rng) => {
-    if (!draft.pickedRuleCore) {
-      const pool = resolveRuleCorePool(state, highRarityOnly, draft.ruleCoreOptions, shopCoreIds);
-      draft.ruleCoreOptions = rng.sample(pool, Math.min(3, pool.length));
-      if (draft.ruleCoreOptions.length === 0) {
-        draft.pickedRuleCore = true;
-      }
-    }
     if (!draft.pickedRelic && draft.relicOptions.length > 0) {
       const unownedRelics = getAvailableSpire2RelicIds(
         state,
@@ -497,17 +439,8 @@ export function buyShopItem(state: GameState, slotIndex: number): boolean {
   const item = shop.items[slotIndex]!;
   if (item.purchased || state.gold < item.price) return false;
 
-  if (item.kind === 'rule_core') {
-    if (!RULE_CORES[item.id] || state.ruleCoreBag.includes(item.id)) return false;
-    state.gold -= item.price;
-    state.ruleCoreBag.push(item.id);
-    item.purchased = true;
-    pushSound(state, 'merge');
-    return true;
-  }
-
   if (item.kind === 'relic') {
-    const validRelic = RELIC_IDS.includes(item.id) || Boolean(SPIRE2_RELICS_BY_ID[item.id]);
+    const validRelic = Boolean(SPIRE2_RELICS_BY_ID[item.id]);
     if (!validRelic || state.relics.includes(item.id)) return false;
     state.gold -= item.price;
     state.relics.push(item.id);
@@ -682,7 +615,7 @@ function continueNextActOnSameMap(state: GameState): void {
   state.rerollsThisWave = 0;
   state.freeRerollsLeftThisMap = lord.freeRerollsPerMap;
   state.freeRuleCoreSwapsLeft = ECONOMY.freeRuleCoreSwapsPerWave;
-  state.drawsRemainingThisWave = hasRelic(state, 'RL-04') ? 2 : 1;
+  state.drawsRemainingThisWave = 1;
   state.candidates = [];
   state.selectedCandidateIndex = null;
   state.enemies = [];
@@ -776,59 +709,26 @@ export function stepCombatTick(state: GameState, dt: number): void {
         if (e.hp > 0) {
           let payloadBonus = 0;
           let payloadCrit = 0;
-          const awId = srcTower?.awakeningId ?? null;
           if (srcTower) {
             const eff = getTowerEffectiveness(srcTower, state);
             const hzSockets: ElementalPayloadEntry[] = hz.socketedGems.map((s) => ({ ...s }));
-            const infuseAllFive = hz.overcharge >= 2 || awId === 'AW-PRISM';
-            const hzElements: ElementalPayloadEntry[] = infuseAllFive
+            const hzElements: ElementalPayloadEntry[] = hz.overcharge >= 2
               ? [...GEM_COLORS.map((c) => ({ color: c, tier: hz.tier })), ...hzSockets]
               : [{ color: 'green', tier: hz.tier }, ...hzSockets];
             const hzPayload = applyElementalPayloads(state, e, srcTower, eff, hzElements);
             payloadBonus = hzPayload.directDmgBonus;
             payloadCrit = hzPayload.extraCritChance;
           }
-          const isCryoArbiter = awId === 'AW-BP';
-          const cryoFrozen = isCryoArbiter && e.freezeRemaining > 0;
-          if (cryoFrozen) {
-            e.shatterAmount = Math.max(e.shatterAmount, 25);
-            e.shatterRemaining = Math.max(e.shatterRemaining, 4.0);
-          }
-          const cryoBonus = cryoFrozen ? 0.55 : isCryoArbiter && e.chillRemaining > 0 ? 0.25 : 0;
-          const critChance = payloadCrit + (awId === 'AW-YP' ? 0.2 : 0);
-          const critMult = awId === 'AW-YP' ? 2.1 : 1.75;
-          const wasShocked = e.shockRemaining > 0;
           const hzExtraBonus =
-            (srcTower ? getTowerModifierBonusForEnemy(state, srcTower, e) : 0) + payloadBonus + cryoBonus;
-          let railCritDmg = 0;
+            (srcTower ? getTowerModifierBonusForEnemy(state, srcTower, e) : 0) + payloadBonus;
           dealDamageToEnemy(state, e, hz.tickDamage, {
             sourceTower: srcTower,
-            forceCrit: cryoFrozen,
-            critChance,
-            critMult,
+            critChance: payloadCrit,
+            critMult: 1.75,
             extraBonusMult: hzExtraBonus,
-            onCrit:
-              srcTower && awId === 'AW-YP'
-                ? (dealt) => {
-                    railCritDmg = dealt;
-                  }
-                : undefined,
           });
           if (srcTower && hz.socketedGems.length > 0) {
             triggerSupportGemProcs(state, srcTower, e, hz.tickDamage, hz.socketedGems);
-          }
-          if (srcTower && awId === 'AW-YP' && railCritDmg > 0) {
-            triggerRailCritArc(state, srcTower, e, railCritDmg);
-          }
-          if (srcTower && cryoFrozen) {
-            tryCryoArbiterExecute(state, srcTower, e);
-          }
-          if (srcTower && hz.ruleCoreIds.includes('RC-11') && wasShocked) {
-            triggerConductiveArc(state, srcTower, e, hz.tickDamage, hzExtraBonus);
-          }
-          if (hz.ruleCoreIds.includes('RC-04')) {
-            e.hazardLingerTimer = 2.0;
-            e.hazardLingerDps = hz.tickDamage * 2;
           }
         }
       }
@@ -940,8 +840,6 @@ export function stepCombatTick(state: GameState, dt: number): void {
   }
 
   // 4. Status ticks & movement for each enemy
-  const pathLengthBonus = hasRelic(state, 'RL-01') ? Math.floor((state.path.length - 1) / 10) * 0.12 : 0;
-  const hasPermafrostPlague = state.towers.some((t) => t.awakeningId === 'AW-BG');
 
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const e = state.enemies[i]!;
@@ -984,9 +882,8 @@ export function stepCombatTick(state: GameState, dt: number): void {
 
     if (e.burnRemaining > 0) {
       if (!onStasis) e.burnRemaining = Math.max(0, e.burnRemaining - dt);
-      const burnRelicMult = hasRelic(state, 'RL-22') ? 1.3 : 1.0;
       const catalystMult = getCatalystDotMult(state, e);
-      dealDamageToEnemy(state, e, e.burnDps * dt * (1 + pathLengthBonus) * burnRelicMult * catalystMult, {
+      dealDamageToEnemy(state, e, e.burnDps * dt * catalystMult, {
         sourceTower: null,
         isFireDamage: true,
         shieldDmgMult: 2.0,
@@ -999,7 +896,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
 
     if (e.poisonStacks.length > 0) {
       let poisonTick = 0;
-      const pausePoisonDecay = onStasis || (hasPermafrostPlague && e.freezeRemaining > 0);
+      const pausePoisonDecay = onStasis;
       for (let s = e.poisonStacks.length - 1; s >= 0; s--) {
         const st = e.poisonStacks[s]!;
         poisonTick += st.dps * dt;
@@ -1009,12 +906,8 @@ export function stepCombatTick(state: GameState, dt: number): void {
         }
       }
       if (poisonTick > 0) {
-        let extraToxicDetonation = 0;
-        if (hasRelic(state, 'RL-17') && e.burnRemaining > 0 && e.burnDps > 0) {
-          extraToxicDetonation = e.burnDps * dt * e.poisonStacks.length * 0.18;
-        }
         const catalystMult = getCatalystDotMult(state, e);
-        dealDamageToEnemy(state, e, (poisonTick * (1 + pathLengthBonus) + extraToxicDetonation) * catalystMult, {
+        dealDamageToEnemy(state, e, poisonTick * catalystMult, {
           sourceTower: null,
           isTrueDamage: true,
         });
@@ -1087,21 +980,17 @@ export function stepCombatTick(state: GameState, dt: number): void {
       }
     }
 
-    // REGEN: 3.5% maxHp/s passive regeneration (BOSS_SLAGCORE: 1.5%/s; -70% when poisoned/burning; RL-22 extra -50%)
+    // REGEN: 3.5% maxHp/s passive regeneration (BOSS_SLAGCORE: 1.5%/s; -70% when poisoned/burning)
     if (
       (e.archetype === 'REGEN' || e.archetype === 'BOSS_SLAGCORE') &&
       e.hp > 0 &&
       e.hp < e.maxHp &&
       (e.antiHealRemaining ?? 0) <= 0
     ) {
-      const hasRL22 = hasRelic(state, 'RL-22');
       const antiHealActive = e.poisonStacks.length > 0 || e.burnRemaining > 0;
-      const regenPenalty = antiHealActive ? (hasRL22 ? 0.15 : 0.3) : 1.0;
+      const regenPenalty = antiHealActive ? 0.3 : 1.0;
       const regenPct = e.archetype === 'BOSS_SLAGCORE' ? 0.015 : 0.035;
       e.hp = Math.min(e.maxHp, e.hp + e.maxHp * regenPct * regenPenalty * dt);
-      if (hasRL22 && e.burnRemaining > 0) {
-        e.burnRemaining = Math.max(e.burnRemaining, 3.0);
-      }
     }
 
     if (e.chillRemaining > 0 && !onStasis) {
@@ -1186,13 +1075,12 @@ export function stepCombatTick(state: GameState, dt: number): void {
       }
     }
 
-    // HEALER / BOSS_OBSERVER: periodically heal allies within 2 hexes (halved if poisoned/burning; RL-22 extra -50%)
+    // HEALER / BOSS_OBSERVER: periodically heal allies within 2 hexes (halved if poisoned/burning)
     if ((e.archetype === 'HEALER' || e.archetype === 'BOSS_OBSERVER') && e.hp > 0) {
       const isObserver = e.archetype === 'BOSS_OBSERVER';
       e.healCooldown = Math.max(0, (e.healCooldown ?? (isObserver ? 2.8 : 2.5)) - dt);
       if (e.healCooldown <= 0) {
         e.healCooldown = isObserver ? 3.2 : 3.0;
-        const hasRL22 = hasRelic(state, 'RL-22');
         const fullPct = isObserver ? 0.06 : 0.08;
         const casterSuppressed = e.poisonStacks.length > 0 || e.burnRemaining > 0;
         const baseHealPct = casterSuppressed ? fullPct * 0.5 : fullPct;
@@ -1204,12 +1092,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
             (ally.antiHealRemaining ?? 0) <= 0 &&
             hexDistance(ally.currentHex, e.currentHex) <= 2
           ) {
-            const allySuppressed = ally.poisonStacks.length > 0 || ally.burnRemaining > 0;
-            const allyHealPct = hasRL22 && allySuppressed ? baseHealPct * 0.5 : baseHealPct;
-            ally.hp = Math.min(ally.maxHp, ally.hp + ally.maxHp * allyHealPct);
-            if (hasRL22 && ally.burnRemaining > 0) {
-              ally.burnRemaining = Math.max(ally.burnRemaining, 3.0);
-            }
+            ally.hp = Math.min(ally.maxHp, ally.hp + ally.maxHp * baseHealPct);
             healedAny = true;
           }
         }
@@ -1579,11 +1462,7 @@ export function stepCombatTick(state: GameState, dt: number): void {
       tower.lastShotCrit = false;
       const fired = fireTower(state, tower);
       if (fired) {
-        let cd = 1 / getTowerAttackSpeed(tower, state);
-        if (tower.lastShotCrit && hasRelic(state, 'RL-26')) {
-          cd *= 0.8;
-        }
-        tower.cooldown = cd;
+        tower.cooldown = 1 / getTowerAttackSpeed(tower, state);
       }
       tower.lastShotCrit = false;
     }

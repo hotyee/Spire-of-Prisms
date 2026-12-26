@@ -1,4 +1,4 @@
-import { ECONOMY, RELICS, RULE_CORES } from '../core/data';
+import { ECONOMY } from '../core/data';
 import {
   getBetweenMapRestHealAmount,
   getSpire2ShopHealAmount,
@@ -51,30 +51,7 @@ export function renderRunModal(deps: RunModalDeps): void {
           : ASTROLABE_ICONS.crown;
     const titleLabel = d.source === 'map_clear' ? `W${state.wave}` : state.endlessMode ? `∞ W${state.wave}` : `W${state.wave}`;
 
-    const hasUnownedCoreOpt = d.ruleCoreOptions.some((id) => !state.ruleCoreBag.includes(id));
-    const coreSection =
-      d.ruleCoreOptions.length === 0
-        ? ''
-        : `
-          <div class="draft-section">
-            <h3 class="ui-btn-inline">${ASTROLABE_ICONS.pool}<span>核心</span>${d.pickedRuleCore ? ASTROLABE_ICONS.check : ''}</h3>
-            <div class="draft-grid">
-              ${d.ruleCoreOptions
-                .map((id) => {
-                  const def = RULE_CORES[id]!;
-                  const picked = d.pickedRuleCore && state.ruleCoreBag.includes(id);
-                  const ownedLocked = !d.pickedRuleCore && state.ruleCoreBag.includes(id) && hasUnownedCoreOpt;
-                  return `
-                    <button class="draft-opt draft-opt-compact ${picked ? 'picked' : ownedLocked ? 'sold' : ''}" data-pick-core="${id}" ${d.pickedRuleCore || ownedLocked ? 'disabled' : ''} title="${escAttr(def.description)}">
-                      <strong class="rarity-${def.rarity} ui-btn-inline">${ASTROLABE_ICONS.pool}<span>${def.name}</span></strong>
-                      ${ownedLocked ? '<span class="ui-badge">已持有</span>' : `<span class="draft-desc">${def.description}</span>`}
-                    </button>
-                  `;
-                })
-                .join('')}
-            </div>
-          </div>
-        `;
+    const coreSection = '';
 
     const hasUnownedRelicOpt = d.relicOptions.some((id) => !state.relics.includes(id));
     const relicSection =
@@ -86,7 +63,7 @@ export function renderRunModal(deps: RunModalDeps): void {
             <div class="draft-grid">
               ${d.relicOptions
                 .map((id) => {
-                  const def = RELICS[id] ?? SPIRE2_RELICS_BY_ID[id];
+                  const def = SPIRE2_RELICS_BY_ID[id];
                   if (!def) return '';
                   const picked = d.pickedRelic && state.relics.includes(id);
                   const ownedLocked = !d.pickedRelic && state.relics.includes(id) && hasUnownedRelicOpt;
@@ -133,21 +110,8 @@ export function renderRunModal(deps: RunModalDeps): void {
           <div class="draft-grid">
             ${shop.items
               .map((item, idx) => {
-                if (item.kind === 'rule_core') {
-                  const def = RULE_CORES[item.id]!;
-                  const alreadyOwned = state.ruleCoreBag.includes(item.id);
-                  const disabled = item.purchased || alreadyOwned || state.gold < item.price;
-                  const statusTxt = item.purchased || alreadyOwned ? ASTROLABE_ICONS.check : `${item.price}G`;
-                  return `
-                    <button class="draft-opt draft-opt-compact ${item.purchased || alreadyOwned ? 'sold' : ''}" data-buy-shop="${idx}" ${disabled ? 'disabled' : ''} title="${escAttr(def.description)}">
-                      <strong class="rarity-${def.rarity} ui-btn-inline">${ASTROLABE_ICONS.pool}<span>${def.name}</span></strong>
-                      <span class="draft-desc">${def.description}</span>
-                      <div class="shop-price-row"><span>${statusTxt}</span></div>
-                    </button>
-                  `;
-                }
                 if (item.kind === 'relic') {
-                  const def = RELICS[item.id] ?? SPIRE2_RELICS_BY_ID[item.id];
+                  const def = SPIRE2_RELICS_BY_ID[item.id];
                   if (!def) return '';
                   const alreadyOwned = state.relics.includes(item.id);
                   const disabled = item.purchased || alreadyOwned || state.gold < item.price;

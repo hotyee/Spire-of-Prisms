@@ -113,7 +113,7 @@ export function hexDisk(center: HexCoord, radius: number, cols: number, rows: nu
  * Casts a 60° axial ray from `origin` in direction `dirIdx` up to `range` steps.
  * Pierces 'chasm' tiles (light crosses abyssal pits!). Stops upon hitting blocking tiles
  * ('wall' | 'rock' | 'tower' | 'mine' | 'ancient_prism') or 'void' / out-of-bounds.
- * Returns traversed hexes, optional `hitWallHex` (for RL-02), and optional `hitPrismHex` (for restored prisms).
+ * Returns traversed hexes, optional `hitWallHex`, and optional `hitPrismHex` (for restored prisms).
  */
 export function castHexRay(
   origin: HexCoord,

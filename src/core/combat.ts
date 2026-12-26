@@ -31,23 +31,19 @@ import {
   hexNeighbors,
 } from './hex';
 import {
-  getAwakeningDef,
   getMaxPoisonStacks,
   getPoisonDuration,
   getTowerDistinctColors,
   getTowerEffectiveRange,
   getTowerEffectiveness,
-  getTowerMasteryProcMult,
   getTowerSameColorCount,
   getTowerSameColorMaxTier,
   getTowerSlate,
   getTowerTotalGemTier,
-  hasRelic,
   isCoordNearRestoredPrism,
   isCoordOnPlateau,
   pushSound,
   pushVisual,
-  towerHasCore,
   withRng,
 } from './state';
 import type {
@@ -197,16 +193,6 @@ export function interruptChanter(state: GameState, enemy: Enemy): boolean {
   return true;
 }
 
-function countUniqueStatuses(enemy: Enemy): number {
-  let n = 0;
-  if (enemy.burnRemaining > 0) n++;
-  if (enemy.chillRemaining > 0 || enemy.freezeRemaining > 0) n++;
-  if (enemy.shockRemaining > 0) n++;
-  if (enemy.poisonStacks.length > 0) n++;
-  if (enemy.shatterRemaining > 0) n++;
-  return n;
-}
-
 export interface ElementalPayloadEntry {
   color: GemColor;
   tier: GemTier;
@@ -216,13 +202,13 @@ export interface ElementalPayloadEntry {
 export function applyElementalPayloads(
   state: GameState,
   enemy: Enemy,
-  tower: Tower,
+  _tower: Tower,
   effectiveness: number,
   elements: ElementalPayloadEntry[],
 ): { directDmgBonus: number; extraCritChance: number; triggerDetonate: boolean } {
   let directDmgBonus = 0;
   let extraCritChance = 0;
-  let triggerDetonate = false;
+  const triggerDetonate = false;
   for (const el of elements) {
     const tIdx = el.tier - 1;
     const ocMult = Math.pow(2, el.overcharge ?? 0);
@@ -235,28 +221,19 @@ export function applyElementalPayloads(
       }
       enemy.burnRemaining = 3.0;
       directDmgBonus += SOCKET_VALUES.red.dmgBonus[tIdx]! * effectiveness * (1 + (el.overcharge ?? 0) * 0.5);
-      if (towerHasCore(tower, 'RC-07')) triggerDetonate = true;
     } else if (el.color === 'blue') {
       const chill = SOCKET_VALUES.blue.chillRatio[tIdx]! * effectiveness * (1 + (el.overcharge ?? 0) * 0.25);
       const isUnstoppable = enemy.archetype === 'UNSTOPPABLE';
-      const maxSlow = isUnstoppable ? 0.25 : hasRelic(state, 'RL-09') ? 0.72 : 0.6;
+      const maxSlow = isUnstoppable ? 0.25 : 0.6;
       enemy.chillRatio = Math.min(maxSlow, Math.max(enemy.chillRatio, chill));
       const cursedMult = state.spire?.activeAffixes?.includes('cursed_path') ? 0.75 : 1;
       enemy.chillRemaining = 2.5 * cursedMult;
 
       if (!isUnstoppable && enemy.freezeRemaining <= 0 && enemy.freezeImmunity <= 0) {
-        const awFrostMult =
-          tower.awakeningId === 'AW-BG'
-            ? 1.5
-            : tower.awakeningId === 'AW-BP' || (tower.awakeningId === 'AW-RB' && enemy.burnRemaining > 0)
-              ? 1.45
-              : 1.0;
         const frostGain =
           SOCKET_VALUES.blue.frostAccum[tIdx]! *
           effectiveness *
-          ocMult *
-          (hasRelic(state, 'RL-09') ? 1.25 : 1.0) *
-          awFrostMult;
+          ocMult;
         enemy.frostAccum += frostGain;
         if (enemy.frostAccum >= enemy.bossTenacityMax) {
           enemy.frostAccum = 0;
@@ -331,17 +308,15 @@ export function dealDamageToEnemy(
 
   let armorMult = 1.0;
   if (!options.isTrueDamage) {
-    const armorFloor = hasRelic(state, 'RL-12') ? -30 : -15;
+    const armorFloor = -15;
     const prismPhaseArmor = enemy.archetype === 'BOSS_PRISMDEVOURER' && enemy.bossPhase === 1 ? 35 : 0;
     const sundialArmor = enemy.archetype === 'BOSS_SUNDIAL' && enemy.bossPhase === 2 ? 30 : 0;
-    const voidPulseArmor = hasRelic(state, 'RL-28') ? 10 : 0;
     const shreddedArmor =
       enemy.baseArmor +
       prismPhaseArmor +
       sundialArmor +
       (enemy.hardenArmor ?? 0) -
-      enemy.shatterAmount -
-      voidPulseArmor;
+      enemy.shatterAmount;
     let effArmor = options.forceNegArmor ? Math.min(-15, shreddedArmor) : shreddedArmor;
     if (options.ignoreArmorRatio && effArmor > 0) {
       effArmor *= 1 - options.ignoreArmorRatio;
@@ -352,39 +327,23 @@ export function dealDamageToEnemy(
 
   let critMult = 1.0;
   let didCrit = false;
-  const hasRL26 = hasRelic(state, 'RL-26');
-  const relicCritChance = !options.fromDeathChain && options.sourceTower && hasRL26 ? 0.12 : 0;
-  const totalCritChance = (options.critChance ?? 0) + relicCritChance;
+  const totalCritChance = options.critChance ?? 0;
   if (
     options.forceCrit ||
     (totalCritChance > 0 && withRng(state, (rng) => rng.next() < totalCritChance))
   ) {
-    critMult = (options.critMult ?? 1.75) + (hasRL26 ? 0.45 : 0);
+    critMult = options.critMult ?? 1.75;
     didCrit = true;
   }
 
   let relicBonus = 0;
-  if (hasRelic(state, 'RL-15') && (enemy.isElite || enemy.isBoss)) {
-    relicBonus += 0.22;
-  }
   if (state.relics.includes('S2R-C11') && (enemy.isElite || enemy.isBoss)) {
     relicBonus += 0.18;
-  }
-  if (hasRelic(state, 'RL-20') && enemy.maxHp > 0) {
-    const hpRatio = enemy.hp / enemy.maxHp;
-    if (!enemy.isBoss && hpRatio < 0.25) relicBonus += 0.45;
-    else if (enemy.isBoss && hpRatio < 0.2) relicBonus += 0.25;
   }
   if (state.relics.includes('S2R-C16') && enemy.maxHp > 0) {
     const hpRatio = enemy.hp / enemy.maxHp;
     if (!enemy.isBoss && hpRatio < 0.3) relicBonus += 0.2;
     else if (enemy.isBoss && hpRatio < 0.2) relicBonus += 0.15;
-  }
-  if ((enemy.prismMarkRemaining ?? 0) > 0 && options.sourceTower?.awakeningId) {
-    const awDef = getAwakeningDef(options.sourceTower.awakeningId);
-    if (awDef && awDef.colors.length <= 3) {
-      relicBonus += 0.15;
-    }
   }
   if ((enemy.vulnRemaining ?? 0) > 0) {
     relicBonus += enemy.vulnBonus ?? 0.25;
@@ -424,12 +383,6 @@ export function dealDamageToEnemy(
     fireResistMult;
   let dmg = options.allowFractional ? Math.max(0, computed) : Math.max(1, computed);
 
-  // RL-28 虛空脈衝核: direct tower attacks deal bonus current-HP true damage (1.5% normal / 0.4% Boss, cap 300)
-  if (!options.fromDeathChain && options.sourceTower && hasRelic(state, 'RL-28') && enemy.hp > 0) {
-    const voidTrueDmg = Math.min(300, enemy.hp * (enemy.isBoss ? 0.004 : 0.015));
-    dmg += voidTrueDmg;
-  }
-
   // PRISM_SHELL: soft single-hit cap (12% maxHp, relaxed to 25% while vulnerable); 70% excess damping. True damage bypasses.
   if (enemy.archetype === 'PRISM_SHELL' && !options.isTrueDamage && options.sourceTower) {
     const capRatio = (enemy.vulnRemaining ?? 0) > 0 ? 0.25 : 0.12;
@@ -442,17 +395,15 @@ export function dealDamageToEnemy(
   const prevHp = enemy.hp;
   let remainingDmg = dmg;
   let absorbedByShield = 0;
-  let brokeShield = false;
   const bypassShield = (enemy.vulnRemaining ?? 0) > 0;
   if (!bypassShield && (enemy.shieldHp ?? 0) > 0 && remainingDmg > 0) {
-    const shMult = (options.shieldDmgMult ?? 1) * (hasRelic(state, 'RL-21') ? 2.0 : 1);
+    const shMult = options.shieldDmgMult ?? 1;
     const shieldHit = remainingDmg * shMult;
     absorbedByShield = Math.min(enemy.shieldHp!, shieldHit);
     enemy.shieldHp! -= absorbedByShield;
     remainingDmg = Math.max(0, remainingDmg - absorbedByShield / shMult);
     if (enemy.shieldHp! <= 0) {
       enemy.shieldHp = 0;
-      brokeShield = true;
       pushSound(state, 'shield_break');
       triggerBreakerResonatorSlow(state, enemy);
       if (enemy.archetype === 'BOSS_PALEASTRAL' && enemy.hp > 0) {
@@ -496,70 +447,9 @@ export function dealDamageToEnemy(
 
   if (options.sourceTower) {
     options.sourceTower.totalDamage += absorbedByShield + Math.min(prevHp, remainingDmg);
-    if (didCrit && hasRL26) {
-      options.sourceTower.lastShotCrit = true;
-    }
   }
   if (didCrit && options.onCrit) {
     options.onCrit(dmg);
-  }
-  if (brokeShield && !options.fromDeathChain && hasRelic(state, 'RL-21')) {
-    const burstRaw = Math.max(1, enemy.maxHp * 0.1);
-    const targets = state.enemies.filter(
-      (other) => other.hp > 0 && hexDistance(other.currentHex, enemy.currentHex) <= 1,
-    );
-    pushVisual(state, {
-      kind: 'ring',
-      color: '#38bdf8',
-      x1: enemy.x,
-      y1: enemy.y,
-      hexes: [enemy.currentHex, ...hexNeighbors(enemy.currentHex)],
-      duration: 0.35,
-    });
-    pushVisual(state, {
-      kind: 'float_text',
-      color: '#38bdf8',
-      x1: enemy.x,
-      y1: enemy.y - 0.55,
-      text: '💥 破盾震盪!',
-      duration: 0.9,
-    });
-    for (const target of targets) {
-      target.shatterAmount = Math.max(target.shatterAmount, 25);
-      target.shatterRemaining = Math.max(target.shatterRemaining, 2.0);
-      const cappedBurst = target.isBoss ? Math.min(2000, burstRaw) : burstRaw;
-      dealDamageToEnemy(state, target, cappedBurst, {
-        sourceTower: options.sourceTower,
-        fromDeathChain: true,
-        isTrueDamage: true,
-      });
-    }
-  }
-  if (
-    !options.fromDeathChain &&
-    options.sourceTower &&
-    enemy.shockRemaining > 0 &&
-    hasRelic(state, 'RL-19') &&
-    withRng(state, (rng) => rng.next() < 0.35)
-  ) {
-    const nearby = state.enemies
-      .filter((other) => other.id !== enemy.id && other.hp > 0 && hexDistance(other.currentHex, enemy.currentHex) <= 2)
-      .slice(0, 2);
-    for (const target of nearby) {
-      pushVisual(state, {
-        kind: 'chain',
-        color: '#fde047',
-        x1: enemy.x,
-        y1: enemy.y,
-        x2: target.x,
-        y2: target.y,
-        duration: 0.2,
-      });
-      dealDamageToEnemy(state, target, rawDamage * 0.45, {
-        sourceTower: options.sourceTower,
-        fromDeathChain: true,
-      });
-    }
   }
 
   if (enemy.archetype === 'BOSS_STONEHIDE' && enemy.hp > 0) {
@@ -828,198 +718,47 @@ function onEnemyKilled(
     }
   }
 
-  if (killer && towerHasCore(killer, 'RC-09')) {
-    const maxPoison = getMaxPoisonStacks(state);
-    let spreadAny = false;
-    for (const other of state.enemies) {
-      if (other.id !== enemy.id && other.hp > 0 && hexDistance(other.currentHex, enemy.currentHex) <= 1) {
-        if (enemy.chillRemaining > 0) {
-          const cap = other.archetype === 'UNSTOPPABLE' ? 0.25 : 1;
-          other.chillRatio = Math.min(cap, Math.max(other.chillRatio, enemy.chillRatio));
-          other.chillRemaining = Math.max(other.chillRemaining, enemy.chillRemaining);
-          spreadAny = true;
-        }
-        if (enemy.shockRemaining > 0) {
-          other.shockBonus = Math.max(other.shockBonus, enemy.shockBonus);
-          other.shockRemaining = Math.max(other.shockRemaining, enemy.shockRemaining);
-          spreadAny = true;
-        }
-        if (enemy.shatterRemaining > 0) {
-          other.shatterAmount = Math.max(other.shatterAmount, enemy.shatterAmount);
-          other.shatterRemaining = Math.max(other.shatterRemaining, enemy.shatterRemaining);
-          spreadAny = true;
-        }
-        if (enemy.poisonStacks.length > 0) {
-          for (const st of enemy.poisonStacks.slice(0, 4)) {
-            if (other.poisonStacks.length < maxPoison) {
-              other.poisonStacks.push({ dps: st.dps, remaining: st.remaining });
-            }
-          }
-          spreadAny = true;
-        }
-      }
-    }
-    if (spreadAny) {
-      pushVisual(state, {
-        kind: 'ring',
-        color: '#4ade80',
-        x1: enemy.x,
-        y1: enemy.y,
-        hexes: nonVoidHexDisk(state, enemy.currentHex, 1),
-        duration: 0.35,
-      });
-    }
-  }
-
-  // M3.20 AW-GP 噬魂瘟疫塔: on kill, detonate 50% of victim's remaining poison damage in a 1-hex true-dmg ring
-  if (killer && killer.awakeningId === 'AW-GP' && enemy.poisonStacks.length > 0 && !fromDeathChain) {
-    let remPoison = 0;
-    for (const st of enemy.poisonStacks) {
-      remPoison += st.dps * st.remaining;
-    }
-    const blastDmg = remPoison * 0.5;
-    if (blastDmg >= 1) {
-      const targets = state.enemies.filter(
-        (other) => other.id !== enemy.id && other.hp > 0 && hexDistance(other.currentHex, enemy.currentHex) <= 1,
-      );
-      if (targets.length > 0) {
-        pushVisual(state, {
-          kind: 'ring',
-          color: '#a855f7',
-          x1: enemy.x,
-          y1: enemy.y,
-          hexes: nonVoidHexDisk(state, enemy.currentHex, 1),
-          duration: 0.36,
-        });
-        pushSound(state, 'detonate');
-        for (const other of targets) {
-          if (other.hp <= 0) continue;
-          dealDamageToEnemy(state, other, blastDmg, {
-            sourceTower: killer,
-            isTrueDamage: true,
-            fromDeathChain: true,
-          });
-        }
-      }
-    }
-  }
-
-  // M3.20 AW-RGP 深淵瘟疫爐: on kill, spread all poison & burn within 2 hexes and ramp waveKillStacks (+2% dmg/kill, cap +80%)
-  if (killer && killer.awakeningId === 'AW-RGP') {
-    killer.waveKillStacks = Math.min(40, (killer.waveKillStacks ?? 0) + 1);
-    if (!fromDeathChain && (enemy.poisonStacks.length > 0 || enemy.burnRemaining > 0)) {
-      const maxPoison = getMaxPoisonStacks(state);
-      let spreadAny = false;
-      for (const other of state.enemies) {
-        if (other.id !== enemy.id && other.hp > 0 && hexDistance(other.currentHex, enemy.currentHex) <= 2) {
-          if (enemy.burnRemaining > 0) {
-            other.burnDps = Math.max(other.burnDps, enemy.burnDps);
-            other.burnRemaining = Math.max(other.burnRemaining, enemy.burnRemaining);
-            spreadAny = true;
-          }
-          for (const st of enemy.poisonStacks) {
-            if (other.poisonStacks.length < maxPoison) {
-              other.poisonStacks.push({ dps: st.dps, remaining: st.remaining });
-              spreadAny = true;
-            }
-          }
-        }
-      }
-      if (spreadAny) {
-        pushVisual(state, {
-          kind: 'ring',
-          color: '#dc2626',
-          x1: enemy.x,
-          y1: enemy.y,
-          hexes: nonVoidHexDisk(state, enemy.currentHex, 2),
-          duration: 0.38,
-        });
-      }
-    }
-  }
-
-  // Unified iterative death-reaction queue for Purple Overkill + AW-RP + RC-05 + RL-10 shock chain + RL-18 cryo shatter (zero recursion)
+  // Unified iterative death-reaction queue for Purple Overkill (zero recursion)
   const isPurpleKiller = Boolean(killer && killer.color === 'purple');
-  const isEmberReaper = Boolean(killer && killer.awakeningId === 'AW-RP');
   const purpleSameColor = isPurpleKiller && getTowerSameColorCount(killer!) > 0;
-  const hasRC05 = Boolean(killer && towerHasCore(killer, 'RC-05'));
-  const overkillRatio = hasRC05 || purpleSameColor ? 1.0 : 0.75;
-  const overkillRadius = isEmberReaper ? 2 : 1;
-  const canOverkillSplash = Boolean(((isPurpleKiller || isEmberReaper) && overkill > 5) || (hasRC05 && overkill > 8));
-  const canShockChain = hasRelic(state, 'RL-10') && enemy.shockRemaining > 0;
-  if (!fromDeathChain && (canOverkillSplash || canShockChain)) {
+  const overkillRatio = purpleSameColor ? 1.0 : 0.75;
+  const canOverkillSplash = isPurpleKiller && overkill > 5;
+  if (!fromDeathChain && canOverkillSplash) {
     const queue: Array<{ enemy: Enemy; overkill: number }> = [{ enemy, overkill }];
     const processed = new Set<number>([enemy.id]);
-    const hasRL10 = hasRelic(state, 'RL-10');
 
     while (queue.length > 0 && processed.size <= 64) {
       const { enemy: src, overkill: srcOverkill } = queue.shift()!;
 
-      if (((isPurpleKiller || isEmberReaper) && srcOverkill > 5) || (hasRC05 && srcOverkill > 8)) {
+      if (isPurpleKiller && srcOverkill > 5) {
         const targets = state.enemies.filter(
-          (other) => other.id !== src.id && other.hp > 0 && hexDistance(other.currentHex, src.currentHex) <= overkillRadius,
+          (other) => other.id !== src.id && other.hp > 0 && hexDistance(other.currentHex, src.currentHex) <= 1,
         );
         const splashDmg = srcOverkill * overkillRatio;
         if (targets.length > 0 && splashDmg >= 1) {
           pushVisual(state, {
             kind: 'ring',
-            color: isEmberReaper ? '#f97316' : '#c084fc',
+            color: '#c084fc',
             x1: src.x,
             y1: src.y,
-            hexes: nonVoidHexDisk(state, src.currentHex, overkillRadius),
+            hexes: nonVoidHexDisk(state, src.currentHex, 1),
             duration: 0.34,
           });
-          if (isPurpleKiller || isEmberReaper) {
-            pushVisual(state, {
-              kind: 'float_text',
-              color: isEmberReaper ? '#fb923c' : '#e879f9',
-              x1: src.x,
-              y1: src.y - 0.45,
-              text: isEmberReaper ? `🔥 焦土溢出 ${Math.round(splashDmg)}` : `💥 溢出 ${Math.round(splashDmg)}`,
-              duration: 0.85,
-            });
-            pushSound(state, 'overkill');
-          }
+          pushVisual(state, {
+            kind: 'float_text',
+            color: '#e879f9',
+            x1: src.x,
+            y1: src.y - 0.45,
+            text: `💥 溢出 ${Math.round(splashDmg)}`,
+            duration: 0.85,
+          });
+          pushSound(state, 'overkill');
           for (const other of targets) {
             if (other.hp <= 0) continue;
             dealDamageToEnemy(state, other, splashDmg, {
               sourceTower: killer,
               fromDeathChain: true,
-              isFireDamage: isEmberReaper,
             });
-            if (isEmberReaper && other.hp > 0) {
-              const emberBurnDps = Math.max(20, splashDmg * 0.25);
-              other.burnDps = Math.max(other.burnDps, emberBurnDps);
-              other.burnRemaining = Math.max(other.burnRemaining, 3.5);
-            }
-            if (other.hp <= 0 && !processed.has(other.id) && processed.size < 64) {
-              processed.add(other.id);
-              queue.push({ enemy: other, overkill: Math.abs(other.hp) });
-            }
-          }
-        }
-      }
-
-      if (hasRL10 && src.shockRemaining > 0) {
-        const rawBlast = src.maxHp * 0.1;
-        const targets = state.enemies.filter(
-          (other) => other.id !== src.id && other.hp > 0 && hexDistance(other.currentHex, src.currentHex) <= 1,
-        );
-        if (targets.length > 0) {
-          pushVisual(state, {
-            kind: 'ring',
-            color: '#facc15',
-            x1: src.x,
-            y1: src.y,
-            hexes: nonVoidHexDisk(state, src.currentHex, 1),
-            duration: 0.32,
-          });
-          for (const other of targets) {
-            if (other.hp <= 0) continue;
-            other.shockBonus = Math.max(other.shockBonus, 0.16);
-            other.shockRemaining = Math.max(other.shockRemaining, 2.0);
-            const dmgAmt = other.isBoss ? Math.min(src.maxHp * 0.05, 2000) : rawBlast;
-            dealDamageToEnemy(state, other, dmgAmt, { sourceTower: killer, fromDeathChain: true });
             if (other.hp <= 0 && !processed.has(other.id) && processed.size < 64) {
               processed.add(other.id);
               queue.push({ enemy: other, overkill: Math.abs(other.hp) });
@@ -1031,91 +770,8 @@ function onEnemyKilled(
   }
 }
 
-export function triggerConductiveArc(
-  state: GameState,
-  tower: Tower,
-  sourceEnemy: Enemy,
-  hitBaseDmg: number,
-  extraBonus: number,
-): void {
-  const arcTargets = state.enemies
-    .filter(
-      (other) =>
-        other.id !== sourceEnemy.id && other.hp > 0 && hexDistance(other.currentHex, sourceEnemy.currentHex) <= 2,
-    )
-    .sort((a, b) => b.progress - a.progress || a.id - b.id)
-    .slice(0, 2);
-  if (arcTargets.length === 0) return;
-
-  const arcDmg = hitBaseDmg * 0.35;
-  for (const arcEnemy of arcTargets) {
-    dealDamageToEnemy(state, arcEnemy, arcDmg, {
-      sourceTower: tower,
-      shapeFalloff: 1.0,
-      extraBonusMult: extraBonus,
-    });
-    pushVisual(state, {
-      kind: 'chain',
-      color: '#fde047',
-      x1: sourceEnemy.x,
-      y1: sourceEnemy.y,
-      points: [
-        { x: sourceEnemy.x, y: sourceEnemy.y },
-        { x: arcEnemy.x, y: arcEnemy.y },
-      ],
-      duration: 0.2,
-    });
-  }
-}
-
-export function getTowerModifierBonusForEnemy(_state: GameState, tower: Tower, enemy: Enemy): number {
-  let bonus = 0;
-  if (towerHasCore(tower, 'RC-08')) {
-    bonus += countUniqueStatuses(enemy) * 0.32;
-  }
-  if (towerHasCore(tower, 'RC-15') && enemy.recentTurnTimer > 0) {
-    bonus += 0.45;
-  }
-  return bonus;
-}
-
-function pullEnemyAlongPath(e: Enemy, hexes: number): void {
-  if (e.isBoss || e.archetype === 'UNSTOPPABLE' || e.path.length < 2 || e.pathIndex <= 0) return;
-  let rem = hexes * Math.sqrt(3);
-  while (rem > 0 && e.pathIndex > 0) {
-    const prevIdx = Math.max(0, e.pathIndex - 1);
-    const prevHex = e.path[prevIdx]!;
-    // Never drag enemies off-path across a non-adjacent Warp Portal jump
-    if (hexDistance(e.currentHex, prevHex) > 1) break;
-    const prevPx = axialToUnitPixel(prevHex);
-    const dx = prevPx.x - e.x;
-    const dy = prevPx.y - e.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist <= 1e-6) {
-      if (prevIdx === 0) break;
-      const beforePrevHex = e.path[prevIdx - 1]!;
-      e.pathIndex = prevIdx;
-      e.currentHex = prevHex;
-      if (hexDistance(prevHex, beforePrevHex) > 1) break;
-      continue;
-    }
-    if (dist <= rem) {
-      e.x = prevPx.x;
-      e.y = prevPx.y;
-      e.currentHex = prevHex;
-      e.progress = Math.max(0, e.progress - dist / Math.sqrt(3));
-      rem -= dist;
-      if (prevIdx === 0) break;
-      e.pathIndex = prevIdx;
-    } else {
-      const ratio = rem / dist;
-      e.x += dx * ratio;
-      e.y += dy * ratio;
-      e.progress = Math.max(0, e.progress - rem / Math.sqrt(3));
-      rem = 0;
-    }
-  }
-  e.straightSteps = 0;
+export function getTowerModifierBonusForEnemy(_state: GameState, _tower: Tower, _enemy: Enemy): number {
+  return 0;
 }
 
 export interface TowerColorStatusValues {
@@ -1164,7 +820,7 @@ function triggerBreakerResonatorSlow(state: GameState, source: Enemy): void {
   for (const e of state.enemies) {
     if (e.hp <= 0) continue;
     if (hexDistance(e.currentHex, source.currentHex) > 1) continue;
-    const maxSlow = e.archetype === 'UNSTOPPABLE' ? 0.25 : hasRelic(state, 'RL-09') ? 0.72 : 0.55;
+    const maxSlow = e.archetype === 'UNSTOPPABLE' ? 0.25 : 0.55;
     e.chillRatio = Math.max(e.chillRatio, Math.min(maxSlow, 0.2));
     e.chillRemaining = Math.max(e.chillRemaining, dur);
   }
@@ -1216,7 +872,7 @@ export function applySpire2ColorStatus(
   // BLUE (緩速): pure chill slow (no freeze/frostAccum) + resets speed ramps
   if (activeKey === 'blue' || isWhite) {
     const isUnstoppable = enemy.archetype === 'UNSTOPPABLE';
-    const maxSlow = isUnstoppable ? 0.25 : hasRelic(state, 'RL-09') ? 0.72 : 0.55;
+    const maxSlow = isUnstoppable ? 0.25 : 0.55;
     const slowAmt = Math.min(maxSlow, v.chillRatio);
     enemy.chillRatio = Math.max(enemy.chillRatio, slowAmt);
     const cursedMult = state.spire?.activeAffixes?.includes('cursed_path') ? 0.75 : 1;
@@ -1262,502 +918,6 @@ export function applySpire2ColorStatus(
     for (const st of enemy.poisonStacks) {
       st.remaining = Math.min(baseDur, st.remaining + 1.5);
     }
-  }
-}
-
-function triggerAwakeningOnAttack(
-  state: GameState,
-  tower: Tower,
-  primary: Enemy,
-  rawBaseDmg: number,
-): void {
-  const aw = tower.awakeningId;
-  if (!aw) return;
-  const baseDmg = rawBaseDmg * getTowerMasteryProcMult(tower);
-  const eff = getTowerEffectiveness(tower, state);
-
-  // AW-BY: 折射稜鏡塔 — refracts 3-bounce cross-wall prismatic lightning from primary target
-  if (aw === 'AW-BY') {
-    const hitList: Enemy[] = [];
-    const visited = new Set<number>([primary.id]);
-    let curHex = primary.currentHex;
-    for (let b = 0; b < 3; b++) {
-      let nextTarget: Enemy | null = null;
-      let bestD = Infinity;
-      for (const e of state.enemies) {
-        if (e.hp <= 0 || visited.has(e.id)) continue;
-        const d = hexDistance(curHex, e.currentHex);
-        if (d <= 3 && d < bestD) {
-          bestD = d;
-          nextTarget = e;
-        }
-      }
-      if (!nextTarget) break;
-      hitList.push(nextTarget);
-      visited.add(nextTarget.id);
-      curHex = nextTarget.currentHex;
-    }
-    if (hitList.length > 0) {
-      const pts = [{ x: primary.x, y: primary.y }, ...hitList.map((e) => ({ x: e.x, y: e.y }))];
-      const prismElements: ElementalPayloadEntry[] = [
-        ...(tower.color !== 'blue' && tower.color !== 'yellow'
-          ? [{ color: tower.color, tier: tower.tier }]
-          : []),
-        { color: 'blue', tier: tower.tier },
-        { color: 'yellow', tier: tower.tier },
-        ...tower.elementSockets,
-      ];
-      for (const target of hitList) {
-        if (target.hp <= 0) continue;
-        const payload = applyElementalPayloads(state, target, tower, eff, prismElements);
-        const bonus = getTowerModifierBonusForEnemy(state, tower, target) + payload.directDmgBonus;
-        dealDamageToEnemy(state, target, baseDmg * 0.55, {
-          sourceTower: tower,
-          extraBonusMult: bonus,
-        });
-      }
-      pushVisual(state, {
-        kind: 'chain',
-        color: '#38bdf8',
-        x1: primary.x,
-        y1: primary.y,
-        points: pts,
-        duration: 0.26,
-      });
-    }
-    return;
-  }
-
-  // AW-RG: 腐炎煉爐 — 1-hex blightflare ring + non-consuming 22% remaining poison true-dmg catalysis
-  if (aw === 'AW-RG') {
-    const centerHex = primary.currentHex;
-    const ringHexes = nonVoidHexDisk(state, centerHex, 1);
-    const affected = state.enemies.filter((e) => e.hp > 0 && hexDistance(e.currentHex, centerHex) <= 1);
-    const rgElements: ElementalPayloadEntry[] = [
-      { color: 'red', tier: tower.tier },
-      { color: 'green', tier: tower.tier },
-    ];
-    for (const e of affected) {
-      if (e.hp <= 0) continue;
-      applyElementalPayloads(state, e, tower, eff, rgElements);
-      const bonus = getTowerModifierBonusForEnemy(state, tower, e);
-      dealDamageToEnemy(state, e, baseDmg * 0.45, {
-        sourceTower: tower,
-        extraBonusMult: bonus,
-        isFireDamage: true,
-      });
-      if (e.hp > 0 && e.burnRemaining > 0 && e.poisonStacks.length > 0) {
-        let totalPoisonRem = 0;
-        for (const st of e.poisonStacks) {
-          totalPoisonRem += st.dps * st.remaining;
-        }
-        const catDmg = totalPoisonRem * 0.22;
-        if (catDmg >= 1) {
-          dealDamageToEnemy(state, e, catDmg, {
-            sourceTower: tower,
-            isTrueDamage: true,
-            extraBonusMult: bonus,
-          });
-        }
-      }
-    }
-    const cPx = axialToUnitPixel(centerHex);
-    pushVisual(state, {
-      kind: 'ring',
-      color: '#f97316',
-      x1: cPx.x,
-      y1: cPx.y,
-      hexes: ringHexes,
-      duration: 0.34,
-    });
-    return;
-  }
-
-  // AW-BGP: 奇點重力井 — 1-hex gravity true-dmg pulse, >=50% slow, +1 poison, -20 shatter, 0.45-hex pull (2s immunity)
-  if (aw === 'AW-BGP') {
-    const centerHex = primary.currentHex;
-    const ringHexes = nonVoidHexDisk(state, centerHex, 1);
-    const affected = state.enemies.filter((e) => e.hp > 0 && hexDistance(e.currentHex, centerHex) <= 1);
-    const maxSlow = hasRelic(state, 'RL-09') ? 0.72 : 0.6;
-    const bgpElements: ElementalPayloadEntry[] = [{ color: 'green', tier: tower.tier }];
-    for (const e of affected) {
-      if (e.hp <= 0) continue;
-      const cap = e.archetype === 'UNSTOPPABLE' ? 0.25 : maxSlow;
-      e.chillRatio = Math.min(cap, Math.max(e.chillRatio, 0.5));
-      e.chillRemaining = Math.max(e.chillRemaining, 2.5);
-      e.shatterAmount = Math.max(e.shatterAmount, 20);
-      e.shatterRemaining = Math.max(e.shatterRemaining, 4.0);
-      applyElementalPayloads(state, e, tower, eff, bgpElements);
-      if (!e.isBoss && (e.pullImmunity ?? 0) <= 0) {
-        pullEnemyAlongPath(e, 0.45);
-        e.pullImmunity = 2.0;
-      }
-      const bonus = getTowerModifierBonusForEnemy(state, tower, e);
-      dealDamageToEnemy(state, e, baseDmg * 0.4, {
-        sourceTower: tower,
-        isTrueDamage: true,
-        extraBonusMult: bonus,
-      });
-    }
-    const cPx = axialToUnitPixel(centerHex);
-    pushVisual(state, {
-      kind: 'ring',
-      color: '#c084fc',
-      x1: cPx.x,
-      y1: cPx.y,
-      hexes: ringHexes,
-      duration: 0.38,
-    });
-    return;
-  }
-
-  // AW-RYGP: 天災煉星爐 — every 3rd attack unleashes radius-2 Starforge Meteor applying 4 statuses + 15%/status
-  if (aw === 'AW-RYGP') {
-    const nextCount = (tower.awakeningAttackCounter ?? 0) + 1;
-    tower.awakeningAttackCounter = nextCount;
-    if (nextCount % 3 !== 0) return;
-
-    const centerHex = primary.currentHex;
-    const novaHexes = nonVoidHexDisk(state, centerHex, 2);
-    const affected = state.enemies.filter((e) => e.hp > 0 && hexDistance(e.currentHex, centerHex) <= 2);
-    const rygpElements: ElementalPayloadEntry[] = [
-      { color: 'red', tier: tower.tier },
-      { color: 'yellow', tier: tower.tier },
-      { color: 'green', tier: tower.tier },
-      { color: 'purple', tier: tower.tier },
-    ];
-    for (const e of affected) {
-      if (e.hp <= 0) continue;
-      applyElementalPayloads(state, e, tower, eff, rygpElements);
-      const uniqueStatuses = countUniqueStatuses(e);
-      const meteorDmg = baseDmg * 1.2 * (1 + uniqueStatuses * 0.15);
-      const bonus = getTowerModifierBonusForEnemy(state, tower, e);
-      dealDamageToEnemy(state, e, meteorDmg, {
-        sourceTower: tower,
-        extraBonusMult: bonus,
-        isFireDamage: true,
-      });
-    }
-    const cPx = axialToUnitPixel(centerHex);
-    pushVisual(state, {
-      kind: 'ring',
-      color: '#fb923c',
-      x1: cPx.x,
-      y1: cPx.y,
-      hexes: novaHexes,
-      duration: 0.48,
-    });
-    pushVisual(state, {
-      kind: 'float_text',
-      color: '#f0abfc',
-      x1: cPx.x,
-      y1: cPx.y - 0.55,
-      text: '☄️ 煉星隕落!',
-      duration: 0.95,
-    });
-    pushSound(state, 'detonate');
-    return;
-  }
-
-  // AW-PRISM: 原初稜鏡 — Flagship support wave (45% True Damage, <=15% execute, 3s +15% mark for 2/3-color awakened towers)
-  if (aw === 'AW-PRISM') {
-    const centerHex = primary.currentHex;
-    const novaHexes = nonVoidHexDisk(state, centerHex, 2);
-    const targets = state.enemies
-      .filter((e) => e.hp > 0 && hexDistance(e.currentHex, centerHex) <= 2)
-      .sort((a, b) => b.progress - a.progress || a.id - b.id)
-      .slice(0, 6);
-    const allFive: ElementalPayloadEntry[] = GEM_COLORS.map((c) => ({ color: c, tier: tower.tier }));
-    for (const e of targets) {
-      if (e.hp <= 0) continue;
-      applyElementalPayloads(state, e, tower, eff, allFive);
-      e.prismMarkRemaining = Math.max(e.prismMarkRemaining ?? 0, 3.0);
-      const bonus = getTowerModifierBonusForEnemy(state, tower, e);
-      dealDamageToEnemy(state, e, baseDmg * 0.45, {
-        sourceTower: tower,
-        isTrueDamage: true,
-        extraBonusMult: bonus,
-      });
-      if (!e.isBoss && e.hp > 0 && e.hp / e.maxHp <= 0.15) {
-        dealDamageToEnemy(state, e, e.hp + 1, {
-          sourceTower: tower,
-          isTrueDamage: true,
-          ignoreAura: true,
-        });
-        if (e.hp <= 0) {
-          pushVisual(state, {
-            kind: 'float_text',
-            color: '#f472b6',
-            x1: e.x,
-            y1: e.y - 0.45,
-            text: '🌈 原初抹消!',
-            duration: 0.85,
-          });
-        }
-      }
-    }
-    const cPx = axialToUnitPixel(centerHex);
-    pushVisual(state, {
-      kind: 'ring',
-      color: '#f472b6',
-      x1: cPx.x,
-      y1: cPx.y,
-      hexes: novaHexes,
-      duration: 0.4,
-    });
-    return;
-  }
-
-  // M3.20 AW-RB: 熱衝擊反應爐 — vs chilled/frozen primary, unleash 1-hex Vaporize blast (65% baseDmg, 2.2x shield dmg)
-  if (aw === 'AW-RB') {
-    if (primary.chillRemaining > 0 || primary.freezeRemaining > 0) {
-      const centerHex = primary.currentHex;
-      const ringHexes = nonVoidHexDisk(state, centerHex, 1);
-      const targets = state.enemies.filter((e) => e.hp > 0 && hexDistance(e.currentHex, centerHex) <= 1);
-      const rbElements: ElementalPayloadEntry[] = [{ color: 'red', tier: tower.tier }];
-      for (const e of targets) {
-        if (e.hp <= 0) continue;
-        applyElementalPayloads(state, e, tower, eff, rbElements);
-        const bonus = getTowerModifierBonusForEnemy(state, tower, e);
-        dealDamageToEnemy(state, e, baseDmg * 0.65, {
-          sourceTower: tower,
-          isFireDamage: true,
-          shieldDmgMult: 2.2,
-          extraBonusMult: bonus,
-        });
-      }
-      const cPx = axialToUnitPixel(centerHex);
-      pushVisual(state, {
-        kind: 'ring',
-        color: '#fb7185',
-        x1: cPx.x,
-        y1: cPx.y,
-        hexes: ringHexes,
-        duration: 0.32,
-      });
-      pushSound(state, 'splash');
-    }
-    return;
-  }
-
-  // M3.20 AW-RY: 電漿超載塔 — 3-bounce plasma chain (45% baseDmg, +18%/bounce) applying Burn + Shock
-  if (aw === 'AW-RY') {
-    const visited = new Set<number>([primary.id]);
-    const pts: Array<{ x: number; y: number }> = [{ x: primary.x, y: primary.y }];
-    const ryElements: ElementalPayloadEntry[] = [
-      { color: 'red', tier: tower.tier },
-      { color: 'yellow', tier: tower.tier },
-    ];
-    let cur = primary;
-    for (let bounce = 0; bounce < 3; bounce++) {
-      let best: Enemy | null = null;
-      let bestDist = Infinity;
-      for (const cand of state.enemies) {
-        if (cand.hp <= 0 || visited.has(cand.id)) continue;
-        const d = hexDistance(cur.currentHex, cand.currentHex);
-        if (d <= 3 && (d < bestDist || (d === bestDist && best && cand.progress > best.progress))) {
-          best = cand;
-          bestDist = d;
-        }
-      }
-      if (!best) break;
-      visited.add(best.id);
-      pts.push({ x: best.x, y: best.y });
-      applyElementalPayloads(state, best, tower, eff, ryElements);
-      const bonus = getTowerModifierBonusForEnemy(state, tower, best);
-      const rampMult = 1 + (bounce + 1) * 0.18;
-      dealDamageToEnemy(state, best, baseDmg * 0.45 * rampMult, {
-        sourceTower: tower,
-        isFireDamage: true,
-        extraBonusMult: bonus,
-      });
-      cur = best;
-    }
-    if (pts.length >= 2) {
-      pushVisual(state, {
-        kind: 'chain',
-        color: '#fde047',
-        x1: pts[0]!.x,
-        y1: pts[0]!.y,
-        points: pts,
-        duration: 0.24,
-      });
-      pushSound(state, 'chain');
-    }
-    return;
-  }
-
-  // M3.20 AW-BG: 永凍疫病塔 — applies +1 poison and extra -20% slow to primary (frozen poison pause runs in waves.ts)
-  if (aw === 'AW-BG' && primary.hp > 0) {
-    const maxSlow = primary.archetype === 'UNSTOPPABLE' ? 0.25 : hasRelic(state, 'RL-09') ? 0.72 : 0.6;
-    primary.chillRatio = Math.min(maxSlow, Math.max(primary.chillRatio, primary.chillRatio + 0.2));
-    primary.chillRemaining = Math.max(primary.chillRemaining, 2.5);
-    applyElementalPayloads(state, primary, tower, eff, [{ color: 'green', tier: tower.tier }]);
-    return;
-  }
-
-  // M3.20 AW-YG: 電蝕酸雲塔 — 3-bounce acid lightning chain copying up to half of primary's poison stacks (cap 5) + Shock
-  if (aw === 'AW-YG') {
-    const visited = new Set<number>([primary.id]);
-    const pts: Array<{ x: number; y: number }> = [{ x: primary.x, y: primary.y }];
-    const maxPoison = getMaxPoisonStacks(state);
-    const copyCount = Math.min(5, Math.ceil(primary.poisonStacks.length / 2));
-    const copiedStacks = primary.poisonStacks.slice(0, copyCount);
-    const ygElements: ElementalPayloadEntry[] = [{ color: 'yellow', tier: tower.tier }];
-    let cur = primary;
-    for (let bounce = 0; bounce < 3; bounce++) {
-      let best: Enemy | null = null;
-      let bestDist = Infinity;
-      for (const cand of state.enemies) {
-        if (cand.hp <= 0 || visited.has(cand.id)) continue;
-        const d = hexDistance(cur.currentHex, cand.currentHex);
-        if (d <= 3 && (d < bestDist || (d === bestDist && best && cand.progress > best.progress))) {
-          best = cand;
-          bestDist = d;
-        }
-      }
-      if (!best) break;
-      visited.add(best.id);
-      pts.push({ x: best.x, y: best.y });
-      applyElementalPayloads(state, best, tower, eff, ygElements);
-      for (const st of copiedStacks) {
-        if (best.poisonStacks.length < maxPoison) {
-          best.poisonStacks.push({ dps: st.dps, remaining: st.remaining });
-        }
-      }
-      const bonus = getTowerModifierBonusForEnemy(state, tower, best);
-      dealDamageToEnemy(state, best, baseDmg * 0.45, {
-        sourceTower: tower,
-        extraBonusMult: bonus,
-      });
-      cur = best;
-    }
-    if (pts.length >= 2) {
-      pushVisual(state, {
-        kind: 'chain',
-        color: '#4ade80',
-        x1: pts[0]!.x,
-        y1: pts[0]!.y,
-        points: pts,
-        duration: 0.25,
-      });
-      pushSound(state, 'chain');
-    }
-    return;
-  }
-
-  // M3.20 AW-RBY: 三極星儀 — every 3rd attack unleashes 1-hex Trio Convergence + 8%/2.5% Elemental Collapse on 3-status enemies (CD 2s)
-  if (aw === 'AW-RBY') {
-    const nextCount = (tower.awakeningAttackCounter ?? 0) + 1;
-    tower.awakeningAttackCounter = nextCount;
-    if (nextCount % 3 !== 0) return;
-
-    const centerHex = primary.currentHex;
-    const ringHexes = nonVoidHexDisk(state, centerHex, 1);
-    const targets = state.enemies.filter((e) => e.hp > 0 && hexDistance(e.currentHex, centerHex) <= 1);
-    const trioElements: ElementalPayloadEntry[] = [
-      { color: 'red', tier: tower.tier },
-      { color: 'blue', tier: tower.tier },
-      { color: 'yellow', tier: tower.tier },
-    ];
-    for (const e of targets) {
-      if (e.hp <= 0) continue;
-      applyElementalPayloads(state, e, tower, eff, trioElements);
-      const bonus = getTowerModifierBonusForEnemy(state, tower, e);
-      dealDamageToEnemy(state, e, baseDmg * 0.85, {
-        sourceTower: tower,
-        extraBonusMult: bonus,
-      });
-      const hasAllThree =
-        e.hp > 0 &&
-        e.burnRemaining > 0 &&
-        (e.chillRemaining > 0 || e.freezeRemaining > 0) &&
-        e.shockRemaining > 0 &&
-        (e.collapseCooldown ?? 0) <= 0;
-      if (hasAllThree) {
-        e.collapseCooldown = 2.0;
-        const pct = e.isBoss ? 0.025 : 0.08;
-        const collapseDmg = Math.max(10, e.hp * pct);
-        dealDamageToEnemy(state, e, collapseDmg, {
-          sourceTower: tower,
-          isTrueDamage: true,
-        });
-        pushVisual(state, {
-          kind: 'float_text',
-          color: '#38bdf8',
-          x1: e.x,
-          y1: e.y - 0.5,
-          text: `💠 元素崩解 ${Math.round(collapseDmg)}`,
-          duration: 0.85,
-        });
-      }
-    }
-    const cPx = axialToUnitPixel(centerHex);
-    pushVisual(state, {
-      kind: 'ring',
-      color: '#38bdf8',
-      x1: cPx.x,
-      y1: cPx.y,
-      hexes: ringHexes,
-      duration: 0.38,
-    });
-    pushSound(state, 'detonate');
-  }
-}
-
-export function triggerRailCritArc(
-  state: GameState,
-  tower: Tower,
-  sourceEnemy: Enemy,
-  critDmg: number,
-): void {
-  if (critDmg <= 0) return;
-  const railTargets = state.enemies
-    .filter(
-      (other) =>
-        other.id !== sourceEnemy.id && other.hp > 0 && hexDistance(other.currentHex, sourceEnemy.currentHex) <= 3,
-    )
-    .sort((a, b) => b.progress - a.progress || a.id - b.id)
-    .slice(0, 2);
-  for (const rt of railTargets) {
-    if (rt.hp <= 0) continue;
-    rt.shockBonus = Math.max(rt.shockBonus, 0.2);
-    rt.shockRemaining = Math.max(rt.shockRemaining, 3.0);
-    dealDamageToEnemy(state, rt, critDmg * 0.6, {
-      sourceTower: tower,
-      ignoreArmorRatio: 0.5,
-    });
-    pushVisual(state, {
-      kind: 'chain',
-      color: '#facc15',
-      x1: sourceEnemy.x,
-      y1: sourceEnemy.y,
-      points: [
-        { x: sourceEnemy.x, y: sourceEnemy.y },
-        { x: rt.x, y: rt.y },
-      ],
-      duration: 0.24,
-    });
-  }
-}
-
-export function tryCryoArbiterExecute(state: GameState, tower: Tower, enemy: Enemy): void {
-  if (enemy.isBoss || enemy.hp <= 0 || enemy.freezeRemaining <= 0) return;
-  if (enemy.hp / enemy.maxHp > 0.15) return;
-  dealDamageToEnemy(state, enemy, enemy.hp + 1, {
-    sourceTower: tower,
-    isTrueDamage: true,
-    ignoreAura: true,
-  });
-  if (enemy.hp <= 0) {
-    pushVisual(state, {
-      kind: 'float_text',
-      color: '#60a5fa',
-      x1: enemy.x,
-      y1: enemy.y - 0.45,
-      text: '❄️ 審判處決!',
-      duration: 0.85,
-    });
   }
 }
 
@@ -1895,9 +1055,9 @@ function executeHit(
 ): void {
   const eff = getTowerEffectiveness(tower, state);
   const socketEntries: ElementalPayloadEntry[] = tower.elementSockets.map((s) => ({ ...s }));
-  const infuseAllFive = tower.overcharge >= 2 || tower.awakeningId === 'AW-PRISM';
+  const infuseAllFive = tower.overcharge >= 2;
   const isPurePrimary = (c: GemColor) => c === 'red' || c === 'yellow' || c === 'blue';
-  const keepPrimaryPayloads = infuseAllFive || Boolean(tower.awakeningId);
+  const keepPrimaryPayloads = infuseAllFive;
   const elements: ElementalPayloadEntry[] = infuseAllFive
     ? [...GEM_COLORS.map((c) => ({ color: c, tier: tower.tier })), ...socketEntries]
     : [{ color: tower.color, tier: tower.tier }, ...socketEntries].filter(
@@ -1909,166 +1069,33 @@ function executeHit(
   const purpleSupport = tower.color !== 'purple'
     ? tower.elementSockets.find((s) => s.color === 'purple') ?? null
     : null;
-  let baseCritChance =
+  const baseCritChance =
     (tower.color === 'purple' ? 0.15 + payload.extraCritChance : 0) +
     (purpleSupport ? 0.12 + purpleSupport.tier * 0.03 : tower.color !== 'purple' ? payload.extraCritChance : 0);
-  let baseCritMult = sameColorPurple ? 2.5 : 1.75;
-  if (tower.awakeningId === 'AW-YP') {
-    baseCritChance += 0.2;
-    baseCritMult += 0.35;
-  } else if (tower.awakeningId === 'AW-RP' && enemy.burnRemaining > 0) {
-    baseCritChance += 0.25;
-    baseCritMult += 0.5;
-  } else if (tower.awakeningId === 'AW-RYP') {
-    baseCritChance += 0.2;
-    baseCritMult += 0.6;
-  }
+  const baseCritMult = sameColorPurple ? 2.5 : 1.75;
 
   const purpleExecuteBonus =
     purpleSupport && enemy.maxHp > 0 && enemy.hp / enemy.maxHp < 0.25 + purpleSupport.tier * 0.02
       ? 0.3
       : 0;
 
-  // M3.20 AW-GP 噬魂瘟疫塔: +10% dmg per poison stack (uncapped) + 20 shatter
-  let soulReaperBonus = 0;
-  if (tower.awakeningId === 'AW-GP' && enemy.poisonStacks.length > 0) {
-    soulReaperBonus = enemy.poisonStacks.length * 0.1;
-    enemy.shatterAmount = Math.max(enemy.shatterAmount, 20);
-    enemy.shatterRemaining = Math.max(enemy.shatterRemaining, 4.0);
-  }
-
-  const isFrozenShatter = towerHasCore(tower, 'RC-10') && enemy.freezeRemaining > 0;
-  const isCryoArbiter = tower.awakeningId === 'AW-BP';
-  const cryoFrozen = isCryoArbiter && enemy.freezeRemaining > 0;
-  if (cryoFrozen) {
-    enemy.shatterAmount = Math.max(enemy.shatterAmount, 25);
-    enemy.shatterRemaining = Math.max(enemy.shatterRemaining, 4.0);
-  }
-  const cryoBonus = cryoFrozen ? 0.55 : isCryoArbiter && enemy.chillRemaining > 0 ? 0.25 : 0;
   const extraBonus =
     getTowerModifierBonusForEnemy(state, tower, enemy) +
     payload.directDmgBonus +
-    cryoBonus +
-    purpleExecuteBonus +
-    soulReaperBonus;
+    purpleExecuteBonus;
 
-  let rawDmg = baseDmg;
-  if (towerHasCore(tower, 'RC-05')) rawDmg *= 1.55;
-  if (isFrozenShatter) {
-    const missingBonus = Math.min(baseDmg * 8, (enemy.maxHp - enemy.hp) * 0.08);
-    rawDmg += missingBonus;
-  }
-
-  const wasShocked = enemy.shockRemaining > 0;
-  let railCritDmg = 0;
+  const rawDmg = baseDmg;
 
   applySpire2ColorStatus(state, tower, enemy, rawDmg * shapeFalloff);
 
   dealDamageToEnemy(state, enemy, rawDmg, {
     sourceTower: tower,
-    ignoreArmorRatio: towerHasCore(tower, 'RC-05') ? 0.5 : 0,
-    forceCrit: isFrozenShatter || cryoFrozen,
-    forceNegArmor: isFrozenShatter,
     critChance: baseCritChance,
     critMult: baseCritMult,
     shapeFalloff,
     extraBonusMult: extraBonus,
     isFireDamage: tower.color === 'red',
-    onCrit:
-      tower.awakeningId === 'AW-YP' || tower.awakeningId === 'AW-RYP'
-        ? (dealt) => {
-            railCritDmg = dealt;
-          }
-        : undefined,
   });
-
-  // AW-YP 超導雷軌砲: on Crit, discharge 50% armor-piercing rail arc to up to 2 targets within 3 hexes
-  if (tower.awakeningId === 'AW-YP' && railCritDmg > 0) {
-    triggerRailCritArc(state, tower, enemy, railCritDmg);
-  }
-
-  // M3.20 AW-RYP 天罰雷火砲: on Crit, drop 1-hex thunderfire pillar (75% crit dmg, 50% armor pierce, 2.5x shield dmg, burn+shock)
-  if (tower.awakeningId === 'AW-RYP' && railCritDmg > 0) {
-    const centerHex = enemy.currentHex;
-    const ringHexes = nonVoidHexDisk(state, centerHex, 1);
-    const pillarTargets = state.enemies.filter((e) => e.hp > 0 && hexDistance(e.currentHex, centerHex) <= 1);
-    const rypElements: ElementalPayloadEntry[] = [
-      { color: 'red', tier: tower.tier },
-      { color: 'yellow', tier: tower.tier },
-    ];
-    for (const target of pillarTargets) {
-      if (target.hp <= 0) continue;
-      applyElementalPayloads(state, target, tower, eff, rypElements);
-      dealDamageToEnemy(state, target, railCritDmg * 0.75, {
-        sourceTower: tower,
-        ignoreArmorRatio: 0.5,
-        shieldDmgMult: 2.5,
-        isFireDamage: true,
-      });
-    }
-    const cPx = axialToUnitPixel(centerHex);
-    pushVisual(state, {
-      kind: 'ring',
-      color: '#facc15',
-      x1: cPx.x,
-      y1: cPx.y,
-      hexes: ringHexes,
-      duration: 0.32,
-    });
-    pushSound(state, 'detonate');
-  }
-
-  // AW-BP 極寒審判官: execute non-Boss frozen targets below 15% HP
-  if (cryoFrozen) {
-    tryCryoArbiterExecute(state, tower, enemy);
-  }
-
-  // RC-11 High-Voltage Conductive Core: arc 35% of this hit's effective base dmg to up to 2 nearby enemies
-  if (towerHasCore(tower, 'RC-11') && wasShocked) {
-    triggerConductiveArc(state, tower, enemy, rawDmg * shapeFalloff, extraBonus);
-  }
-
-  if (
-    towerHasCore(tower, 'RC-07') &&
-    enemy.hp > 0 &&
-    enemy.poisonStacks.length >= 3 &&
-    enemy.detonateCooldown <= 0
-  ) {
-    enemy.detonateCooldown = 1.5;
-    const consumeCount = Math.ceil(enemy.poisonStacks.length / 2);
-    let totalRemainingPoison = 0;
-    for (let i = 0; i < consumeCount; i++) {
-      const st = enemy.poisonStacks.pop()!;
-      totalRemainingPoison += st.dps * st.remaining;
-    }
-    const blastDmg = totalRemainingPoison * 1.4;
-    const ring = nonVoidHexDisk(state, enemy.currentHex, 1);
-    pushVisual(state, {
-      kind: 'ring',
-      color: '#fb923c',
-      x1: enemy.x,
-      y1: enemy.y,
-      hexes: ring,
-      duration: 0.42,
-    });
-    pushVisual(state, {
-      kind: 'float_text',
-      color: '#fb923c',
-      x1: enemy.x,
-      y1: enemy.y - 0.45,
-      text: `💥 毒焰爆破 ${Math.round(blastDmg)}`,
-      duration: 1.0,
-    });
-    pushSound(state, 'detonate');
-    const blastTargets = state.enemies.filter(
-      (e) => e.hp > 0 && hexDistance(e.currentHex, enemy.currentHex) <= 1,
-    );
-    for (const e of blastTargets) {
-      if (e.hp > 0) {
-        dealDamageToEnemy(state, e, blastDmg, { sourceTower: tower, isFireDamage: true });
-      }
-    }
-  }
 }
 
 /** Deterministically BFS-collects all arc_pylon chains reachable from origin (depth 1..maxPylonHops). */
@@ -2316,7 +1343,7 @@ function resolveEmberCrucibleChain(
       if (hasAshShockwaveRelic(state)) {
         const cursedMult = state.spire?.activeAffixes?.includes('cursed_path') ? 0.75 : 1;
         const slowRatio = e.isBoss ? 0.12 : 0.2;
-        const maxSlow = e.archetype === 'UNSTOPPABLE' ? 0.25 : hasRelic(state, 'RL-09') ? 0.72 : 0.55;
+        const maxSlow = e.archetype === 'UNSTOPPABLE' ? 0.25 : 0.55;
         e.chillRatio = Math.max(e.chillRatio, Math.min(maxSlow, slowRatio));
         e.chillRemaining = Math.max(e.chillRemaining, 1.5 * cursedMult);
       }
@@ -2395,7 +1422,6 @@ export function fireTower(state: GameState, tower: Tower): boolean {
       const maxHitsPerEnemy = getPrismLensMaxHitsPerEnemy(state);
       const endpointPulse = hasPrismLensEndpointPulse(state);
       const bounceVuln = hasPrismLensBounceVuln(state);
-      const isOverload = towerHasCore(tower, 'RC-01');
       const sameBlue = getTowerSameColorCount(tower) > 0;
       const dirsToCheck = tower.pinnedDir !== null ? [tower.pinnedDir] : [0, 1, 2, 3, 4, 5];
 
@@ -2433,7 +1459,6 @@ export function fireTower(state: GameState, tower: Tower): boolean {
       if (!bestChain) return false;
 
       const hitCounts = new Map<number, number>();
-      let firstPrimary: Enemy | null = null;
       let lastSegDmg = baseDmg;
       let lastEndHex: HexCoord = tower.coord;
 
@@ -2453,15 +1478,10 @@ export function fireTower(state: GameState, tower: Tower): boolean {
           const prevHits = hitCounts.get(target.id) ?? 0;
           if (prevHits >= maxHitsPerEnemy) continue;
           hitCounts.set(target.id, prevHits + 1);
-          if (!firstPrimary) firstPrimary = target;
           if (bounceVuln && seg.bounceIndex >= 1 && (target.isElite || target.isBoss)) {
             target.vulnRemaining = Math.max(target.vulnRemaining ?? 0, 2.0);
           }
-          const falloff = isOverload
-            ? Math.min(1.6, 1 + i * 0.12)
-            : sameBlue
-              ? 1.0
-              : Math.max(0.4, 1 - i * 0.15);
+          const falloff = sameBlue ? 1.0 : Math.max(0.4, 1 - i * 0.15);
           executeHit(state, tower, target, segBaseDmg, falloff);
         }
 
@@ -2482,10 +1502,6 @@ export function fireTower(state: GameState, tower: Tower): boolean {
           hexes: seg.hexes,
           duration: 0.24 + Math.min(0.18, seg.bounceIndex * 0.04),
         });
-      }
-
-      if (firstPrimary) {
-        triggerAwakeningOnAttack(state, tower, firstPrimary, baseDmg);
       }
 
       if (endpointPulse && lastEndHex !== tower.coord) {
@@ -2567,21 +1583,13 @@ export function fireTower(state: GameState, tower: Tower): boolean {
     bestHits.sort(
       (a, b) => hexDistance(tower.coord, a.currentHex) - hexDistance(tower.coord, b.currentHex),
     );
-    const isOverload = towerHasCore(tower, 'RC-01');
     const sameBlue = getTowerSameColorCount(tower) > 0;
     const chasmFocusMult = bestRay.piercedChasm ? 1.15 : 1.0;
     const beamBaseDmg = baseDmg * chasmFocusMult;
     for (let i = 0; i < bestHits.length; i++) {
-      const mult = isOverload
-        ? Math.min(1.6, 1 + i * 0.12)
-        : sameBlue
-          ? 1.0
-          : Math.max(0.4, 1 - i * 0.15);
+      const mult = sameBlue ? 1.0 : Math.max(0.4, 1 - i * 0.15);
       executeHit(state, tower, bestHits[i]!, beamBaseDmg, mult);
     }
-    const primaryTarget = bestHits[0] ?? bestPrismTargets[0]!;
-    triggerAwakeningOnAttack(state, tower, primaryTarget, beamBaseDmg);
-
     const endHex =
       bestRay.hitPrismHex && state.restoredPrisms.includes(hexKey(bestRay.hitPrismHex))
         ? bestRay.hitPrismHex
@@ -2620,27 +1628,6 @@ export function fireTower(state: GameState, tower: Tower): boolean {
       }
     }
 
-    if (bestRay.hitWallHex && hasRelic(state, 'RL-02')) {
-      const wallPx = axialToUnitPixel(bestRay.hitWallHex);
-      const ring = nonVoidHexDisk(state, bestRay.hitWallHex, 1);
-      pushVisual(state, {
-        kind: 'ring',
-        color: '#7dd3fc',
-        x1: wallPx.x,
-        y1: wallPx.y,
-        hexes: ring,
-        duration: 0.28,
-      });
-      const wallBlastTargets = state.enemies.filter(
-        (e) => e.hp > 0 && hexDistance(e.currentHex, bestRay.hitWallHex!) <= 1,
-      );
-      for (const e of wallBlastTargets) {
-        if (e.hp > 0) {
-          dealDamageToEnemy(state, e, baseDmg * 0.4, { sourceTower: tower });
-        }
-      }
-    }
-
     pushSound(state, 'beam');
     tower.lastFireTime = state.simTime;
     return true;
@@ -2649,21 +1636,18 @@ export function fireTower(state: GameState, tower: Tower): boolean {
   // GREEN: Ground Hazard Zone
   if (tower.color === 'green') {
     let targetHex = tower.pinnedHex;
-    let primaryForAwakening: Enemy | null;
     if (targetHex) {
       const nearby = state.enemies.filter((e) => e.hp > 0 && hexDistance(e.currentHex, targetHex!) <= 2);
       if (nearby.length === 0) return false;
-      primaryForAwakening = selectTarget(state, tower, nearby);
     } else {
       const inRange = state.enemies.filter((e) => e.hp > 0 && hexDistance(tower.coord, e.currentHex) <= range);
       const primary = selectTarget(state, tower, inRange);
       if (!primary) return false;
       targetHex = primary.currentHex;
-      primaryForAwakening = primary;
     }
 
     const sameGreen = getTowerSameColorCount(tower) > 0;
-    const stackCap = 2 + (sameGreen ? 1 : 0) + (towerHasCore(tower, 'RC-04') ? 2 : 0);
+    const stackCap = 2 + (sameGreen ? 1 : 0);
     const duration = sameGreen ? 6.0 : 4.0;
     const key = hexKey(targetHex);
     const existing = state.hazards.filter((h) => hexKey(h.coord) === key);
@@ -2687,9 +1671,6 @@ export function fireTower(state: GameState, tower: Tower): boolean {
         sameColorBonus: sameGreen,
       };
       state.hazards.push(hz);
-    }
-    if (primaryForAwakening) {
-      triggerAwakeningOnAttack(state, tower, primaryForAwakening, baseDmg);
     }
     const targetPx = axialToUnitPixel(targetHex);
     pushVisual(state, {
@@ -2728,7 +1709,6 @@ export function fireTower(state: GameState, tower: Tower): boolean {
         duration: 0.22,
       });
       resolveEmberCrucibleChain(state, tower, relay.startCrucible, baseDmg, relay.startCrucible);
-      triggerAwakeningOnAttack(state, tower, relay.primaryEnemy, baseDmg);
       pushSound(state, 'splash');
       tower.lastFireTime = state.simTime;
       return true;
@@ -2746,7 +1726,6 @@ export function fireTower(state: GameState, tower: Tower): boolean {
       const mult = hexEquals(e.currentHex, centerHex) ? 1.0 : outerFalloff;
       executeHit(state, tower, e, baseDmg, mult);
     }
-    triggerAwakeningOnAttack(state, tower, primary, baseDmg);
 
     const cPx = axialToUnitPixel(centerHex);
     pushVisual(state, {
@@ -2780,20 +1759,6 @@ export function fireTower(state: GameState, tower: Tower): boolean {
       });
     }
 
-    if (towerHasCore(tower, 'RC-03') && affected.length >= 4) {
-      for (const e of affected) {
-        if (e.hp > 0) dealDamageToEnemy(state, e, baseDmg * 0.55, { sourceTower: tower, isFireDamage: true });
-      }
-      pushVisual(state, {
-        kind: 'float_text',
-        color: '#fb7185',
-        x1: cPx.x,
-        y1: cPx.y - 0.4,
-        text: '連環破片!',
-        duration: 0.75,
-      });
-    }
-
     // ember_mortar: chained ember_crucible resonance (radius 2, +30%/+50% pure dmg)
     if (state.schoolId === 'ember_mortar') {
       resolveEmberCrucibleChain(state, tower, centerHex, baseDmg);
@@ -2809,10 +1774,9 @@ export function fireTower(state: GameState, tower: Tower): boolean {
     const sameYellowTier = getTowerSameColorMaxTier(tower);
     let maxBounces = SOCKET_VALUES.yellow.bounces[tower.tier - 1]!;
     if (sameYellowTier >= 1) maxBounces += 3;
-    if (towerHasCore(tower, 'RC-02')) maxBounces += 2;
     const jumpDist = sameYellowTier >= 1 ? 3 : 2;
     const bounceDecay = sameYellowTier >= 1 ? 0.92 : 0.85;
-    const allowPingPong = towerHasCore(tower, 'RC-02');
+    const allowPingPong = false;
 
     const usePylons = state.schoolId === 'volt_conductor';
     const maxPylonHops = usePylons ? getVoltConductorMaxPylonHops(state) : 0;
@@ -2939,8 +1903,6 @@ export function fireTower(state: GameState, tower: Tower): boolean {
         }
       }
     }
-    triggerAwakeningOnAttack(state, tower, primary, baseDmg);
-
     pushVisual(state, {
       kind: 'chain',
       color: attackVfxColor,
@@ -2957,7 +1919,6 @@ export function fireTower(state: GameState, tower: Tower): boolean {
   // PURPLE: High-Crit Single Sniper
   const primary = directPrimary!;
   executeHit(state, tower, primary, baseDmg, 1.0);
-  triggerAwakeningOnAttack(state, tower, primary, baseDmg);
   pushVisual(state, {
     kind: 'sniper',
     color: attackVfxColor,
@@ -2981,13 +1942,11 @@ export function getTowerCoveragePreview(
   pinnedHex: HexCoord | null,
   ruleCoreIds: readonly string[],
   sameColorCount: number,
-  awakeningId?: string | null,
+  _awakeningId?: string | null,
 ): { hexes: HexCoord[]; accentHexes?: HexCoord[] } {
   void ruleCoreIds;
+  void _awakeningId;
   let range = GEM_SPECS[color].range[tier - 1]!;
-  if (awakeningId === 'AW-YP' || awakeningId === 'AW-PRISM') range += 2;
-  else if (awakeningId === 'AW-RP') range += 1;
-  else if (awakeningId === 'AW-RYP') range += 3;
   if (isCoordNearRestoredPrism(coord, state)) range += 1;
   if (isCoordOnPlateau(coord, state)) range += ECONOMY.plateauRangeBonus;
   if (sameColorCount > 0 && (color === 'blue' || color === 'purple')) range += 1;

@@ -1,8 +1,7 @@
-import { AWAKENING_IDS, LORD_IDS, RELIC_IDS, RULE_CORE_IDS } from '../../src/core/data';
+import { LORD_IDS } from '../../src/core/data';
 import { SeededRNG } from '../../src/core/rng';
 import {
   assertInvariants,
-  createRunState,
   createSpireRunState,
   dispatchCommand,
   FIXED_DT,
@@ -12,7 +11,7 @@ import {
   type GameCommand,
 } from '../../src/core/simulation';
 import type { RunConfigInput, SpireShapeId, TargetingMode } from '../../src/core/types';
-import { runHeuristicGame, type BotGameMode } from './heuristic-driver';
+import { runHeuristicGame } from './heuristic-driver';
 
 function parseArgInt(flag: string, fallback: number): number {
   const arg = process.argv.find((a) => a.startsWith(`${flag}=`));
@@ -21,19 +20,14 @@ function parseArgInt(flag: string, fallback: number): number {
   return Number.isInteger(val) && val > 0 ? val : fallback;
 }
 
-function parseArgMode(fallback: BotGameMode = 'spire'): BotGameMode {
-  return fallback;
-}
-
 const TARGETING_MODES: readonly TargetingMode[] = ['first', 'strongest', 'elite', 'smart_spread'];
 
 function runFuzzMonkeyGame(
   seed: number,
   actions: number,
   runConfig?: RunConfigInput,
-  mode: BotGameMode = 'spire',
 ): { ticks: number; commandsIssued: number } {
-  const state = mode === 'spire' ? createSpireRunState(seed, runConfig) : createRunState(seed, runConfig);
+  const state = createSpireRunState(seed, runConfig);
   const rng = new SeededRNG(seed ^ 0x5f3759df);
   const allHexes = listAllMapHexes(state);
   let ticks = 0;
@@ -43,7 +37,7 @@ function runFuzzMonkeyGame(
   for (let step = 0; step < actions; step++) {
     if (state.phase === 'VICTORY' || state.phase === 'DEFEAT') break;
 
-    const roll = rng.int(mode === 'spire' ? 40 : 32);
+    const roll = rng.int(40);
     let cmd: GameCommand;
     switch (roll) {
       case 0:
@@ -90,7 +84,7 @@ function runFuzzMonkeyGame(
         break;
       case 11: {
         const tId = state.towers.length > 0 ? state.towers[rng.int(state.towers.length)]!.id : 42;
-        const coreId = RULE_CORE_IDS[rng.int(RULE_CORE_IDS.length)]!;
+        const coreId = 'RETIRED-CORE';
         cmd = { type: 'EQUIP_RULE_CORE', towerId: tId, coreId };
         break;
       }
@@ -130,10 +124,10 @@ function runFuzzMonkeyGame(
         break;
       }
       case 18:
-        cmd = { type: 'PICK_REWARD_RULE_CORE', coreId: RULE_CORE_IDS[rng.int(RULE_CORE_IDS.length)]! };
+        cmd = { type: 'PICK_REWARD_RULE_CORE', coreId: 'RETIRED-CORE' };
         break;
       case 19:
-        cmd = { type: 'PICK_REWARD_RELIC', relicId: RELIC_IDS[rng.int(RELIC_IDS.length)]! };
+        cmd = { type: 'PICK_REWARD_RELIC', relicId: 'RETIRED-RELIC' };
         break;
       case 20:
         cmd = { type: 'PICK_BETWEEN_MAP_REST', choice: rng.int(2) === 0 ? 'heal' : 'gold' };
@@ -186,7 +180,7 @@ function runFuzzMonkeyGame(
             : state.towers.length > 0
               ? state.towers[rng.int(state.towers.length)]!.id
               : 42;
-        const awId = rng.int(4) === 0 ? 'AW-INVALID' : AWAKENING_IDS[rng.int(AWAKENING_IDS.length)]!;
+        const awId = 'RETIRED-AWAKENING';
         cmd = { type: 'AWAKEN_TOWER', towerId: tId, awakeningId: awId };
         break;
       }
@@ -279,7 +273,6 @@ function runFuzzMonkeyGame(
 }
 
 function main(): void {
-  const mode = parseArgMode('spire');
   const baseSeed = parseArgInt('--seed', 42);
   const fuzzGames = parseArgInt('--fuzz', 20);
   const heuristicGames = parseArgInt('--heuristic', 10);
@@ -295,7 +288,6 @@ function main(): void {
         ascension: (i * 3) % 11,
         unlockedFeatures: i % 2 === 0 ? [] : undefined,
       },
-      mode,
     );
     totalFuzzCommands += res.commandsIssued;
     totalFuzzTicks += res.ticks;
@@ -316,7 +308,6 @@ function main(): void {
   let totalLocksUsed = 0;
   for (let i = 0; i < heuristicGames; i++) {
     const summary = runHeuristicGame(baseSeed + 10000 + i * 131, {
-      mode,
       checkInvariantsEveryNTicks: 10,
       runConfig: {
         lordId: LORD_IDS[i % LORD_IDS.length]!,
@@ -325,10 +316,7 @@ function main(): void {
     });
     if (summary.victory) victories++;
     totalHeuristicTicks += summary.ticksSimulated;
-    const progressWave =
-      mode === 'spire'
-        ? (summary.spireFloorsCleared ?? 0)
-        : (summary.mapReached - 1) * 10 + summary.waveReached;
+    const progressWave = summary.spireFloorsCleared ?? 0;
     if (progressWave > maxWaveReached) maxWaveReached = progressWave;
     if ((summary.spireActReached ?? 0) > maxActReached) maxActReached = summary.spireActReached ?? 0;
     if ((summary.spireFloorsCleared ?? 0) > maxFloorsCleared) {
@@ -345,7 +333,6 @@ function main(): void {
   }
 
   const report = {
-    mode,
     seed: baseSeed,
     fuzzMonkey: {
       games: fuzzGames,
@@ -363,16 +350,12 @@ function main(): void {
       totalMasteries,
       totalSlotsExpanded,
       totalLocksUsed,
-      ...(mode === 'spire'
-        ? {
-            maxActReached,
-            maxFloorsCleared,
-            totalTerraformApplied,
-            totalSlatesPlaced,
-            totalCheckpointsPlaced,
-            totalEventsResolved,
-          }
-        : {}),
+      maxActReached,
+      maxFloorsCleared,
+      totalTerraformApplied,
+      totalSlatesPlaced,
+      totalCheckpointsPlaced,
+      totalEventsResolved,
       ticksSimulated: totalHeuristicTicks,
       softlocks: 0,
     },

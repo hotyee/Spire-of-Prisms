@@ -1,5 +1,5 @@
 import { sound } from '../audio';
-import { AWAKENINGS_BY_ID, ECONOMY, GEM_SPECS, TIER_NAMES } from '../core/data';
+import { ECONOMY, GEM_SPECS, TIER_NAMES } from '../core/data';
 import { HEX_DIR_LABELS, hexKey } from '../core/hex';
 import {
   canExpandTowerSlot,
@@ -60,7 +60,6 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
   const onVein = isTowerOnVein(tower, state);
   const onPlateau = isTowerOnPlateau(tower, state);
   const nearPrism = isTowerNearRestoredPrism(tower, state);
-  const activeAwakening = tower.awakeningId ? AWAKENINGS_BY_ID[tower.awakeningId] : undefined;
   const eligibleAwakenings = getEligibleAwakenings(tower, state);
   const canExpand = canExpandTowerSlot(tower, state);
   const isActionablePhase = state.phase !== 'REWARD' && state.phase !== 'VICTORY' && state.phase !== 'DEFEAT';
@@ -144,16 +143,7 @@ export function renderInspectorPanel(deps: InspectorPanelDeps): void {
     `;
   }
 
-  const awakeningBanner = activeAwakening
-    ? `
-      <div class="awakening-banner" style="border-color:${activeAwakening.primaryColor}" title="${escAttr(activeAwakening.description)}">
-        <div class="awakening-banner-head" style="color:${activeAwakening.secondaryColor}">
-          <span>${activeAwakening.badge} ${activeAwakening.name}</span>
-          <span class="awakening-tag">${activeAwakening.shortTag}</span>
-        </div>
-      </div>
-    `
-    : '';
+  const awakeningBanner = '';
 
   const expandSlotRow = canExpand
     ? `
