@@ -138,9 +138,9 @@ describe('Spire School: volt_conductor (雷脈導師)', () => {
   });
 
   it('relays yellow arcs through arc_pylon, extends range, resets decay, boosts dmg, and stays school-isolated', () => {
-    expect(VOLT_CONDUCTOR_PYLON_BONUS).toBe(0.15);
+    expect(VOLT_CONDUCTOR_PYLON_BONUS).toBe(0.28);
     expect(VOLT_CONDUCTOR_PYLON_RANGE).toBe(3);
-    expect(VOLT_CONDUCTOR_MAX_PYLON_HOPS).toBe(3);
+    expect(VOLT_CONDUCTOR_MAX_PYLON_HOPS).toBe(4);
 
     const runArc = (schoolId: 'volt_conductor' | 'tinker', relics: string[] = []) => {
       const s = createSpireRunState(29, { spire2Mode: true, schoolId });
@@ -191,9 +191,9 @@ describe('Spire School: volt_conductor (雷脈導師)', () => {
 
     // Tinker cannot jump across pylon gap (dist 4 > jumpDist 2)
     expect(tinkerRes.farDmg).toBe(0);
-    // Volt Conductor relays via pylon (dist 3 <= pylonRange 3) with +20% bonus
+    // Volt Conductor relays via pylon (dist 3 <= pylonRange 3) with +28% bonus
     expect(voltRes.farDmg).toBeGreaterThan(0);
-    // S2R-V01 boosts bonus +20% -> +35%
+    // S2R-V01 boosts bonus +28% -> +50%
     expect(v01Res.farDmg).toBeGreaterThan(voltRes.farDmg);
   });
 

@@ -53,7 +53,7 @@ describe('Spire 2.0 M9-B: 20 school-specific relics (4 schools x 5)', () => {
     const c = getSpireCenter();
     s.relics.push('S2R-T01', 'S2R-T02', 'S2R-T03', 'S2R-T04', 'S2R-T05');
     s.map.checkpoints.push(c);
-    expect(getRulerDamageMult(s)).toBeCloseTo(1.08);
+    expect(getRulerDamageMult(s)).toBeCloseTo(1.11);
     expect(getSketchFreeDemolishPerFloor(s)).toBe(2);
     expect(getSketchMeltBonusGold(s)).toBe(12);
     expect(shouldGrantMemoReward(s, 1)).toBe(false);
@@ -63,7 +63,7 @@ describe('Spire 2.0 M9-B: 20 school-specific relics (4 schools x 5)', () => {
     expect(hasAllThreePrimaries(s)).toBe(false);
     s.towers.push(makeTower(3, c.q - 1, c.r, 'blue', 3));
     expect(hasAllThreePrimaries(s)).toBe(true);
-    expect(getPrimaryIndexBonuses(s)).toEqual({ haste: 0.18, damage: 0.12 });
+    expect(getPrimaryIndexBonuses(s)).toEqual({ haste: 0.18, damage: 0.18 });
 
     const upgraded = upgradeLowestTierTower(s);
     expect(upgraded?.id).toBe(2);
@@ -72,17 +72,17 @@ describe('Spire 2.0 M9-B: 20 school-specific relics (4 schools x 5)', () => {
 
   it('evaluates all 5 Prism Lens relics (S2R-L01..L05)', () => {
     const s = createSpireRunState(2, { spire2Mode: true, schoolId: 'prism_lens' });
-    expect(getPrismLensBounceBonus(s)).toBe(0.3);
-    expect(getPrismLensMaxBounces(s)).toBe(4);
-    expect(getPrismLensMaxHitsPerEnemy(s)).toBe(3);
+    expect(getPrismLensBounceBonus(s)).toBe(0.45);
+    expect(getPrismLensMaxBounces(s)).toBe(5);
+    expect(getPrismLensMaxHitsPerEnemy(s)).toBe(4);
     expect(hasPrismLensEndpointPulse(s)).toBe(false);
     expect(hasPrismLensBounceVuln(s)).toBe(false);
     expect(hasPrismLensWorkshopRelic(s)).toBe(false);
 
     s.relics.push('S2R-L01', 'S2R-L02', 'S2R-L03', 'S2R-L04', 'S2R-L05');
-    expect(getPrismLensBounceBonus(s)).toBe(0.4);
-    expect(getPrismLensMaxBounces(s)).toBe(6);
-    expect(getPrismLensMaxHitsPerEnemy(s)).toBe(5);
+    expect(getPrismLensBounceBonus(s)).toBe(0.65);
+    expect(getPrismLensMaxBounces(s)).toBe(7);
+    expect(getPrismLensMaxHitsPerEnemy(s)).toBe(6);
     expect(hasPrismLensEndpointPulse(s)).toBe(true);
     expect(hasPrismLensBounceVuln(s)).toBe(true);
     expect(hasPrismLensWorkshopRelic(s)).toBe(true);

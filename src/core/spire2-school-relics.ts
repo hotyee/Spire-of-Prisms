@@ -20,10 +20,10 @@ function hasS2Relic(state: GameState, id: string): boolean {
 // 🏛️ Tinker (原典修補匠) — S2R-T01 .. S2R-T05
 // =========================================================================
 
-/** S2R-T01 校準規尺: +8% total damage per placed checkpoint. */
+/** S2R-T01 校準規尺: +11% total damage per placed checkpoint. */
 export function getRulerDamageMult(state: GameState): number {
   if (!hasS2Relic(state, 'S2R-T01')) return 1;
-  return 1 + state.map.checkpoints.length * 0.08;
+  return 1 + state.map.checkpoints.length * 0.11;
 }
 
 /** S2R-T02 雙重草圖: 2 free wall demolishes per floor. */
@@ -51,7 +51,7 @@ export function getPrimaryIndexBonuses(state: GameState): { haste: number; damag
   if (!hasS2Relic(state, 'S2R-T04') || !hasAllThreePrimaries(state)) {
     return { haste: 0, damage: 0 };
   }
-  return { haste: 0.18, damage: 0.12 };
+  return { haste: 0.18, damage: 0.18 };
 }
 
 /** S2R-T05 黃金準線: upgrades the lowest-tier tower by +1 tier (max 5). */
@@ -70,22 +70,22 @@ export function upgradeLowestTierTower(state: GameState): Tower | null {
 // 🔷 Prism Lens (折光稜鏡師) — S2R-L01 .. S2R-L05
 // =========================================================================
 
-/** S2R-L01 高透光晶體: bounce damage bonus +30% -> +40% per refraction. */
+/** S2R-L01 高透光晶體: bounce damage bonus +45% -> +65% per refraction. */
 export function getPrismLensBounceBonus(state: GameState): number {
-  return hasS2Relic(state, 'S2R-L01') ? 0.4 : PRISM_LENS_BOUNCE_BONUS;
+  return hasS2Relic(state, 'S2R-L01') ? 0.65 : PRISM_LENS_BOUNCE_BONUS;
 }
 
-/** S2R-L02 環形折光鏡: max bounces 4 -> 6. */
+/** S2R-L02 環形折光鏡: max bounces 5 -> 7. */
 export function getPrismLensMaxBounces(state: GameState): number {
-  return hasS2Relic(state, 'S2R-L02') ? 6 : PRISM_LENS_MAX_BOUNCES;
+  return hasS2Relic(state, 'S2R-L02') ? 7 : PRISM_LENS_MAX_BOUNCES;
 }
 
-/** S2R-L02 環形折光鏡: max distinct segment hits per enemy per shot 3 -> 5. */
+/** S2R-L02 環形折光鏡: max distinct segment hits per enemy per shot 4 -> 6. */
 export function getPrismLensMaxHitsPerEnemy(state: GameState): number {
-  return hasS2Relic(state, 'S2R-L02') ? 5 : PRISM_LENS_MAX_HITS_PER_ENEMY;
+  return hasS2Relic(state, 'S2R-L02') ? 6 : PRISM_LENS_MAX_HITS_PER_ENEMY;
 }
 
-/** S2R-L03 焦距脈衝: beam endpoint triggers a 1-hex pure-damage pulse (45% segment dmg). */
+/** S2R-L03 焦距脈衝: beam endpoint triggers a 1-hex pure-damage pulse (65% segment dmg). */
 export function hasPrismLensEndpointPulse(state: GameState): boolean {
   return hasS2Relic(state, 'S2R-L03');
 }
@@ -138,9 +138,9 @@ export function hasAshShockwaveRelic(state: GameState): boolean {
 // ⚡ Volt Conductor (雷脈導師) — S2R-V01 .. S2R-V05
 // =========================================================================
 
-/** S2R-V01 超導線圈: pylon arc relay damage bonus +15% -> +35% per pylon. */
+/** S2R-V01 超導線圈: pylon arc relay damage bonus +28% -> +50% per pylon. */
 export function getVoltConductorPylonBonus(state: GameState): number {
-  return hasS2Relic(state, 'S2R-V01') ? 0.35 : VOLT_CONDUCTOR_PYLON_BONUS;
+  return hasS2Relic(state, 'S2R-V01') ? 0.5 : VOLT_CONDUCTOR_PYLON_BONUS;
 }
 
 /** S2R-V02 高壓矩陣: post-pylon arc jump range 3 -> 4 hexes. */
@@ -148,9 +148,9 @@ export function getVoltConductorPylonRange(state: GameState): number {
   return hasS2Relic(state, 'S2R-V02') ? 4 : VOLT_CONDUCTOR_PYLON_RANGE;
 }
 
-/** S2R-V02 高壓矩陣: max pylon relays per chain 3 -> 5. */
+/** S2R-V02 高壓矩陣: max pylon relays per chain 4 -> 6. */
 export function getVoltConductorMaxPylonHops(state: GameState): number {
-  return hasS2Relic(state, 'S2R-V02') ? 5 : VOLT_CONDUCTOR_MAX_PYLON_HOPS;
+  return hasS2Relic(state, 'S2R-V02') ? 6 : VOLT_CONDUCTOR_MAX_PYLON_HOPS;
 }
 
 /** S2R-V03 避雷工坊: grants +1 extra arc_pylon card on each Act expansion. */

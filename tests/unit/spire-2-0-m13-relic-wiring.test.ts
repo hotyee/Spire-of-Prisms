@@ -71,7 +71,7 @@ describe('Spire 2.0 M13 Live Relic & Checkpoint Potency Wiring', () => {
     expect(high.tier).toBe(4);
   });
 
-  it('applies S2R-T01 (+8% per checkpoint) and S2R-T04 (+12% with 3 primaries) in getSchoolTowerDamageMult', () => {
+  it('applies S2R-T01 (+11% per checkpoint) and S2R-T04 (+18% with 3 primaries) in getSchoolTowerDamageMult', () => {
     const state = createSpireRunState(20261303, { spire2Mode: true, schoolId: 'tinker' });
     state.relics.push('S2R-T01', 'S2R-T04');
     const tR = makeTower(1, 'red', 1, 4, 4);
@@ -80,7 +80,7 @@ describe('Spire 2.0 M13 Live Relic & Checkpoint Potency Wiring', () => {
     state.towers.push(tR, tY, tB);
     state.map.checkpoints.push(state.path[2]!, state.path[3]!);
 
-    expect(getSchoolTowerDamageMult(state, tR)).toBeCloseTo(1 + 0.16 + 0.12, 4);
+    expect(getSchoolTowerDamageMult(state, tR)).toBeCloseTo(1 + 0.22 + 0.18, 4);
   });
 
   it('applies S2R-T02 (+6G melt bonus) in confirmBuildTower', () => {
