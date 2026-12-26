@@ -1,10 +1,10 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-26（目前分支 `chore/clean-2-legacy-branches`）
+- **快照時間**：2026-12-26（目前分支 `chore/clean-3-legacy-maps-meta`）
 - **main 最新合併**：`6ce19af feat(spire): unify B2+B3 additive damage bucket and converge white_prism/aura (M1+M3) (#163)`
-- **CONFIG_HASH**：`1746f624`
-- **L2 單元測試檔**：83 個（`tests/unit/*.test.ts`）
+- **CONFIG_HASH**：`11b05a4d`
+- **L2 單元測試檔**：79 個（`tests/unit/*.test.ts`）
 - **最近合併 PR**：#163 spire、#162 spire、#161 spire、#160 ui、#157 spire、#156 spire
 <!-- AUTO:END -->
 
@@ -24,20 +24,21 @@
 - **已合併 PR #160（`4f1819b`）**：戰報與迷宮圖一鍵匯出（結算／殿堂／局內設定），並更新受 Step 3A/3B 影響的 4 張核准 L5 黃金截圖基線（CI 5/5 全綠）。
 - **已合併 PR #162（`38d777e`）**：遺物擴充 PR-B・新增 12 件 Spire 2.0 遺物（總池 `42→54`、單局非 Boss 可用池 `25` 件，L1–L4 全綠；L3 `57%` / `maxRelic 77.45%` / L4 `7/10`）。
 - **已合併 PR #163（`6ce19af`）**：乘區統一 M1＋M3（B2＋B3 單一加算桶、`S2R-C11` 移入 `relicBonus`、`white_prism` `0.70×`、`prism_weaver` 光環 `+12%/+6%`）。
-- **已堆疊基底 PR #164（`fix/spire-audit-14-alignment`，CI 全綠待 Gate 4 完整 QA）**：§14.2 `S2R-B02`/`C11` 修復、`spire-v2-relics.json` 納入 `CONFIG_HASH`（**`1746f624`**）與文案對齊。
-- **已堆疊基底 PR #165（`chore/clean-1-retired-events`，待 Gate 4 完整 QA）**：移除退役事件／營地／祭壇／黑市手牌死碼（`spire-events.ts`、`spire2-events.ts`、`spire-v2-events.json` 等）。
-- **本分支（`chore/clean-2-legacy-branches`，§14.1 PR-Clean-2 舊分支扁平化，待 Gate 4 完整 QA）**：
-  - 扁平化 `src/` 內全部行為性 `spire2Mode` 條件（僅保留 `types.ts` 可選欄位與 `spire.ts`／`main.ts` 寫入 `true` 作存檔相容）。
-  - 移除 `combat.ts` 退役 `RL-18` 增傷與碎冰死碼、移除 `fireTower` 舊 `triggerSupportGemProcs` 分支、移除 `waves.ts` 退役 `!state.spire` `lava` 分支、移除 `screens.ts` 經典版 16  recipe 覺醒圖鑑分支與無盡按鈕，並將 `build.ts`／`state.ts` 舊模式入口（`upgradePool`、`expandTowerElementSlot`、`awakenTower`、`masterAwakeningTower`）收斂為直接停用。
-  - 保留 `awakenings.json`／`rule-cores.json`／`relics.json`／`maps.json` 資料檔（因 `combat.ts`／`schema.ts`／`meta.json` 仍交叉引用，完整拔除超出 600 行軟上限），使 **`CONFIG_HASH` 維持 `1746f624`** 不變。
-  - 同步調整 6 支舊測試斷言（`m2a`、`m310`、`m319`、`m320`、`m322`、`m35c`），保留所有現行有效斷言。
+- **已堆疊基底 PR #164（`fix/spire-audit-14-alignment`，CI 全綠待 Gate 4 完整 QA）**：§14.2 `S2R-B02`/`C11` 修復、`spire-v2-relics.json` 納入 `CONFIG_HASH`（`1746f624`）與文案對齊。
+- **已堆疊基底 PR #165（`chore/clean-1-retired-events`，待 Gate 4 完整 QA）**：移除退役事件／營地／祭壇／黑市手牌死碼。
+- **已堆疊基底 PR #166（`chore/clean-2-legacy-branches`，待 Gate 4 完整 QA）**：扁平化全部行為性 `spire2Mode` 分支，移除 `RL-18` 碎冰／舊覺醒圖鑑／`lava`／無盡按鈕。
+- **本分支（`chore/clean-3-legacy-maps-meta`，§14.1 PR-Clean-3 移除 `maps.json`／`unlockNodes`／legacy mode，待 Gate 4 完整 QA）**：
+  - 刪除 `src/data/maps.json`（53 KB）、`tests/sim/run-synergy.ts`、`package.json` `test:synergy`、`meta.json` `unlockNodes`（8 節點，保留 `lords` 與 `ascensions`）。
+  - 移除 `schema.ts` 對 `maps.json`／`meta.unlockNodes` 的強制驗證與 `CONFIG_HASH` 雜湊項（保留 `DEFAULT_UNLOCK_NODE_IDS` 相容常數）；新 **`CONFIG_HASH = 11b05a4d`**。
+  - 移除 `meta.ts`／`simulation.ts` 6 個退役 Observatory Codex 函式；`state.ts` 以 `DEFAULT_BLANK_MAP` 取代 `maps.json` lookup；`save.ts`／`invariants.ts`／`storage.ts`／`main.ts`／`run-modals.ts`／`screens.ts` 清除 `MAPS`／`MAPS_BY_ID` 依賴。
+  - 退役 `run-balance.ts`／`run-bots.ts` `--mode=legacy` 與 4 支純 12 關卡測試（`m2b`、`m310`、`m321`、`m35c`），同步 5 支測試檔。
 
 ## 下一步唯一行動（Next Single Action）
-- **接續執行 PR-Clean-3（`maps.json`／`unlockNodes`／legacy mode 清理）**；待各 PR CI 全綠後，開新對話逐 PR 執行 `independent-qa` 審查（完整 QA）。
+- **由人類確認合併順序（PR #164 → #165 → #166 → PR-Clean-3）並於新對話逐 PR 執行 `independent-qa` 審查（完整 QA）**；堆疊 PR 需 retarget 或依序合併至 `main` 以觸發 GitHub Actions 完整 CI。
 
 ## 已知風險與基線
-- **現行 `CONFIG_HASH`**：`1746f624`（與 PR #164、#165 一致）。
-- **本分支驗證摘要**：L1 ✅／L2 `83/83` 檔 `394/394` ✅／L3 A0 `N=200` strict **`47.5%`** ✅／L4 `PASS` ✅／L5 本機缺 Playwright Chromium（交由 CI）。
-- **L5 黃金截圖**：`screens.ts`／`inspector-panel.ts`／`run-modals.ts` 僅移除不可能進入的舊分支，Spire 2.0 實際渲染 HTML 不變。
-- **中長期結構債**：`awakenings.json`／`rule-cores.json`／`relics.json` 之 `combat.ts` 舊 hook 仍待後續獨立 PR 拔除；§14.1 PR-Clean-3 待接續執行。
+- **現行 `CONFIG_HASH`**：`11b05a4d`（已排除 `maps.json` 與 `meta.json` `unlockNodes`）。
+- **本分支驗證摘要**：L1 ✅／L2 `79/79` 檔 `375/375` ✅／L3 A0 `N=200` strict **`47.5%`** ✅／L4 `PASS`（`5/10` 勝, `0` crashes/`0` softlocks）✅／L5 本機缺 Playwright Chromium（交由 CI）。
+- **L5 黃金截圖**：僅移除不可能觸發的 `mapChoiceSection` 與 `newlyUnlockedMap` 舊徽章，Spire 2.0 畫面不變。
+- **中長期結構債**：`awakenings.json`／`rule-cores.json`／`relics.json` 之 `combat.ts` 舊 hook 與 `tests/bots/heuristic-driver.ts` legacy 參數可於後續獨立 PR 進一步收斂；`src/style.css`、`src/core/combat.ts`、`src/render/pixi-renderer.ts` 偏肥大。
 - **歷史債**：Spire M2–M4（PR #5–#7）未經 Gate 2 Spec 即合併。

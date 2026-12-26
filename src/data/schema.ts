@@ -22,7 +22,6 @@ import awakeningsRaw from './awakenings.json';
 import economyRaw from './economy.json';
 import enemiesRaw from './enemies.json';
 import gemsRaw from './gems.json';
-import mapsRaw from './maps.json';
 import metaRaw from './meta.json';
 import relicsRaw from './relics.json';
 import ruleCoresRaw from './rule-cores.json';
@@ -382,9 +381,19 @@ export const AscensionDefSchema = z.object({
   description: z.string().min(1),
 });
 
+export const DEFAULT_UNLOCK_NODE_IDS: readonly UnlockNodeId[] = [
+  'alchemy_workshop',
+  'ancient_leylines',
+  'prism_guild',
+  'advanced_cores',
+  'advanced_relics',
+  'prism_awakening',
+  'specialist_lords',
+  'gambler_lord',
+];
+
 export const MetaDataSchema = z.object({
   lords: z.array(LordDefSchema).length(4),
-  unlockNodes: z.array(UnlockNodeDefSchema).length(8),
   ascensions: z.array(AscensionDefSchema).length(10),
 });
 
@@ -442,7 +451,7 @@ export function validateGameConfig(raw: {
   ruleCores: unknown;
   relics: unknown;
   enemies: unknown;
-  maps: unknown;
+  maps?: unknown;
   economy: unknown;
   meta?: unknown;
   awakenings?: unknown;
@@ -454,7 +463,7 @@ export function validateGameConfig(raw: {
   const ruleCoresData = RuleCoresDataSchema.parse(raw.ruleCores);
   const relicsData = RelicsDataSchema.parse(raw.relics);
   const enemies = EnemiesDataSchema.parse(raw.enemies);
-  const mapsData = MapsDataSchema.parse(raw.maps);
+  const mapsData = raw.maps !== undefined ? MapsDataSchema.parse(raw.maps) : { maps: [] };
   const economy = EconomyDataSchema.parse(raw.economy);
   const meta = MetaDataSchema.parse(raw.meta ?? metaRaw);
   const awakeningsData = AwakeningDataSchema.parse(raw.awakenings ?? awakeningsRaw);
@@ -860,12 +869,8 @@ export function validateGameConfig(raw: {
 
   const totalStages = 1;
 
-  // Validate unlock nodes (8 unique Codex nodes across Tiers 1..3)
+  // Unlock nodes are retired; keep empty records for save/render type compatibility
   const unlockNodesById = {} as Record<UnlockNodeId, UnlockNodeDef>;
-  for (const node of meta.unlockNodes) {
-    if (unlockNodesById[node.id]) throw new Error(`Duplicate unlockNode id: ${node.id}`);
-    unlockNodesById[node.id] = node;
-  }
 
   // Validate lords and cross-references
   const lordsById = {} as Record<LordId, LordDef>;
@@ -876,9 +881,6 @@ export function validateGameConfig(raw: {
     }
     if (lord.startingRelicId && !relicsData.relics[lord.startingRelicId]) {
       throw new Error(`Lord ${lord.id} references unknown startingRelicId=${lord.startingRelicId}`);
-    }
-    if (lord.requiredUnlockNode && !unlockNodesById[lord.requiredUnlockNode]) {
-      throw new Error(`Lord ${lord.id} references unknown requiredUnlockNode=${lord.requiredUnlockNode}`);
     }
     lordsById[lord.id] = lord;
   }
@@ -916,7 +918,6 @@ export function validateGameConfig(raw: {
       ruleCoresData,
       relicsData,
       enemies,
-      mapsData,
       economy,
       meta,
       awakeningsData,
@@ -944,9 +945,9 @@ export function validateGameConfig(raw: {
     lords: meta.lords,
     lordsById,
     lordIds: meta.lords.map((l) => l.id),
-    unlockNodes: meta.unlockNodes,
+    unlockNodes: [],
     unlockNodesById,
-    unlockNodeIds: meta.unlockNodes.map((n) => n.id),
+    unlockNodeIds: DEFAULT_UNLOCK_NODE_IDS,
     ascensions: meta.ascensions,
     awakenings,
     awakeningsById,
@@ -960,7 +961,6 @@ export const GAME_CONFIG: ValidatedGameConfig = validateGameConfig({
   ruleCores: ruleCoresRaw,
   relics: relicsRaw,
   enemies: enemiesRaw,
-  maps: mapsRaw,
   economy: economyRaw,
   meta: metaRaw,
   awakenings: awakeningsRaw,

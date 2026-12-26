@@ -1,5 +1,5 @@
 import { getMaxPoolLevel } from './build';
-import { GEM_COLORS, MAPS_BY_ID } from './data';
+import { GEM_COLORS } from './data';
 import { assertInvariants } from './invariants';
 import { buildElevationForMap, getTowerMaxElementSockets } from './state';
 import type { GameState } from './types';
@@ -41,7 +41,7 @@ export function deserializeState(rawJson: string): GameState {
   }
   const isSpireSave =
     isPlainObject(raw.spire) && typeof mapId === 'string' && /^spire_act_[123]$/.test(mapId);
-  if (typeof mapId !== 'string' || (!isSpireSave && !MAPS_BY_ID[mapId])) {
+  if (typeof mapId !== 'string' || (!isSpireSave && mapId !== 'spire_fallback_map')) {
     throw new Error(`Corrupt save payload: invalid mapId=${String(mapId)}`);
   }
 
@@ -92,11 +92,8 @@ export function deserializeState(rawJson: string): GameState {
     throw new Error('Corrupt save payload: incompatible or missing state.runConfig');
   }
 
-  // Re-attach canonical MapDef reference from validated config (Spire runs persist their dynamic map)
+  // Re-attach/preserve dynamic map definition from validated save payload
   const st = raw as unknown as GameState;
-  if (!isSpireSave) {
-    st.map = MAPS_BY_ID[mapId]!;
-  }
   if (!st.runConfig.mapId) {
     st.runConfig.mapId = mapId;
   }

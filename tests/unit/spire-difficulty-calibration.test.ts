@@ -6,7 +6,6 @@ import awakeningsRaw from '../../src/data/awakenings.json';
 import economyRaw from '../../src/data/economy.json';
 import enemiesRaw from '../../src/data/enemies.json';
 import gemsRaw from '../../src/data/gems.json';
-import mapsRaw from '../../src/data/maps.json';
 import metaRaw from '../../src/data/meta.json';
 import relicsRaw from '../../src/data/relics.json';
 import ruleCoresRaw from '../../src/data/rule-cores.json';
@@ -33,7 +32,6 @@ describe('Spire 2.0 difficulty calibration & data-driven config (Step 3B)', () =
       ruleCores: ruleCoresRaw,
       relics: relicsRaw,
       enemies: enemiesRaw,
-      maps: mapsRaw,
       economy: economyRaw,
       meta: metaRaw,
       awakenings: awakeningsRaw,
@@ -45,7 +43,6 @@ describe('Spire 2.0 difficulty calibration & data-driven config (Step 3B)', () =
       ruleCores: ruleCoresRaw,
       relics: relicsRaw,
       enemies: enemiesRaw,
-      maps: mapsRaw,
       economy: economyRaw,
       meta: metaRaw,
       awakenings: awakeningsRaw,
@@ -58,7 +55,6 @@ describe('Spire 2.0 difficulty calibration & data-driven config (Step 3B)', () =
       ruleCores: ruleCoresRaw,
       relics: relicsRaw,
       enemies: enemiesRaw,
-      maps: mapsRaw,
       economy: economyRaw,
       meta: metaRaw,
       awakenings: awakeningsRaw,
@@ -71,7 +67,6 @@ describe('Spire 2.0 difficulty calibration & data-driven config (Step 3B)', () =
       ruleCores: ruleCoresRaw,
       relics: relicsRaw,
       enemies: enemiesRaw,
-      maps: mapsRaw,
       economy: economyRaw,
       meta: metaRaw,
       awakenings: awakeningsRaw,

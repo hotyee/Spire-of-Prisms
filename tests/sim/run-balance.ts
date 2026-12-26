@@ -19,7 +19,7 @@ function parseArgStr(flag: string, fallback: string): string {
 }
 
 function parseArgMode(fallback: BotGameMode = 'spire'): BotGameMode {
-  return parseArgStr('--mode', fallback) === 'legacy' ? 'legacy' : fallback;
+  return fallback;
 }
 
 function hasFlag(flag: string): boolean {

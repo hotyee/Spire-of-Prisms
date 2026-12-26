@@ -1,7 +1,6 @@
 import {
   GEM_COLORS,
   LORDS_BY_ID,
-  MAPS_BY_ID,
   MAX_GEM_TIER,
   RELICS,
   RULE_CORES,
@@ -144,7 +143,7 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
     errors.push(`Invalid mapIndex=${state.mapIndex}`);
   }
   const isSpireMap = Boolean(state.spire) && /^spire_act_[123]$/.test(state.mapId);
-  if (state.mapId !== state.map.id || (!isSpireMap && !MAPS_BY_ID[state.mapId])) {
+  if (state.mapId !== state.map.id || (!isSpireMap && state.mapId !== 'spire_fallback_map')) {
     errors.push(`Mismatched mapId=${state.mapId} / map.id=${state.map.id}`);
   }
   if (isSpireMap) {
@@ -175,12 +174,6 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
     if (!Array.isArray(state.rewardDraft.nextMapOptions)) {
       errors.push('rewardDraft.nextMapOptions must be an array');
     } else {
-      for (const optId of state.rewardDraft.nextMapOptions) {
-        const optMap = MAPS_BY_ID[optId];
-        if (!optMap || optMap.index !== state.mapIndex + 1) {
-          errors.push(`Invalid rewardDraft.nextMapOptions entry=${String(optId)} for stage ${state.mapIndex}`);
-        }
-      }
       if (
         state.rewardDraft.pickedNextMapId !== null &&
         !state.rewardDraft.nextMapOptions.includes(state.rewardDraft.pickedNextMapId)

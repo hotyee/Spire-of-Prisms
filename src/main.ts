@@ -1,6 +1,6 @@
 import './style.css';
 import { sound } from './audio';
-import { GEM_SPECS, MAPS_BY_ID, RELICS, UNLOCK_NODE_IDS } from './core/data';
+import { GEM_SPECS, RELICS, UNLOCK_NODE_IDS } from './core/data';
 import {
   countWalls,
   createSpireRunState,
@@ -12,7 +12,6 @@ import {
   getWaveDefForState,
   hashState,
   isSocketColorLockedByAwakening,
-  isStageUnlocked,
   normalizeSchoolId,
   previewCandidatePlacement,
   stepSimulation,
@@ -175,13 +174,8 @@ let lastRunStardustReward: RunStardustReward | null = null;
 let lastCampaignSummary: CampaignSummaryInfo | null = null;
 
 function buildRunConfigFromMeta(): RunConfig {
-  const requested = metaProgression.selectedMapId ? MAPS_BY_ID[metaProgression.selectedMapId] : undefined;
-  const mapId =
-    requested && isStageUnlocked(requested.stageNumber, metaProgression, userSettings.unlockAllStages)
-      ? requested.id
-      : 'map_1_vein';
   return {
-    mapId,
+    mapId: 'spire_act_1',
     lordId: metaProgression.selectedLordId ?? 'architect',
     ascension: Math.max(0, Math.min(10, Math.floor(metaProgression.selectedAscension ?? 0))),
     unlockedFeatures: [...UNLOCK_NODE_IDS],

@@ -21,7 +21,6 @@ import {
 import economyRaw from '../../src/data/economy.json';
 import enemiesRaw from '../../src/data/enemies.json';
 import gemsRaw from '../../src/data/gems.json';
-import mapsRaw from '../../src/data/maps.json';
 import relicsRaw from '../../src/data/relics.json';
 import ruleCoresRaw from '../../src/data/rule-cores.json';
 import { GAME_CONFIG, validateGameConfig } from '../../src/data/schema';
@@ -40,19 +39,10 @@ function pickFiveNearPath(seedState: ReturnType<typeof createRunState>) {
 }
 
 describe('Track B M0: Data Schema, Invariants, Save/Load Round-Trip, and Replay Determinism', () => {
-  it('validates all 6 JSON data files via Zod and rejects malformed config', () => {
+  it('validates all active JSON data files via Zod and rejects malformed config', () => {
     expect(GAME_CONFIG.gemColors).toHaveLength(5);
     expect(GAME_CONFIG.maxGemTier).toBe(7);
-    expect(GAME_CONFIG.maps.length).toBe(12);
-    expect(GAME_CONFIG.maps.slice(0, 7).map((m) => [m.stageNumber, m.id, m.waves.length])).toEqual([
-      [1, 'map_1_vein', 15],
-      [2, 'map_2_canyon', 20],
-      [3, 'map_2_narrow_gold', 20],
-      [4, 'map_2_magma_rift', 25],
-      [5, 'map_3_phantom_mine', 25],
-      [6, 'map_3_obsidian_citadel', 30],
-      [7, 'map_3_prism_sanctum', 30],
-    ]);
+    expect(GAME_CONFIG.maps.length).toBe(0);
     expect(GAME_CONFIG.totalStages).toBe(1);
     expect(GAME_CONFIG.ruleCoreIds.length).toBe(12);
     expect(GAME_CONFIG.relicIds.length).toBe(24);
@@ -71,7 +61,6 @@ describe('Track B M0: Data Schema, Invariants, Save/Load Round-Trip, and Replay 
         ruleCores: ruleCoresRaw,
         relics: relicsRaw,
         enemies: enemiesRaw,
-        maps: mapsRaw,
         economy: badEconomy,
       }),
     ).toThrow();
@@ -85,7 +74,6 @@ describe('Track B M0: Data Schema, Invariants, Save/Load Round-Trip, and Replay 
         ruleCores: ruleCoresRaw,
         relics: relicsRaw,
         enemies: enemiesRaw,
-        maps: mapsRaw,
         economy: economyRaw,
       }),
     ).toThrow();
