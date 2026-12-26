@@ -21,8 +21,6 @@ import {
 import economyRaw from '../../src/data/economy.json';
 import enemiesRaw from '../../src/data/enemies.json';
 import gemsRaw from '../../src/data/gems.json';
-import relicsRaw from '../../src/data/relics.json';
-import ruleCoresRaw from '../../src/data/rule-cores.json';
 import { GAME_CONFIG, validateGameConfig } from '../../src/data/schema';
 
 function pickFiveNearPath(seedState: ReturnType<typeof createRunState>) {
@@ -44,8 +42,8 @@ describe('Track B M0: Data Schema, Invariants, Save/Load Round-Trip, and Replay 
     expect(GAME_CONFIG.maxGemTier).toBe(7);
     expect(GAME_CONFIG.maps.length).toBe(0);
     expect(GAME_CONFIG.totalStages).toBe(1);
-    expect(GAME_CONFIG.ruleCoreIds.length).toBe(12);
-    expect(GAME_CONFIG.relicIds.length).toBe(24);
+    expect(GAME_CONFIG.ruleCoreIds.length).toBe(0);
+    expect(GAME_CONFIG.relicIds.length).toBe(0);
     expect(CONFIG_HASH).toMatch(/^[0-9a-f]{8}$/);
 
     // Invalid pool odds (sum != 100) must be rejected by Zod
@@ -58,8 +56,6 @@ describe('Track B M0: Data Schema, Invariants, Save/Load Round-Trip, and Replay 
     expect(() =>
       validateGameConfig({
         gems: gemsRaw,
-        ruleCores: ruleCoresRaw,
-        relics: relicsRaw,
         enemies: enemiesRaw,
         economy: badEconomy,
       }),
@@ -71,8 +67,6 @@ describe('Track B M0: Data Schema, Invariants, Save/Load Round-Trip, and Replay 
     expect(() =>
       validateGameConfig({
         gems: badGems,
-        ruleCores: ruleCoresRaw,
-        relics: relicsRaw,
         enemies: enemiesRaw,
         economy: economyRaw,
       }),

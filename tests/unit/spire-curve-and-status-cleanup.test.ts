@@ -92,7 +92,6 @@ describe('Plan A cross-act curve stride & Spire 2.0 freeze/RL-18 cleanup', () =>
 
   it('disables legacy RL-18 frozen damage bonus and cryo shatter in spire2Mode', () => {
     const state = createSpireRunState(303, { schoolId: 'tinker' });
-    expect(state.spire2Mode).toBe(true);
     state.phase = 'COMBAT';
     state.relics.push('RL-18');
 

@@ -64,7 +64,6 @@ function makeDummyEnemy(id: number, coord: { q: number; r: number }, hp = 500): 
 describe('Spire 2.0 M18: Refraction Combat Wiring, Purity Floor & Unlocked Sockets', () => {
   it('activates orange_flare, purple_shatter, and white_prism directly from sockets in combat', () => {
     const state = createSpireRunState(20261221, { schoolId: 'tinker', spire2Mode: true });
-    expect(state.spire2Mode).toBe(true);
     state.phase = 'COMBAT';
 
     const towerCoord = state.map.start;

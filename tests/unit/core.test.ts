@@ -317,12 +317,10 @@ describe('Core Gameplay Rules (Migrated Track A Baseline)', () => {
     expect(getMaxRuleCoreSockets(oc1Tower)).toBe(2);
     expect(getTowerBaseDamage(oc1Tower)).toBe(GEM_SPECS.purple.baseDamage[6]! * 2);
 
-    s.ruleCoreBag.push('RC-05', 'RC-08');
-    expect(equipRuleCore(s, oc1Tower.id, 'RC-05')).toBe(true);
-    expect(equipRuleCore(s, oc1Tower.id, 'RC-08')).toBe(true);
-    expect(oc1Tower.ruleCoreIds).toEqual(['RC-05', 'RC-08']);
-    expect(unequipRuleCore(s, oc1Tower.id, 'RC-05')).toBe(true);
-    expect(oc1Tower.ruleCoreIds).toEqual(['RC-08']);
+    expect(equipRuleCore(s, oc1Tower.id, 'RC-05')).toBe(false);
+    expect(equipRuleCore(s, oc1Tower.id, 'RC-08')).toBe(false);
+    expect(oc1Tower.ruleCoreIds).toEqual([]);
+    expect(unequipRuleCore(s, oc1Tower.id, 'RC-05')).toBe(false);
     assertInvariants(s);
 
     // Draw 2: 5x T5 -> T7 + overcharge 2 (4x dmg + Prismatic Resonance: all 5 elements!)

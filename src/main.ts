@@ -1,6 +1,6 @@
 import './style.css';
 import { sound } from './audio';
-import { GEM_SPECS, RELICS, UNLOCK_NODE_IDS } from './core/data';
+import { GEM_SPECS, UNLOCK_NODE_IDS } from './core/data';
 import {
   countWalls,
   createSpireRunState,
@@ -186,7 +186,6 @@ const _bootCfg = buildRunConfigFromMeta();
 let state: GameState = createSpireRunState(currentSeed, {
   ..._bootCfg,
   schoolId: metaProgression.selectedSchoolId ?? normalizeSchoolId(_bootCfg.lordId),
-  spire2Mode: true,
 });
 let paused = false;
 let speedMult: BattleSpeed = userSettings.defaultSpeed;
@@ -612,7 +611,6 @@ function startSpireRun(seedOrPayload?: number | SeedSharePayload | null): void {
     schoolId: payload?.lordId
       ? normalizeSchoolId(payload.lordId)
       : (metaProgression.selectedSchoolId ?? normalizeSchoolId(baseCfg.lordId)),
-    spire2Mode: true,
   };
   state = createSpireRunState(chosenSeed, spireCfg);
   paused = false;
@@ -1146,7 +1144,7 @@ function renderInventory(): void {
       ? `<div class="empty-bag-dash" title="擊敗菁英／首領或於黑市取得遺物">—</div>`
       : state.relics
           .map((id) => {
-            const def = RELICS[id] ?? SPIRE2_RELICS_BY_ID[id];
+            const def = SPIRE2_RELICS_BY_ID[id];
             if (!def) return '';
             return `
               <div class="bag-item bag-item-compact" title="${def.name}｜${def.description}">

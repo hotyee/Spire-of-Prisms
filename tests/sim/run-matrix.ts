@@ -154,7 +154,6 @@ async function main(): Promise<void> {
     for (let i = 0; i < runs; i++) {
       summaries.push(
         runHeuristicGame(baseSeed + i * 7919, {
-          mode: 'spire',
           checkInvariantsEveryNTicks: 0,
           runConfig: { lordId: 'architect', ascension, schoolId },
         }),

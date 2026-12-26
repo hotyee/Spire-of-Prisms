@@ -2,8 +2,6 @@ import {
   GEM_COLORS,
   LORDS_BY_ID,
   MAX_GEM_TIER,
-  RELICS,
-  RULE_CORES,
   UNLOCK_NODE_IDS,
 } from './data';
 import { getMaxPoolLevel } from './build';
@@ -19,11 +17,9 @@ import {
 import { SPIRE2_RELICS_BY_ID } from './spire2-relics';
 import {
   getActiveWarpPair,
-  getAwakeningDef,
   getMaxPoisonStacks,
   getMaxRuleCoreSockets,
   getTowerMaxElementSockets,
-  hasRelic,
 } from './state';
 import type { GameState, UnlockNodeId } from './types';
 
@@ -158,14 +154,7 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
     errors.push(`Invalid wave=${state.wave} for map ${state.map.id}`);
   }
   if (state.overloadTowerId !== null) {
-    if (!hasRelic(state, 'RL-16')) {
-      errors.push(`overloadTowerId=${state.overloadTowerId} set without RL-16`);
-    } else {
-      const target = state.towers.find((t) => t.id === state.overloadTowerId);
-      if (!target || target.tier < 3) {
-        errors.push(`overloadTowerId=${state.overloadTowerId} does not point to an existing T3+ tower`);
-      }
-    }
+    errors.push(`overloadTowerId=${state.overloadTowerId} is retired and must be null`);
   }
   if (state.rewardDraft) {
     if (!Number.isInteger(state.rewardDraft.rerollsLeft) || state.rewardDraft.rerollsLeft < 0) {
@@ -187,12 +176,8 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
         errors.push('rewardDraft.shop.items must be an array');
       } else {
         for (const item of shop.items) {
-          if (item.kind === 'rule_core') {
-            if (!RULE_CORES[item.id]) {
-              errors.push(`Invalid shop rule_core id=${String(item.id)}`);
-            }
-          } else if (item.kind === 'relic') {
-            if (!RELICS[item.id] && !SPIRE2_RELICS_BY_ID[item.id]) {
+          if (item.kind === 'relic') {
+            if (!SPIRE2_RELICS_BY_ID[item.id]) {
               errors.push(`Invalid shop relic id=${String(item.id)}`);
             }
           } else if (item.kind === 'heal') {
@@ -303,14 +288,7 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
       }
     }
     if (t.awakeningId !== undefined && t.awakeningId !== null) {
-      const awDef = getAwakeningDef(t.awakeningId);
-      if (!awDef) {
-        errors.push(`Tower id=${t.id} has unknown awakeningId=${String(t.awakeningId)}`);
-      } else if (t.tier < awDef.minCarrierTier) {
-        errors.push(
-          `Tower id=${t.id} awakening ${t.awakeningId} requires T${awDef.minCarrierTier} (tier=${t.tier})`,
-        );
-      }
+      errors.push(`Tower id=${t.id} has retired awakeningId=${String(t.awakeningId)}`);
     }
     if (t.awakeningAttackCounter !== undefined) {
       if (!Number.isInteger(t.awakeningAttackCounter) || t.awakeningAttackCounter < 0) {
@@ -337,10 +315,8 @@ export function checkInvariants(state: GameState, options: InvariantCheckOptions
       }
     }
     if (t.masteryLevel !== undefined) {
-      if (!Number.isInteger(t.masteryLevel) || t.masteryLevel < 0 || t.masteryLevel > 2) {
-        errors.push(`Tower id=${t.id} invalid masteryLevel=${String(t.masteryLevel)}`);
-      } else if (t.masteryLevel > 0 && !t.awakeningId) {
-        errors.push(`Tower id=${t.id} has masteryLevel=${t.masteryLevel} without awakeningId`);
+      if (!Number.isInteger(t.masteryLevel) || t.masteryLevel !== 0) {
+        errors.push(`Tower id=${t.id} has retired masteryLevel=${String(t.masteryLevel)}`);
       }
     }
     const maxCores = getMaxRuleCoreSockets(t, state);

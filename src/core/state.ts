@@ -1,4 +1,4 @@
-import { AWAKENINGS_BY_ID, ECONOMY, GEM_SPECS, LORDS_BY_ID } from './data';
+import { ECONOMY, GEM_SPECS, LORDS_BY_ID } from './data';
 import {
   axialToOffset,
   findFullPath,
@@ -65,12 +65,12 @@ export function getActiveWarpPair(state: GameState): MapDef['warpPair'] {
   return hasFeature(state, 'ancient_leylines') ? state.map.warpPair : undefined;
 }
 
-export function getMaxPoisonStacks(state: GameState): number {
-  return hasRelic(state, 'RL-11') ? 20 : 12;
+export function getMaxPoisonStacks(_state: GameState): number {
+  return 12;
 }
 
-export function getPoisonDuration(state: GameState): number {
-  return hasRelic(state, 'RL-11') ? 4.0 : 5.0;
+export function getPoisonDuration(_state: GameState): number {
+  return 5.0;
 }
 
 export function getMaxElementSockets(tier: GemTier): number {
@@ -106,20 +106,16 @@ export function getTowerTotalGemTier(tower: Tower): number {
   return total;
 }
 
-export function getAwakeningDef(awakeningId: string | null | undefined): AwakeningDef | undefined {
-  if (!awakeningId || !Object.prototype.hasOwnProperty.call(AWAKENINGS_BY_ID, awakeningId)) {
-    return undefined;
-  }
-  return AWAKENINGS_BY_ID[awakeningId];
+export function getAwakeningDef(_awakeningId: string | null | undefined): AwakeningDef | undefined {
+  return undefined;
 }
 
 export function getExtractTowerCost(state?: GameState): number {
-  if (state && hasRelic(state, 'RL-25')) return 0;
   if (state && state.relics.includes('S2R-C07') && (state.extractsThisFloor ?? 0) < 1) return 0;
   return ECONOMY.extractTowerCost;
 }
 
-export const FLAGSHIP_AWAKENING_IDS: ReadonlySet<string> = new Set(['AW-PRISM', 'AW-RYGP']);
+export const FLAGSHIP_AWAKENING_IDS: ReadonlySet<string> = new Set();
 export const MAX_MASTERY_LEVEL = 2;
 
 export function hasFlagshipAwakeningOnBoard(
@@ -202,11 +198,8 @@ export function getEligibleAwakenings(
   return [];
 }
 
-export function getMaxRuleCoreSockets(tower: Tower, state?: GameState): number {
+export function getMaxRuleCoreSockets(tower: Tower, _state?: GameState): number {
   if (tower.overcharge >= 1) return 2;
-  if (state && hasRelic(state, 'RL-16') && state.overloadTowerId === tower.id && tower.tier >= 3) {
-    return 2;
-  }
   return 1;
 }
 
@@ -255,17 +248,9 @@ export function isHexOnOuterRing(state: GameState, coord: HexCoord): boolean {
   });
 }
 
-/** Sums all tower-panel additive damage bonuses (purity, slates, prism, plateau, relics, awakening, mastery). */
+/** Sums all tower-panel additive damage bonuses (purity, slates, prism, plateau, S2R-C12). */
 export function getTowerAdditiveDamageBonus(tower: Tower, state?: GameState): number {
   let bonus = 0;
-  if (tower.awakeningId === 'AW-RYGP') bonus += 0.35;
-  else if (tower.awakeningId === 'AW-PRISM') bonus += 0.18;
-  else if (tower.awakeningId === 'AW-RGP' && (tower.waveKillStacks ?? 0) > 0) {
-    bonus += Math.min(40, tower.waveKillStacks!) * 0.02;
-  }
-  if ((tower.masteryLevel ?? 0) > 0) {
-    bonus += tower.masteryLevel! * 0.22;
-  }
   const purity = getTowerSameColorPurityBonus(tower, state);
   if (purity.damageBonus > 0) {
     bonus += purity.damageBonus;
@@ -299,27 +284,6 @@ export function getTowerAdditiveDamageBonus(tower: Tower, state?: GameState): nu
   if (nearPrism) bonus += 0.15;
   if (onPlateau) bonus += ECONOMY.plateauDamageMult - 1;
   if (state && hasRelic(state, 'S2R-C12') && isHexOnOuterRing(state, tower.coord)) bonus += 0.25;
-  if (state && hasRelic(state, 'RL-04')) bonus -= 0.1;
-  if (state && hasRelic(state, 'RL-16')) bonus += 0.18;
-  if (state && hasRelic(state, 'RL-23') && (onPlateau || nearPrism)) bonus += 0.25;
-  if (state && hasRelic(state, 'RL-24') && tower.awakeningId) {
-    let awakenedCount = 0;
-    for (const t of state.towers) {
-      if (t.awakeningId) awakenedCount++;
-    }
-    bonus += Math.min(6, awakenedCount) * 0.1;
-  }
-  if (state && hasRelic(state, 'RL-27')) {
-    let diffColorNeighbors = 0;
-    for (const other of state.towers) {
-      if (other.id !== tower.id && hexDistance(tower.coord, other.coord) === 1 && other.color !== tower.color) {
-        diffColorNeighbors++;
-      }
-    }
-    if (diffColorNeighbors > 0) {
-      bonus += Math.min(4, diffColorNeighbors) * 0.06;
-    }
-  }
   return bonus;
 }
 
@@ -363,14 +327,10 @@ export function isSocketColorLockedByAwakening(
 export function getTowerEffectiveRange(tower: Tower, state?: GameState): number {
   const spec = GEM_SPECS[tower.color];
   let range = spec.range[tower.tier - 1]!;
-  if (tower.awakeningId === 'AW-YP' || tower.awakeningId === 'AW-PRISM') range += 2;
-  else if (tower.awakeningId === 'AW-RP') range += 1;
-  else if (tower.awakeningId === 'AW-RYP') range += 3;
   const nearPrism = isTowerNearRestoredPrism(tower, state);
   const onPlateau = isTowerOnPlateau(tower, state);
   if (nearPrism) range += 1;
   if (onPlateau) range += ECONOMY.plateauRangeBonus;
-  if (state && hasRelic(state, 'RL-23') && (onPlateau || nearPrism)) range += 1;
   const slate = getTowerSlate(tower, state);
   if (slate === 'slate_sniper') range += 2;
   if (state && slate === 'slate_axis') {
@@ -418,19 +378,14 @@ export function getTowerEffectiveRange(tower: Tower, state?: GameState): number 
 
 export function getTowerEffectiveness(tower: Tower, state?: GameState): number {
   let eff = GEM_SPECS[tower.color].effectiveness;
-  if (tower.awakeningId === 'AW-PRISM') eff += 0.25;
   if (isTowerOnVein(tower, state)) eff += 0.05;
   return eff;
 }
 
 export function getTowerAttackSpeed(tower: Tower, state?: GameState): number {
-  let spd = GEM_SPECS[tower.color].attackSpeed;
-  if (towerHasCore(tower, 'RC-05')) spd *= 0.8;
+  const spd = GEM_SPECS[tower.color].attackSpeed;
   const slate = getTowerSlate(tower, state);
   const altarMult = getLocalAltarSlateMult(state);
-  if (tower.awakeningId === 'AW-RYGP') spd *= 1.25;
-  else if (tower.awakeningId === 'AW-PRISM') spd *= 1.18;
-  else if (tower.awakeningId === 'AW-RY') spd *= 1.2;
 
   let hasteBonus = tower.mergeHasteBonus ?? 0;
   if (state?.schoolId === 'prism_weaver') {
@@ -477,31 +432,9 @@ export function getTowerAttackSpeed(tower: Tower, state?: GameState): number {
       }
     }
   }
-  if ((tower.masteryLevel ?? 0) > 0) {
-    hasteBonus += tower.masteryLevel! * 0.14;
-  }
   const purity = getTowerSameColorPurityBonus(tower, state);
   if (purity.hasteBonus > 0) {
     hasteBonus += purity.hasteBonus;
-  }
-  if (state && hasRelic(state, 'RL-16')) {
-    hasteBonus += 0.18;
-  }
-  if (state && hasRelic(state, 'RL-24') && tower.awakeningId) {
-    let awakenedCount = 0;
-    for (const t of state.towers) {
-      if (t.awakeningId) awakenedCount++;
-    }
-    hasteBonus += Math.min(6, awakenedCount) * 0.06;
-  }
-  if (state && hasRelic(state, 'RL-27')) {
-    let neighborTowers = 0;
-    for (const other of state.towers) {
-      if (other.id !== tower.id && hexDistance(tower.coord, other.coord) === 1) {
-        neighborTowers++;
-      }
-    }
-    hasteBonus += Math.min(4, neighborTowers) * 0.08;
   }
   if (isTowerOnVein(tower, state)) {
     hasteBonus += 0.08;
@@ -512,25 +445,15 @@ export function getTowerAttackSpeed(tower: Tower, state?: GameState): number {
       hasteBonus += 0.15 * altarMult;
     }
   }
-  if (state && (towerHasCore(tower, 'RC-16') || slate === 'slate_path_haste')) {
+  if (state && slate === 'slate_path_haste') {
     const pathSet = new Set(state.path.map(hexKey));
     let adjacentPath = 0;
     for (const n of hexNeighbors(tower.coord)) {
       if (pathSet.has(hexKey(n))) adjacentPath++;
     }
-    if (towerHasCore(tower, 'RC-16')) {
-      hasteBonus += Math.min(5, adjacentPath) * 0.14;
-    }
-    if (slate === 'slate_path_haste') {
-      hasteBonus += Math.min(6, adjacentPath) * 0.15 * altarMult;
-    }
+    hasteBonus += Math.min(6, adjacentPath) * 0.15 * altarMult;
   }
-  const immuneToJammer =
-    state &&
-    hasRelic(state, 'RL-23') &&
-    (isTowerOnPlateau(tower, state) || isTowerNearRestoredPrism(tower, state));
   const jammerPenalty =
-    !immuneToJammer &&
     state &&
     state.enemies.some(
       (e) =>

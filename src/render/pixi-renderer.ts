@@ -1,5 +1,5 @@
 import { Application, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
-import { AWAKENINGS_BY_ID, GEM_SPECS } from '../core/data';
+import { GEM_SPECS } from '../core/data';
 import { axialToUnitPixel, HEX_DIRS, hexDisk, hexDistance, hexEquals, hexKey, SQRT3 } from '../core/hex';
 import {
   EXCAVATE_MINE_COST,
@@ -2039,7 +2039,6 @@ export class PixiRenderer implements GameRenderer {
     );
     const crystalSpec = refractSpec ?? gemVis;
     const tierProg = TIER_VISUAL_PROGRESSION[tower.tier];
-    const awDef = tower.awakeningId ? AWAKENINGS_BY_ID[tower.awakeningId] : undefined;
 
     // Recoil pulse right after firing (deterministic from simTime - lastFireTime)
     const sinceFire = state.simTime - tower.lastFireTime;
@@ -2051,9 +2050,7 @@ export class PixiRenderer implements GameRenderer {
         ? elevationOffsetPx(tr, VISUAL_ELEVATIONS.plateauHeight)
         : 0;
     const pedBaseY = y + plateauLift;
-    const accentColor = awDef
-      ? hexToPixiColor(awDef.primaryColor)
-      : hexToPixiColor(crystalSpec.glowHex);
+    const accentColor = hexToPixiColor(crystalSpec.glowHex);
     const baseLift = oblique ? drawTowerPedestal25D(shadowG, x, pedBaseY, tr, accentColor) : 0;
     const ringY = pedBaseY + baseLift;
     const hoverBob = oblique && !this.minimalVisual ? Math.sin(state.simTime * 3.2 + tower.id * 1.3) * hexSize * 0.035 : 0;
@@ -2067,14 +2064,6 @@ export class PixiRenderer implements GameRenderer {
       eg.poly(buildHexPoints(x, ringY, hexSize * pulse, ys), true).stroke({ width: 2.8, color: 0x38bdf8, alpha: 0.94 });
     } else if (isSelected) {
       eg.poly(buildHexPoints(x, ringY, hexSize * 0.98, ys), true).stroke({ width: 2.4, color: 0xffffff, alpha: 0.94 });
-    }
-
-    if (awDef) {
-      const awCol =
-        awDef.id === 'AW-PRISM'
-          ? hslToPixiColor((state.simTime * 160) % 360, 95, 68)
-          : hexToPixiColor(awDef.primaryColor);
-      eg.poly(buildHexPoints(x, ringY, hexSize * 1.02, ys), true).stroke({ width: 2.2, color: awCol, alpha: 0.88 });
     }
 
     if (tower.overcharge > 0) {
@@ -2096,11 +2085,9 @@ export class PixiRenderer implements GameRenderer {
 
     // 2. Tower crystal body: 3D upright faceted crystal spire in 2.5D, or flat top-down sprite in 2D
     const glowTint =
-      tower.overcharge >= 2 || tower.awakeningId === 'AW-PRISM'
+      tower.overcharge >= 2
         ? hslToPixiColor((state.simTime * 140) % 360, 95, 65)
-        : awDef
-          ? hexToPixiColor(awDef.primaryColor)
-          : hexToPixiColor(crystalSpec.glowHex);
+        : hexToPixiColor(crystalSpec.glowHex);
 
     let gemCenterY = y;
     let badgeY = y + 1;
@@ -2121,7 +2108,7 @@ export class PixiRenderer implements GameRenderer {
         },
         {
           recoil,
-          hasHalo: !this.minimalVisual && Boolean(refractSpec || awDef || tower.overcharge > 0 || tower.tier >= 5),
+          hasHalo: !this.minimalVisual && Boolean(refractSpec || tower.overcharge > 0 || tower.tier >= 5),
           haloColor: glowTint,
         },
       );
@@ -2157,12 +2144,12 @@ export class PixiRenderer implements GameRenderer {
       glowSp.position.set(x, gemCenterY);
       glowSp.blendMode = 'add';
       glowSp.tint = glowTint;
-      const glowSz = hexSize * (1.55 + tierProg.glowAlpha * 0.45 + (awDef ? 0.2 : 0)) * recoil;
+      const glowSz = hexSize * (1.55 + tierProg.glowAlpha * 0.45) * recoil;
       glowSp.width = glowSz;
       glowSp.height = glowSz;
       glowSp.alpha = Math.min(
         0.42,
-        tierProg.glowAlpha * 0.36 + (tower.overcharge > 0 ? 0.08 : 0) + (awDef ? 0.08 : 0),
+        tierProg.glowAlpha * 0.36 + (tower.overcharge > 0 ? 0.08 : 0),
       );
     }
 
@@ -2181,9 +2168,8 @@ export class PixiRenderer implements GameRenderer {
     }
 
     // 5. Crisp Tier badge
-    const badgeFill = awDef
-      ? awDef.secondaryColor
-      : tower.overcharge >= 2
+    const badgeFill =
+      tower.overcharge >= 2
         ? '#f0abfc'
         : tower.overcharge === 1
           ? '#fde047'
@@ -2192,12 +2178,10 @@ export class PixiRenderer implements GameRenderer {
       this.towerBadgePool,
       index,
       this.entityLabelLayer,
-      Math.max(9, Math.round(hexSize * (tower.overcharge > 0 || awDef ? 0.28 : 0.34))),
+      Math.max(9, Math.round(hexSize * (tower.overcharge > 0 ? 0.28 : 0.34))),
       badgeFill,
     );
-    const baseLabel = tower.overcharge > 0 ? `T${tower.tier}+${tower.overcharge}` : `T${tower.tier}`;
-    const masteryStars = (tower.masteryLevel ?? 0) > 0 ? '★'.repeat(tower.masteryLevel!) : '';
-    const label = awDef ? `${awDef.badge}${baseLabel}${masteryStars}` : baseLabel;
+    const label = tower.overcharge > 0 ? `T${tower.tier}+${tower.overcharge}` : `T${tower.tier}`;
     if (badge.text !== label) badge.text = label;
     if (badge.style.fill !== badgeFill) badge.style.fill = badgeFill;
     badge.position.set(x, badgeY);

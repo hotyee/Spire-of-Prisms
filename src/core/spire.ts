@@ -808,7 +808,6 @@ export function createSpireRunState(seed = 20260101, configInput?: RunConfigInpu
     bonusDraws: 0,
   };
   base.phase = 'SPIRE_MAP';
-  base.spire2Mode = true;
   base.poolLevel = 1;
   const startHp = Math.max(1, SPIRE2_STARTING_HP - (base.runConfig.ascension >= 7 ? 3 : 0));
   base.maxHp = startHp;

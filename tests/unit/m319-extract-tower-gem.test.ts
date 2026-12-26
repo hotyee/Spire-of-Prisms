@@ -115,6 +115,8 @@ describe('M3.19: Transitional Tower Gem Extraction (Option 1: Unawakened T1-T3, 
     expect(canExtractTowerGem(s, t3)).toBe(true);
     expect(extractTowerToGemBag(s, t3.id)).toBe(true);
     expect(s.gold).toBe(0);
+    expect(() => assertInvariants(s)).toThrow(/retired awakeningId/);
+    t2Awakened.awakeningId = null;
     assertInvariants(s);
   });
 });
