@@ -265,7 +265,7 @@ export function previewDemolishWall(state: GameState, coord: HexCoord): Placemen
     return { valid: false, reason: '此石牆上有候選寶石，請先撤銷', newPath: null, deltaSteps: 0, deltaSeconds: 0 };
   }
   const freeByRelic =
-    state.relics.includes('S2R-C07') ||
+    (state.relics.includes('S2R-C07') && (state.demolishesThisFloor ?? 0) < 1) ||
     (state.relics.includes('S2R-T02') && (state.demolishesThisFloor ?? 0) < 2);
   if (!freeByRelic && state.gold < WALL_DEMOLISH_COST) {
     return { valid: false, reason: `金幣不足（需 ${WALL_DEMOLISH_COST}G）`, newPath: null, deltaSteps: 0, deltaSeconds: 0 };
@@ -299,7 +299,7 @@ export function demolishWall(state: GameState, coord: HexCoord): boolean {
   if (!preview.valid) return false;
   const key = hexKey(coord);
   const isFree =
-    state.relics.includes('S2R-C07') ||
+    (state.relics.includes('S2R-C07') && (state.demolishesThisFloor ?? 0) < 1) ||
     (state.relics.includes('S2R-T02') && (state.demolishesThisFloor ?? 0) < 2);
   const demolishCost = isFree ? 0 : WALL_DEMOLISH_COST;
   state.gold -= demolishCost;
@@ -594,9 +594,11 @@ export function confirmBuildTower(
   state.selectedTowerId = tower.id;
   if (
     state.relics.includes('S2R-C02') &&
+    (state.nearGateRefundsThisFloor ?? 0) < 1 &&
     (hexDistance(chosen.coord, state.map.start) <= 2 || hexDistance(chosen.coord, state.map.goal) <= 2)
   ) {
     state.gold += 15;
+    state.nearGateRefundsThisFloor = (state.nearGateRefundsThisFloor ?? 0) + 1;
   }
 
   const p = axialToUnitPixel(chosen.coord);
@@ -823,6 +825,7 @@ export function extractTowerToGemBag(state: GameState, towerId: number): boolean
   if (tower.awakeningId || tower.tier > EXTRACT_TOWER_MAX_TIER) return false;
 
   state.gold -= cost;
+  state.extractsThisFloor = (state.extractsThisFloor ?? 0) + 1;
   if (hasRelic(state, 'RL-25')) {
     state.gold += 8;
     state.hp = Math.min(state.maxHp, state.hp + 1);

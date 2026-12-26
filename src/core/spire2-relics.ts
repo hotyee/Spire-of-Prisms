@@ -65,10 +65,10 @@ export function getSpire2ExpansionOptionCount(state: GameState): number {
   return hasS2Relic(state, 'S2R-C03') ? 4 : 3;
 }
 
-/** S2R-C05 黃金砝碼: +12G interest if holding >= 60G at wave end. */
+/** S2R-C05 黃金砝碼: +8G interest if holding >= 60G at wave end. */
 export function getGoldenWeightInterest(state: GameState): number {
   if (!hasS2Relic(state, 'S2R-C05')) return 0;
-  return state.gold >= 60 ? 12 : 0;
+  return state.gold >= 60 ? 8 : 0;
 }
 
 /** Black market repair pack heal amount (Spire 2.0: +5 HP, reduced to +3 HP at Ascension 3+). */
@@ -81,9 +81,9 @@ export function getBlackMarketPriceMult(state: GameState): number {
   return state.runConfig.ascension >= 4 ? 1.2 : 1;
 }
 
-/** S2R-C09 血色星軌: extra +15G on flawless wave clear. */
+/** S2R-C09 血色星軌: extra +8G on flawless wave clear. */
 export function getFlawlessRelicExtraGold(state: GameState): number {
-  return hasS2Relic(state, 'S2R-C09') ? 15 : 0;
+  return hasS2Relic(state, 'S2R-C09') ? 8 : 0;
 }
 
 /** S2R-C10 古塔拓印: halves Black Market spatial slate prices. */
@@ -101,14 +101,13 @@ export function getBlackMarketExtraSlateCount(state: GameState): number {
   return hasS2Relic(state, 'S2R-C10') ? 1 : 0;
 }
 
-/** S2R-C11 蝕影標本: +1 maxHp (up to +6 per run) and +25G on elite/boss kill. */
+/** S2R-C11 蝕影標本: +1 maxHp (up to +6 per run) on elite/boss kill. */
 export function applyEclipseSpecimenOnKill(
   state: GameState,
   isEliteOrBoss: boolean,
   alreadyGained: number,
 ): boolean {
   if (!hasS2Relic(state, 'S2R-C11') || !isEliteOrBoss) return false;
-  state.gold += 25;
   if (alreadyGained < 6) {
     state.maxHp += 1;
     state.hp = Math.min(state.maxHp, state.hp + 1);

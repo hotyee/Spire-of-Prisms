@@ -38,7 +38,7 @@
       "name": "💰 煉金石板",
       "badge": "💰",
       "color": "#fbbf24",
-      "description": "路徑石板：於此格或鄰格被擊殺的敵人額外掉落 +4G"
+      "description": "路徑石板：於此格或鄰格被擊殺的敵人額外掉落 +1G（無每波上限）"
     },
     "slate_path_haste": {
       "id": "slate_path_haste",
@@ -375,12 +375,12 @@
     "bossHpMult": 10.6
   },
   "spire2Economy": {
-    "flawlessGold": 10,
-    "clearGoldBase": 14,
-    "clearGoldPerFloor": 1.6,
-    "clearGoldEliteBonus": 18,
-    "clearGoldBossBonus": 35,
-    "goldRewardBase": 20,
+    "flawlessGold": 8,
+    "clearGoldBase": 10,
+    "clearGoldPerFloor": 1.0,
+    "clearGoldEliteBonus": 10,
+    "clearGoldBossBonus": 20,
+    "goldRewardBase": 22,
     "goldRewardPerAct": 8
   },
   "ascensionTuning": {

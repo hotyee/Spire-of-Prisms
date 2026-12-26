@@ -1,6 +1,7 @@
 import { SPIRE_DATA } from './data';
 import { axialToUnitPixel, findFullPath, hexDistance, hexEquals, hexKey } from './hex';
 import { getActiveWarpPair, pushSound, pushVisual, recomputePath, withRng } from './state';
+import { isNearGateBonusRange } from './spire2-relics';
 import type {
   GameState,
   HexCoord,
@@ -326,7 +327,15 @@ export function applyTerraformCard(
     if (!state.slates) state.slates = {};
     state.slates[k] = card.slateId;
     if (state.relics.includes('S2R-C10')) {
-      state.gold += 12;
+      state.gold += 6;
+    }
+    if (
+      state.relics.includes('S2R-C02') &&
+      (state.nearGateRefundsThisFloor ?? 0) < 1 &&
+      isNearGateBonusRange(state, coord)
+    ) {
+      state.gold += 15;
+      state.nearGateRefundsThisFloor = (state.nearGateRefundsThisFloor ?? 0) + 1;
     }
   }
 

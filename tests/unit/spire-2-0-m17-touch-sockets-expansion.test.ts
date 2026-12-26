@@ -115,14 +115,14 @@ describe('Spire 2.0 M17 — 2-Socket Cap & Clean Expansion Rewards', () => {
     expect(s.gold).toBe(999);
   });
 
-  it('keeps expanded Spire 2.0 board clean without random blocking landmarks and grants 2 cards + 30G', () => {
+  it('keeps expanded Spire 2.0 board clean without random blocking landmarks and grants cards without free gold', () => {
     const s = createSpireRunState(20261702, { spire2Mode: true, schoolId: 'tinker' });
     const handBefore = s.spire!.terraformHand.length;
     const goldBefore = s.gold;
 
     expect(expandSpireBoardToAct(s, 2, 'ring')).toBe(true);
     expect(s.spire!.terraformHand.length).toBe(handBefore + 3);
-    expect(s.gold).toBe(goldBefore + 30);
+    expect(s.gold).toBe(goldBefore);
 
     // No random plateau or ancient_prism landmarks spawned on the expanded board
     const blockingLandmarks = Object.values(s.tiles).filter(

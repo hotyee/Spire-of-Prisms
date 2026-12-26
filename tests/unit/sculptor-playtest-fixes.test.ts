@@ -6,7 +6,7 @@ import { canPlaceTerraformCard, createTerraformCard } from '../../src/core/terra
 import { stepCombatTick } from '../../src/core/waves';
 
 describe('Sculptor playtest bugfixes (PR-A)', () => {
-  it('emits ring + clear float text on slate_alchemy kill and grants +4G', () => {
+  it('emits ring + clear float text on slate_alchemy kill and grants +1G', () => {
     const state = createSpireRunState(42, { schoolId: 'sculptor' });
     state.phase = 'COMBAT';
     const enemy = spawnEnemy(state, 'GRUNT', 50);
@@ -15,9 +15,9 @@ describe('Sculptor playtest bugfixes (PR-A)', () => {
 
     dealDamageToEnemy(state, enemy, 200, { sourceTower: null, isTrueDamage: true });
 
-    expect(state.gold).toBeGreaterThanOrEqual(goldBefore + 4);
+    expect(state.gold).toBeGreaterThanOrEqual(goldBefore + 1);
     expect(state.visualEvents.some((v) => v.kind === 'ring' && v.color === '#fbbf24')).toBe(true);
-    expect(state.visualEvents.some((v) => v.kind === 'float_text' && v.text?.includes('煉金+4G'))).toBe(true);
+    expect(state.visualEvents.some((v) => v.kind === 'float_text' && v.text?.includes('煉金+1G'))).toBe(true);
   });
 
   it('rejects placing a path slate directly on a maze wall so walls are never silently wiped', () => {

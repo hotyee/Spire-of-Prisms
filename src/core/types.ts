@@ -596,6 +596,8 @@ export interface GameState {
   prismWeaverShiftsThisWave?: number;
   demolishesThisFloor?: number;
   meltsThisFloor?: number;
+  extractsThisFloor?: number;
+  nearGateRefundsThisFloor?: number;
   /** Spire 2.0 M8-A: enables 3 primary colors, 4-tier streamlined pool, and 15 HP pacing. */
   spire2Mode?: boolean;
   /** Spire 2.0 M8-B: HP snapshot at wave start for flawless wave-clear bonus (+15G). */

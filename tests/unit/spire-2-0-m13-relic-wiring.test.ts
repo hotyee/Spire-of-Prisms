@@ -50,7 +50,7 @@ describe('Spire 2.0 M13 Live Relic & Checkpoint Potency Wiring', () => {
     expect(getSundialSlateCooldownMult(boosted)).toBeCloseTo(0.8);
   });
 
-  it('applies S2R-C03 (4 expansion options), S2R-C09 (+15G extra flawless), and S2R-T05 (upgrade lowest tier)', () => {
+  it('applies S2R-C03 (4 expansion options), S2R-C09 (+8G extra flawless), and S2R-T05 (upgrade lowest tier)', () => {
     const state = createSpireRunState(20261302, { spire2Mode: true, schoolId: 'tinker' });
     state.relics.push('S2R-C03', 'S2R-C09', 'S2R-T05');
     expect(drawSpireExpansionOptions(state.seed, 1, state.spire!.shapeCells, 4).length).toBe(4);
@@ -64,7 +64,7 @@ describe('Spire 2.0 M13 Live Relic & Checkpoint Potency Wiring', () => {
     state.spire!.activeNodeId = combatNode.id;
 
     handleSpireWaveClear(state);
-    expect(state.gold).toBe(50 + SPIRE2_FLAWLESS_GOLD + 15); // flawless + 15G S2R-C09
+    expect(state.gold).toBe(50 + SPIRE2_FLAWLESS_GOLD + 8); // flawless + 8G S2R-C09
     expect(low.tier).toBe(1); // S2R-T05 only triggers on new Act expansion
     expect(expandSpireBoardToAct(state, 2)).toBe(true);
     expect(low.tier).toBe(2);

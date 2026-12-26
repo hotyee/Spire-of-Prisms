@@ -283,7 +283,7 @@ test('M3: All 5 Spatial Path Slates (repulse, vortex, stasis, bend, alchemy) fun
   const dealtBend = dealDamageToEnemy(s4b, eb, 100, { sourceTower: tower, isTrueDamage: true });
   assert.ok(Math.abs(dealtBend - 140) < 0.01, `Expected 140 (+40% bend imbalance), got ${dealtBend}`);
 
-  // 5. slate_alchemy (+4G when enemy dies on or adjacent to slate)
+  // 5. slate_alchemy (+1G when enemy dies on or adjacent to slate)
   const s4 = createSpireRunState(20260308);
   const alcCard = createTerraformCard(s4, 'slate', { slateId: 'slate_alchemy' });
   s4.spire!.terraformHand.push(alcCard);
@@ -292,7 +292,7 @@ test('M3: All 5 Spatial Path Slates (repulse, vortex, stasis, bend, alchemy) fun
   const e4 = spawnEnemy(s4, 'GRUNT', 10, { x: 0, y: 0, path: [adjHex], pathIndex: 0, progress: 0, currentHex: adjHex });
   const goldBefore = s4.gold;
   dealDamageToEnemy(s4, e4, 50, { sourceTower: null, isTrueDamage: true });
-  assert.equal(s4.gold, goldBefore + e4.rewardGold + 4);
+  assert.equal(s4.gold, goldBefore + e4.rewardGold + 1);
 });
 
 test('M3: Fixture cards support placing on walls, and Save/Load round-trip preserves slates & hand', () => {
