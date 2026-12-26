@@ -7,7 +7,7 @@ import {
   type BoardTransform,
   type GameRenderer,
   type RenderInteraction,
-} from '../render/canvas2d';
+} from '../render/board-geometry';
 import { panCameraBy, zoomCameraAroundPoint, type CameraState } from '../render/renderer';
 
 export interface BoardInputDeps {

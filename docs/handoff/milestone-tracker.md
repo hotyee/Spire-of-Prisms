@@ -49,11 +49,12 @@
 | **舊系統清理 PR-Clean-1（§14.1）**（插單） | 移除退役事件／營地／祭壇／黑市手牌服務死碼（`spire-events.ts`、`spire2-events.ts`、`spire-v2-events.json`、`commands.ts` 死分支與 `default: false` 防護、`ftue-guide.ts`／`save.ts` 相容清理、Bot 與舊測試同步） | Spec `spire-audit-14-alignment.md` §5；PR #165 `4a1918a` | ✅ 完成 | `CONFIG_HASH 1746f624`；CI 全綠已合併 |
 | **舊系統清理 PR-Clean-2（§14.1）**（插單） | 扁平化 `src/` 全部行為性 `spire2Mode` 分支（`build.ts`／`combat.ts`／`spire2.ts`／`state.ts`／`waves.ts`／`inspector-panel.ts`／`run-modals.ts`／`screens.ts`）、移除 `RL-18` 碎冰／舊覺醒圖鑑／`lava`／無盡按鈕死碼，並同步 6 支舊測試斷言 | Spec `spire-audit-14-alignment.md` §5；PR #166 `92a6b9d` | ✅ 完成 | `CONFIG_HASH 1746f624`；CI 全綠已合併 |
 | **舊系統清理 PR-Clean-3（§14.1）**（插單） | 刪除 `src/data/maps.json`、`tests/sim/run-synergy.ts`、`test:synergy`、`meta.json` `unlockNodes`、退役 Observatory Codex 輔助函式與 `--mode=legacy`；新增 `DEFAULT_BLANK_MAP` fallback（保留渲染／存檔相容欄位）並移除 4 支綁定 12 關卡的舊測試 | Spec `spire-audit-14-alignment.md` §5；PR #167 `66d6ffa` | ✅ 完成 | `CONFIG_HASH 11b05a4d`；CI 全綠已合併 |
-| **徹底移除舊 AW/RC/RL 債務與取消 600 行 PR 上限**（插單） | 取消 `AGENTS.md` §3.6 600 行 PR 軟上限；刪除 `awakenings.json`／`rule-cores.json`／`relics.json` 及 3 支純舊系統測試；清空 `meta.json` 殘留 `RL-02`／`RC-04` 初始授予與文案；清除 `src/` 全部 `AW-*`／`RC-*`／`RL-*` 執行期 hooks 與 `spire2Mode: true` 殘留賦值；收斂 `invariants.ts` 拒絕退役 `awakeningId`/`masteryLevel`/`overloadTowerId`；拔除 `tests/bots/` 與 `tests/sim/` 的 `BotGameMode` 與 `legacy` 模式分支 | 分支 `chore/remove-legacy-hooks-and-pr-cap` | ⏳ 待審（完整 QA） | `CONFIG_HASH 76452424`；L1–L4 ✅（L2 `76/76` 檔 `351/351` / L3 `47.5%` / L4 `PASS 5/10`）；L5 交由 CI |
+| **徹底移除舊 AW/RC/RL 債務與取消 600 行 PR 上限**（插單） | 取消 `AGENTS.md` §3.6 600 行 PR 軟上限；刪除 `awakenings.json`／`rule-cores.json`／`relics.json` 及 3 支純舊系統測試；清空 `meta.json` 殘留 `RL-02`／`RC-04` 初始授予與文案；清除 `src/` 全部 `AW-*`／`RC-*`／`RL-*` 執行期 hooks 與 `spire2Mode: true` 殘留賦值；收斂 `invariants.ts` 拒絕退役 `awakeningId`/`masteryLevel`/`overloadTowerId`；拔除 `tests/bots/` 與 `tests/sim/` 的 `BotGameMode` 與 `legacy` 模式分支 | PR #168 `f8600b4` | ✅ 完成 | `CONFIG_HASH 76452424`；CI 5/5 全綠已合併 |
+| **結構瘦身 P3.1 + P3.2（board-geometry & spire.json events）**（插單） | 抽離共用座標投影至 `src/render/board-geometry.ts` 並更新 8 個匯入檔；移除 `src/data/spire.json` 內未使用的 `events` 死資料與 `spire-schema.ts` 對應 Schema（保留使用中的 `terrainCards`） | 分支 `chore/extract-board-geometry-and-clean-events` | ⏳ 待審（完整 QA） | `CONFIG_HASH 1aa949c4`；L1–L2 ✅（`76/76` 檔 `351/351`）；L5 交由 CI |
 | **Spire M8+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
 
 > **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。
-> **平衡鎖定**：`CONFIG_HASH 76452424`（移除 `awakenings.json`／`rule-cores.json`／`relics.json` 及 `meta.json` `alchemist`/`geometer` 舊開局遺物／核心欄位後之純 Spire 雜湊；`test:balance` A0 `N=200` `47.5%` / `avgHpOnWin 17.86` / `monkey 0%` / `maxRelic 65.38%` / `colorSpread 14.34%`；與前版 `11b05a4d`、`1746f624` 勝率完全一致）。
+> **平衡鎖定**：`CONFIG_HASH 1aa949c4`（移除 `spire.json` 未使用 `events` 區塊後之純 Spire 雜湊；玩法數值等同 `76452424`）。
 
 ---
 

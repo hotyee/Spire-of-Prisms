@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import rawSpireData from './spire.json';
-import type { RunicSlateId, SpireEventId, TerraformCardKind } from '../core/types';
+import type { RunicSlateId, TerraformCardKind } from '../core/types';
 
 export const RunicSlateMetaSchema = z.object({
   id: z.enum([
@@ -28,18 +28,6 @@ export const TerrainCardMetaSchema = z.object({
   badge: z.string().min(1),
   description: z.string().min(1),
   charges: z.number().int().positive(),
-});
-
-export const SpireEventChoiceTextSchema = z.object({
-  label: z.string().min(1),
-  detail: z.string().min(1),
-});
-
-export const SpireEventTextSchema = z.object({
-  icon: z.string().min(1),
-  title: z.string().min(1),
-  description: z.string().min(1),
-  choices: z.array(SpireEventChoiceTextSchema).min(2),
 });
 
 export const SpireShapeRuleSchema = z.object({
@@ -105,7 +93,6 @@ export const SpireDataSchema = z.object({
     ember_crucible: TerrainCardMetaSchema,
     arc_pylon: TerrainCardMetaSchema,
   }),
-  events: z.record(z.string(), SpireEventTextSchema),
   spire2PoolLevels: z.array(Spire2PoolLevelSchema).length(3),
   waveScaling: SpireWaveScalingSchema,
   spire2Economy: Spire2EconomySchema,
@@ -115,7 +102,6 @@ export const SpireDataSchema = z.object({
 export type SpireExpansionShapeData = z.infer<typeof SpireExpansionShapeSchema>;
 export type RunicSlateMetaData = z.infer<typeof RunicSlateMetaSchema>;
 export type TerrainCardMetaData = z.infer<typeof TerrainCardMetaSchema>;
-export type SpireEventTextData = z.infer<typeof SpireEventTextSchema>;
 export type Spire2PoolLevelData = z.infer<typeof Spire2PoolLevelSchema>;
 export type SpireWaveScalingData = z.infer<typeof SpireWaveScalingSchema>;
 export type Spire2EconomyData = z.infer<typeof Spire2EconomySchema>;
@@ -125,7 +111,6 @@ export interface ValidatedSpireData {
   expansionShapes: SpireExpansionShapeData[];
   runicSlates: Record<RunicSlateId, RunicSlateMetaData>;
   terrainCards: Record<Exclude<TerraformCardKind, 'checkpoint' | 'slate'>, TerrainCardMetaData>;
-  events: Record<SpireEventId, SpireEventTextData>;
   spire2PoolLevels: Spire2PoolLevelData[];
   waveScaling: SpireWaveScalingData;
   spire2Economy: Spire2EconomyData;
@@ -141,7 +126,6 @@ export const SPIRE_DATA: ValidatedSpireData = {
     Exclude<TerraformCardKind, 'checkpoint' | 'slate'>,
     TerrainCardMetaData
   >,
-  events: parsed.events as Record<SpireEventId, SpireEventTextData>,
   spire2PoolLevels: parsed.spire2PoolLevels,
   waveScaling: parsed.waveScaling,
   spire2Economy: parsed.spire2Economy,

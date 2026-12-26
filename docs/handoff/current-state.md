@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-26（目前分支 `chore/remove-legacy-hooks-and-pr-cap`）
-- **main 最新合併**：`66d6ffa chore(spire): remove maps.json, unlockNodes, and legacy sim/bot mode (PR-Clean-3) (#167)`
-- **CONFIG_HASH**：`76452424`
+- **快照時間**：2026-12-26（目前分支 `chore/extract-board-geometry-and-clean-events`）
+- **main 最新合併**：`f8600b4 chore(spire): remove legacy AW/RC/RL hooks, JSONs, bot legacy mode, and 600-line PR cap (#168)`
+- **CONFIG_HASH**：`1aa949c4`
 - **L2 單元測試檔**：76 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#167 spire、#166 spire、#165 spire、#164 spire、#163 spire、#162 spire
+- **最近合併 PR**：#168 spire、#167 spire、#166 spire、#165 spire、#164 spire、#163 spire
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
@@ -24,19 +24,16 @@
 - **已合併 PR #160（`4f1819b`）**：戰報與迷宮圖一鍵匯出（結算／殿堂／局內設定），並更新受 Step 3A/3B 影響的 4 張核准 L5 黃金截圖基線（CI 5/5 全綠）。
 - **已合併 PR #162（`38d777e`）**：遺物擴充 PR-B・新增 12 件 Spire 2.0 遺物（總池 `42→54`、單局非 Boss 可用池 `25` 件，L1–L4 全綠；L3 `57%` / `maxRelic 77.45%` / L4 `7/10`）。
 - **已合併 PR #163（`6ce19af`）**：乘區統一 M1＋M3（B2＋B3 單一加算桶、`S2R-C11` 移入 `relicBonus`、`white_prism` `0.70×`、`prism_weaver` 光環 `+12%/+6%`）。
-- **已合併 PR #164–#167（`a588d1a`～`66d6ffa`）**：§14.2 機制稽核修復（`S2R-B02`/`C11`、`spire-v2-relics.json` 入 `CONFIG_HASH`）與 §14.1 PR-Clean-1～3 全數通過 CI 並合併至 `main`（`66d6ffa`，`CONFIG_HASH 11b05a4d`）。
-- **本分支（`chore/remove-legacy-hooks-and-pr-cap`，徹底清除延後舊債＋取消 600 行 PR 軟上限，待 Gate 4 完整 QA）**：
-  - `AGENTS.md` §3.6 取消 600 行 PR 軟上限。
-  - 刪除 `src/data/awakenings.json`、`src/data/rule-cores.json`、`src/data/relics.json` 及對應 3 支純舊系統單元測試（`m2a-cores-and-relics`、`m320-awakening-expansion`、`m322-relic-synergy-expansion`）。
-  - 修復並清空 `src/data/meta.json` `alchemist.startingRuleCoreId` 與 `geometer.startingRelicId`（原會意外授予舊 `RL-02`）及對應過時文案；更新 `src/data/schema.ts` 使 3 個舊欄位改為可選空預設並移出 `CONFIG_HASH`（新 **`CONFIG_HASH = 76452424`**）。
-  - 清除 `src/core/`（`combat.ts`、`state.ts`、`waves.ts`、`build.ts`、`invariants.ts`、`run-report.ts`、`hex.ts`、`spire.ts`）、`src/ui/`、`src/render/`、`src/main.ts` 全部 `AW-*`／`RC-*`／`RL-*` 執行期 hooks 與 `spire2Mode: true` 殘留賦值（保留 `hasRelic` 供 `S2R-C12` 使用，並保留存檔可選欄位以維持舊存檔結構相容；`invariants.ts` 嚴格拒絕退役 `awakeningId`／非零 `masteryLevel`／非空 `overloadTowerId`）。
-  - 移除 `tests/bots/`（`heuristic-driver.ts`、`run-bots.ts`）與 `tests/sim/`（`run-balance.ts`、`run-matrix.ts`）的 `BotGameMode` 與 `legacy` 模式分支，並同步受影響單元測試。
+- **已合併 PR #164–#168（`a588d1a`～`f8600b4`）**：§14.2 機制稽核修復、PR-Clean-1～3、取消 600 行 PR 軟上限，以及全部舊 `AW-*`／`RC-*`／`RL-*` 執行期 hooks 與舊 JSON 清理皆已全數合併至 `main`（`f8600b4`，`CONFIG_HASH 76452424`）。
+- **本分支（`chore/extract-board-geometry-and-clean-events`，P3.1 + P3.2 結構瘦身）**：
+  - **P3.1**：抽離共用座標與投影輔助函式（`computeBoardTransform`、`hexToScreen`、`unitToScreen`、`screenToUnit`、`screenToHex`）至 `src/render/board-geometry.ts`，更新 8 個直接匯入檔（`pixi-renderer`、`main`、`board-actions`、`board-input`、`touch-preview`、`action-panel`、`m36`、`m39`），`canvas2d.ts` 保留 re-export 以維持相容。
+  - **P3.2**：移除 `src/data/spire.json` 內未使用的 `events` 死資料與 `src/data/spire-schema.ts` 的 `SpireEventChoiceTextSchema`／`SpireEventTextSchema`／`SpireEventTextData`（保留仍被 `terraform.ts` 使用的 `terrainCards`）；新 **`CONFIG_HASH = 1aa949c4`**。
 
 ## 下一步唯一行動（Next Single Action）
-- **待本分支 PR 的 GitHub Actions CI（含 L5 `visual`）全綠後，由人類開啟新上下文執行 `independent-qa` 審查（完整 QA），確認無誤後合併 `main`**。
+- **審閱並合併本 PR 後，接續 P0 藍塔與曲線平衡調校 PR**（矩陣初步診斷 `A0`: `ember_mortar 60%` / `tinker·volt·weaver·sculptor 50%` vs `prism_lens 30%`；`A5`: `prism_lens 16.7%`）。
 
 ## 已知風險與基線
-- **現行 `CONFIG_HASH`**：`76452424`（已完全排除 `awakenings.json`／`rule-cores.json`／`relics.json` 及 `meta.json` 舊開局欄位）。
-- **本分支驗證摘要**：L1 ✅（`tsc` + `eslint` + `vite build` + `verify-dist`）／L2 `76/76` 檔 `351/351` ✅／L3 A0 `N=200` **`47.5%`**（`avgHpOnWin 17.86`、`monkey 0%`、`maxRelic 65.38%`、`colorSpread 14.34%`）✅／L4 `PASS`（Fuzz 20 場 `7,000` 指令 `0` crash/`0` invariant violation；Heuristic `5/10` 勝、`0` softlocks）✅／L5 本機缺 Playwright Chromium（交由 CI）。
-- **中長期結構債**：`src/core/types.ts`／`src/core/data.ts` 仍保留空的相容型別／匯出以維持舊存檔結構反序列化；`src/style.css`、`src/core/combat.ts`、`src/render/pixi-renderer.ts` 偏肥大。
+- **現行 `CONFIG_HASH`**：`1aa949c4`（已移除死 `spire.json` `events` 欄位）。
+- **本分支驗證摘要**：L1 ✅（`tsc` + `eslint` + `vite build` + `verify-dist`）／L2 `76/76` 檔 `351/351` ✅／L5 交由 CI（純架構抽離＋死資料移除，零畫面變更）。
+- **中長期結構債**：`src/style.css`（3,806 行）、`src/render/pixi-renderer.ts`（2,396 行）、`src/core/combat.ts`（2,059 行）、`src/render/canvas2d.ts`（1,860 行，可評估僅保底或退役）、`src/main.ts`（1,695 行）偏肥大。
 - **歷史債**：Spire M2–M4（PR #5–#7）未經 Gate 2 Spec 即合併。

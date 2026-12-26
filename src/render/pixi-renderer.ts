@@ -19,12 +19,8 @@ import {
   type PlacementPreview,
 } from '../core/simulation';
 import type { Enemy, EnemyArchetype, GameState, Tower } from '../core/types';
-import {
-  Canvas2DRenderer,
-  computeBoardTransform,
-  hexToScreen,
-  unitToScreen,
-} from './canvas2d';
+import { computeBoardTransform, hexToScreen, unitToScreen } from './board-geometry';
+import { Canvas2DRenderer } from './canvas2d';
 import {
   ENEMY_SPRITE_FRAMES,
   loadEnemyAtlasImage,

@@ -3,7 +3,7 @@ import { hexEquals } from '../../src/core/hex';
 import { createRunState, listAllMapHexes } from '../../src/core/simulation';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '../../src/platform/storage';
 import type { PlatformAdapter } from '../../src/platform/types';
-import { computeBoardTransform, hexToScreen, screenToHex } from '../../src/render/canvas2d';
+import { computeBoardTransform, hexToScreen, screenToHex } from '../../src/render/board-geometry';
 import {
   elevationOffsetPx,
   getChasmInnerFaces,
