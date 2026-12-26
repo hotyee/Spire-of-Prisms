@@ -175,7 +175,8 @@ export function getTowerDistinctColorCount(tower: Tower): number {
 }
 
 function getLocalAltarSlateMult(state?: GameState): number {
-  return state?.schoolId === 'sculptor' ? 1.3 : 1.0;
+  if (!state) return 1.0;
+  return (state.schoolId === 'sculptor' ? 1.3 : 1.0) * (state.relics.includes('S2R-B02') ? 1.4 : 1.0);
 }
 
 export function getTowerSameColorPurityBonus(

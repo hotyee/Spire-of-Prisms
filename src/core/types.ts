@@ -598,6 +598,8 @@ export interface GameState {
   meltsThisFloor?: number;
   extractsThisFloor?: number;
   nearGateRefundsThisFloor?: number;
+  /** S2R-C11 蝕影標本: total maxHp gained this run (cap +6 regardless of starting HP). */
+  eclipseSpecimenGained?: number;
   /** Spire 2.0 M8-A: enables 3 primary colors, 4-tier streamlined pool, and 15 HP pacing. */
   spire2Mode?: boolean;
   /** Spire 2.0 M8-B: HP snapshot at wave start for flawless wave-clear bonus (+15G). */

@@ -36,7 +36,7 @@ export function getSketchMeltBonusGold(state: GameState): number {
   return hasS2Relic(state, 'S2R-T02') ? 12 : 0;
 }
 
-/** S2R-T03 工匠備忘錄: grants reward every 2 flawless clears. */
+/** Legacy helper kept for test compatibility; runtime S2R-T03 triggers on every flawless clear in spire.ts. */
 export function shouldGrantMemoReward(state: GameState, flawlessStreak: number): boolean {
   return hasS2Relic(state, 'S2R-T03') && flawlessStreak >= 2;
 }
@@ -70,7 +70,7 @@ export function upgradeLowestTierTower(state: GameState): Tower | null {
 // 🔷 Prism Lens (折光稜鏡師) — S2R-L01 .. S2R-L05
 // =========================================================================
 
-/** S2R-L01 高透光晶體: bounce damage bonus +25% -> +40% per refraction. */
+/** S2R-L01 高透光晶體: bounce damage bonus +30% -> +40% per refraction. */
 export function getPrismLensBounceBonus(state: GameState): number {
   return hasS2Relic(state, 'S2R-L01') ? 0.4 : PRISM_LENS_BOUNCE_BONUS;
 }
@@ -104,7 +104,7 @@ export function hasPrismLensWorkshopRelic(state: GameState): boolean {
 // 🔥 Ember Mortar (熔核砲匠) — S2R-E01 .. S2R-E05
 // =========================================================================
 
-/** S2R-E01 熔爐核心: ember crucible resonance bonus +30% -> +50%. */
+/** S2R-E01 熔爐核心: ember crucible resonance bonus +24% -> +50%. */
 export function getEmberCrucibleBonus(state: GameState): number {
   return hasS2Relic(state, 'S2R-E01') ? 0.5 : EMBER_MORTAR_CRUCIBLE_BONUS;
 }
@@ -138,7 +138,7 @@ export function hasAshShockwaveRelic(state: GameState): boolean {
 // ⚡ Volt Conductor (雷脈導師) — S2R-V01 .. S2R-V05
 // =========================================================================
 
-/** S2R-V01 超導線圈: pylon arc relay damage bonus +20% -> +35% per pylon. */
+/** S2R-V01 超導線圈: pylon arc relay damage bonus +15% -> +35% per pylon. */
 export function getVoltConductorPylonBonus(state: GameState): number {
   return hasS2Relic(state, 'S2R-V01') ? 0.35 : VOLT_CONDUCTOR_PYLON_BONUS;
 }

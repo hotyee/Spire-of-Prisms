@@ -28,6 +28,7 @@ import relicsRaw from './relics.json';
 import ruleCoresRaw from './rule-cores.json';
 import { SPIRE_ENCOUNTERS } from './spire-encounters-schema';
 import { SPIRE_DATA } from './spire-schema';
+import { SPIRE2_RELICS_DATA } from './spire-v2-schema';
 
 const GemColorSchema = z.enum(['red', 'blue', 'yellow', 'green', 'purple']);
 const LordIdSchema = z.enum(['architect', 'alchemist', 'geometer', 'gambler']);
@@ -447,6 +448,7 @@ export function validateGameConfig(raw: {
   awakenings?: unknown;
   spire?: unknown;
   spireEncounters?: unknown;
+  spire2Relics?: unknown;
 }): ValidatedGameConfig {
   const gems = GemsDataSchema.parse(raw.gems);
   const ruleCoresData = RuleCoresDataSchema.parse(raw.ruleCores);
@@ -920,6 +922,7 @@ export function validateGameConfig(raw: {
       awakeningsData,
       spire: raw.spire ?? SPIRE_DATA,
       spireEncounters: raw.spireEncounters ?? SPIRE_ENCOUNTERS,
+      spire2Relics: raw.spire2Relics ?? SPIRE2_RELICS_DATA,
     }),
   );
 

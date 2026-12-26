@@ -1,6 +1,6 @@
 import { ECONOMY, ENEMY_META, GEM_COLORS, GEM_SPECS, LORDS_BY_ID, SOCKET_VALUES, SPIRE_DATA } from './data';
 import { getAltarSlatePowerMult, getPrismWeaverRefractionProcMult, getTowerUnifiedBaseDamage } from './schools';
-import { isEnemyFasterThanBaseline } from './spire2-relics';
+import { applyEclipseSpecimenOnKill, isEnemyFasterThanBaseline } from './spire2-relics';
 import {
   getEmberCrucibleBonus,
   getEmberMortarMaxChains,
@@ -752,11 +752,14 @@ function onEnemyKilled(
   state.totalKills++;
   const goldMult = state.map.modifier?.goldMult ?? 1;
   state.gold += Math.round(enemy.rewardGold * goldMult);
-  if (state.relics.includes('S2R-C11') && (enemy.isElite || enemy.isBoss)) {
-    if (state.maxHp < 21) {
-      state.maxHp += 1;
-      state.hp = Math.min(state.maxHp, state.hp + 1);
-    }
+  if (
+    applyEclipseSpecimenOnKill(
+      state,
+      enemy.isElite || enemy.isBoss,
+      state.eclipseSpecimenGained ?? 0,
+    )
+  ) {
+    state.eclipseSpecimenGained = (state.eclipseSpecimenGained ?? 0) + 1;
   }
   if (state.slates) {
     const curKey = hexKey(enemy.currentHex);
