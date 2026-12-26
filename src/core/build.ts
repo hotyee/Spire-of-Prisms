@@ -20,6 +20,7 @@ import {
 import {
   getAvailablePoolColors,
   getPoolTableForState,
+  resolveRefractionForm,
   SPIRE2_MELT_GOLD_PER_GEM,
 } from './spire2';
 import { applyMergeRefractionPulse } from './spire2-world';
@@ -866,6 +867,8 @@ export function equipElementSocketFromBag(
   if (!tower || bagIndex < 0 || bagIndex >= state.gemBag.length) return false;
 
   const gem = state.gemBag[bagIndex]!;
+  const prevColors = new Set<GemColor>([tower.color, ...tower.elementSockets.map((s) => s.color)]);
+  const prevFormId = resolveRefractionForm([...prevColors], tower.tier)?.id ?? null;
   const inserted = tryInsertSupportGem(tower, gem, slotIndex, state);
   if (!inserted.ok) return false;
 
@@ -873,11 +876,16 @@ export function equipElementSocketFromBag(
   if (inserted.displaced) {
     state.gemBag.push(inserted.displaced);
   }
-  if (gem.color !== tower.color && state.relics.includes('S2R-P05')) {
+  const nextColors = new Set<GemColor>([tower.color, ...tower.elementSockets.map((s) => s.color)]);
+  const nextFormId = resolveRefractionForm([...nextColors], tower.tier)?.id ?? null;
+  const isRealShift = nextFormId !== prevFormId || (gem.color !== tower.color && !prevColors.has(gem.color));
+  if (isRealShift && state.relics.includes('S2R-P05')) {
     const used = state.prismWeaverShiftsThisWave ?? 0;
-    if (used < 3) {
+    const triggeredTowers = state.prismWeaverShiftTowerIdsThisWave ?? [];
+    if (used < 3 && !triggeredTowers.includes(tower.id)) {
       state.gold += 10;
       state.prismWeaverShiftsThisWave = used + 1;
+      state.prismWeaverShiftTowerIdsThisWave = [...triggeredTowers, tower.id];
     }
   }
   const p = axialToUnitPixel(tower.coord);

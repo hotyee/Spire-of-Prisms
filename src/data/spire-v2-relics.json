@@ -55,7 +55,7 @@
     { "id": "S2R-P02", "name": "白光聚焦鏡", "pool": "school", "schoolId": "prism_weaver", "description": "白光稜鏡塔（三色齊聚）使周圍 1 環所有塔額外 +1 射程" },
     { "id": "S2R-P03", "name": "三色共鳴陣", "pool": "school", "schoolId": "prism_weaver", "description": "場上同時存在 ≥ 2 種不同折光次色／白光時，全場塔傷害 +22%" },
     { "id": "S2R-P04", "name": "流動鑲嵌鉗", "pool": "school", "schoolId": "prism_weaver", "description": "折光型態（橙／綠／紫／白）狀態效果再 +25%" },
-    { "id": "S2R-P05", "name": "萬華鏡碎晶", "pool": "school", "schoolId": "prism_weaver", "description": "每次跨色鑲嵌變色獲得 +10G（每層上限 3 次）" },
+    { "id": "S2R-P05", "name": "萬華鏡碎晶", "pool": "school", "schoolId": "prism_weaver", "description": "跨色鑲嵌引入新色或改變折光型態獲 +10G（每塔每層限 1 次，全場上限 3 次）" },
 
     { "id": "S2R-B01", "name": "裂光王冠", "pool": "boss", "description": "每層開局 +35G；禁用稜鏡黑市修復包回血" },
     { "id": "S2R-B02", "name": "無盡日晷", "pool": "boss", "description": "所有祭壇石板效果 +40%、路徑石板脈衝冷卻 -20%；敵速 +18%" },

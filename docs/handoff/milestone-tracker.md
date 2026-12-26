@@ -52,11 +52,12 @@
 | **徹底移除舊 AW/RC/RL 債務與取消 600 行 PR 上限**（插單） | 取消 `AGENTS.md` §3.6 600 行 PR 軟上限；刪除 `awakenings.json`／`rule-cores.json`／`relics.json` 及 3 支純舊系統測試；清空 `meta.json` 殘留 `RL-02`／`RC-04` 初始授予與文案；清除 `src/` 全部 `AW-*`／`RC-*`／`RL-*` 執行期 hooks 與 `spire2Mode: true` 殘留賦值；收斂 `invariants.ts` 拒絕退役 `awakeningId`/`masteryLevel`/`overloadTowerId`；拔除 `tests/bots/` 與 `tests/sim/` 的 `BotGameMode` 與 `legacy` 模式分支 | PR #168 `f8600b4` | ✅ 完成 | `CONFIG_HASH 76452424`；CI 5/5 全綠已合併 |
 | **結構瘦身 P3.1 + P3.2（board-geometry & spire.json events）**（插單） | 抽離共用座標投影至 `src/render/board-geometry.ts` 並更新 8 個匯入檔；移除 `src/data/spire.json` 內未使用的 `events` 死資料與 `spire-schema.ts` 對應 Schema（保留使用中的 `terrainCards`） | PR #169 `d2ac23a` | ✅ 完成 | `CONFIG_HASH 1aa949c4`；CI 5/5 全綠已合併 |
 | **平衡微調 P0（紅／藍攻速對齊）**（插單） | `gems.json`: `blue.attackSpeed 0.90→1.00`、`red.attackSpeed 0.65→0.60`（保留 `baseDamage` 與攻速排序不變量）；保留 Boss 漏怪即死規則 | PR #170 `7f8582d` | ✅ 完成 | `CONFIG_HASH 3c30e005`；L1–L4 CI 全綠已合併 |
-| **非 Boss 關卡節奏與難度重校（`C4`）**（插單） | 保留 Boss 本體／護衛／漏怪即死規則 100% 不變；`spire-schema.ts`／`spire.ts` 新增 `combatHpMult`、`nonBossActHpMult`、`nonBossCountBonus`、`nonBossIntervalMult`（最小間隔 `0.22s`）；`spire.json` 設 `1.35` / `[1.22,1.18,0.92]` / `[8,7,4]` / `0.72` | PR #171（`balance/increase-normal-floor-difficulty`） | ⏳ 待審（完整 QA） | `CONFIG_HASH f3d21829`；L1–L4 ✅（A0 `47.0%`、`A1/A2` 非 Boss 死 `2/8→5/20`、`A3` `54→49`、A0 六流派均 `52.5%` 全 `40%–65%`、A5 `32.5%`） |
+| **非 Boss 關卡節奏與難度重校（`C4`）**（插單） | 保留 Boss 本體／護衛／漏怪即死規則 100% 不變；`spire-schema.ts`／`spire.ts` 新增 `combatHpMult`、`nonBossActHpMult`、`nonBossCountBonus`、`nonBossIntervalMult`（最小間隔 `0.22s`）；`spire.json` 設 `1.35` / `[1.22,1.18,0.92]` / `[8,7,4]` / `0.72` | PR #171 `7de9ac4` | ✅ 完成 | `CONFIG_HASH f3d21829`；CI 全綠已合併（A0 `47.0%`、`A1/A2/A3` 非 Boss `5/20/49`、A0 六流派均 `52.5%`） |
+| **路線一定案 ADR-003＋`S2R-P05` 防刷＋選項 A Spec**（插單） | 新增 `ADR-003` 鎖定「破格構築爽遊」；修復 `S2R-P05`（須引入新色或改折光型態＋每塔每層限 1 次，上限 3 次）；起草 Spec `spire-endless-and-hof-records.md`（無盡模式＋殿堂極限紀錄） | 分支 `feat/adr-003-p05-fix-and-endless-spec` | ⏳ 待審（完整 QA） | `CONFIG_HASH dcaeb237`；L1/L2 `352/352`/L4 `6/10` ✅ |
 | **Spire M8+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
 
 > **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。
-> **平衡鎖定**：`CONFIG_HASH f3d21829`（PR #170 `3c30e005` + PR #171 `C4` 非 Boss 節奏調校；`architect` A0 `N=200` `47.0%` / `spread 15.81%` / `maxNBoss 16.98%` / `avgKills 551`；六流派 A0 均 `52.5%` / A5 均 `32.5%`）。
+> **平衡鎖定**：`CONFIG_HASH dcaeb237`（PR #171 `f3d21829` + `S2R-P05` 文案與防刷修復；數值曲線沿用 `C4`）。
 
 ---
 
