@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENEMY_META, MAPS } from '../../src/core/data';
+import { ENEMY_META } from '../../src/core/data';
 import { axialToUnitPixel, hexKey } from '../../src/core/hex';
 import {
   assertInvariants,
@@ -63,21 +63,6 @@ describe('M3.16: Pure-Wave Campaign, Reworked PHASER Blinker & 6 New Enemy Arche
       expect(ENEMY_META[arch]).toBeDefined();
     }
 
-    for (const map of MAPS) {
-      for (const w of map.waves) {
-        if (w.isElite || w.isBoss) {
-          expect(w.groups.length).toBeLessThanOrEqual(2);
-        } else {
-          expect(w.groups.length).toBe(1);
-        }
-      }
-    }
-
-    // Stage 7 (30W) has steeper HP than Stage 1 (15W) on W1, and Act III scales sharply above Act I
-    const s1 = MAPS.find((m) => m.stageNumber === 1)!;
-    const s7 = MAPS.find((m) => m.stageNumber === 7)!;
-    expect(s7.waves[0]!.groups[0]!.hpPerUnit).toBeGreaterThan(s1.waves[0]!.groups[0]!.hpPerUnit);
-    expect(s7.waves[29]!.groups[0]!.hpPerUnit).toBeGreaterThan(s7.waves[9]!.groups[0]!.hpPerUnit * 10);
   });
 
   it('reworks PHASER into a maze-following Blinker that blinks 2 hexes along state.path and is paused by freeze', () => {

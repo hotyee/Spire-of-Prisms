@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { GEM_COLORS, LORD_IDS, MAPS, MAPS_BY_ID } from '../core/data';
+import { GEM_COLORS, LORD_IDS } from '../core/data';
 import {
   computeRunStardustReward,
   computeStageStars,
@@ -349,11 +349,8 @@ export function loadMetaProgression(platform: PlatformAdapter): MetaLoadResult {
         selectedLordId: parsed.selectedLordId,
         ...(parsed.selectedSchoolId ? { selectedSchoolId: parsed.selectedSchoolId } : {}),
         selectedAscension,
-        unlockedStageIndex: Math.max(1, Math.min(MAPS.length, parsed.unlockedStageIndex ?? 1)),
-        selectedMapId:
-          parsed.selectedMapId && MAPS_BY_ID[parsed.selectedMapId]
-            ? parsed.selectedMapId
-            : (MAPS[0]?.id ?? 'map_1_vein'),
+        unlockedStageIndex: Math.max(1, Math.floor(parsed.unlockedStageIndex ?? 1)),
+        selectedMapId: parsed.selectedMapId || 'spire_act_1',
         stageRecords: (parsed.stageRecords as Record<string, StageRecord> | undefined) ?? {},
       },
       corrupted: false,
@@ -368,7 +365,7 @@ export function saveMetaProgression(platform: PlatformAdapter, meta: MetaProgres
   const maxAsc = Math.max(0, Math.min(10, Math.floor(meta.maxUnlockedAscension)));
   const cleanRecords: Record<string, StageRecord> = {};
   for (const [id, rec] of Object.entries(meta.stageRecords ?? {})) {
-    if (!MAPS_BY_ID[id]) continue;
+    if (!id) continue;
     cleanRecords[id] = {
       stars: Math.max(0, Math.min(3, Math.floor(rec.stars))) as 0 | 1 | 2 | 3,
       highestEndlessWave: nonNegInt(rec.highestEndlessWave),
@@ -385,11 +382,8 @@ export function saveMetaProgression(platform: PlatformAdapter, meta: MetaProgres
     selectedLordId: LORD_IDS.includes(meta.selectedLordId) ? meta.selectedLordId : 'architect',
     ...(meta.selectedSchoolId ? { selectedSchoolId: meta.selectedSchoolId } : {}),
     selectedAscension: Math.max(0, Math.min(maxAsc, Math.floor(meta.selectedAscension))),
-    unlockedStageIndex: Math.max(1, Math.min(MAPS.length, Math.floor(meta.unlockedStageIndex ?? 1))),
-    selectedMapId:
-      meta.selectedMapId && MAPS_BY_ID[meta.selectedMapId]
-        ? meta.selectedMapId
-        : (MAPS[0]?.id ?? 'map_1_vein'),
+    unlockedStageIndex: Math.max(1, Math.floor(meta.unlockedStageIndex ?? 1)),
+    selectedMapId: meta.selectedMapId || 'spire_act_1',
     stageRecords: cleanRecords,
   };
   return platform.writeSave(SAVE_SLOT_META_PROGRESSION, JSON.stringify(normalized));
@@ -423,7 +417,7 @@ export function applyCompletedRunToMeta(
     meta.stageRecords = records;
 
     const prevUnlocked = meta.unlockedStageIndex ?? 1;
-    const nextStage = Math.min(MAPS.length, state.map.stageNumber + 1);
+    const nextStage = Math.max(1, state.map.stageNumber);
     if (nextStage > prevUnlocked) {
       meta.unlockedStageIndex = nextStage;
       newlyUnlockedStage = nextStage;

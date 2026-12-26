@@ -1,4 +1,4 @@
-import { ECONOMY, MAPS_BY_ID, RELICS, RULE_CORES } from '../core/data';
+import { ECONOMY, RELICS, RULE_CORES } from '../core/data';
 import {
   getBetweenMapRestHealAmount,
   getSpire2ShopHealAmount,
@@ -201,29 +201,7 @@ export function renderRunModal(deps: RunModalDeps): void {
         </div>
       `;
 
-    const mapChoiceSection =
-      d.nextMapOptions.length === 0
-        ? ''
-        : `
-          <div class="draft-section">
-            <h3 class="ui-btn-inline">${ASTROLABE_ICONS.mapFlat}<span>路線</span>${d.pickedNextMapId ? ASTROLABE_ICONS.check : ''}</h3>
-            <div class="draft-grid">
-              ${d.nextMapOptions
-                .map((mapId) => {
-                  const m = MAPS_BY_ID[mapId]!;
-                  const picked = d.pickedNextMapId === mapId;
-                  const modTag = m.modifier ? m.modifier.tag : '標準';
-                  return `
-                    <button class="draft-opt draft-opt-compact ${picked ? 'picked' : ''}" data-pick-map="${mapId}" ${d.pickedNextMapId ? 'disabled' : ''} title="${escAttr(`${m.name}｜${m.subtitle}`)}">
-                      <strong class="ui-btn-inline" style="color:#38bdf8">${ASTROLABE_ICONS.mapFlat}<span>${m.name}</span></strong>
-                      <span class="ui-badge">${m.cols}×${m.rows} · ${modTag}</span>
-                    </button>
-                  `;
-                })
-                .join('')}
-            </div>
-          </div>
-        `;
+    const mapChoiceSection = '';
 
     const rerollRow =
       d.rerollsLeft > 0 && (!d.pickedRuleCore || !d.pickedRelic)

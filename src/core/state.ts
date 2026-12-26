@@ -1,4 +1,4 @@
-import { AWAKENINGS_BY_ID, ECONOMY, GEM_SPECS, getMapsForStage, LORDS_BY_ID, MAPS, MAPS_BY_ID } from './data';
+import { AWAKENINGS_BY_ID, ECONOMY, GEM_SPECS, LORDS_BY_ID } from './data';
 import {
   axialToOffset,
   findFullPath,
@@ -544,14 +544,39 @@ export function getTowerAttackSpeed(tower: Tower, state?: GameState): number {
   return spd * (1 + hasteBonus) * jammerPenalty;
 }
 
+const DEFAULT_BLANK_MAP: MapDef = {
+  id: 'spire_fallback_map',
+  index: 0,
+  stageNumber: 1,
+  name: '空白星盤',
+  subtitle: 'Spire Fallback Map',
+  cols: 13,
+  rows: 13,
+  start: offsetToAxial(1, 6),
+  checkpoints: [],
+  goal: offsetToAxial(11, 6),
+  rocks: [],
+  voidHexes: [],
+  chasms: [],
+  mines: [],
+  ancientPrisms: [],
+  plateaus: [],
+  terrain: {},
+  warpPair: null,
+  waves: Array.from({ length: 10 }, (_, idx) => ({
+    waveNumber: idx + 1,
+    title: `W${idx + 1}`,
+    summaryTag: '試煉',
+    clearGold: 15,
+    groups: [{ archetype: 'GRUNT' as const, count: 6, hpPerUnit: 80, delay: 0, interval: 0.6 }],
+  })),
+};
+
 export function buildTilesForMap(
   mapOrStageIndex: MapDef | number,
   includeLandmarks = true,
 ): Record<string, TileKind> {
-  const map =
-    typeof mapOrStageIndex === 'number'
-      ? (getMapsForStage(mapOrStageIndex)[0] ?? MAPS[0]!)
-      : mapOrStageIndex;
+  const map = typeof mapOrStageIndex === 'number' ? DEFAULT_BLANK_MAP : mapOrStageIndex;
   const tiles: Record<string, TileKind> = {};
   for (let row = 0; row < map.rows; row++) {
     for (let col = 0; col < map.cols; col++) {
@@ -585,10 +610,7 @@ export function buildTilesForMap(
 }
 
 export function buildElevationForMap(mapOrStageIndex: MapDef | number): Record<string, number> {
-  const map =
-    typeof mapOrStageIndex === 'number'
-      ? (getMapsForStage(mapOrStageIndex)[0] ?? MAPS[0]!)
-      : mapOrStageIndex;
+  const map = typeof mapOrStageIndex === 'number' ? DEFAULT_BLANK_MAP : mapOrStageIndex;
   const elevation: Record<string, number> = {};
   for (const pl of map.plateaus ?? []) {
     elevation[hexKey(pl)] = 1;
@@ -601,10 +623,7 @@ export function buildTerrainForMap(
   includeTerrain = true,
 ): Record<string, TerrainKind> {
   if (!includeTerrain) return {};
-  const map =
-    typeof mapOrStageIndex === 'number'
-      ? (getMapsForStage(mapOrStageIndex)[0] ?? MAPS[0]!)
-      : mapOrStageIndex;
+  const map = typeof mapOrStageIndex === 'number' ? DEFAULT_BLANK_MAP : mapOrStageIndex;
   return { ...(map.terrain ?? {}) };
 }
 
@@ -678,7 +697,7 @@ export function recomputePath(state: GameState): void {
 export function createRunState(seed = 20261208, rawRunConfig?: RunConfigInput): GameState {
   const runConfig = normalizeRunConfig(rawRunConfig);
   const lord = LORDS_BY_ID[runConfig.lordId];
-  const map = MAPS_BY_ID[runConfig.mapId] ?? getMapsForStage(0)[0] ?? MAPS[0]!;
+  const map = DEFAULT_BLANK_MAP;
   const hasLeylines = runConfig.unlockedFeatures.includes('ancient_leylines');
   const tiles = buildTilesForMap(map, hasLeylines);
   const terrain = buildTerrainForMap(map, hasLeylines);

@@ -34,7 +34,7 @@ describe('Core Gameplay Rules (Migrated Track A Baseline)', () => {
     expect(s.phase).toBe('PLACE_5');
     expect(s.drawsRemainingThisWave).toBe(2);
     expect(s.hp).toBe(20);
-    expect(s.path.length).toBeGreaterThanOrEqual(12);
+    expect(s.path.length).toBeGreaterThanOrEqual(10);
     assertInvariants(s);
   });
 
@@ -110,7 +110,7 @@ describe('Core Gameplay Rules (Migrated Track A Baseline)', () => {
     }
     expect(s.phase).toBe('PLACE_5');
     expect(s.wave).toBe(2);
-    expect(s.totalKills).toBe(14);
+    expect(s.totalKills).toBe(6);
     expect(s.totalLeaks).toBe(0);
     expect(Number.isNaN(s.hp)).toBe(false);
     expect(Number.isNaN(s.gold)).toBe(false);
@@ -165,7 +165,8 @@ describe('Core Gameplay Rules (Migrated Track A Baseline)', () => {
     }
     confirmBuildTower(s, 0);
     const wallHex = allHexes.find((h) => s.tiles[hexKey(h)] === 'wall')!;
-    const rockHex = s.map.rocks[0]!;
+    const rockHex = allHexes.find((h) => s.tiles[hexKey(h)] === 'empty')!;
+    s.tiles[hexKey(rockHex)] = 'rock';
 
     expect(demolishWall(s, rockHex)).toBe(false);
 
@@ -248,8 +249,9 @@ describe('Core Gameplay Rules (Migrated Track A Baseline)', () => {
 
   it('PHASER (M3.16 Blinker) follows the player maze path and blinks 2 hexes forward periodically', () => {
     const s = createRunState(101);
-    const phaserPath = buildPhaserPath(s.map.start, s.map.checkpoints, s.map.goal);
-    const cpKey = hexKey(s.map.checkpoints[0]!);
+    const cp = s.path[Math.floor(s.path.length / 2)]!;
+    const phaserPath = buildPhaserPath(s.map.start, [cp], s.map.goal);
+    const cpKey = hexKey(cp);
     expect(phaserPath.some((h) => hexKey(h) === cpKey)).toBe(true);
 
     s.phase = 'COMBAT';

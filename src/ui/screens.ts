@@ -1,4 +1,4 @@
-import { GEM_SPECS, LORDS, LORDS_BY_ID, MAPS, RELICS } from '../core/data';
+import { GEM_SPECS, LORDS, LORDS_BY_ID, RELICS } from '../core/data';
 import {
   computeStageStars,
   type MetaProgression,
@@ -497,16 +497,10 @@ export function renderSummaryModal(
   const won = state.phase === 'VICTORY';
   const isEndlessDefeat = Boolean(state.endlessMode && state.phase === 'DEFEAT');
   const earnedStars = campaignSummary?.earnedStars ?? (won ? computeStageStars(state.hp, state.maxHp) : 0);
-  const newlyUnlockedMap =
-    campaignSummary?.newlyUnlockedStage != null
-      ? MAPS.find((m) => m.stageNumber === campaignSummary.newlyUnlockedStage) ?? null
-      : null;
-
   const victoryStarsHtml = won
     ? `
       <div id="victory-stars-box" class="summary-stars-box" title="血量 ≥ 50% 獲 ★★，滿血獲 ★★★">
         <span class="summary-stars">${formatStars(earnedStars)}</span>
-        ${newlyUnlockedMap ? `<span class="ui-badge" style="color:#38bdf8">Stage ${newlyUnlockedMap.stageNumber}</span>` : ''}
       </div>
     `
     : '';

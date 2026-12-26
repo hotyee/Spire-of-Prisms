@@ -127,8 +127,10 @@ describe('M3.22: Relic Synergy Expansion (RL-21 .. RL-28)', () => {
   });
 
   it('RL-23 制高星象儀 grants +25% dmg, +1 range, and JAMMER immunity on plateaus', () => {
-    const s = createRunState(202623, { mapId: 'stage_9_star_plateaus' });
-    const plateauCoord = s.map.plateaus![0]!;
+    const s = createRunState(202623);
+    const plateauCoord = s.path[4]!;
+    s.tiles[hexKey(plateauCoord)] = 'plateau';
+    s.elevation[hexKey(plateauCoord)] = 1;
     const tower = addTower(s, plateauCoord, 'purple', 3);
 
     // Spawn a JAMMER right next to the plateau tower

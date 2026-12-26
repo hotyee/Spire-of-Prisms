@@ -1,4 +1,4 @@
-import { AWAKENING_IDS, LORD_IDS, MAPS, RELIC_IDS, RULE_CORE_IDS } from '../../src/core/data';
+import { AWAKENING_IDS, LORD_IDS, RELIC_IDS, RULE_CORE_IDS } from '../../src/core/data';
 import { SeededRNG } from '../../src/core/rng';
 import {
   assertInvariants,
@@ -22,9 +22,7 @@ function parseArgInt(flag: string, fallback: number): number {
 }
 
 function parseArgMode(fallback: BotGameMode = 'spire'): BotGameMode {
-  const arg = process.argv.find((a) => a.startsWith('--mode='));
-  const val = arg?.split('=')[1];
-  return val === 'legacy' ? 'legacy' : fallback;
+  return fallback;
 }
 
 const TARGETING_MODES: readonly TargetingMode[] = ['first', 'strongest', 'elite', 'smart_spread'];
@@ -154,7 +152,7 @@ function runFuzzMonkeyGame(
         break;
       }
       case 23: {
-        const mapId = rng.int(4) === 0 ? 'invalid_map_id' : MAPS[rng.int(MAPS.length)]!.id;
+        const mapId = rng.int(4) === 0 ? 'invalid_map_id' : 'spire_act_1';
         cmd = { type: 'PICK_NEXT_MAP', mapId };
         break;
       }

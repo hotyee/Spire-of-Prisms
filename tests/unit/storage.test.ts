@@ -165,7 +165,9 @@ describe('M1 Platform Storage: Auto-Save, Corrupt Self-Healing, Settings & Run S
       totalSockets: 2,
     });
 
-    const s2 = createRunState(202, { mapId: 'map_2_canyon' });
+    const s2 = createRunState(202, { mapId: 'spire_act_2' });
+    s2.mapIndex = 1;
+    s2.map = { ...s2.map, stageNumber: 2 };
     s2.wave = 10;
     s2.phase = 'VICTORY';
     s2.totalKills = 120;
