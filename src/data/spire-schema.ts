@@ -101,6 +101,28 @@ export const SpireEndlessConfigSchema = z.object({
   clearGoldBossBonus: z.number().int().nonnegative(),
 });
 
+export const SpireContractRiskSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  label: z.string().min(1),
+  eligibleKinds: z.array(z.enum(['combat', 'elite'])).min(1),
+  speedMult: z.number().positive(),
+  hpMult: z.number().positive(),
+  armorBonus: z.number().int().nonnegative(),
+  extraAffix: z.boolean(),
+});
+
+export const SpireContractRewardSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  bonusGold: z.number().int().nonnegative(),
+  bonusRerolls: z.number().int().nonnegative(),
+  bonusSlate: z.number().int().nonnegative(),
+  upgradeLowestTower: z.boolean(),
+  healHp: z.number().int().nonnegative(),
+  fallbackGold: z.number().int().nonnegative(),
+});
+
 export const SpireDataSchema = z.object({
   expansionShapes: z.array(SpireExpansionShapeSchema).length(9),
   runicSlates: z.record(z.string(), RunicSlateMetaSchema),
@@ -114,6 +136,8 @@ export const SpireDataSchema = z.object({
   spire2Economy: Spire2EconomySchema,
   ascensionTuning: SpireAscensionTuningSchema,
   endless: SpireEndlessConfigSchema,
+  contractRisks: z.array(SpireContractRiskSchema).min(1),
+  contractRewards: z.array(SpireContractRewardSchema).min(1),
 });
 
 export type SpireExpansionShapeData = z.infer<typeof SpireExpansionShapeSchema>;
@@ -124,6 +148,8 @@ export type SpireWaveScalingData = z.infer<typeof SpireWaveScalingSchema>;
 export type Spire2EconomyData = z.infer<typeof Spire2EconomySchema>;
 export type SpireAscensionTuningData = z.infer<typeof SpireAscensionTuningSchema>;
 export type SpireEndlessConfigData = z.infer<typeof SpireEndlessConfigSchema>;
+export type SpireContractRiskData = z.infer<typeof SpireContractRiskSchema>;
+export type SpireContractRewardData = z.infer<typeof SpireContractRewardSchema>;
 
 export interface ValidatedSpireData {
   expansionShapes: SpireExpansionShapeData[];
@@ -134,6 +160,8 @@ export interface ValidatedSpireData {
   spire2Economy: Spire2EconomyData;
   ascensionTuning: SpireAscensionTuningData;
   endless: SpireEndlessConfigData;
+  contractRisks: SpireContractRiskData[];
+  contractRewards: SpireContractRewardData[];
 }
 
 const parsed = SpireDataSchema.parse(rawSpireData);
@@ -150,4 +178,6 @@ export const SPIRE_DATA: ValidatedSpireData = {
   spire2Economy: parsed.spire2Economy,
   ascensionTuning: parsed.ascensionTuning,
   endless: parsed.endless,
+  contractRisks: parsed.contractRisks,
+  contractRewards: parsed.contractRewards,
 };

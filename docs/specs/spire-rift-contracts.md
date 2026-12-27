@@ -47,7 +47,7 @@ PR #154 退役 `shrine`／`event`／`campfire` 後，現行 7 層 DAG 僅剩 `co
 | :--- | :--- | :--- | :--- |
 | `rush_risk` | 急行 | `combat` / `elite` | 怪速 `+15%`（`speedMult: 1.15`） |
 | `horde_risk` | 潮汐 | `combat` / `elite` | 怪血 `+18%`（`hpMult: 1.18`） |
-| `affix_risk` | 試煉 | `combat` / `elite` | 額外 `+1` 詞綴（上限 3） |
+| `affix_risk` | 試煉 | `combat` | 額外 `+1` 詞綴（上限 2–3，保留菁英 2 詞綴設計） |
 | `bounty_risk` | 重甲懸賞 | `elite` | 怪血 `+12%`、`+8` 護甲（`armorBonus: 8`） |
 
 **隨機破格回報池 `contractRewards`**：

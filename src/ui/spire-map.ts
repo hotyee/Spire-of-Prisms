@@ -190,17 +190,26 @@ export function renderSpireMapOverlay(
       for (const af of affixes) {
         chips.push(`<span class="rift-chip rift-chip-affix">${escAttr(af.label)}</span>`);
       }
-      const ctaLabel = n.kind === 'shop' ? '進入黑市' : n.kind === 'boss' ? '討伐首領' : '接受契約';
+      const contract = n.contract;
+      const ctaLabel = n.kind === 'shop' ? '進入黑市' : n.kind === 'boss' ? '討伐首領' : contract ? '賭注開戰' : '接受契約';
       const tooltipParts = [
         `F${n.floor + 1} · ${NODE_KIND_SHORT[n.kind]}`,
         n.legionName ?? '',
         patternMeta?.label ?? '',
         affixes.map((a) => a.label).join(' · '),
+        contract ? `契約：${contract.riskName}（${contract.riskLabel}）→ 額外 ${contract.rewardLabel}` : '',
         n.rewardLabel ?? '',
       ].filter(Boolean);
+      const contractHtml = contract
+        ? `
+          <div class="rift-contract-box">
+            <span class="rift-contract-risk">⚠ ${escAttr(contract.riskName)}：${escAttr(contract.riskLabel)}</span>
+            <span class="rift-contract-reward">✦ +${escAttr(contract.rewardLabel)}</span>
+          </div>`
+        : '';
       return `
         <button
-          class="rift-card rift-card-${n.kind}"
+          class="rift-card rift-card-${n.kind}${contract ? ' rift-card-contracted' : ''}"
           data-spire-node="${n.id}"
           title="${escAttr(tooltipParts.join(' ｜ '))}"
           aria-label="${escAttr(tooltipParts.join(' '))}"
@@ -214,6 +223,7 @@ export function renderSpireMapOverlay(
           </div>
           <div class="rift-card-title">${escAttr(title)}</div>
           ${chips.length > 0 ? `<div class="rift-card-chips">${chips.join('')}</div>` : `<div class="rift-card-chips rift-card-chips-empty"><span class="rift-chip rift-chip-calm">${n.kind === 'shop' ? '休整採購' : '標準軍團'}</span></div>`}
+          ${contractHtml}
           ${n.rewardLabel ? `<div class="rift-card-reward">${escAttr(n.rewardLabel)}</div>` : ''}
           <div class="rift-card-cta">${ctaLabel}</div>
         </button>

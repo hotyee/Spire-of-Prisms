@@ -282,5 +282,99 @@
     "clearGoldBase": 45,
     "clearGoldPerFloor": 10,
     "clearGoldBossBonus": 40
-  }
+  },
+  "contractRisks": [
+    {
+      "id": "rush_risk",
+      "name": "急行",
+      "label": "怪速 +15%",
+      "eligibleKinds": ["combat", "elite"],
+      "speedMult": 1.15,
+      "hpMult": 1,
+      "armorBonus": 0,
+      "extraAffix": false
+    },
+    {
+      "id": "horde_risk",
+      "name": "潮汐",
+      "label": "怪血 +18%",
+      "eligibleKinds": ["combat", "elite"],
+      "speedMult": 1,
+      "hpMult": 1.18,
+      "armorBonus": 0,
+      "extraAffix": false
+    },
+    {
+      "id": "affix_risk",
+      "name": "試煉",
+      "label": "+1 詞綴",
+      "eligibleKinds": ["combat"],
+      "speedMult": 1,
+      "hpMult": 1,
+      "armorBonus": 0,
+      "extraAffix": true
+    },
+    {
+      "id": "bounty_risk",
+      "name": "重甲懸賞",
+      "label": "怪血 +12% · +8 護甲",
+      "eligibleKinds": ["elite"],
+      "speedMult": 1,
+      "hpMult": 1.12,
+      "armorBonus": 8,
+      "extraAffix": false
+    }
+  ],
+  "contractRewards": [
+    {
+      "id": "bonus_gold",
+      "label": "+35G",
+      "bonusGold": 35,
+      "bonusRerolls": 0,
+      "bonusSlate": 0,
+      "upgradeLowestTower": false,
+      "healHp": 0,
+      "fallbackGold": 0
+    },
+    {
+      "id": "bonus_reroll",
+      "label": "+1 免費重骰",
+      "bonusGold": 0,
+      "bonusRerolls": 1,
+      "bonusSlate": 0,
+      "upgradeLowestTower": false,
+      "healHp": 0,
+      "fallbackGold": 0
+    },
+    {
+      "id": "bonus_slate",
+      "label": "+1 空間石板",
+      "bonusGold": 0,
+      "bonusRerolls": 0,
+      "bonusSlate": 1,
+      "upgradeLowestTower": false,
+      "healHp": 0,
+      "fallbackGold": 0
+    },
+    {
+      "id": "bonus_upgrade",
+      "label": "低階塔升階",
+      "bonusGold": 0,
+      "bonusRerolls": 0,
+      "bonusSlate": 0,
+      "upgradeLowestTower": true,
+      "healHp": 0,
+      "fallbackGold": 30
+    },
+    {
+      "id": "bonus_heal",
+      "label": "+2 修復",
+      "bonusGold": 0,
+      "bonusRerolls": 0,
+      "bonusSlate": 0,
+      "upgradeLowestTower": false,
+      "healHp": 2,
+      "fallbackGold": 25
+    }
+  ]
 }

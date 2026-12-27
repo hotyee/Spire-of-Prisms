@@ -58,12 +58,12 @@
 | **Spire 2.0 無盡入口＋殿堂極限紀錄（PR-A2）**（插單） | 啟用結算頁 `btn-enter-endless`；`storage.ts` 擴充向後相容 `endlessFloorCleared`/`maxPathLen`/`totalDamage`/`leaks` 與 `computeHallOfFameRecords`、支援無盡取代同局勝利紀錄；殿堂新增極限紀錄徽章列與 `♾ +X` 晶片 | PR #174 `de7158e` | ✅ 完成 | `CONFIG_HASH 4485b064`；CI 全綠已合併（visual 49/49） |
 | **選項 B・弱勢流派破格成型強化（`prism_lens`/`volt_conductor`/`tinker`）**（插單） | 不削弱強勢流派（`ADR-003`）：`prism_lens` 折射 `+0.30→+0.45`（`L01` `0.40→0.65`）、跳數 `4→5`（`L02` `6→7`）、同敵命中 `3→4`（`L02` `5→6`）、`L03` 終點脈衝 `0.45→0.65`；`volt_conductor` 導雷 `+0.15→+0.28`（`V01` `0.35→0.50`）、跳數 `3→4`（`V02` `5→6`）；`tinker` `T01` `+8%→+11%`、`T04` `+12%→+18%`、跨章 `+2` 免費重骰 | PR #175 `385b32a`（Spec `spire-school-power-fantasy-b.md`） | ✅ 完成 | `CONFIG_HASH 811e6e64`；獨立 QA `APPROVE`；CI 全綠已合併（A0 `50.0%` / 矩陣 `54.2%`/`35.0%`） |
 | **PR #175 獨立 QA P2 全數收尾**（插單） | P2-1 `SCHOOL_UI` 徽章改由核心常數推導；P2-2 更新 `applyTinkerActBonus` JSDoc；P2-3 `S2R-L03` 升級為 `isTrueDamage: true`＋「真傷脈衝」與測試；P2-4 改用 `!hexEquals`；P2-5 移除 CI 600 行舊警告 | PR #176 `0d2b404` | ✅ 完成 | `CONFIG_HASH bf656269`；5/5 CI 全綠已合併（含 `visual`） |
-| **裂隙契約卡＋7 格本章進度條（方案 A・PR-A）**（插單） | 純 UI 去圖化：移除多層 SVG 星座連線圖，改為半透明浮於星盤之上的 2–3 張裂隙契約卡＋頂部橫向 7 格本章進度條（預告 Boss）；保留 `#btn-spire-peek-board` 與 `[data-spire-node]` | 分支 `feat/spire-rift-contracts-ui`（Spec `spire-rift-contracts.md`） | ⏳ 實作中（輕量 QA） | 零核心／資料變動（`CONFIG_HASH bf656269`） |
-| **裂隙契約賭注・隨機破格回報（方案 A・PR-B）**（插單） | `nextIds` 全層連通（F4/F6 必有黑市）；`spire.json` 新增 `contractRisks` 與 `contractRewards` 決定性隨機配對（事前預告）、通關兌現額外回報與契約徽章 UI | Spec `spire-rift-contracts.md`（PR-A 之後） | ⬜ 待啟動（完整 QA） | — |
+| **裂隙契約卡＋7 格本章進度條（方案 A・PR-A）**（插單） | 純 UI 去圖化：移除多層 SVG 星座連線圖，改為半透明浮於星盤之上的 2–3 張裂隙契約卡＋頂部橫向 7 格本章進度條（預告 Boss）；保留 `#btn-spire-peek-board` 與 `[data-spire-node]` | PR #177 `680eaf5`（Spec `spire-rift-contracts.md`） | ✅ 完成 | `CONFIG_HASH bf656269`；CI 全綠已合併（`visual` 零衝突） |
+| **裂隙契約賭注・隨機破格回報（方案 A・PR-B）**（插單） | 非 Boss 層固定 3 張並全層連通 `nextIds`（F4/F6 必有黑市）；`spire.json` 新增 `contractRisks` 與 `contractRewards` 決定性隨機配對（事前預告）、通關兌現額外回報與契約徽章 UI | 分支 `feat/spire-rift-contracts-core`（Spec `spire-rift-contracts.md`） | ⏳ 待審（完整 QA） | `CONFIG_HASH ae6e8c0e`；L1/L2 `365/365`/L4 `5/10` ✅ |
 | **Spire M8+（草案，待人類確認）** | 發行準備 | 多語系、Steam／Electron 整合、Web Demo 裁切、實機盲測（沿用舊 M4/M5 構想） | ⬜ 待確認 | — |
 
 > **插單規則**：里程碑中途插入的功能以 `Mx.y` 列登記，必須附 `docs/specs/_template-insert.md` 格式的 Spec（AGENTS.md §3.5）。
-> **平衡鎖定**：`CONFIG_HASH bf656269`（PR #175 選項 B＋`S2R-L03` 真傷脈衝對齊；主線 1–21 層與強勢流派數值沿用 `C4`／`PR #173`）。
+> **平衡鎖定**：`CONFIG_HASH ae6e8c0e`（PR-B 新增 `contractRisks`/`contractRewards` 池；主線 1–21 層與 6 學派數值沿用 `C4`／`PR #175`–`#176`）。
 
 ---
 
