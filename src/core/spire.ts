@@ -619,7 +619,7 @@ export function generateSpireActGraph(
     const curFloorLegionNames = new Set<string>();
     const floorLegions = availableLegions.filter((l) => l.minAct < act || l.minFloor <= f);
     const floorEliteLegions = floorLegions.filter((l) => l.isElitePool);
-    const colCount = f === floorsPerAct - 1 ? 1 : f === 0 || f === floorsPerAct - 2 ? 3 : 3 + (rng.next() < 0.45 ? 1 : 0);
+    const colCount = f === floorsPerAct - 1 ? 1 : 3;
     const rowNodes: SpireNode[] = [];
     for (let c = 0; c < colCount; c++) {
       const kind = pickNodeKind(f, c);
@@ -725,35 +725,115 @@ export function generateSpireActGraph(
       }
       rowNodes.push(node);
     }
+
+    // Attach decoupled (risk, seeded-random reward) contracts on F2..F6 (keep F1 clean and F7 Boss untouched)
+    if (f > 0 && f < floorsPerAct - 1) {
+      const hasShop = rowNodes.some((n) => n.kind === 'shop');
+      const eligibleNodes = rowNodes.filter((n) => n.kind === 'combat' || n.kind === 'elite');
+      // On shop floors attach at most 1 contract; otherwise attach up to 2 (preferring elite first, leaving 1 calm combat)
+      const contractSlots = hasShop ? 1 : Math.min(2, Math.max(0, eligibleNodes.length - 1));
+      const prioritized = [...eligibleNodes].sort((a, b) => {
+        if (a.kind !== b.kind) return a.kind === 'elite' ? -1 : 1;
+        return 0;
+      });
+      // Shuffle ties deterministically for combat slots
+      const targetNodes = hasShop
+        ? [eligibleNodes[Math.floor(rng.next() * eligibleNodes.length)]!].filter(Boolean)
+        : (() => {
+            const eliteNodes = prioritized.filter((n) => n.kind === 'elite');
+            const combatNodes = prioritized.filter((n) => n.kind === 'combat');
+            const picked: SpireNode[] = [];
+            for (const en of eliteNodes) {
+              if (picked.length < contractSlots) picked.push(en);
+            }
+            if (picked.length < contractSlots && combatNodes.length > 0) {
+              const startIdx = Math.floor(rng.next() * combatNodes.length);
+              for (let k = 0; k < combatNodes.length && picked.length < contractSlots; k++) {
+                picked.push(combatNodes[(startIdx + k) % combatNodes.length]!);
+              }
+            }
+            return picked;
+          })();
+
+      const usedRiskIds = new Set<string>();
+      const usedRewardIds = new Set<string>();
+      const fullAffixPool: SpireAffixId[] = [...baseAffixPool, ...behaviorAffixPool];
+      for (const target of targetNodes) {
+        const riskPool = SPIRE_DATA.contractRisks.filter(
+          (r) =>
+            r.eligibleKinds.includes(target.kind as 'combat' | 'elite') &&
+            !usedRiskIds.has(r.id),
+        );
+        const rewardPool = SPIRE_DATA.contractRewards.filter((rw) => !usedRewardIds.has(rw.id));
+        if (riskPool.length === 0 || rewardPool.length === 0) break;
+        const risk = riskPool[Math.floor(rng.next() * riskPool.length)]!;
+        const reward = rewardPool[Math.floor(rng.next() * rewardPool.length)]!;
+        usedRiskIds.add(risk.id);
+        usedRewardIds.add(reward.id);
+
+        if (risk.extraAffix) {
+          const curAffixes = target.affixes ? [...target.affixes] : [];
+          if (curAffixes.length < 3) {
+            const affixCandidates = (act === 1 && f < 3 && ascension < 5 ? baseAffixPool : fullAffixPool).filter(
+              (a) => !curAffixes.includes(a),
+            );
+            if (affixCandidates.length > 0) {
+              curAffixes.push(affixCandidates[Math.floor(rng.next() * affixCandidates.length)]!);
+              target.affixes = curAffixes;
+              target.waveDef = buildSpireWaveDef(
+                act,
+                f,
+                target.kind as 'combat' | 'elite',
+                target.enemyArchetypes ?? [],
+                curAffixes,
+                ascension,
+                target.pacingPattern ?? 'steady',
+                floorsPerAct,
+              );
+            }
+          }
+        }
+
+        if (target.waveDef && risk.hpMult !== 1) {
+          target.waveDef = {
+            ...target.waveDef,
+            groups: target.waveDef.groups.map((g) => ({
+              ...g,
+              hpPerUnit: Math.max(1, Math.round(g.hpPerUnit * risk.hpMult)),
+            })),
+          };
+        }
+
+        target.contract = {
+          riskId: risk.id,
+          riskName: risk.name,
+          riskLabel: risk.label,
+          speedMult: risk.speedMult,
+          hpMult: risk.hpMult,
+          armorBonus: risk.armorBonus,
+          extraAffix: risk.extraAffix,
+          rewardId: reward.id,
+          rewardLabel: reward.label,
+          bonusGold: reward.bonusGold,
+          bonusRerolls: reward.bonusRerolls,
+          bonusSlate: reward.bonusSlate,
+          upgradeLowestTower: reward.upgradeLowestTower,
+          healHp: reward.healHp,
+          fallbackGold: reward.fallbackGold,
+        };
+      }
+    }
+
     floors.push(rowNodes);
     if (curFloorLegionNames.size > 0) prevFloorLegionNames = curFloorLegionNames;
   }
 
-  // Wire DAG edges cleanly between adjacent floors (no dead ends, no unreachable nodes)
+  // Full floor connectivity so players always choose freely among all Rift Contract Cards on the next floor
   for (let f = 0; f < floorsPerAct - 1; f++) {
     const cur = floors[f]!;
-    const nxt = floors[f + 1]!;
-    const incoming = new Array<number>(nxt.length).fill(0);
-
-    for (let i = 0; i < cur.length; i++) {
-      const mapped = Math.min(nxt.length - 1, Math.round((i / Math.max(1, cur.length - 1)) * (nxt.length - 1)));
-      const targets = new Set<number>([mapped]);
-      // Add a diagonal branch for routing variety
-      if (nxt.length > 1 && rng.next() < 0.65) {
-        const alt = mapped + (rng.next() < 0.5 ? -1 : 1);
-        if (alt >= 0 && alt < nxt.length) targets.add(alt);
-      }
-      for (const t of targets) {
-        cur[i]!.nextIds.push(nxt[t]!.id);
-        incoming[t]!++;
-      }
-    }
-    // Guarantee every next-floor node has at least 1 parent
-    for (let j = 0; j < nxt.length; j++) {
-      if (incoming[j] === 0) {
-        const parentIdx = Math.min(cur.length - 1, Math.round((j / Math.max(1, nxt.length - 1)) * (cur.length - 1)));
-        cur[parentIdx]!.nextIds.push(nxt[j]!.id);
-      }
+    const nxtIds = floors[f + 1]!.map((n) => n.id);
+    for (const node of cur) {
+      node.nextIds = [...nxtIds];
     }
   }
 
@@ -1205,6 +1285,36 @@ export function handleSpireWaveClear(
     return;
   }
 
+  // Grant Rift Contract bonus reward (once per cleared non-boss floor) before relic draft/map return
+  if (activeNode?.contract) {
+    const c = activeNode.contract;
+    if (c.bonusGold > 0) state.gold += c.bonusGold;
+    if (c.bonusRerolls > 0) state.freeRerollsLeftThisMap += c.bonusRerolls;
+    for (let i = 0; i < c.bonusSlate; i++) {
+      sp.terraformHand.push(createTerraformCard(state, 'slate'));
+    }
+    if (c.upgradeLowestTower) {
+      const eligible = state.towers.filter((t) => t.tier < 7);
+      if (eligible.length > 0) {
+        const minTier = Math.min(...eligible.map((t) => t.tier));
+        const lowest = eligible.filter((t) => t.tier === minTier);
+        const chosen = withRng(state, (r) => lowest[Math.floor(r.next() * lowest.length)]!);
+        chosen.tier = (chosen.tier + 1) as GemTier;
+      } else if (c.fallbackGold > 0) {
+        state.gold += c.fallbackGold;
+      }
+    }
+    if (c.healHp > 0) {
+      const missing = Math.max(0, state.maxHp - state.hp);
+      const healed = Math.min(c.healHp, missing);
+      if (healed > 0) {
+        state.hp += healed;
+      } else if (c.fallbackGold > 0) {
+        state.gold += c.fallbackGold;
+      }
+    }
+  }
+
   // Grant node-specific spatial slate cards before any relic draft
   if (activeNode?.rewardKind === 'slate' || activeNode?.rewardKind === 'checkpoint') {
     sp.terraformHand.push(createTerraformCard(state, 'slate'));
@@ -1235,13 +1345,22 @@ export function getSpireActiveAffixBonuses(state: GameState): {
   armorBonus: number;
   speedMult: number;
 } {
-  const affixes = state.spire?.activeAffixes;
-  if (!affixes || affixes.length === 0) return { armorBonus: 0, speedMult: 1 };
   let armorBonus = 0;
   let speedMult = 1;
-  for (const a of affixes) {
-    armorBonus += SPIRE_AFFIX_META[a].armorBonus;
-    speedMult *= SPIRE_AFFIX_META[a].speedMult;
+  const affixes = state.spire?.activeAffixes;
+  if (affixes && affixes.length > 0) {
+    for (const a of affixes) {
+      armorBonus += SPIRE_AFFIX_META[a].armorBonus;
+      speedMult *= SPIRE_AFFIX_META[a].speedMult;
+    }
+  }
+  if (!state.endlessMode && state.spire?.activeNodeId) {
+    const activeNode = state.spire.graph.find((n) => n.id === state.spire!.activeNodeId);
+    const c = activeNode?.contract;
+    if (c) {
+      armorBonus += c.armorBonus;
+      speedMult *= c.speedMult;
+    }
   }
   return { armorBonus, speedMult };
 }

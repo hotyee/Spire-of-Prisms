@@ -1,11 +1,11 @@
 # 專案現況快照（Current State Handoff）
 
 <!-- AUTO:BEGIN — 本區由 `npm run handoff` 自動產生，請勿手改 -->
-- **快照時間**：2026-12-26（目前分支 `feat/spire-rift-contracts-ui`）
-- **main 最新合併**：`0d2b404 fix(qa): resolve all 5 P2 follow-ups from PR #175 review (#176)`
-- **CONFIG_HASH**：`bf656269`
-- **L2 單元測試檔**：78 個（`tests/unit/*.test.ts`）
-- **最近合併 PR**：#176 qa、#175 schools、#174 ui,storage、#173 spire、#172 prism_weaver、#171 spire
+- **快照時間**：2026-12-27（目前分支 `feat/spire-rift-contracts-core`）
+- **main 最新合併**：`680eaf5 feat(ui): replace constellation DAG with Rift Contract Cards and Act progress bar (PR-A) (#177)`
+- **CONFIG_HASH**：`ae6e8c0e`
+- **L2 單元測試檔**：79 個（`tests/unit/*.test.ts`）
+- **最近合併 PR**：#177 ui、#176 qa、#175 schools、#174 ui,storage、#173 spire、#172 prism_weaver
 <!-- AUTO:END -->
 
 ## 目前狀態（人工撰寫）
@@ -24,18 +24,19 @@
 - **已合併 PR #160（`4f1819b`）**：戰報與迷宮圖一鍵匯出（結算／殿堂／局內設定），並更新受 Step 3A/3B 影響的 4 張核准 L5 黃金截圖基線（CI 5/5 全綠）。
 - **已合併 PR #162（`38d777e`）**：遺物擴充 PR-B・新增 12 件 Spire 2.0 遺物（總池 `42→54`、單局非 Boss 可用池 `25` 件，L1–L4 全綠；L3 `57%` / `maxRelic 77.45%` / L4 `7/10`）。
 - **已合併 PR #163（`6ce19af`）**：乘區統一 M1＋M3（B2＋B3 單一加算桶、`S2R-C11` 移入 `relicBonus`、`white_prism` `0.70×`、`prism_weaver` 光環 `+12%/+6%`）。
-- **已合併 PR #164–#176（`a588d1a`～`0d2b404`）**：§14.2 稽核修復、PR-Clean-1～3、取消 600 行軟上限、舊 `AW-*`／`RC-*`／`RL-*` 清理、P3.1＋P3.2、P0 紅／藍攻速對齊（`3c30e005`）、`C4` 非 Boss 節奏調校（`f3d21829`）、`ADR-003`＋`S2R-P05` 防刷＋選項 A Spec（`dcaeb237`）、**PR-A1** 無盡核心（`4485b064`）、**PR-A2** 無盡入口＋殿堂極限紀錄（`de7158e`）、**選項 B** 弱勢流派破格強化（`385b32a`，獨立 QA `APPROVE`），以及 **PR #175 P2 全 5 項收尾**（`0d2b404`，`bf656269`，5/5 CI 全綠）皆已合併至 `main`。
-- **本分支（方案 A・PR-A `feat/spire-rift-contracts-ui`，裂隙契約卡＋橫向 7 格本章進度條）**：
-  - Spec：[`docs/specs/spire-rift-contracts.md`](../specs/spire-rift-contracts.md)（已核准；PR-B 回報池改為決定性隨機配對）。
-  - `src/ui/spire-map.ts`：移除多層 SVG 星座連線圖，改為頂部 **橫向 7 格本章進度條（預告 Boss）**＋**裂隙契約卡（2–3 張，Boss 層為 1 張）**；保留 `#btn-spire-peek-board` 與 `[data-spire-node]` 選擇器相容既有 E2E。
-  - `src/style.css`：新增半透明模糊底層（保留星盤可見）、桌機 3 欄＋手機 390px 單欄響應式樣式與 FTUE `pick_node` 脈衝提示。
-  - 零 `src/core/` / `src/data/` / 存檔變動。
+- **已合併 PR #164–#177（`a588d1a`～`680eaf5`）**：§14.2 稽核修復、PR-Clean-1～3、取消 600 行軟上限、舊 `AW-*`／`RC-*`／`RL-*` 清理、P3.1＋P3.2、P0 紅／藍攻速對齊、C4 非 Boss 節奏、`ADR-003`＋`S2R-P05` 防刷、無盡模式（PR-A1/A2）、選項 B 弱勢流派強化（`385b32a`，獨立 QA `APPROVE`）、PR #175 P2 全 5 項收尾（`0d2b404`，`bf656269`），以及 **方案 A・PR-A** 裂隙契約卡＋7 格本章進度條（`680eaf5`，CI `visual` 全綠、黃金截圖零衝突）皆已合併至 `main`。
+- **本分支（方案 A・PR-B `feat/spire-rift-contracts-core`，裂隙契約賭注・決定性隨機破格回報）**：
+  - `src/data/spire.json`／`spire-schema.ts`：新增經 Zod 驗證的 `contractRisks`（`rush_risk`／`horde_risk`／`affix_risk`（限定 `combat`）／`bounty_risk`（限定 `elite`））與 `contractRewards`（`+35G`／`+1 免費重骰`／`+1 空間石板`／`低階塔升階`（無可升塔退 `+30G`）／`+2 修復`（滿血退 `+25G`））。
+  - `src/core/types.ts`／`spire.ts`：新增向後相容可選 `SpireNode.contract`；非 Boss 層固定 3 張並全層連通 `nextIds`（F1 保持乾淨、F4/F6 必含黑市、F7 Boss 不掛賭注、同層不重複 `riskId`/`rewardId`）；於 `getSpireActiveAffixBonuses` 套用 `speedMult`/`armorBonus`（無盡模式隔離）、重建 `extraAffix` `waveDef`、縮放 `hpPerUnit`，並於 `handleSpireWaveClear` 兌現額外回報。
+  - `src/ui/spire-map.ts`／`style.css`：卡片顯示契約風險紅標與破格獎勵金標。
+  - `tests/bots/heuristic-driver.ts`：高血量時給予契約卡評分加成。
+  - 新增 `tests/unit/spire-rift-contracts.test.ts`（5 項全過，涵蓋 Schema、確定性、F1/F4/F6、全層連通、無盡隔離、全獎勵＋回退與舊存檔往返）。
 
 ## 下一步唯一行動（Next Single Action）
-- **審閱並合併方案 A・PR-A（輕量 QA，純 UI／CSS）**，留意 CI `visual` 結果與是否有舊 DAG 黃金截圖需核准更新；合併後隨即推進 **PR-B**（`nextIds` 全層連通＋`contractRisks`／`contractRewards` 決定性隨機配對賭注）。
+- **審閱並合併方案 A・PR-B（完整 QA，觸及 `src/core/`、`src/data/`、`src/ui/`）**；CI 將同時執行 `verify`、`sim` 與 `visual`。
 
 ## 已知風險與基線
-- **現行 `CONFIG_HASH`**：`bf656269`（PR-A 未動 `src/core/` 與 `src/data/`）。
-- **本分支驗證摘要**：L1 ✅ ／ 目標 L2 `6/6` ✅ ／ 完整 L2 與 L5（含手機 390px）交由 GitHub Actions CI。
+- **現行 `CONFIG_HASH`**：`ae6e8c0e`（`main` `680eaf5` 為 `bf656269`）。
+- **本分支驗證摘要**：L1 ✅ ／ L2 `79/79` 檔 `365/365` ✅ ／ L4 `PASS`（`5/10` 勝、`0` crash/`0` softlocks）✅ ／ 完整 L3 與 L5 交由 GitHub Actions CI。
 - **PR #175 基線（`811e6e64`）**：`architect` A0 `N=200` `50.0%`；六流派矩陣 A0 `54.2%` / A5 `35.0%`（`prism_lens` A5 `15.0%`）。
 - **歷史債**：Spire M2–M4（PR #5–#7）未經 Gate 2 Spec 即合併。

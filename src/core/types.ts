@@ -514,6 +514,24 @@ export interface TerraformCard {
 
 export type SpirePacingPattern = 'steady' | 'vanguard' | 'surge' | 'flank' | 'champion';
 
+export interface SpireNodeContract {
+  riskId: string;
+  riskName: string;
+  riskLabel: string;
+  speedMult: number;
+  hpMult: number;
+  armorBonus: number;
+  extraAffix: boolean;
+  rewardId: string;
+  rewardLabel: string;
+  bonusGold: number;
+  bonusRerolls: number;
+  bonusSlate: number;
+  upgradeLowestTower: boolean;
+  healHp: number;
+  fallbackGold: number;
+}
+
 export interface SpireNode {
   id: string;
   act: SpireAct;
@@ -527,6 +545,7 @@ export interface SpireNode {
   pacingPattern?: SpirePacingPattern;
   rewardKind?: SpireRewardKind;
   rewardLabel?: string;
+  contract?: SpireNodeContract;
   waveDef?: WaveDef;
 }
 

@@ -508,7 +508,8 @@ function stepSpireMapPhase(
     const node = sp.graph.find((n) => n.id === id)!;
     // Slight deterministic tie-break by seed + floor so different seeds explore diverse paths
     const tieBreak = ((seed + sp.act * 31 + sp.floor * 13 + i * 7) % 11) * 0.1;
-    const score = scoreSpireNode(state, node.kind, hpRatio) + tieBreak;
+    const contractBonus = node.contract && hpRatio > 0.55 ? 8 : 0;
+    const score = scoreSpireNode(state, node.kind, hpRatio) + contractBonus + tieBreak;
     if (score > bestScore) {
       bestScore = score;
       bestNodeId = id;
