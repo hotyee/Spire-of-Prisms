@@ -137,89 +137,85 @@ export function renderSpireMapOverlay(
     return;
   }
 
-  const selectable = new Set(getSelectableSpireNodeIds(state));
-  const visited = new Set(sp.visitedNodeIds);
+  const selectableIds = getSelectableSpireNodeIds(state);
+  const selectableNodes = selectableIds
+    .map((id) => sp.graph.find((n) => n.id === id))
+    .filter((n): n is SpireNode => Boolean(n))
+    .sort((a, b) => a.col - b.col);
+
   const actName = sp.act === 1 ? '暮光石基' : sp.act === 2 ? '星穹迴廊' : '蝕光之巔';
-
-  // Deterministic node positions (0..1000 x 0..900 SVG coordinate space, Boss at top, Floor 0 at bottom)
-  const W = 920;
-  const H = 840;
   const floorsCount = SPIRE2_FLOORS_PER_ACT;
-  const posById = new Map<string, { x: number; y: number }>();
+  const activeFloor = selectableNodes[0]?.floor ?? sp.floor;
+  const bossNode = sp.graph.find((n) => n.floor === floorsCount - 1 && n.kind === 'boss') ?? null;
+
+  // Compact horizontal 7-floor Act progress bar (keeps Boss preview without blocking the hex board)
+  const visitedSet = new Set(sp.visitedNodeIds);
+  const stepItemsHtml: string[] = [];
   for (let f = 0; f < floorsCount; f++) {
-    const rowNodes = sp.graph.filter((n) => n.floor === f).sort((a, b) => a.col - b.col);
-    const y = H - 72 - (f / Math.max(1, floorsCount - 1)) * (H - 144);
-    const span = rowNodes.length === 1 ? 0 : Math.min(600, rowNodes.length * 168);
-    rowNodes.forEach((n, i) => {
-      const base = rowNodes.length === 1 ? W / 2 : W / 2 - span / 2 + (i / (rowNodes.length - 1)) * span;
-      // Subtle organic stagger so the path feels like a hand-drawn star chart
-      const jitter = f === 0 || f === floorsCount - 1 ? 0 : (((n.floor * 31 + n.col * 17) % 5) - 2) * 14;
-      posById.set(n.id, { x: base + jitter, y });
-    });
+    const isBoss = f === floorsCount - 1;
+    const isCurrent = f === activeFloor;
+    const isDone =
+      f < activeFloor ||
+      sp.graph.some((n) => n.floor === f && visitedSet.has(n.id) && !isCurrent);
+    const cls = [
+      'rift-step',
+      isBoss ? 'boss' : '',
+      isCurrent ? 'current' : '',
+      isDone ? 'done' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const stepLabel = isBoss ? (bossNode?.legionName ?? '首領') : `F${f + 1}`;
+    const stepTitle = isBoss
+      ? `F${f + 1} · 首領：${bossNode?.legionName ?? '章節首領'}`
+      : `F${f + 1}${isDone ? '（已完成）' : isCurrent ? '（當前選擇）' : ''}`;
+    stepItemsHtml.push(`
+      <div class="${cls}" title="${escAttr(stepTitle)}">
+        <span class="rift-step-dot">${isDone ? ASTROLABE_ICONS.check : isBoss ? ASTROLABE_ICONS.crown : f + 1}</span>
+        <span class="rift-step-label">${escAttr(stepLabel)}</span>
+      </div>
+    `);
   }
 
-  // Brass constellation edges connecting floor f -> floor f+1
-  const edgeLines: string[] = [];
-  for (const node of sp.graph) {
-    const p1 = posById.get(node.id);
-    if (!p1) continue;
-    for (const nextId of node.nextIds) {
-      const p2 = posById.get(nextId);
-      if (!p2) continue;
-      const isActiveEdge = node.id === sp.currentNodeId && selectable.has(nextId);
-      const isTraveled = visited.has(node.id) && visited.has(nextId);
-      const cls = isActiveEdge
-        ? 'constellation-edge active'
-        : isTraveled
-          ? 'constellation-edge traveled'
-          : 'constellation-edge';
-      const mx = (p1.x + p2.x) / 2 + (p2.x - p1.x) * 0.08;
-      const my = (p1.y + p2.y) / 2;
-      edgeLines.push(`<path class="${cls}" d="M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}" />`);
-    }
-  }
-
-  // Circular antique-brass medallions positioned directly on the constellation
-  const nodesHtml = sp.graph
+  // Rift Contract Cards for the current selectable choices (2-3 cards, or 1 Boss card on F7)
+  const cardsHtml = selectableNodes
     .map((n) => {
-      const p = posById.get(n.id);
-      if (!p) return '';
-      const isSelectable = selectable.has(n.id);
-      const isVisited = visited.has(n.id);
-      const isCurrent = sp.currentNodeId === n.id;
-      const affixesText = (n.affixes ?? []).map((a) => SPIRE_AFFIX_META[a].label).join(' · ');
-      const patternText = n.pacingPattern ? SPIRE_PACING_META[n.pacingPattern].label : '';
+      const affixes = (n.affixes ?? []).map((a) => SPIRE_AFFIX_META[a]);
+      const patternMeta = n.pacingPattern ? SPIRE_PACING_META[n.pacingPattern] : null;
+      const title = n.kind === 'shop' ? '稜鏡黑市' : (n.legionName ?? NODE_KIND_SHORT[n.kind]);
+      const chips: string[] = [];
+      if (patternMeta) {
+        chips.push(`<span class="rift-chip rift-chip-pattern">${escAttr(patternMeta.label)}</span>`);
+      }
+      for (const af of affixes) {
+        chips.push(`<span class="rift-chip rift-chip-affix">${escAttr(af.label)}</span>`);
+      }
+      const ctaLabel = n.kind === 'shop' ? '進入黑市' : n.kind === 'boss' ? '討伐首領' : '接受契約';
       const tooltipParts = [
         `F${n.floor + 1} · ${NODE_KIND_SHORT[n.kind]}`,
         n.legionName ?? '',
-        patternText,
-        affixesText,
+        patternMeta?.label ?? '',
+        affixes.map((a) => a.label).join(' · '),
         n.rewardLabel ?? '',
       ].filter(Boolean);
-      const cls = [
-        'constellation-node',
-        `cnode-${n.kind}`,
-        isSelectable ? 'selectable' : '',
-        isVisited ? 'visited' : '',
-        isCurrent ? 'current' : '',
-      ]
-        .filter(Boolean)
-        .join(' ');
-      const shortLabel = n.kind === 'boss' ? '首領' : isSelectable ? NODE_KIND_SHORT[n.kind] : '';
       return `
         <button
-          class="${cls}"
+          class="rift-card rift-card-${n.kind}"
           data-spire-node="${n.id}"
-          style="left:${((p.x / W) * 100).toFixed(2)}%;top:${((p.y / H) * 100).toFixed(2)}%"
           title="${escAttr(tooltipParts.join(' ｜ '))}"
           aria-label="${escAttr(tooltipParts.join(' '))}"
-          ${isSelectable ? '' : 'disabled'}
         >
-          <span class="cnode-ring">
-            <span class="cnode-glyph">${NODE_KIND_ICON[n.kind]}</span>
-          </span>
-          ${shortLabel ? `<span class="cnode-label">${shortLabel}</span>` : ''}
-          ${isVisited ? `<span class="cnode-check" aria-hidden="true">${ASTROLABE_ICONS.check}</span>` : ''}
+          <div class="rift-card-top">
+            <span class="rift-card-kind">
+              <span class="rift-card-icon">${NODE_KIND_ICON[n.kind]}</span>
+              <span>${NODE_KIND_SHORT[n.kind]}</span>
+            </span>
+            <span class="rift-card-floor">F${n.floor + 1}</span>
+          </div>
+          <div class="rift-card-title">${escAttr(title)}</div>
+          ${chips.length > 0 ? `<div class="rift-card-chips">${chips.join('')}</div>` : `<div class="rift-card-chips rift-card-chips-empty"><span class="rift-chip rift-chip-calm">${n.kind === 'shop' ? '休整採購' : '標準軍團'}</span></div>`}
+          ${n.rewardLabel ? `<div class="rift-card-reward">${escAttr(n.rewardLabel)}</div>` : ''}
+          <div class="rift-card-cta">${ctaLabel}</div>
         </button>
       `;
     })
@@ -227,24 +223,34 @@ export function renderSpireMapOverlay(
 
   const activeSchoolId = normalizeSchoolId(state.schoolId ?? state.runConfig.lordId);
   const activeSchool = SCHOOL_DEFS[activeSchoolId];
+  const gridColsClass =
+    selectableNodes.length === 1
+      ? 'rift-cards-single'
+      : selectableNodes.length === 2
+        ? 'rift-cards-pair'
+        : '';
+
   container.innerHTML = `
-    <div class="constellation-screen">
-      <div class="constellation-header">
+    <div class="rift-screen">
+      <div class="rift-header">
         <div class="constellation-title-row">
           ${renderSchoolAvatarHtml(activeSchoolId, 40)}
           <div>
             <h2 class="title-heading-serif" title="${escAttr(`Act ${sp.act} · ${actName} · ${activeSchool.name}`)}">A${sp.act} · ${actName}</h2>
-            <div class="constellation-sub ui-chip-row">${statChip('layer', `${sp.totalFloorsCleared + 1}/${SPIRE2_FLOORS_PER_ACT * 3}`, '當前層數')}${statChip('heart', `${state.hp}/${state.maxHp}`, '生命')}${statChip('coin', state.gold, '金幣')}</div>
+            <div class="constellation-sub ui-chip-row">${statChip('layer', `${sp.totalFloorsCleared + 1}/${floorsCount * 3}`, '當前層數')}${statChip('heart', `${state.hp}/${state.maxHp}`, '生命')}${statChip('coin', state.gold, '金幣')}</div>
           </div>
         </div>
         <button id="btn-spire-peek-board" class="btn-ctrl ui-btn-inline" title="檢視星盤">${ASTROLABE_ICONS.eye}<span>星盤</span></button>
       </div>
-      <div class="constellation-stage">
-        <div class="constellation-canvas">
-          <svg class="constellation-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
-            ${edgeLines.join('')}
-          </svg>
-          ${nodesHtml}
+      <div class="rift-progress-wrap" aria-label="本章進度">
+        <div class="rift-progress-track">
+          ${stepItemsHtml.join('')}
+        </div>
+      </div>
+      <div class="rift-stage">
+        <div class="rift-cards-heading">選擇下一層裂隙契約</div>
+        <div class="rift-cards-grid ${gridColsClass}">
+          ${cardsHtml}
         </div>
       </div>
     </div>

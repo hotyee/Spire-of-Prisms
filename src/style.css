@@ -2347,6 +2347,7 @@ button:disabled {
   }
 }
 
+body[data-ftue-hint='pick_node'] .rift-card,
 body[data-ftue-hint='pick_node'] .constellation-node.selectable .cnode-ring,
 body[data-ftue-hint='place_5'] #panel-action .cand-pips,
 body[data-ftue-hint='start_wave'] #btn-start-wave,
@@ -2752,6 +2753,349 @@ body[data-colorblind="1"] .gem-dot {
   }
   .cnode-label {
     font-size: 9.5px;
+  }
+}
+
+/* Option A: Rift Contract Cards + Horizontal 7-Floor Act Progress Bar */
+.rift-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(16, 20, 30, 0.42) 0%, rgba(11, 14, 22, 0.72) 100%);
+  backdrop-filter: blur(2.5px);
+  -webkit-backdrop-filter: blur(2.5px);
+  padding: 20px 28px 28px;
+  color: var(--text);
+  overflow: hidden;
+}
+
+.rift-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(196, 154, 69, 0.28);
+}
+
+.rift-header h2 {
+  font-size: 20px;
+  color: #f8f2e4;
+  margin: 0;
+}
+
+.rift-progress-wrap {
+  width: min(760px, 100%);
+  margin: 18px auto 6px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(20, 24, 34, 0.72);
+  border: 1px solid rgba(196, 154, 69, 0.28);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.rift-progress-track {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.rift-progress-track::before {
+  content: '';
+  position: absolute;
+  top: 13px;
+  left: 16px;
+  right: 16px;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(196, 154, 69, 0.32), rgba(230, 200, 122, 0.55));
+  pointer-events: none;
+}
+
+.rift-step {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 34px;
+  color: rgba(240, 234, 220, 0.58);
+}
+
+.rift-step-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  background: #171b24;
+  border: 1.5px solid rgba(196, 154, 69, 0.38);
+  color: rgba(240, 234, 220, 0.75);
+}
+
+.rift-step-dot .astrolabe-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.rift-step-label {
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  max-width: 68px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rift-step.done {
+  color: rgba(230, 200, 122, 0.9);
+}
+
+.rift-step.done .rift-step-dot {
+  background: #c49a45;
+  border-color: #f4d58d;
+  color: #16181e;
+}
+
+.rift-step.current {
+  color: #f8f2e4;
+}
+
+.rift-step.current .rift-step-dot {
+  border-color: #f4d58d;
+  border-width: 2px;
+  background: rgba(58, 46, 26, 0.95);
+  color: #f4d58d;
+  box-shadow: 0 0 0 4px rgba(244, 213, 141, 0.22), 0 0 14px rgba(244, 213, 141, 0.45);
+}
+
+.rift-step.boss .rift-step-dot {
+  width: 28px;
+  height: 28px;
+  border-color: rgba(244, 114, 182, 0.65);
+  color: #f9a8d4;
+}
+
+.rift-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  overflow-y: auto;
+  padding: 12px 0;
+}
+
+.rift-cards-heading {
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: rgba(244, 213, 141, 0.92);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+}
+
+.rift-cards-grid {
+  width: min(820px, 100%);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.rift-cards-grid.rift-cards-pair {
+  width: min(560px, 100%);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.rift-cards-grid.rift-cards-single {
+  width: min(320px, 100%);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rift-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+  padding: 16px 16px 14px;
+  border-radius: 14px;
+  background: linear-gradient(165deg, rgba(28, 33, 46, 0.92) 0%, rgba(18, 22, 31, 0.95) 100%);
+  border: 1.5px solid rgba(196, 154, 69, 0.42);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.rift-card:hover {
+  transform: translateY(-4px);
+  border-color: #f4d58d;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.58), 0 0 0 2px rgba(244, 213, 141, 0.25);
+}
+
+.rift-card-elite {
+  border-color: rgba(244, 63, 94, 0.55);
+  background: linear-gradient(165deg, rgba(46, 24, 34, 0.93) 0%, rgba(22, 18, 26, 0.95) 100%);
+}
+
+.rift-card-shop {
+  border-color: rgba(250, 204, 21, 0.52);
+  background: linear-gradient(165deg, rgba(42, 36, 20, 0.93) 0%, rgba(20, 22, 28, 0.95) 100%);
+}
+
+.rift-card-boss {
+  border-color: rgba(244, 114, 182, 0.72);
+  background: linear-gradient(165deg, rgba(50, 24, 48, 0.94) 0%, rgba(20, 16, 28, 0.96) 100%);
+}
+
+.rift-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: rgba(248, 242, 228, 0.85);
+}
+
+.rift-card-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.rift-card-icon .astrolabe-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.rift-card-floor {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(240, 234, 220, 0.8);
+}
+
+.rift-card-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #f8f2e4;
+  line-height: 1.3;
+}
+
+.rift-card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-height: 22px;
+}
+
+.rift-chip {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(240, 234, 220, 0.9);
+}
+
+.rift-chip-pattern {
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #bae6fd;
+}
+
+.rift-chip-affix {
+  border-color: rgba(244, 63, 94, 0.45);
+  color: #fecdd3;
+}
+
+.rift-chip-calm {
+  color: rgba(226, 232, 240, 0.72);
+}
+
+.rift-card-reward {
+  margin-top: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fde68a;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(230, 200, 122, 0.11);
+  border: 1px solid rgba(230, 200, 122, 0.25);
+}
+
+.rift-card-cta {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(196, 154, 69, 0.2);
+  border: 1px solid rgba(244, 213, 141, 0.42);
+  color: #fef3c7;
+}
+
+@media (max-width: 759px) {
+  .rift-screen {
+    padding: 12px 12px 16px;
+  }
+  .rift-header h2 {
+    font-size: 17px;
+  }
+  .rift-progress-wrap {
+    margin: 10px auto 4px;
+    padding: 8px 8px;
+    border-radius: 14px;
+  }
+  .rift-progress-track::before {
+    top: 11px;
+    left: 12px;
+    right: 12px;
+  }
+  .rift-step {
+    min-width: 0;
+    flex: 1;
+  }
+  .rift-step-dot {
+    width: 22px;
+    height: 22px;
+    font-size: 10px;
+  }
+  .rift-step.boss .rift-step-dot {
+    width: 24px;
+    height: 24px;
+  }
+  .rift-step-label {
+    font-size: 9px;
+    max-width: 44px;
+  }
+  .rift-stage {
+    justify-content: flex-start;
+    padding-top: 8px;
+    gap: 10px;
+  }
+  .rift-cards-grid,
+  .rift-cards-grid.rift-cards-pair,
+  .rift-cards-grid.rift-cards-single {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .rift-card {
+    padding: 12px 13px;
+    gap: 7px;
+  }
+  .rift-card-title {
+    font-size: 15px;
   }
 }
 
